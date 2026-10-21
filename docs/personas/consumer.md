@@ -4,7 +4,7 @@
 **What it costs:** nothing. No account is needed to scan.
 **Your colour on the platform:** purple.
 
-Consumers inherit **transparency, not tools** — you'll never see business tools, and you never need them.
+Consumers inherit **transparency, not tools** — you'll never see business tools, and you never need them. An account is optional (free, at `/account` → **Coffee drinker**); scanning never requires one.
 
 ---
 

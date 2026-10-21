@@ -33,6 +33,10 @@ import { ROASTER_TOOLS } from "@/components/primitives/roastertools";
 import { SHOP_TOOLS } from "@/components/primitives/shoptools";
 import { MISC_TOOLS } from "@/components/primitives/misctools";
 import { TOOL_EXTENSIONS } from "@/components/oss/extensions";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/lib/auth";
+import { cheapestPlanFor, planByCode } from "@/lib/plans";
+import Paywall, { DemoBanner } from "@/components/billing/Paywall";
 
 /* Every expansion tool resolves here — a slug with no entry renders blank,
    so the registry must cover all persona tool slugs. */
@@ -51,8 +55,8 @@ const GREETING: Record<Exclude<PersonaTier, "consumer">, string> = {
 
 const PLAN: Record<Exclude<PersonaTier, "consumer">, string> = {
   farmer: "PLAN — FREE FOREVER",
-  roaster: "PLAN — ROASTER PRO $49/MO",
-  shop: "PLAN — BUSINESS $149/MO",
+  roaster: "PLANS — ROASTER PRO $49 · BUSINESS $149 /MO",
+  shop: "PLANS — SHOP PRO $49 · BUSINESS $149 /MO",
 };
 
 const NEXT_TIER: Partial<Record<PersonaTier, PersonaTier>> = { farmer: "roaster", roaster: "shop" };
@@ -299,11 +303,14 @@ function ToolCard({
   accent,
   index,
   onOpen,
+  lockedBy = null,
 }: {
   tool: DeskTool;
   accent: string;
   index: number;
   onOpen: (t: DeskTool) => void;
+  /** name of the cheapest plan that unlocks this tool, when the member lacks it */
+  lockedBy?: string | null;
 }) {
   const [dealt, setDealt] = useState(false);
   useEffect(() => {
@@ -331,7 +338,7 @@ function ToolCard({
       <p className="mt-1 text-sm leading-snug text-slate">{tool.desc}</p>
       <p className="mt-3 flex items-center justify-between font-mono text-[10px] font-medium uppercase tracking-[0.14em]">
         <span style={{ color: accent }} className="transition-transform duration-200 group-hover:translate-x-1">
-          OPEN →
+          {lockedBy ? `UNLOCK WITH ${lockedBy.toUpperCase()} →` : "OPEN →"}
         </span>
         {tool.tag && (
           <span className="border border-[var(--hairline)] px-1.5 py-0.5 text-[9px] text-slate">{tool.tag}</span>
@@ -451,8 +458,13 @@ export default function Biz() {
     return nativeTools.filter((t) => t.slug.includes(q) || t.name.toLowerCase().includes(q));
   }, [nativeTools, query]);
 
+  const { can, entitlements } = useAuth();
+  const lockedPlan = (slug: string) => (can(`tool:${slug}`) ? null : cheapestPlanFor(`tool:${slug}`, tier) ?? null);
+  const currentPlanName = entitlements.subscription?.plan_code ? planByCode(entitlements.subscription.plan_code)?.name : null;
+
   const handleOpenTool = (t: DeskTool) => {
-    if (t.slug === "margin-dashboard") setMarginOpen(true);
+    // locked tools open the drawer, which shows the paywall instead of the tool
+    if (t.slug === "margin-dashboard" && can("tool:margin-dashboard")) setMarginOpen(true);
     else setOpenTool(t);
   };
 
@@ -477,6 +489,7 @@ export default function Biz() {
         </div>
       ) : (
         <>
+          {entitlements.mode === "demo" && <DemoBanner />}
           {/* S1 — header */}
           <header>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -484,11 +497,11 @@ export default function Biz() {
                 BIZ — {TIER_LABEL[tier]} DESK
               </p>
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-                {PLAN[tier]}
+                {entitlements.mode === "member" ? (currentPlanName ? `PLAN — ${currentPlanName.toUpperCase()}` : tier === "farmer" ? PLAN.farmer : "NO PLAN YET") : PLAN[tier]}
                 {tier !== "farmer" && (
-                  <button type="button" className="ml-2 text-oxblood">
-                    · MANAGE →
-                  </button>
+                  <Link to="/account" className="ml-2 text-oxblood">
+                    · {entitlements.mode === "demo" ? "SIGN IN" : "MANAGE"} →
+                  </Link>
                 )}
               </p>
             </div>
@@ -545,7 +558,7 @@ export default function Biz() {
             </div>
             <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               {filtered.map((t, i) => (
-                <ToolCard key={t.slug} tool={t} accent={TIER_COLOR[tier]} index={i} onOpen={handleOpenTool} />
+                <ToolCard key={t.slug} tool={t} accent={TIER_COLOR[tier]} index={i} onOpen={handleOpenTool} lockedBy={lockedPlan(t.slug)?.name ?? null} />
               ))}
             </div>
             {filtered.length === 0 && (
@@ -587,7 +600,9 @@ export default function Biz() {
         accent={TIER_COLOR[tier]}
       >
         {openTool &&
-          (BaseToolBody({ slug: openTool.slug, accent: TIER_COLOR[tier] }) !== null ? (
+          (!can(`tool:${openTool.slug}`) ? (
+            <Paywall feature={`tool:${openTool.slug}`} tier={tier} title={openTool.name} accent={TIER_COLOR[tier]} />
+          ) : BaseToolBody({ slug: openTool.slug, accent: TIER_COLOR[tier] }) !== null ? (
             <FunctionalToolBody slug={openTool.slug} accent={TIER_COLOR[tier]} />
           ) : (
             <ToolDrawerBody tool={openTool} readOnly={false} />

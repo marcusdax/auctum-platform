@@ -13,8 +13,16 @@ import { Automations, Campaigns, Crm } from "@/components/oss/ShopMarketing";
 import { PunchCards, Referrals } from "@/components/oss/ShopLoyalty";
 import { GoogleImport, Inventory, QrBatch, RecipeCosting } from "@/components/oss/ShopOps";
 import { OfflinePacks } from "@/components/oss/LearnOps";
+import { useAuth } from "@/lib/auth";
+import Paywall from "@/components/billing/Paywall";
 
 type Ext = (p: { accent: string; base: ReactNode }) => ReactNode;
+
+/** Sub-tab that needs a higher plan (Shop Business) than the tool itself. */
+function Gated({ feature, title, accent, children }: { feature: string; title: string; accent: string; children: ReactNode }) {
+  const { can } = useAuth();
+  return can(feature) ? <>{children}</> : <Paywall feature={feature} tier="shop" title={title} accent={accent} />;
+}
 
 function LearnPacks({ accent }: { accent: string }) {
   const tracks = useCurriculum();
@@ -44,7 +52,15 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
     <ToolTabs accent={accent} tabs={[["MEMBERS & POINTS", base], ["PUNCH CARDS", <PunchCards key="p" />], ["REFERRALS", <Referrals key="r" />]]} />
   ),
   "customer-feed": ({ accent, base }) => (
-    <ToolTabs accent={accent} tabs={[["POSTS", base], ["EMAIL CAMPAIGNS", <Campaigns key="c" />], ["AUTOMATIONS", <Automations key="a" />], ["CRM", <Crm key="m" />]]} />
+    <ToolTabs
+      accent={accent}
+      tabs={[
+        ["POSTS", base],
+        ["EMAIL CAMPAIGNS", <Gated key="c" feature="shop:campaigns" title="Email campaigns" accent={accent}><Campaigns /></Gated>],
+        ["AUTOMATIONS", <Gated key="a" feature="shop:automations" title="Automations" accent={accent}><Automations /></Gated>],
+        ["CRM", <Gated key="m" feature="shop:crm" title="CRM" accent={accent}><Crm /></Gated>],
+      ]}
+    />
   ),
   "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", base], ["INVENTORY", <Inventory key="i" />]]} />,
   "qr-generator": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SHEET", base], ["PRINT BATCH", <QrBatch key="b" />]]} />,

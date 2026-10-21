@@ -1,0 +1,125 @@
+// Stripe -> Postgres sync. Configure the endpoint in Stripe with these events:
+//   checkout.session.completed, customer.subscription.created|updated|deleted, price.created|updated
+// Deployed with verify_jwt = false (Stripe signs requests; we verify the signature instead).
+import Stripe from "npm:stripe@17.7.0";
+import { admin, json } from "../_shared/billing.ts";
+
+const cryptoProvider = Stripe.createSubtleCryptoProvider();
+// Signature verification needs no API key; a placeholder keeps the SDK happy when billing is off.
+const verifier = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "sk_unconfigured", { apiVersion: "2025-02-24.acacia" });
+
+const ts = (s: number | null | undefined) => (s ? new Date(s * 1000).toISOString() : null);
+
+async function planCodeFor(priceId: string | null, ...hints: (string | null | undefined)[]): Promise<string | null> {
+  const db = admin();
+  if (priceId) {
+    const { data } = await db.from("billing_plans").select("code").eq("stripe_price_id", priceId).maybeSingle();
+    if (data?.code) return data.code as string;
+  }
+  for (const h of hints) {
+    if (!h) continue;
+    const { data } = await db.from("billing_plans").select("code").eq("code", h).maybeSingle();
+    if (data?.code) return data.code as string;
+  }
+  return null;
+}
+
+async function userForCustomer(customerId: string, metaUser?: string | null): Promise<string | null> {
+  const db = admin();
+  const { data } = await db.from("billing_customers").select("user_id").eq("stripe_customer_id", customerId).maybeSingle();
+  if (data?.user_id) return data.user_id as string;
+  if (metaUser) {
+    await db.from("billing_customers").upsert({ user_id: metaUser, stripe_customer_id: customerId }, { onConflict: "user_id" });
+    return metaUser;
+  }
+  return null;
+}
+
+async function syncSubscription(sub: Stripe.Subscription) {
+  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
+  const userId = await userForCustomer(customerId, sub.metadata?.supabase_user_id);
+  if (!userId) throw new Error(`no user for customer ${customerId}`);
+  const item = sub.items?.data?.[0];
+  const price = item?.price;
+  const planCode = await planCodeFor(price?.id ?? null, price?.metadata?.plan_code, sub.metadata?.plan_code);
+  // API versions >= 2025-03 moved period bounds onto the item; support both shapes
+  const anyItem = item as unknown as { current_period_start?: number; current_period_end?: number } | undefined;
+  const anySub = sub as unknown as { current_period_start?: number; current_period_end?: number };
+  const { error } = await admin()
+    .from("billing_subscriptions")
+    .upsert({
+      id: sub.id,
+      user_id: userId,
+      plan_code: planCode,
+      stripe_price_id: price?.id ?? null,
+      status: sub.status,
+      quantity: item?.quantity ?? 1,
+      cancel_at_period_end: sub.cancel_at_period_end,
+      current_period_start: ts(anyItem?.current_period_start ?? anySub.current_period_start),
+      current_period_end: ts(anyItem?.current_period_end ?? anySub.current_period_end),
+      canceled_at: ts(sub.canceled_at),
+      ended_at: ts(sub.ended_at),
+      trial_end: ts(sub.trial_end),
+      metadata: sub.metadata ?? {},
+      updated_at: new Date().toISOString(),
+    });
+  if (error) throw new Error(`subscription upsert failed: ${error.message}`);
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+  const signature = req.headers.get("Stripe-Signature");
+  if (!secret || !signature) return json({ error: "webhook_not_configured_or_unsigned" }, 400);
+
+  const body = await req.text();
+  let event: Stripe.Event;
+  try {
+    event = await verifier.webhooks.constructEventAsync(body, signature, secret, undefined, cryptoProvider);
+  } catch (e) {
+    return json({ error: `signature_verification_failed: ${(e as Error).message}` }, 400);
+  }
+
+  const db = admin();
+  // idempotency: Stripe retries; process each event id once
+  const { error: dupError } = await db.from("billing_events").insert({ id: event.id, type: event.type });
+  if (dupError) {
+    if (dupError.code === "23505") return json({ received: true, duplicate: true });
+    return json({ error: dupError.message }, 500);
+  }
+
+  try {
+    switch (event.type) {
+      case "checkout.session.completed": {
+        const s = event.data.object as Stripe.Checkout.Session;
+        if (s.mode === "subscription" && s.customer && s.client_reference_id) {
+          const customerId = typeof s.customer === "string" ? s.customer : s.customer.id;
+          await db.from("billing_customers").upsert({ user_id: s.client_reference_id, stripe_customer_id: customerId }, { onConflict: "user_id" });
+          if (s.subscription && typeof s.subscription !== "string") await syncSubscription(s.subscription);
+        }
+        break;
+      }
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        await syncSubscription(event.data.object as Stripe.Subscription);
+        break;
+      case "price.created":
+      case "price.updated": {
+        const p = event.data.object as Stripe.Price;
+        const code = p.metadata?.plan_code;
+        if (code && p.active && p.recurring) {
+          await db.from("billing_plans").update({ stripe_price_id: p.id, updated_at: new Date().toISOString() }).eq("code", code);
+        }
+        break;
+      }
+      default:
+        break; // other events are acknowledged and ignored
+    }
+  } catch (e) {
+    // let Stripe retry: forget the event id so the retry is processed
+    await db.from("billing_events").delete().eq("id", event.id);
+    return json({ error: (e as Error).message }, 500);
+  }
+  return json({ received: true });
+});

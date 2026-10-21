@@ -8,7 +8,16 @@
 
 ## 1. Getting in
 
-Choose **Roaster** in the persona switcher (`/app/biz?tier=roaster`). Your desk shows:
+**Create your account** at `/account` → **Create account** → **Roaster / Distiller**. Then pick a plan:
+
+| Plan | Price | Includes |
+|---|---|---|
+| **Roaster Pro** | $49/mo | Lot Verification, Recipe Versioning, Menu Builder, Counterparty Score, Order Pipeline, Cooperative Purchase, Marketing Composer |
+| **Roaster Business** | $149/mo | Pro + **License Compliance** (distillers) + multi-seat |
+
+**Subscribe** opens Stripe checkout; **Manage billing** on `/account` switches plans or cancels. Without a plan, tools show **UNLOCK WITH …**; signed-out visitors can try every tool in demo mode.
+
+Open your desk (`/app/biz?tier=roaster`). It shows:
 
 - **The Inherited Layer pill** — *"You inherited 6 farmer tools."* Expand it to view farmer tools **read-only** (inherited ≠ owned). This is how you see the farm side of your supply chain.
 - **Native — 8 roaster tools.** Type `/` to focus the tool filter.

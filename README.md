@@ -62,7 +62,7 @@ Persona how-to guides: [Farmer](docs/personas/farmer.md) · [Roaster/Distiller](
 | **Market** | `/app/market` | Lots (badge-gated), Group Buys + **Order Cycles**, Cherry Bulk, Flavor Foundry custom lots, Brave Few |
 | **Learn** | `/app/learn` | Tracks A–F, 8 credentials, quizzes (pass ≥ 80%), **offline packs**, **certificates**, mentorship |
 
-Other public pages: `/` (home), `/doors` (persona doors), `/pricing`, `/stack` (open-source stack), `/p/:handle` (public profile), `/scan/:lot` (no-login scan-to-story).
+Other public pages: `/` (home), `/doors` (persona doors), `/pricing`, `/stack` (open-source stack), `/account` (sign up, sign in, plan and billing), `/p/:handle` (public profile), `/scan/:lot` (no-login scan-to-story).
 
 ---
 
@@ -107,6 +107,27 @@ The registry is locked at **6 / 8 / 12**. Open-source functionality lives *insid
 | Curated Lots (`curated-lots`) | Verified-only selection shelf |
 | Schema Export (`schema-export`) | CafeOrCoffeeShop + menu + rating JSON-LD |
 | Procurement Ledger (`procurement-ledger`) | Purchases joined to listings, CSV export |
+
+---
+
+## Accounts and subscriptions
+
+Members create an account at **`/account`** (email + password, choosing their persona). Sign-up creates an `accounts` row and their public profile.
+
+| Plan | Price | Includes |
+|---|---|---|
+| Farmer | Free forever | Every farmer tool, Learn, Feed, Trust |
+| Cupper (consumer) | Free | Trust home, scan-to-story, follow, Feed, Learn |
+| Roaster Pro | $49/mo | 7 roaster tools (all but License Compliance) |
+| Roaster Business | $149/mo | Pro + License Compliance (distillers) + multi-seat |
+| Shop Pro | $49/mo | All 12 shop tools |
+| Shop Business | $149/mo | Shop Pro + Email Campaigns, Automations, CRM, multi-location |
+
+- **Paywall:** for signed-in members, paid tools show **UNLOCK WITH …** and open an upgrade card; Shop Business sub-tabs are gated individually. **Signed-out visitors keep a labelled demo** of every tool on seeded data.
+- **Billing:** Stripe Checkout + Customer Portal via Supabase Edge Functions; a signed, idempotent webhook mirrors subscriptions into Postgres; `my_entitlements()` / `has_feature()` decide access. The catalog lives in `src/lib/plans.ts` and generates the SQL seed.
+- Floor payments are **never** gated by a plan or credential.
+
+Setup: [Ops Manual §2b](docs/ops-manual.md#2b-accounts-and-billing).
 
 ---
 
@@ -220,6 +241,7 @@ docs/                    Persona guides, ops manual, architecture
 | [docs/ops-manual.md](docs/ops-manual.md) | Operators: deploy, migrate, configure, monitor, troubleshoot |
 | [docs/architecture.md](docs/architecture.md) | Engineers: data model, data flow, conventions |
 | [OSS-INTEGRATION.md](OSS-INTEGRATION.md) | Which open-source project powers which feature |
+| [docs/oss-embedding-status.md](docs/oss-embedding-status.md) | Fully vs. partially embedded projects, and what it takes to finish each |
 
 ---
 
@@ -232,6 +254,7 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 ## Status and known limits
 
 - Runs on **seeded demonstration data** (The Ledger Café, Meridian Roast Works, four seeded farms).
-- No sign-in yet: the persona is chosen with the switcher (`?tier=`); write paths are open to the anonymous role. **Tighten RLS before onboarding real tenants** ([Ops Manual §6](docs/ops-manual.md#6-security)).
+- Accounts and the paywall exist, but the demo business tables still accept anonymous writes (needed for the public demo). The paywall is enforced in the UI and in the billing functions; **move business tables to owner-scoped RLS with `has_feature()` before onboarding real tenants** ([Ops Manual §6](docs/ops-manual.md#6-security)).
+- Checkout is live only after Stripe keys and Edge Functions are configured ([Ops Manual §2b](docs/ops-manual.md#2b-accounts-and-billing)).
 - Email campaigns export an `.mbox` outbox; no SMTP relay is wired.
 - Service workers do not register in some embedded browsers; use Chrome, Edge, Firefox or Safari.

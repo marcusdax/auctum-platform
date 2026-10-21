@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
+import { useAuth } from "@/lib/auth";
 
 const LINKS = [
   { to: "/doors", label: "THE DOORS" },
@@ -22,6 +23,7 @@ export default function MarketingNav() {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const location = useLocation();
+  const { user } = useAuth();
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 50);
@@ -66,6 +68,9 @@ export default function MarketingNav() {
 
         {/* right: CTA + hamburger */}
         <div className="flex items-center gap-3">
+          <NavLink to="/account" className="hidden font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink hover:text-oxblood md:inline">
+            {user ? "ACCOUNT" : "SIGN IN"}
+          </NavLink>
           <GhostButton to="/app" className="hidden !px-4 !py-2 md:inline-flex">
             ENTER THE PLATFORM
           </GhostButton>
@@ -84,7 +89,7 @@ export default function MarketingNav() {
       {open && (
         <div className="border-t border-[var(--hairline)] bg-[var(--parchment)] lg:hidden">
           <ul>
-            {[{ to: "/", label: "HOME" }, ...LINKS].map((l, i) => (
+            {[{ to: "/", label: "HOME" }, ...LINKS, { to: "/account", label: user ? "ACCOUNT" : "SIGN IN" }].map((l, i) => (
               <li key={l.to} className="border-b border-[var(--hairline)] last:border-b-0">
                 <NavLink
                   to={l.to}

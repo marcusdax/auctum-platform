@@ -1,0 +1,302 @@
+/**
+ * /account — create account, sign in, reset password; when signed in: the
+ * member's persona, plan, subscribe / manage billing, sign out.
+ *
+ * Query params: ?mode=signup|signin  ?persona=<tier>  ?plan=<plan_code>
+ * (continue straight to checkout after sign-in)  ?checkout=success|cancelled
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { BILLING_ERRORS, billingRedirect, useAuth } from "@/lib/auth";
+import { PLANS, fmtPrice, paidPlansFor, planByCode } from "@/lib/plans";
+import type { PersonaTier } from "@/lib/fallback-data";
+
+const TIERS: { key: PersonaTier; label: string; color: string; promise: string }[] = [
+  { key: "farmer", label: "Farmer", color: "var(--c-farmer)", promise: "Grow more, sell higher, learn free" },
+  { key: "roaster", label: "Roaster / Distiller", color: "var(--c-roaster)", promise: "Source with proof, roast with confidence" },
+  { key: "shop", label: "Shop / Bar", color: "var(--c-shop)", promise: "Buy verified, tell the story, keep the margin" },
+  { key: "consumer", label: "Coffee drinker", color: "var(--c-consumer)", promise: "Know where it came from" },
+];
+
+const input = "w-full border border-[var(--hairline)] bg-transparent px-3 py-2 text-sm text-ink focus:border-[var(--ink)] focus:outline-none";
+const label = "font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate";
+const btn = "border px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+
+function isTier(v: string | null): v is PersonaTier {
+  return v === "farmer" || v === "roaster" || v === "shop" || v === "consumer";
+}
+
+function AuthForms() {
+  const { signIn, signUp, resetPassword } = useAuth();
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<"signin" | "signup" | "reset">(params.get("mode") === "signup" ? "signup" : "signin");
+  const plan = planByCode(params.get("plan") ?? "");
+  const [persona, setPersona] = useState<PersonaTier>(isTier(params.get("persona")) ? (params.get("persona") as PersonaTier) : plan?.persona_tier ?? "farmer");
+  const [f, setF] = useState({ email: "", password: "", name: "", business: "" });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    setMsg(null);
+    const email = f.email.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setErr("Enter a valid email address.");
+    if (mode === "reset") {
+      setBusy(true);
+      const r = await resetPassword(email);
+      setBusy(false);
+      return r.error ? setErr(r.error) : setMsg("If that email has an account, a reset link is on its way.");
+    }
+    if (f.password.length < 8) return setErr("Passwords are at least 8 characters.");
+    setBusy(true);
+    if (mode === "signup") {
+      if (!f.name.trim()) {
+        setBusy(false);
+        return setErr("Tell us your name (or your business's).");
+      }
+      const r = await signUp({ email, password: f.password, persona, displayName: f.name.trim(), businessName: f.business.trim() || undefined });
+      setBusy(false);
+      if (r.error) return setErr(r.error);
+      if (r.needsConfirmation) setMsg("Check your email to confirm your account, then sign in.");
+      return;
+    }
+    const r = await signIn(email, f.password);
+    setBusy(false);
+    if (r.error) setErr(r.error === "Invalid login credentials" ? "Email or password is incorrect." : r.error);
+  };
+
+  return (
+    <div className="mx-auto max-w-xl">
+      <div className="flex gap-1 border-b border-[var(--hairline)]" role="tablist">
+        {(["signin", "signup"] as const).map((m) => (
+          <button
+            key={m}
+            role="tab"
+            type="button"
+            aria-selected={mode === m}
+            onClick={() => {
+              setMode(m);
+              setErr(null);
+              setMsg(null);
+            }}
+            className="-mb-px border-b-2 px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
+            style={mode === m ? { borderColor: "var(--oxblood)", color: "var(--oxblood)" } : { borderColor: "transparent", color: "var(--slate)" }}
+          >
+            {m === "signin" ? "Sign in" : "Create account"}
+          </button>
+        ))}
+      </div>
+      {plan && (
+        <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-ink">
+          AFTER YOU {mode === "signup" ? "CREATE YOUR ACCOUNT" : "SIGN IN"} YOU'LL CONTINUE TO CHECKOUT FOR {plan.name.toUpperCase()} — {fmtPrice(plan.amount_cents)}
+        </p>
+      )}
+      <form onSubmit={submit} className="mt-6 grid gap-4" noValidate>
+        {mode === "signup" && (
+          <fieldset>
+            <legend className={label}>I am a…</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {TIERS.map((t) => (
+                <label key={t.key} className="flex cursor-pointer flex-col gap-1 border p-3" style={{ borderColor: persona === t.key ? t.color : "var(--hairline)" }}>
+                  <span className="flex items-center gap-2">
+                    <input type="radio" name="persona" value={t.key} checked={persona === t.key} onChange={() => setPersona(t.key)} />
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: t.color }}>
+                      {t.label}
+                    </span>
+                  </span>
+                  <span className="text-xs text-slate">{t.promise}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {mode === "signup" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={label}>Your name</span>
+              <input className={`${input} mt-1`} autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+            </label>
+            <label className="block">
+              <span className={label}>Farm / business (optional)</span>
+              <input className={`${input} mt-1`} autoComplete="organization" value={f.business} onChange={(e) => setF({ ...f, business: e.target.value })} />
+            </label>
+          </div>
+        )}
+        <label className="block">
+          <span className={label}>Email</span>
+          <input className={`${input} mt-1`} type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+        </label>
+        {mode !== "reset" && (
+          <label className="block">
+            <span className={label}>Password</span>
+            <input className={`${input} mt-1`} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+          </label>
+        )}
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="submit" disabled={busy} className={btn} style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }}>
+            {busy ? "WORKING…" : mode === "signup" ? "CREATE ACCOUNT →" : mode === "signin" ? "SIGN IN →" : "SEND RESET LINK →"}
+          </button>
+          {mode === "signin" && (
+            <button type="button" onClick={() => setMode("reset")} className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate underline underline-offset-2">
+              Forgot password?
+            </button>
+          )}
+          {mode === "reset" && (
+            <button type="button" onClick={() => setMode("signin")} className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate underline underline-offset-2">
+              Back to sign in
+            </button>
+          )}
+        </div>
+        {err && <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-oxblood">{err}</p>}
+        {msg && <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--status-verified)]">{msg}</p>}
+      </form>
+    </div>
+  );
+}
+
+function MemberPanel() {
+  const { user, entitlements, signOut, refreshEntitlements } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const autoStarted = useRef(false);
+  const persona: PersonaTier = entitlements.persona ?? ((user?.user_metadata as { persona_tier?: PersonaTier })?.persona_tier ?? "consumer");
+  const tier = TIERS.find((t) => t.key === persona) ?? TIERS[3];
+  const offers = useMemo(() => paidPlansFor(persona), [persona]);
+  const current = entitlements.subscription;
+  const checkout = params.get("checkout");
+
+  const go = async (fn: "create-checkout-session" | "customer-portal", body: Record<string, unknown> = {}, key: string = fn) => {
+    setErr(null);
+    setBusy(key);
+    const r = await billingRedirect(fn, body);
+    setBusy(null);
+    if (r.url) window.location.assign(r.url);
+    else setErr(BILLING_ERRORS[r.error ?? ""] ?? r.error ?? "Something went wrong.");
+  };
+
+  // ?plan=… after sign-in/up → continue to checkout once
+  useEffect(() => {
+    const plan = planByCode(params.get("plan") ?? "");
+    if (!plan || autoStarted.current || entitlements.mode !== "member") return;
+    autoStarted.current = true;
+    const next = new URLSearchParams(params);
+    next.delete("plan");
+    next.delete("mode");
+    next.delete("persona");
+    setParams(next, { replace: true });
+    if (plan.persona_tier === persona && !entitlements.plans.includes(plan.code)) void go("create-checkout-session", { plan_code: plan.code }, plan.code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entitlements.mode, persona]);
+
+  // the webhook may land a moment after Stripe redirects back: re-read a few times
+  useEffect(() => {
+    if (checkout !== "success") return;
+    let n = 0;
+    const t = setInterval(() => {
+      n += 1;
+      void refreshEntitlements();
+      if (n >= 6) clearInterval(t);
+    }, 2500);
+    return () => clearInterval(t);
+  }, [checkout, refreshEntitlements]);
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr]">
+      <section className="border border-[var(--hairline)] p-6" aria-label="Your account">
+        <p className="kicker" style={{ color: tier.color }}>
+          {tier.label.toUpperCase()}
+        </p>
+        <h2 className="mt-2 font-display text-3xl text-ink">{(user?.user_metadata as { display_name?: string })?.display_name || user?.email}</h2>
+        <p className="mt-1 font-mono text-xs text-slate">{user?.email}</p>
+        <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.1em]">
+          <dt className="text-slate">Plan</dt>
+          <dd className="text-ink">{current?.plan_code ? `${planByCode(current.plan_code)?.name ?? current.plan_code} · ${current.status}` : persona === "farmer" || persona === "consumer" ? "Free forever" : "No plan yet"}</dd>
+          {current?.current_period_end && (
+            <>
+              <dt className="text-slate">{current.cancel_at_period_end ? "Ends" : "Renews"}</dt>
+              <dd className="text-ink">{current.current_period_end.slice(0, 10)}</dd>
+            </>
+          )}
+        </dl>
+        {entitlements.mode === "unavailable" && (
+          <p className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-oxblood">Billing tables aren't on this project yet — apply supabase/migrations/20261021000000_auth_billing.sql.</p>
+        )}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link to={`/app/biz?tier=${persona}`} className={btn} style={{ borderColor: tier.color, color: tier.color }}>
+            OPEN MY DESK →
+          </Link>
+          {current && (
+            <button type="button" onClick={() => void go("customer-portal")} disabled={busy !== null} className={btn} style={{ borderColor: "var(--ink)", color: "var(--ink)" }}>
+              {busy === "customer-portal" ? "OPENING…" : "MANAGE BILLING"}
+            </button>
+          )}
+          <button type="button" onClick={() => void signOut()} className={btn} style={{ borderColor: "var(--hairline)", color: "var(--slate)" }}>
+            SIGN OUT
+          </button>
+        </div>
+      </section>
+
+      <section aria-label="Plans">
+        {checkout === "success" && (
+          <p className="mb-4 border border-[var(--status-verified)] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--status-verified)]">
+            Payment received — your plan activates as soon as Stripe confirms it (usually seconds).
+          </p>
+        )}
+        {checkout === "cancelled" && <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">Checkout cancelled — nothing was charged.</p>}
+        {offers.length === 0 ? (
+          <div className="border border-[var(--hairline)] p-6">
+            <h3 className="font-display text-2xl text-ink">Nothing to pay.</h3>
+            <p className="mt-2 text-sm text-slate">
+              {persona === "farmer" ? "Every farmer tool, Learn, Feed and Trust are free forever — and floor payments are never gated." : "Trust, scan-to-story, following and Learn are free."}
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {offers.map((p) => {
+              const mine = entitlements.plans.includes(p.code);
+              return (
+                <div key={p.code} className="flex flex-col gap-2 border p-5" style={{ borderColor: mine ? tier.color : "var(--hairline)" }}>
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">{p.name}</p>
+                  <p className="font-mono text-3xl text-ink">{fmtPrice(p.amount_cents)}</p>
+                  <p className="text-sm leading-relaxed text-slate">{p.blurb}</p>
+                  {mine ? (
+                    <p className="mt-auto font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: tier.color }}>
+                      YOUR PLAN ✓
+                    </p>
+                  ) : current ? (
+                    <button type="button" onClick={() => void go("customer-portal")} disabled={busy !== null} className={`${btn} mt-auto`} style={{ borderColor: tier.color, color: tier.color }}>
+                      SWITCH TO {p.name.toUpperCase()} →
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => void go("create-checkout-session", { plan_code: p.code }, p.code)} disabled={busy !== null} className={`${btn} mt-auto`} style={{ borderColor: tier.color, color: tier.color }}>
+                      {busy === p.code ? "OPENING CHECKOUT…" : `SUBSCRIBE →`}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {err && <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.1em] text-oxblood">{err}</p>}
+        <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+          Payments are processed by Stripe. Cancel any time from Manage billing. All plans: {PLANS.filter((p) => p.amount_cents > 0).map((p) => `${p.name} ${fmtPrice(p.amount_cents)}`).join(" · ")}
+        </p>
+      </section>
+    </div>
+  );
+}
+
+export default function Account() {
+  const { user, loading } = useAuth();
+  return (
+    <main className="mx-auto max-w-[1296px] px-4 pb-24 pt-28 md:px-8">
+      <p className="kicker">YOUR ACCOUNT</p>
+      <hr className="rule mt-4 mb-8" />
+      <h1 className="statement mb-10 text-4xl text-ink md:text-6xl">{user ? "Your desk, your plan." : "One account. Every tier."}</h1>
+      {loading ? <p className="font-mono text-xs uppercase tracking-[0.18em] text-slate">OPENING…</p> : user ? <MemberPanel /> : <AuthForms />}
+    </main>
+  );
+}

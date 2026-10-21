@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { Settings, ChevronUp } from "lucide-react";
 import type { PersonaTier } from "@/lib/fallback-data";
 
@@ -156,9 +156,9 @@ export default function AppNav() {
               EXPAND
             </span>
           )}
-          <button type="button" className="flex w-full justify-center py-2 text-slate hover:text-ink" aria-label="Settings">
+          <Link to="/account" className="flex w-full justify-center py-2 text-slate hover:text-ink" aria-label="Account and billing" title="Account and billing">
             <Settings size={16} />
-          </button>
+          </Link>
         </div>
       </nav>
 

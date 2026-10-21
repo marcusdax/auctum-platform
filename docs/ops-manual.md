@@ -6,6 +6,7 @@ For whoever builds, deploys and runs the platform.
 |---|---|
 | 1 | [Environments and configuration](#1-environments-and-configuration) |
 | 2 | [Database migration](#2-database-migration) |
+| 2b | [Accounts and billing](#2b-accounts-and-billing) |
 | 3 | [Build and deploy](#3-build-and-deploy) |
 | 4 | [Data flow: LIVE vs LOCAL](#4-data-flow-live-vs-local) |
 | 5 | [Offline and caching](#5-offline-and-caching) |
@@ -71,6 +72,57 @@ This regenerates the SQL. For a project that already has the tables, write a new
 
 ---
 
+## 2b. Accounts and billing
+
+### Components
+| Piece | File |
+|---|---|
+| Plan catalog (single source) | `src/lib/plans.ts` → `node scripts/gen-billing-migration.ts` |
+| Schema, entitlements, sign-up trigger | `supabase/migrations/20261021000000_auth_billing.sql` (`accounts`, `billing_plans`, `billing_customers`, `billing_subscriptions`, `billing_events`, `my_active_plans()`, `has_feature()`, `my_entitlements()`) |
+| Local-parity profiles table | `supabase/migrations/20261019000000_base_profiles_local_parity.sql` (no-op on the hosted project) |
+| Edge Functions | `supabase/functions/create-checkout-session`, `customer-portal`, `stripe-webhook`, shared `_shared/billing.ts` |
+| Frontend | `src/lib/auth.tsx`, `src/pages/Account.tsx`, `src/components/billing/Paywall.tsx`, gating in `src/pages/Biz.tsx` and `src/components/oss/extensions.tsx` |
+
+### Go-live steps
+1. **Migrations:** apply `20261019000000_…`, `20261020_…`, `20261021000000_…` (`supabase db push`).
+2. **Supabase Auth settings:** Site URL = your site; add `https://your-site/account` to redirect URLs; decide on email confirmation; configure SMTP for auth emails.
+3. **Stripe (test mode first):** create four recurring monthly prices and give each price the metadata key **`plan_code`**:
+   | Product | Price | `plan_code` |
+   |---|---|---|
+   | Roaster Pro | $49 | `roaster_pro` |
+   | Roaster Business | $149 | `roaster_business` |
+   | Shop Pro | $49 | `shop_pro` |
+   | Shop Business | $149 | `shop_business` |
+   Enable the **Customer Portal** and allow switching between Pro and Business within a persona.
+4. **Secrets:**
+   ```bash
+   supabase secrets set STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... SITE_URL=https://your-site
+   ```
+5. **Deploy functions:**
+   ```bash
+   supabase functions deploy create-checkout-session
+   supabase functions deploy customer-portal
+   supabase functions deploy stripe-webhook --no-verify-jwt
+   ```
+6. **Webhook endpoint** in Stripe: `https://<project-ref>.supabase.co/functions/v1/stripe-webhook`, events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `price.created`, `price.updated`. Prices created **after** this point map themselves to plans; for prices created earlier, run `update billing_plans set stripe_price_id = 'price_…' where code = '…'` or edit the price's metadata in Stripe (triggers `price.updated`).
+7. **Test:** Stripe test card `4242 4242 4242 4242`; after checkout `/account` shows the plan within seconds; the tools unlock.
+
+### How access is decided
+- `my_entitlements()` returns the member's persona, active plans (`active`/`trialing` and not past the period end) and features. Free farmer features are granted to everyone.
+- Signed-out visitors get **demo mode** (every tool on seeded data, labelled). Signed-in members are gated by features. If the billing migration is missing, the app treats members as farmer-free and says so on `/account`.
+- One live subscription per persona: switching Pro ↔ Business goes through the Customer Portal (`already_subscribed` otherwise).
+- Webhook events are idempotent (`billing_events`); a failed event is forgotten so Stripe's retry is processed.
+
+### Local end-to-end testing
+```bash
+npx supabase start -x studio,imgproxy,vector,logflare,realtime,storage-api,postgres-meta,supavisor
+npx supabase functions serve --env-file supabase/functions/.env   # STRIPE_WEBHOOK_SECRET=whsec_local... (any test value)
+VITE_SUPABASE_URL=http://127.0.0.1:54321 VITE_SUPABASE_PUBLISHABLE_KEY=<anon key> npm run dev
+```
+Local auth emails are captured by Mailpit at http://127.0.0.1:54324. Webhooks can be exercised without Stripe by signing test events with the local secret (HMAC-SHA256 of `timestamp.payload`, header `t=…,v1=…`), or with `stripe listen --forward-to localhost:54321/functions/v1/stripe-webhook`.
+
+---
+
 ## 3. Build and deploy
 
 ### Docker (any host with Docker)
@@ -126,10 +178,10 @@ To reset a browser's local mirror: DevTools → Application → Local Storage �
 
 ## 6. Security
 
-**Current state (demo):** there is no sign-in; RLS policies allow the `anon` role to read and write the demo tables (both the original tables and the 27 new ones). This is acceptable only for a demo with seeded data.
+**Current state:** accounts and billing tables are owner-scoped (members read only their own `accounts`/`billing_subscriptions`; `billing_customers` and `billing_events` are service-role only; subscriptions can only be written by the webhook). The **business and demo tables** still allow the `anon` role to read and write, which keeps the public demo working but means the paywall is enforced in the UI and billing functions, not yet on those tables.
 
 **Before onboarding real tenants:**
-1. Enable Supabase Auth and add an `owner_id uuid references auth.users` (or tenant id) to business tables.
+1. Add an `owner_id uuid references auth.users` (or tenant id) to business tables and require `public.has_feature('tool:<slug>')` in their write policies, so the paywall holds even against direct API calls. Keep the demo on separate seeded rows (or a separate project).
 2. Replace the `*_anon_*` policies with owner-scoped ones, e.g.
    ```sql
    create policy subscribers_owner_rw on public.subscribers

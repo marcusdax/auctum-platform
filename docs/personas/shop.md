@@ -3,6 +3,21 @@
 **Who this is for:** café, bar and coffee-shop owners, managers and bar staff.
 **Your colour on the platform:** navy.
 
+## Your account and plan
+
+1. Go to **`/account`** → **Create account**, choose **Shop / Bar**, enter your name, business, email and a password (8+ characters).
+2. Pick a plan:
+   | Plan | Price | Includes |
+   |---|---|---|
+   | **Shop Pro** | $49/mo | All 12 shop tools |
+   | **Shop Business** | $149/mo | Shop Pro + Email Campaigns, Automations, CRM, multi-location |
+3. **Subscribe** opens secure Stripe checkout; after paying you return to `/account` and the tools unlock within seconds.
+4. **Manage billing** (on `/account`) changes plan, updates your card, shows invoices or cancels.
+
+Without a plan, tools show **UNLOCK WITH SHOP PRO** and open an upgrade card. Before you sign in you can explore every tool in **demo mode** on sample data.
+
+---
+
 Your desk (`/app/biz?tier=shop`) has **12 native tools**, plus two Inherited Layer pills showing the **14 farmer and roaster tools** read-only — so you can see the evidence behind everything you buy.
 
 ---

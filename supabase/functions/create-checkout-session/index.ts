@@ -1,0 +1,48 @@
+// POST { plan_code, origin? } -> { url } — Stripe Checkout for a subscription plan.
+import { admin, allowedOrigin, corsHeaders, ensureCustomer, json, stripeOrNull, userFromRequest } from "../_shared/billing.ts";
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
+  const user = await userFromRequest(req);
+  if (!user) return json({ error: "sign_in_required" }, 401);
+
+  let body: { plan_code?: string; origin?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "invalid_json" }, 400);
+  }
+
+  const db = admin();
+  const { data: plan } = await db.from("billing_plans").select("code, persona_tier, amount_cents, stripe_price_id, active").eq("code", body.plan_code ?? "").maybeSingle();
+  if (!plan || !plan.active) return json({ error: "unknown_plan" }, 400);
+  if (plan.amount_cents === 0) return json({ error: "free_plan_needs_no_checkout" }, 400);
+
+  const stripe = stripeOrNull();
+  if (!stripe || !plan.stripe_price_id) return json({ error: "billing_not_configured" }, 503);
+
+  // one live subscription per persona tier: upgrades/downgrades go through the portal
+  const { data: existing } = await db
+    .from("billing_subscriptions")
+    .select("id, plan_code, status, billing_plans!inner(persona_tier)")
+    .eq("user_id", user.id)
+    .in("status", ["active", "trialing", "past_due"])
+    .eq("billing_plans.persona_tier", plan.persona_tier);
+  if (existing && existing.length) return json({ error: "already_subscribed", plan_code: existing[0].plan_code }, 409);
+
+  const customer = await ensureCustomer(stripe, user.id, user.email);
+  const origin = allowedOrigin(body.origin ?? req.headers.get("origin"));
+  const session = await stripe.checkout.sessions.create({
+    mode: "subscription",
+    customer,
+    client_reference_id: user.id,
+    line_items: [{ price: plan.stripe_price_id, quantity: 1 }],
+    allow_promotion_codes: true,
+    subscription_data: { metadata: { supabase_user_id: user.id, plan_code: plan.code } },
+    success_url: `${origin}/account?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/account?checkout=cancelled`,
+  });
+  return json({ url: session.url });
+});

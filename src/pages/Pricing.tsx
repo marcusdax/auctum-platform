@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { fmtPrice, planByCode } from "@/lib/plans";
 import { motion } from "framer-motion";
 import FolioMark from "@/components/FolioMark";
 import GhostButton from "@/components/GhostButton";
@@ -235,47 +236,52 @@ interface Plan {
   name: string;
   price: string;
   accent: string;
-  tierParam: string;
+  /** where SELECT goes: account creation, continuing to checkout for paid plans */
+  to: string;
   flag?: string;
   features: string[];
 }
+
+// Prices come from the shared catalog (src/lib/plans.ts) — the same rows the billing migration seeds.
+const price = (code: string) => fmtPrice(planByCode(code)?.amount_cents ?? 0).toUpperCase();
 
 const PLANS: Plan[] = [
   {
     name: "CUPPER",
     price: "$0",
     accent: "var(--c-consumer)",
-    tierParam: "consumer",
+    to: "/account?mode=signup&persona=consumer",
     features: ["TRUST HOME", "SCAN-TO-STORY", "FOLLOW GRAPH", "FEED", "LEARN BASICS"],
   },
   {
     name: "ROASTER PRO",
-    price: "$49/MO",
+    price: price("roaster_pro"),
     accent: "var(--c-roaster)",
-    tierParam: "roaster-pro",
-    features: [
-      "ALL 8 ROASTER TOOLS",
-      "INHERITED FARMER LAYER",
-      "LOT VERIFICATION VIEW",
-      "ORDER PIPELINE",
-      "GROUP BUYING",
-      "MARKETING COMPOSER",
-    ],
+    to: "/account?mode=signup&plan=roaster_pro",
+    features: ["7 ROASTER TOOLS", "INHERITED FARMER LAYER", "LOT VERIFICATION + INTAKE QC", "RECIPE VERSIONING + ARTISAN IMPORT", "ORDER PIPELINE + RFQ", "GROUP BUYING + ORDER CYCLES"],
   },
   {
     name: "ROASTER BUSINESS",
-    price: "$149/MO",
+    price: price("roaster_business"),
     accent: "var(--c-roaster)",
-    tierParam: "roaster-business",
+    to: "/account?mode=signup&plan=roaster_business",
     flag: "FOR DISTILLERS & MULTI-SEAT",
-    features: [
-      "EVERYTHING IN PRO",
-      "CUSTOM LOTS & RECIPE VERSIONING AT SCALE",
-      "COUNTERPARTY SCORING",
-      "COMPLIANCE-LICENSE MODULE (DISTILLERS)",
-      "PRIORITY SETTLEMENT",
-      "MULTI-SEAT",
-    ],
+    features: ["EVERYTHING IN PRO", "LICENSE COMPLIANCE (DISTILLERS)", "MULTI-SEAT"],
+  },
+  {
+    name: "SHOP PRO",
+    price: price("shop_pro"),
+    accent: "var(--c-shop)",
+    to: "/account?mode=signup&plan=shop_pro",
+    features: ["ALL 12 SHOP TOOLS", "POS + INVENTORY", "MENU ENGINEERING + RECIPE COSTING", "LOYALTY, PUNCH CARDS, REFERRALS", "QR PRINT BATCHES + SEO"],
+  },
+  {
+    name: "SHOP BUSINESS",
+    price: price("shop_business"),
+    accent: "var(--c-shop)",
+    to: "/account?mode=signup&plan=shop_business",
+    flag: "MARKETING AUTOMATION",
+    features: ["EVERYTHING IN SHOP PRO", "EMAIL CAMPAIGNS", "AUTOMATIONS", "CRM", "MULTI-LOCATION"],
   },
 ];
 
@@ -290,12 +296,12 @@ function PlansSection() {
           <WordReveal text="Tools, priced plainly." />
         </h2>
 
-        <div className="mt-14 grid gap-6 md:grid-cols-3">
+        <div className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {PLANS.map((plan, i) => (
             <motion.button
               key={plan.name}
               type="button"
-              onClick={() => navigate(`/app?tier=${plan.tierParam}`)}
+              onClick={() => navigate(plan.to)}
               className="group relative border border-[var(--hairline)] bg-[var(--parchment)] text-left"
               initial={{ opacity: 0, y: 32 }}
               whileInView={{ opacity: 1, y: 0 }}

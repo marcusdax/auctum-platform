@@ -8,9 +8,10 @@
 
 ## 1. Getting in
 
-1. Open the platform and choose **Enter the platform**, or go to `/app`.
-2. Use the **persona switcher** (top of the app) and choose **Farmer**. The address bar shows `?tier=farmer`.
-3. The five icons on the left (bottom on a phone) are your primitives: **Feed · Trust · Biz · Market · Learn**.
+1. Create a free account at **`/account`** → **Create account** → **Farmer** (name, farm, email, password). There is nothing to pay — no plan, no card.
+2. Open the platform and choose **Enter the platform**, or go to `/app`.
+3. Use the **persona switcher** (top of the app) and choose **Farmer**. The address bar shows `?tier=farmer`.
+4. The five icons on the left (bottom on a phone) are your primitives: **Feed · Trust · Biz · Market · Learn**.
 
 > First visit tip: `/app/learn?tier=farmer&first=1` opens Learn with the "start with Track D" welcome.
 
