@@ -31,10 +31,8 @@ const SHOP = "var(--c-shop)";
 const TOKEN_TTL_S = 120;
 
 /** Normalise to digits with leading + so "+1 (718) 555-0133" == "+17185550133". */
-export const normPhone = (p: string) => {
-  const d = p.replace(/[^\d+]/g, "");
-  return d.startsWith("+") ? `+${d.slice(1).replace(/\+/g, "")}` : d.replace(/\+/g, "");
-};
+/** Compare phones on the national number (last 9 digits): "+84 91 222 3333" === "0912 223 333". Same rule as phone_digits() in SQL. */
+export const normPhone = (p: string) => p.replace(/\D/g, "").slice(-9);
 
 interface Token {
   cardId: string;
@@ -367,12 +365,13 @@ export function Referrals() {
         </form>
       </div>
       <div className="mt-4">
-        <Cap>ATTRIBUTION LOG</Cap>
+        <Cap>ATTRIBUTION LOG — LINK CLAIMS ARRIVE ON THEIR OWN; THE CUSTOMER'S FIRST STAMP CONVERTS THEM AUTOMATICALLY</Cap>
         <Table
-          head={["REFEREE", "CODE", "ARRIVED", "STATUS"]}
+          head={["REFEREE", "CODE", "VIA", "ARRIVED", "STATUS"]}
           rows={evs.rows.map((e) => [
             e.referee_name,
             mine.find((c) => c.id === e.code_id)?.code ?? "—",
+            e.source === "link" ? `SHARE LINK${e.landing_path ? ` · ${e.landing_path}` : ""}` : "STAFF",
             fmtDate(e.created_at),
             e.reward_issued ? (
               <span key="s" style={{ color: "var(--status-verified)" }}>CONVERTED · REWARDED {fmtDate(e.converted_at)}</span>

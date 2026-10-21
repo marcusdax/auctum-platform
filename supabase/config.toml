@@ -417,3 +417,7 @@ enabled = true
 # Stripe signs webhook requests; the function verifies the Stripe signature itself.
 [functions.stripe-webhook]
 verify_jwt = false
+
+# Email links are opened from inboxes with no session; every link is HMAC-signed instead.
+[functions.email-link]
+verify_jwt = false

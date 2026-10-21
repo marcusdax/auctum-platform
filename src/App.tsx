@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Routes, Route, Navigate } from "react-router";
+import { Routes, Route, Navigate, useLocation } from "react-router";
+import { captureRef } from "@/lib/referral";
 import Lenis from "lenis";
 import Layout from "@/components/Layout";
 import Home from "@/pages/Home";
@@ -43,8 +44,17 @@ function Stub({ name }: { name: string }) {
   );
 }
 
+/** A ?ref= share link can land on any page; keep the code until it is claimed. */
+function useReferralCapture() {
+  const { search, pathname } = useLocation();
+  useEffect(() => {
+    if (search.includes("ref=")) captureRef(search, pathname);
+  }, [search, pathname]);
+}
+
 export default function App() {
   useLenis();
+  useReferralCapture();
   return (
     <Layout>
       <Routes>

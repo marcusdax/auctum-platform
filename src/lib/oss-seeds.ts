@@ -95,7 +95,7 @@ export const SEED_INVENTORY_MOVES: InventoryMove[] = [
 ];
 
 /* ---------- listmonk — subscribers / campaigns ---------- */
-export interface Subscriber { id: string; shop_id: string; email: string; name: string; status: "unconfirmed" | "confirmed" | "unsubscribed"; attribs: Record<string, string | number>; created_at: string }
+export interface Subscriber { id: string; shop_id: string; email: string; name: string; status: "unconfirmed" | "confirmed" | "unsubscribed"; attribs: Record<string, string | number>; created_at: string; account_id?: string | null; confirm_sent_at?: string | null; confirmed_at?: string | null }
 const sub = (n: number, name: string, email: string, status: Subscriber["status"], attribs: Subscriber["attribs"], at: string): Subscriber => ({ id: sid(4, n), shop_id: SHOP_ID, email, name, status, attribs, created_at: at });
 export const SEED_SUBSCRIBERS: Subscriber[] = [
   sub(1, "Amara Okafor", "amara@example.com", "confirmed", { favorite: "Lạc Dương Pour-Over", visits: 14, spend: 212.5, last_visit: "2026-10-18" }, "2026-08-02T10:00:00Z"),
@@ -120,10 +120,15 @@ export const SEED_CAMPAIGNS: Campaign[] = [
   },
 ];
 
-export interface CampaignDelivery { id: string; campaign_id: string; subscriber_id: string; status: "queued" | "exported"; opened_at: string | null; clicked_at: string | null; created_at: string }
+export interface CampaignDelivery { id: string; campaign_id: string; subscriber_id: string; status: "queued" | "exported" | "sent" | "failed" | "suppressed"; opened_at: string | null; clicked_at: string | null; created_at: string; sent_at?: string | null }
 export const SEED_DELIVERIES: CampaignDelivery[] = [1, 2, 3, 5].map((s, i) => ({
   id: sid(6, i + 1), campaign_id: sid(5, 1), subscriber_id: sid(4, s), status: "exported", opened_at: i < 3 ? "2026-10-14T18:00:00Z" : null, clicked_at: i < 1 ? "2026-10-14T18:05:00Z" : null, created_at: "2026-10-14T14:00:00Z",
 }));
+
+/* ---------- email queue + automation runs (server-side, no seeds) ---------- */
+export interface EmailQueueRow { id: string; kind: "optin" | "campaign" | "automation" | "receipt" | "notification"; to_email: string; to_name: string; subject: string; status: "queued" | "sending" | "sent" | "failed" | "suppressed"; attempts: number; last_error: string | null; provider: string | null; campaign_id: string | null; subscriber_id: string | null; sent_at: string | null; opened_at: string | null; clicked_at: string | null; created_at: string }
+export interface AutomationRun { id: string; automation_id: string; subscriber_id: string; step: number; status: "active" | "waiting" | "done" | "exited"; due_at: string; log: Array<Record<string, unknown>>; created_at: string }
+export interface ContactPoints { id: string; subscriber_id: string; points: number; updated_at: string }
 
 /* ---------- Mautic — automations + point rules ---------- */
 export type AutoNode =
@@ -186,7 +191,7 @@ export interface ReferralCode { id: string; shop_id: string; referrer_name: stri
 export const SEED_REFERRAL_CODES: ReferralCode[] = [
   { id: sid(13, 1), shop_id: SHOP_ID, referrer_name: "Amara Okafor", referrer_phone: "+44 7700 900111", code: "LEDGER-AMARA", created_at: "2026-09-10T10:00:00Z" },
 ];
-export interface ReferralEvent { id: string; code_id: string; referee_name: string; referee_phone: string; converted_at: string | null; reward_issued: boolean; created_at: string }
+export interface ReferralEvent { id: string; code_id: string; referee_name: string; referee_phone: string; converted_at: string | null; reward_issued: boolean; created_at: string; source?: "staff" | "link"; landing_path?: string | null }
 export const SEED_REFERRAL_EVENTS: ReferralEvent[] = [
   { id: sid(14, 1), code_id: sid(13, 1), referee_name: "Diego Ramos", referee_phone: "+1 718 555 0144", converted_at: "2026-10-19T12:30:00Z", reward_issued: true, created_at: "2026-10-19T12:00:00Z" },
 ];

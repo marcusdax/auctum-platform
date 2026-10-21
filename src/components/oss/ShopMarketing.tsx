@@ -10,8 +10,10 @@
  *  CRM         (twentyhq/twenty, krayin/laravel-crm)  stage pipeline with
  *              per-stage rotting windows, activity timeline, stage moves.
  */
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTable } from "@/lib/store";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import {
   SEED_AUTOMATIONS,
   SEED_CAMPAIGNS,
@@ -26,11 +28,13 @@ import {
   STAGE_ROTTING_DAYS,
   type AutoNode,
   type Automation,
+  type AutomationRun,
   type Campaign,
   type CampaignDelivery,
   type CrmActivity,
   type CrmContact,
   type CrmStage,
+  type EmailQueueRow,
   type ReferralCode,
   type ReferralEvent,
   type ScoreRule,
@@ -133,6 +137,36 @@ function toMbox(c: Campaign, recipients: Subscriber[]): string {
 }
 
 /* ================================================================== */
+/* Live sending — email_queue → email-worker (supabase/functions)       */
+/* ================================================================== */
+
+/** Ask the worker to deliver what is queued now (the scheduler also runs it every minute). */
+async function pokeWorker(): Promise<{ sent: number; failed: number; provider: string } | null> {
+  const { data, error } = await supabase.functions.invoke("email-worker", { body: {} });
+  return error ? null : (data as { sent: number; failed: number; provider: string });
+}
+
+const rpcError = (e: { message?: string } | null) => (e?.message ?? "UNREACHABLE").toUpperCase();
+
+/** The signed-in member's own email queue (opt-ins, campaigns, automation steps). */
+function useEmailQueue(enabled: boolean) {
+  const [rows, setRows] = useState<EmailQueueRow[]>([]);
+  const reload = useCallback(async () => {
+    if (!enabled) return setRows([]);
+    const { data } = await supabase
+      .from("email_queue")
+      .select("id,kind,to_email,to_name,subject,status,attempts,last_error,provider,campaign_id,subscriber_id,sent_at,opened_at,clicked_at,created_at")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    setRows((data as EmailQueueRow[]) ?? []);
+  }, [enabled]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+  return { rows, reload };
+}
+
+/* ================================================================== */
 /* CAMPAIGNS                                                           */
 /* ================================================================== */
 
@@ -150,6 +184,11 @@ export function Campaigns() {
   const [editId, setEditId] = useState<string | null>(null);
   const [cf, setCf] = useState({ name: "", subject: "", body: "", segment: "confirmed" as Segment });
   const [previewSub, setPreviewSub] = useState<string>("");
+  const [sendAt, setSendAt] = useState("");
+  const { user } = useAuth();
+  // signed in with the tables live: real sending; otherwise the demo exports an .mbox
+  const live = !!user && subs.mode === "LIVE" && camps.mode === "LIVE";
+  const queue = useEmailQueue(live);
 
   const shopSubs = subs.rows.filter((s) => s.shop_id === SHOP_ID);
   const segCounts = useMemo(() => Object.fromEntries(SEGMENTS.map(([k]) => [k, shopSubs.filter((s) => inSegment(s, k)).length])), [shopSubs]);
@@ -171,7 +210,12 @@ export function Campaigns() {
     }
     await subs.insert({ shop_id: SHOP_ID, email, name: sf.name.trim(), status: "unconfirmed", attribs: { ...attribs, last_visit: attribs.last_visit ?? new Date().toISOString().slice(0, 10) }, created_at: new Date().toISOString() });
     setSf({ name: "", email: "", attribs: '{"favorite": "", "visits": 1, "spend": 0}' });
-    setMsg(`${email.toUpperCase()} ADDED — UNCONFIRMED UNTIL THEY OPT IN`);
+    if (live) {
+      // the database queued the confirmation email; deliver it now
+      const r = await pokeWorker();
+      await queue.reload();
+      setMsg(`${email.toUpperCase()} ADDED — CONFIRMATION EMAIL ${r ? `SENT (${r.provider.toUpperCase()})` : "QUEUED"} · UNCONFIRMED UNTIL THEY CLICK IT`);
+    } else setMsg(`${email.toUpperCase()} ADDED — UNCONFIRMED UNTIL THEY OPT IN (DEMO: NO EMAIL LEAVES THIS DEVICE)`);
   };
 
   const startNew = () => {
@@ -208,6 +252,21 @@ export function Campaigns() {
     if (editing.status === "sent") return setErr("ALREADY SENT — DUPLICATE SENDS ARE BLOCKED.");
     if (!recipients.length) return setErr("NO CONFIRMED SUBSCRIBERS IN THIS SEGMENT.");
     if (rendered?.unknown.length) return setErr(`UNKNOWN MERGE TAGS: ${rendered.unknown.join(" ")}`);
+    if (live) {
+      const at = sendAt ? new Date(sendAt) : null;
+      if (at && Number.isNaN(at.getTime())) return setErr("SCHEDULE TIME IS NOT A VALID DATE.");
+      await camps.update(editing.id, { subject: cf.subject, body: cf.body, segment: cf.segment, send_at: at ? at.toISOString() : null });
+      const { data, error } = await supabase.rpc("enqueue_campaign", { p_campaign: editing.id });
+      if (error) return setErr(rpcError(error));
+      const res = data as { status: string; queued: number; sendAt?: string };
+      if (res.status === "scheduled") {
+        await camps.reload();
+        return setMsg(`SCHEDULED FOR ${new Date(res.sendAt!).toLocaleString()} — THE SCHEDULER SENDS IT THEN`);
+      }
+      const w = await pokeWorker();
+      await Promise.all([camps.reload(), dels.reload(), queue.reload()]);
+      return setMsg(`${res.queued} QUEUED · ${w ? `${w.sent} SENT VIA ${w.provider.toUpperCase()}${w.failed ? ` · ${w.failed} RETRYING` : ""}` : "THE WORKER WILL DELIVER WITHIN A MINUTE"}`);
+    }
     const c = { ...editing, subject: cf.subject, body: cf.body, segment: cf.segment };
     for (const s of recipients) {
       if (dels.rows.some((d) => d.campaign_id === c.id && d.subscriber_id === s.id)) continue;
@@ -215,7 +274,18 @@ export function Campaigns() {
     }
     await camps.update(c.id, { status: "sent", send_at: new Date().toISOString(), sent_count: recipients.length });
     downloadText(`${c.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.mbox`, toMbox(c, recipients), "application/mbox");
-    setMsg(`${recipients.length} MESSAGES RENDERED — OUTBOX .MBOX DOWNLOADED FOR YOUR SMTP RELAY`);
+    setMsg(`DEMO — ${recipients.length} MESSAGES RENDERED AND EXPORTED AS .MBOX. SIGN IN ON SHOP BUSINESS TO SEND FOR REAL.`);
+  };
+
+  const resend = async (s: Subscriber) => {
+    setErr(null);
+    const { data, error } = await supabase.rpc("resend_optin", { p_subscriber: s.id });
+    if (error) return setErr(rpcError(error));
+    const r = data as { queued: boolean; reason?: string };
+    if (!r.queued) return setMsg(`NOT RESENT — ${String(r.reason).toUpperCase()}`);
+    await pokeWorker();
+    await queue.reload();
+    setMsg(`CONFIRMATION RESENT TO ${s.email.toUpperCase()}`);
   };
 
   const setStatus = async (s: Subscriber, status: Subscriber["status"]) => {
@@ -263,9 +333,14 @@ export function Campaigns() {
                 `${r.R}${r.F}${r.M} · ${r.label.toUpperCase()}`,
                 <span key="a" className="text-[10px] text-slate">{JSON.stringify(s.attribs)}</span>,
                 <span key="x" className="flex flex-wrap gap-1">
+                  {s.status === "unconfirmed" && live && (
+                    <Btn accent={SHOP} onClick={() => void resend(s)}>
+                      RESEND CONFIRMATION
+                    </Btn>
+                  )}
                   {s.status === "unconfirmed" && (
                     <Btn accent={SHOP} onClick={() => void setStatus(s, "confirmed")}>
-                      RECORD OPT-IN
+                      RECORD OPT-IN (IN PERSON)
                     </Btn>
                   )}
                   {s.status !== "unsubscribed" && (
@@ -326,11 +401,36 @@ export function Campaigns() {
                 NEW CAMPAIGN
               </Btn>
             </div>
-            <Cap className="mt-3">OPEN/CLICK RATES COME FROM YOUR SMTP PROVIDER'S WEBHOOKS ONCE A RELAY IS CONNECTED; EXPORTED SENDS SHOW THE LOGGED VALUES.</Cap>
+            <Cap className="mt-3">
+              {live
+                ? "LIVE — SENT BY THE EMAIL WORKER. OPENS AND CLICKS ARE RECORDED THROUGH SIGNED LINKS; EVERY MAIL CARRIES ONE-CLICK UNSUBSCRIBE."
+                : "DEMO — SENDS ARE RENDERED AND EXPORTED AS .MBOX; NOTHING LEAVES THIS DEVICE. SIGN IN ON SHOP BUSINESS TO SEND."}
+            </Cap>
           </div>
 
           {editId && (
             <div className="border border-[var(--hairline)] p-4">
+              {live && editing && editing.status === "sent" && (
+                <div className="mb-4">
+                  <Cap>DELIVERY LOG</Cap>
+                  <Table
+                    head={["TO", "STATUS", "SENT", "OPENED", "CLICKED"]}
+                    rows={queue.rows
+                      .filter((q) => q.campaign_id === editing.id && q.kind === "campaign")
+                      .map((q) => [
+                        q.to_email,
+                        <span key="s" style={{ color: q.status === "sent" ? "var(--status-verified)" : q.status === "failed" ? "var(--oxblood)" : "var(--status-review)" }}>
+                          {q.status.toUpperCase()}
+                          {q.last_error ? ` · ${q.last_error.slice(0, 40)}` : ""}
+                        </span>,
+                        fmtDate(q.sent_at),
+                        q.opened_at ? "✓" : "—",
+                        q.clicked_at ? "✓" : "—",
+                      ])}
+                    empty="NOTHING QUEUED FOR THIS CAMPAIGN."
+                  />
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Lbl label="CAMPAIGN NAME">
                   <In value={cf.name} onChange={(e) => setCf({ ...cf, name: e.target.value })} disabled={editing?.status === "sent"} />
@@ -369,6 +469,13 @@ export function Campaigns() {
                 <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap bg-[var(--parchment-deep)] p-3 font-mono text-[11px] text-ink">{rendered?.text}</pre>
                 {rendered && rendered.unknown.length > 0 && <Err msg={`UNRESOLVED TAGS FOR THIS SUBSCRIBER: ${rendered.unknown.join(" ")}`} />}
               </div>
+              {live && editing && editing.status !== "sent" && (
+                <div className="mt-3 max-w-xs">
+                  <Lbl label={editing.status === "scheduled" && editing.send_at ? `SCHEDULED — ${new Date(editing.send_at).toLocaleString()}` : "SEND LATER (OPTIONAL)"}>
+                    <In type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} />
+                  </Lbl>
+                </div>
+              )}
               <div className="mt-3 flex flex-wrap gap-2">
                 {editing?.status !== "sent" && (
                   <Btn accent={SHOP} onClick={() => void saveCampaign()}>
@@ -377,7 +484,7 @@ export function Campaigns() {
                 )}
                 {editing && editing.status !== "sent" && (
                   <Btn accent={SHOP} solid onClick={() => void send()}>
-                    SEND TO {recipients.length} — EXPORT OUTBOX
+                    {live ? (sendAt ? `SCHEDULE FOR ${recipients.length}` : `SEND TO ${recipients.length}`) : `DEMO — EXPORT ${recipients.length} AS .MBOX`}
                   </Btn>
                 )}
                 {editing?.status === "sent" && (
@@ -431,11 +538,39 @@ export function Automations() {
   const [draft, setDraft] = useState<AutoNode>({ kind: "wait", days: 2 });
   const [run, setRun] = useState<RunRow[] | null>(null);
   const [newName, setNewName] = useState("");
+  const { user } = useAuth();
+  // signed in with the tables live: the server runs automations on real events
+  const live = !!user && autos.mode === "LIVE";
+  const runs = useTable<AutomationRun>("automation_runs", []);
+  const [points, setPoints] = useState<Record<string, number>>({});
+  const [tickMsg, setTickMsg] = useState<string | null>(null);
+  const [tickErr, setTickErr] = useState<string | null>(null);
+  const loadPoints = useCallback(async () => {
+    if (!live) return;
+    const { data } = await supabase.from("contact_points").select("subscriber_id,points");
+    setPoints(Object.fromEntries(((data as { subscriber_id: string; points: number }[]) ?? []).map((r) => [r.subscriber_id, r.points])));
+  }, [live]);
+  useEffect(() => {
+    void loadPoints();
+  }, [loadPoints]);
+
+  const tickNow = async () => {
+    setTickErr(null);
+    setTickMsg(null);
+    const { data, error } = await supabase.rpc("automation_tick_mine");
+    if (error) return setTickErr(rpcError(error));
+    const r = data as { runsAdvanced: number; emailsQueued: number; lapsedEntered: number };
+    const w = r.emailsQueued ? await pokeWorker() : null;
+    await Promise.all([runs.reload(), loadPoints()]);
+    setTickMsg(`${r.runsAdvanced} RUNS ADVANCED · ${r.emailsQueued} EMAILS QUEUED${w ? ` · ${w.sent} SENT` : ""} · ${r.lapsedEntered} NEW WIN-BACK ENTRIES`);
+  };
 
   const auto = autos.rows.find((a) => a.id === sel) ?? autos.rows[0];
 
   const pointsFor = (event: string) => rules.rows.find((r) => r.event === event)?.points ?? 0;
   const leadScore = (s: Subscriber) => {
+    // live: the persisted score the server keeps; demo: computed from the logged activity
+    if (live) return points[s.id] ?? 0;
     const ds = dels.rows.filter((d) => d.subscriber_id === s.id);
     const visits = Number(s.attribs.visits ?? 0);
     const myCodes = refCodes.rows.filter((c) => c.referrer_name === s.name).map((c) => c.id);
@@ -637,6 +772,35 @@ export function Automations() {
               </Btn>
               <Cap>NOTHING IS SENT OR WRITTEN IN A DRY RUN.</Cap>
             </div>
+            {live && (
+              <div className="mt-4 border-t border-[var(--hairline)] pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Cap>LIVE RUNS — STARTED BY REAL EVENTS (OPT-IN CONFIRMED · FIRST STAMP · 30 DAYS QUIET)</Cap>
+                  <Btn accent={SHOP} onClick={() => void tickNow()}>
+                    RUN DUE STEPS NOW
+                  </Btn>
+                </div>
+                <Table
+                  head={["CONTACT", "STATUS", "STEP", "NEXT", "LAST"]}
+                  rows={runs.rows
+                    .filter((r) => r.automation_id === auto.id)
+                    .map((r) => {
+                      const last = r.log[r.log.length - 1] as Record<string, unknown> | undefined;
+                      return [
+                        subs.rows.find((x) => x.id === r.subscriber_id)?.name ?? r.subscriber_id.slice(0, 8),
+                        <span key="s" style={{ color: r.status === "done" ? "var(--status-verified)" : r.status === "exited" ? "var(--oxblood)" : "var(--status-review)" }}>{r.status.toUpperCase()}</span>,
+                        `${r.step}/${auto.nodes.length}`,
+                        r.status === "waiting" ? fmtDate(r.due_at) : "—",
+                        <span key="l" className="text-[10px]">{last ? Object.entries(last).filter(([k]) => k !== "at").map(([k, v]) => `${k}: ${String(v)}`).join(" · ") : "—"}</span>,
+                      ];
+                    })}
+                  empty={auto.active ? "NO RUNS YET — THEY START WHEN A MATCHING EVENT HAPPENS." : "PAUSED — ACTIVATE IT TO START RUNS ON REAL EVENTS."}
+                />
+                <Receipt msg={tickMsg} accent={SHOP} />
+                <Err msg={tickErr} />
+                <Cap className="mt-2">THE SCHEDULER ADVANCES DUE STEPS EVERY 5 MINUTES; WAITS ARE REAL DAYS.</Cap>
+              </div>
+            )}
             {run && (
               <div className="mt-3">
                 <Table

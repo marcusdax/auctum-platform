@@ -15,6 +15,7 @@ import DescentChapter from "@/components/home/DescentChapter";
 import { fetchLots, fetchTrustBadges, fetchToolsByTier } from "@/lib/supabase";
 import { FALLBACK_LOTS, FALLBACK_TRUST_BADGES, FALLBACK_TOOLS } from "@/lib/fallback-data";
 import type { Lot, TrustBadge, Tool } from "@/lib/fallback-data";
+import ReferralClaim from "@/components/ReferralClaim";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -421,6 +422,9 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <div className="mx-auto max-w-[1296px] px-4 md:px-8">
+        <ReferralClaim />
+      </div>
       <ProofTicker />
       <Creed />
       <LadderSection />

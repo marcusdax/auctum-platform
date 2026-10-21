@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
+import ReferralClaim from "@/components/ReferralClaim";
 import { AnimatePresence, motion } from "framer-motion";
 import GhostButton from "@/components/GhostButton";
 import HashChainBlock from "@/components/HashChainBlock";
@@ -704,6 +705,9 @@ export default function ScanPage() {
         </span>
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO LOGIN NEEDED</span>
       </div>
+
+      {/* a shared ?ref= link lands here: let the new customer claim it */}
+      <ReferralClaim />
 
       <motion.div
         className="mt-6"

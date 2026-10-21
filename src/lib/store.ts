@@ -60,6 +60,27 @@ export function newId(): string {
   return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/**
+ * Tables with an account_id owner column (supabase/migrations/20261023000000_tenant_rls.sql).
+ * Signed in, a member sees their own rows there; signed out, the shared sample rows.
+ * Order cycles, certificates and tree heads are public logs and stay unfiltered.
+ */
+export const TENANT_TABLES = new Set([
+  "pos_sales", "inventory_moves", "recipe_lines", "subscribers", "campaigns", "campaign_deliveries", "automations",
+  "score_rules", "crm_contacts", "crm_activities", "loyalty_cards", "stamp_events", "referral_codes", "referral_events",
+  "cycle_ledger", "price_lists", "quality_inspections", "rfqs", "review_sources", "farm_logs",
+  "email_queue", "automation_runs", "contact_points", "pos_shifts", "green_inventory", "crm_tasks", "crm_quotes", "form_definitions",
+]);
+
+async function sessionUserId(): Promise<string | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Remote availability per table, memoised for the session. */
 const remoteOk = new Map<string, boolean>();
 
@@ -85,6 +106,8 @@ export async function loadRows<T extends Row>(
   if (await probe(table)) {
     try {
       let q = supabase.from(table).select("*");
+      const uid = TENANT_TABLES.has(table) ? await sessionUserId() : null;
+      if (uid) q = q.eq("account_id", uid);
       if (order) q = q.order(order.column, { ascending: order.ascending ?? true });
       const { data, error } = await q;
       if (!error && data) {
@@ -167,6 +190,8 @@ export async function flushLocal(table: string): Promise<number> {
   }
   try {
     const { error } = await supabase.from(table).upsert(rows);
+    // refused by row-level security (e.g. edits to shared sample rows): keep them local, stop retrying
+    if (error?.code === "42501") writePending(table, []);
     if (error) return 0;
     writePending(table, []);
     return rows.length;
