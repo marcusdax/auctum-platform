@@ -1,0 +1,212 @@
+# Auctum Ops Manual
+
+For whoever builds, deploys and runs the platform.
+
+| § | Topic |
+|---|---|
+| 1 | [Environments and configuration](#1-environments-and-configuration) |
+| 2 | [Database migration](#2-database-migration) |
+| 3 | [Build and deploy](#3-build-and-deploy) |
+| 4 | [Data flow: LIVE vs LOCAL](#4-data-flow-live-vs-local) |
+| 5 | [Offline and caching](#5-offline-and-caching) |
+| 6 | [Security](#6-security) |
+| 7 | [Monitoring and health](#7-monitoring-and-health) |
+| 8 | [Backups and recovery](#8-backups-and-recovery) |
+| 9 | [Routine operations](#9-routine-operations) |
+| 10 | [Release checklist](#10-release-checklist) |
+| 11 | [Troubleshooting](#11-troubleshooting) |
+
+---
+
+## 1. Environments and configuration
+
+| Item | Where | Notes |
+|---|---|---|
+| Supabase URL | `src/lib/supabase.ts` (`SUPABASE_URL`) | Project `auctum-platform` |
+| Supabase publishable key | `src/lib/supabase.ts` (`SUPABASE_PUBLISHABLE_KEY`) | Browser-safe by design; protection comes from RLS |
+| Web port (Docker) | `docker-compose.yml` | `8088:80` |
+| nginx | `nginx.conf` | SPA fallback, cache headers, `/healthz` |
+| Service worker | `public/sw.js` | Cache names `auctum-shell-v1`, `auctum-learn-v1` |
+
+To point at a different Supabase project (staging/production), change the two constants in `src/lib/supabase.ts`, apply all migrations to that project, rebuild and redeploy. (Moving them to `VITE_` environment variables is a recommended follow-up.)
+
+Requirements: Node 20+ (Docker image uses Node 22), npm 10+, Docker 24+ for container builds.
+
+---
+
+## 2. Database migration
+
+The base schema (profiles, tools, lots, trust_badges, cupping_scores, reviews, feed_posts, follows, listings, orders, courses, enrollments, menu_items, loyalty_*, harvest_logs, plots, plot_scores, recipes, recipe_versions, story_entries, scan_events, tips, farmer_payouts, roaster_catalog_items, license_records, group_buy_commits, price_benchmarks, integrations) already exists on the project.
+
+`supabase/migrations/20261020_oss_patterns.sql` adds **27 tables** used by the open-source-pattern features, with RLS policies and **114 seed rows**:
+
+`pos_sales, recipe_lines, inventory_moves, subscribers, campaigns, campaign_deliveries, automations, score_rules, crm_contacts, crm_activities, loyalty_cards, stamp_events, referral_codes, referral_events, spaces, space_members, space_posts, order_cycles, cycle_ledger, price_lists, quality_inspections, rfqs, rfq_quotes, certificates, farm_logs, tree_heads, review_sources`
+
+### Apply
+
+**Option A — SQL editor:** Supabase dashboard → SQL Editor → paste the file → Run.
+
+**Option B — CLI:**
+```bash
+supabase link --project-ref <project-ref>
+supabase db push
+```
+
+The migration is **idempotent** (`create table if not exists`, `drop policy if exists`, `on conflict (id) do nothing`) and ends with `notify pgrst, 'reload schema'` so PostgREST sees the new tables immediately. It has been validated on PostgreSQL (runs clean twice).
+
+### Verify
+```sql
+select count(*) from information_schema.tables
+where table_schema = 'public' and table_name in
+('pos_sales','subscribers','order_cycles','tree_heads','review_sources'); -- expect 5
+```
+In the app, tools should switch from `LOCAL STORE — … PENDING MIGRATION` to `LIVE — public.<table>` on next load.
+
+### Changing seed data
+Seed rows live in `src/lib/oss-seeds.ts` (single source of truth). After editing:
+```bash
+node scripts/gen-oss-migration.ts
+```
+This regenerates the SQL. For a project that already has the tables, write a new dated migration rather than editing the applied one.
+
+---
+
+## 3. Build and deploy
+
+### Docker (any host with Docker)
+```bash
+docker compose up -d --build     # build + start
+docker compose logs -f web       # logs
+docker compose down              # stop
+```
+Image: two stages — `node:22-alpine` runs `npm ci` + `npm run build`; `nginx:1.27-alpine` serves `dist/`. ~125 MB. Restart policy `unless-stopped`.
+
+### Static hosting (Vercel, Netlify, Cloudflare Pages, S3+CloudFront)
+```bash
+npm ci
+npm run build    # outputs dist/
+```
+Upload `dist/`. **Required:** a rewrite of all unknown paths to `/index.html` (client-side routes such as `/scan/26-007`, `/p/vuong-family`), and `Cache-Control: no-cache` for `/sw.js` and `/index.html`. Mirror the rules in `nginx.conf`.
+
+### Build notes
+- Run builds on an SSD. On slow spinning disks `npm ci` (≈ 500 packages) can stall for a long time.
+- `package-lock.json` resolves from `registry.npmjs.org`.
+- The build is `tsc -b && vite build`; a type error fails the build.
+- The JS bundle is ~1.6 MB (≈ 460 KB gzip). Route-level code splitting is a recommended follow-up.
+
+---
+
+## 4. Data flow: LIVE vs LOCAL
+
+`src/lib/store.ts` backs the open-source-pattern tools:
+
+| Mode | When | Behaviour |
+|---|---|---|
+| **LIVE** | The table exists and answers | Reads/writes go to Postgres |
+| **LOCAL** | Table missing (before migration) or unreachable | Rows live in the browser's `localStorage` (`auctum:<table>`), seeded from the same seed rows; writes are marked pending |
+
+When a LOCAL table becomes LIVE, the next load **pushes pending local rows up** (`upsert`). LOCAL data is per browser — before the migration, two devices do not share state.
+
+Core pages (`src/lib/supabase.ts`) always render: they combine the bundled story data (`src/lib/fallback-data.ts`) with live rows mapped to the UI's shapes. If Supabase is unreachable they show the bundled data.
+
+Field-capture forms (ODK Form) use a separate durable **outbox** (`auctum:outbox:odk-harvest`) and flush on the browser's `online` event.
+
+To reset a browser's local mirror: DevTools → Application → Local Storage → delete keys starting `auctum:`.
+
+---
+
+## 5. Offline and caching
+
+- The service worker registers **only in production builds** and caches the app shell, `/assets/*`, images and samples.
+- Lesson packs are written by the page to the `auctum-learn-v1` cache at `/offline/learn/track-<X>.json`.
+- **Releasing a change to `sw.js`:** bump the cache name (`auctum-shell-v1` → `-v2`) so old caches are deleted on activate.
+- Some embedded browsers (in-app webviews) refuse service workers; the app still works online there.
+
+---
+
+## 6. Security
+
+**Current state (demo):** there is no sign-in; RLS policies allow the `anon` role to read and write the demo tables (both the original tables and the 27 new ones). This is acceptable only for a demo with seeded data.
+
+**Before onboarding real tenants:**
+1. Enable Supabase Auth and add an `owner_id uuid references auth.users` (or tenant id) to business tables.
+2. Replace the `*_anon_*` policies with owner-scoped ones, e.g.
+   ```sql
+   create policy subscribers_owner_rw on public.subscribers
+     for all to authenticated
+     using (shop_id in (select id from profiles where user_id = auth.uid()))
+     with check (shop_id in (select id from profiles where user_id = auth.uid()));
+   ```
+3. Keep **public read** only where the product promises it: `trust_badges`, `lots`, `price_benchmarks`, `certificates`, `tree_heads`, published `story_entries`, `reviews`, `profiles`.
+4. Make `tree_heads`, `trust_badges` and `certificates` **append-only** (no update/delete policies) — the transparency log depends on it.
+5. Personal data: `subscribers`, `crm_contacts`, `loyalty_cards`, `referral_*` hold emails and phone numbers — restrict them to the owning shop, honour unsubscribe, and keep opt-in records.
+6. Never put a Supabase **service-role** key in the frontend.
+
+Open-source licensing: AGPL/GPL projects are reimplemented as patterns only; do not paste code from them into this repo.
+
+---
+
+## 7. Monitoring and health
+
+| Check | How |
+|---|---|
+| Container health | `docker ps` shows `(healthy)`; endpoint `GET /healthz` → `ok` |
+| Deep-link routing | `curl -I http://localhost:8088/scan/26-007` → `200 text/html` |
+| Supabase reachable | Trust page shows **LEAVES FROM LIVE TABLES** in the transparency log |
+| Migration applied | Tools show `LIVE — public.<table>` |
+| Log integrity | Record a tree head weekly; **Verify consistency** against it — any failure is an incident |
+
+---
+
+## 8. Backups and recovery
+
+- **Database:** Supabase daily backups (dashboard → Database → Backups); enable PITR for production. Before major changes: `supabase db dump -f backup.sql`.
+- **Code:** GitHub repo `marcusdax/auctum-platform`.
+- **Seeds/migration:** reproducible from `src/lib/oss-seeds.ts` via `scripts/gen-oss-migration.ts`.
+- **Transparency log:** recorded tree heads (`tree_heads`) are the audit anchor — include them in backups; never delete rows.
+
+---
+
+## 9. Routine operations
+
+| Task | Frequency | How |
+|---|---|---|
+| Record a transparency-log tree head | Weekly | Trust → Record tree head |
+| Verify consistency vs. last head | Weekly | Trust → choose head → Verify consistency |
+| Review expiring licences | Monthly | Roaster desk → License Compliance |
+| Check price benchmarks | Monthly | Update `price_benchmarks`; they become log leaves |
+| Dependency updates | Monthly | `npm outdated`, update, `npm run build`, smoke test |
+| Smoke test | Each release | See §10 |
+
+---
+
+## 10. Release checklist
+
+1. `npm ci && npm run build` passes (type-check + bundle).
+2. `npm run lint` — review new findings.
+3. Any new table → new dated migration in `supabase/migrations/`, applied to staging first.
+4. If `public/sw.js` changed → bump cache names.
+5. `docker compose up -d --build`, then smoke test:
+   - `/healthz` → ok
+   - `/trust` → transparency log shows live leaves; inclusion proof passes; tamper demo fails
+   - `/app/biz?tier=farmer|roaster|shop` → every tool and sub-tab opens, no console errors
+   - `/scan/26-007` → shows LOT 26-007 (not a demo lot)
+   - `/p/no-such-party` → "No party on the ledger"
+6. Commit, push, tag the release.
+
+---
+
+## 11. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Tools say `LOCAL STORE — … PENDING MIGRATION` | 27-table migration not applied | §2 |
+| `npm ci` "can only install with an existing package-lock.json" | Run from the wrong folder | `cd` into the app folder that contains `package-lock.json` |
+| `npm ci` hangs | Slow disk, or a lockfile pointing at a private mirror | Build on an SSD; check `resolved` URLs in `package-lock.json` point to `registry.npmjs.org` |
+| Deep link returns 404 on a static host | Missing SPA rewrite | Rewrite unknown paths to `/index.html` |
+| Users see an old version | Service worker serving cached shell | Ensure `sw.js`/`index.html` are `no-cache`; bump cache names |
+| Service worker never registers | Dev build, or an embedded webview | Expected in dev; test in a normal browser |
+| Scan page shows a different lot | Lot name missing the `LOT xx-xxx ·` prefix | Live lot codes come from `lots.name` (`LOT 26-007 · …`) — keep that format |
+| Profile shows "No party on the ledger" | Handle not derived from a profile's display name | Handles are the slugged `display_name` (diacritics stripped), or one of the story handles |
+| Inclusion proof fails without tampering | A badge/benchmark row was edited after the root was published | Treat as an incident; compare with the last recorded tree head |
+| Port 8088 in use | Another service | Change the left side of `8088:80` in `docker-compose.yml` |

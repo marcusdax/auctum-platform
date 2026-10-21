@@ -1,0 +1,55 @@
+# Consumer guide — Know where it came from, who made it, that it's real
+
+**Who this is for:** anyone drinking the coffee.
+**What it costs:** nothing. No account is needed to scan.
+**Your colour on the platform:** purple.
+
+Consumers inherit **transparency, not tools** — you'll never see business tools, and you never need them.
+
+---
+
+## 1. Scan a bag or table card
+
+1. Point your phone camera at the **QR code** on the bag, cup sleeve or table tent.
+2. The **scan page** (`/scan/<lot>`) opens — no login. It shows:
+
+| Section | What it tells you |
+|---|---|
+| **Verification strip** | The five badges for this lot — ✓ verified (green), ◷ in review (amber), ⚑ flagged (red). Tap one to read its evidence. |
+| **Verified N times today** | How many people checked this lot today. |
+| **The autopsy of this bag** | Where every dollar of the retail price went, in six layers: true cost → floor → surplus → farmgate → logistics → margin. |
+| **The people** | The farm, roaster and shop, with links to their public profiles. |
+| **Tip the farmer** | Send a tip straight to the farmer through mobile money (MoMo / ZaloPay). |
+
+## 2. Read the badges
+
+| Badge | It means |
+|---|---|
+| ✓ Origin verified | The farm's GPS fix and harvest log agree |
+| ✓ Process documented | The fermentation protocol and temperature log are on file |
+| ✓ Quality attested | Three cuppers scored it; the unrounded score is published |
+| ✓ Logistics sealed | Photo + timestamp at every change of hands |
+| ✓ Story published | The roaster-to-shelf story is signed and linked to the purchase records |
+
+Gold seals are **earned, never decorative** — they appear only when all evidence is verified.
+
+## 3. Check it yourself (Trust)
+
+Open **Trust** (`/trust`) — it's your home page as a consumer.
+
+- **Transparency log:** pick any badge or benchmark and press **Verify inclusion**. Your browser recomputes the proof — you don't have to trust Auctum. Tick the **tamper demo** to watch a forged record fail.
+- **Record tree head**, then come back later and **Verify consistency** to prove the log was only ever added to, never rewritten.
+- **The Brave Few:** buyers who paid above the floor, each with a verified receipt.
+
+## 4. Follow farms and roasters (Feed)
+
+- Open **Feed** and press **Follow** on farms, roasters and shops; the **Following** filter shows only them.
+- **Spaces:** join public spaces such as a farm's space to see harvest and drying updates. Trade spaces show their description only; the farmers-only space is hidden.
+
+## 5. Public profiles
+
+Every farm, roaster and shop has a public page at `/p/<handle>` — their lots, cupping scores, reviews and ledger, "coffee LinkedIn with receipts." A handle that doesn't exist shows *"No party on the ledger"* rather than someone else's page.
+
+## 6. Learn (optional)
+
+**Track F — Buyer Literacy** teaches you to read an autopsy and a cup score. Free.

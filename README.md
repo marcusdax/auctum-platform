@@ -1,73 +1,237 @@
-# React + TypeScript + Vite
+# Auctum Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Auctum. Verified, from origin.** — a verified professional network and small-business platform for one industry at a time, starting with specialty coffee.
 
-Currently, two official plugins are available:
+Auctum connects the four parties in a coffee's life — **farmers → roasters/distillers → shops/bars → consumers** — on one platform where every lot carries verifiable evidence, every business gets the tools to run on that evidence, and every claim can be checked by anyone without trusting Auctum's database.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+> Creed: *If you did not write it down, it did not happen.* · *Numbers before adjectives.* · *Value is co-created, not extracted.*
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Contents
 
-## Expanding the ESLint configuration
+- [What the platform does](#what-the-platform-does)
+- [The four personas](#the-four-personas)
+- [The five primitives](#the-five-primitives)
+- [Tool registry](#tool-registry)
+- [Trust architecture](#trust-architecture)
+- [Producer economics](#producer-economics)
+- [Tech stack and architecture](#tech-stack-and-architecture)
+- [Quick start](#quick-start)
+- [Project structure](#project-structure)
+- [Documentation](#documentation)
+- [Open-source credits and licensing](#open-source-credits-and-licensing)
+- [Status and known limits](#status-and-known-limits)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+---
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## What the platform does
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+| Pillar | What it gives members |
+|---|---|
+| **Social & professional community** | Public profiles "with receipts", a feed of harvest logs, cuppings and roaster-to-shelf stories, spaces per farm/roaster/circle, free education with certificates |
+| **Small-business management tools** | 26 operating tools — field capture, roast-profile versioning, intake QC, RFQs, price lists, group buying, POS, inventory, menu engineering, loyalty, CRM, email campaigns, QR provenance, schema.org SEO |
+| **Trust — the hub beneath both** | Five evidence badges per lot, hash-chained records, and an RFC 6962 transparency log whose proofs are verified in the visitor's browser |
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+**Business model:** subscriptions for businesses plus 1.0–1.5% of settled trade. Farmers and consumers are never charged. **Never advertising, never paid rank.**
+
+---
+
+## The four personas
+
+Each tier **inherits** the tools of the tiers upstream of it (read-only, shown as the *Inherited Layer* pill) and **adds** its own. *Value compounds, it doesn't replace.*
+
+| Persona | Colour | Promise | Native tools | Inherits |
+|---|---|---|---|---|
+| **Farmer** | green `#4a8b3a` | Grow more, sell higher, learn free | 6 | — |
+| **Roaster / Distiller** | teal `#1f7a7a` | Source with proof, roast with confidence, sell with story | 8 | 6 farmer tools |
+| **Shop / Bar** | navy `#1a3a6b` | Buy verified, tell the story, keep the margin | 12 | 6 farmer + 8 roaster tools |
+| **Consumer** | purple `#5b3a8b` | Know where it came from, who made it, that it's real | — (transparency, not tools) | Trust only |
+
+Persona how-to guides: [Farmer](docs/personas/farmer.md) · [Roaster/Distiller](docs/personas/roaster.md) · [Shop/Bar](docs/personas/shop.md) · [Consumer](docs/personas/consumer.md).
+
+---
+
+## The five primitives
+
+| Primitive | Route | What lives there |
+|---|---|---|
+| **Feed** | `/app/feed` | Community stream, filters (farmers / roasters / shops / stories / knowledge / group buys / following), composer, **Spaces** |
+| **Trust** | `/trust` | Verification strip, the five badges and their evidence, reputation ledger, chain verifier, **transparency log**, Brave Few honour roll |
+| **Biz** | `/app/biz` | The persona's desk: Inherited Layer pills + native tool grid; each tool opens in a drawer, many with sub-tabs |
+| **Market** | `/app/market` | Lots (badge-gated), Group Buys + **Order Cycles**, Cherry Bulk, Flavor Foundry custom lots, Brave Few |
+| **Learn** | `/app/learn` | Tracks A–F, 8 credentials, quizzes (pass ≥ 80%), **offline packs**, **certificates**, mentorship |
+
+Other public pages: `/` (home), `/doors` (persona doors), `/pricing`, `/stack` (open-source stack), `/p/:handle` (public profile), `/scan/:lot` (no-login scan-to-story).
+
+---
+
+## Tool registry
+
+The registry is locked at **6 / 8 / 12**. Open-source functionality lives *inside* the tool it strengthens as sub-tabs.
+
+### Farmer
+| Tool (slug) | Sub-tabs |
+|---|---|
+| Agronomy Scorecard (`agronomy-scorecard`) | Plot quality scores |
+| Price Benchmark (`price-benchmark`) | Benchmarks vs. the $3.00/lb floor |
+| Income Floor Tracker (`income-guarantee-tracker`) | Payouts by kind, five-pillar floor, record advance |
+| Harvest Log (`harvest-log`) | Quick Capture · **ODK Form** · **Farm Records** |
+| Plot Map (`plot-map`) | Plots & Scores · **GeoJSON** |
+| Learning Catalog (`learn-catalog`) | Catalog · **Offline Packs** |
+
+### Roaster / Distiller
+| Tool (slug) | Sub-tabs |
+|---|---|
+| Lot Verification (`lot-verify`) | Badge Ledger · **Intake QC** |
+| Recipe Versioning (`recipe-versioning`) | Versions · **Artisan Import** · **Diff** |
+| Menu Builder (`menu-builder`) | Catalog · **Price Lists** |
+| Counterparty Score (`counterparty-score`) | Evidence-weighted supplier scores |
+| Order Pipeline (`order-pipeline`) | Pipeline · **RFQ** |
+| Cooperative Purchase (`cooperative-purchase`) | Group Buys · **Order Cycles** |
+| License Compliance (`compliance-license`) | Licence register with expiry countdowns (distillers) |
+| Marketing Composer (`marketing-composer`) | Branded posts tied to the ledger |
+
+### Shop / Bar
+| Tool (slug) | Sub-tabs |
+|---|---|
+| Menu Engineering (`menu-engineering`) | Matrix (Kasavana–Smith) · **Recipe Costing** |
+| Loyalty (`loyalty`) | Members & Points · **Punch Cards** · **Referrals** |
+| POS Integration (`pos-integration`) | Register · **Inventory** |
+| SEO Pages (`seo-pages`) | Per-SKU title/meta/JSON-LD |
+| Review Aggregation (`review-aggregation`) | Rollup · **Google Import** |
+| Margin Dashboard (`margin-dashboard`) | Full-canvas COGS-to-price view |
+| QR Generator (`qr-generator`) | Sheet · **Print Batch** |
+| Story Ledger (`story-ledger`) | Hash-chained stories |
+| Customer Feed (`customer-feed`) | Posts · **Email Campaigns** · **Automations** · **CRM** |
+| Curated Lots (`curated-lots`) | Verified-only selection shelf |
+| Schema Export (`schema-export`) | CafeOrCoffeeShop + menu + rating JSON-LD |
+| Procurement Ledger (`procurement-ledger`) | Purchases joined to listings, CSV export |
+
+---
+
+## Trust architecture
+
+- **Five badges per lot**, each a pointer to evidence: ✓ Origin verified (farm GPS + harvest log) · ✓ Process documented (protocol + temperature log) · ✓ Quality attested (Q-grader scorecard, 3 panelists) · ✓ Logistics sealed (photo + timestamp per handoff) · ✓ Story published (roaster-to-shelf narrative). States: verified (green) · in review (amber) · flagged (oxblood — blocks market transitions).
+- **Every listing needs a verified badge** to activate in the Market.
+- **Transparency log** (`/trust`): badges, price benchmarks and certificates are leaves in an RFC 6962 Merkle tree (SHA-256). Visitors can verify any leaf's **inclusion proof**, record **tree heads**, and prove the log only grew with a **consistency proof** — all computed in their own browser. A tamper demo shows forged data failing.
+- **Public profiles** `/p/:handle` and **scan pages** `/scan/:lot` (no login) expose the evidence to anyone.
+
+---
+
+## Producer economics
+
+| Rule | Value |
+|---|---|
+| True Price Floor | **$3.00/lb** (Household $1.20 · Operating $0.80 · Debt $0.20 · Infrastructure $0.30 · Resilience $0.50); specialty floors $3.50–$4.00/lb |
+| Revenue-share ladder (by cup score) | 86+ → 50% · 80–85 → 35% · 75–79 → 20% · 70–74 → 10% · <70 → 0% |
+| 80/20 register rule | ≥ 80% of each share dollar to the named farmer; collector ≤ 20% |
+| Worked example | 1,000 lb @ 84 pts → $3,000 floor + 35% × $1,200 net = $420 → **$3,420 ($3.42/lb)** |
+| Guarantees | Floor payments are never gated by a subscription or credential; never clawed back except confirmed fraud |
+
+---
+
+## Tech stack and architecture
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, TypeScript, Vite 7, Tailwind CSS 3, shadcn/ui, Framer Motion, Lenis |
+| Backend | Supabase (Postgres + PostgREST + RLS), called directly from the browser with the publishable key |
+| Offline | Service worker app shell (`public/sw.js`), Cache API lesson packs, localStorage outboxes |
+| Crypto | WebCrypto SHA-256 (Merkle log, certificates) |
+| Serving | nginx (Docker image) — any static host works |
+
+```
+Browser ──► React SPA (Vite build, served by nginx)
+              │
+              ├─► Supabase PostgREST  (profiles, lots, trust_badges, listings, orders, menu_items, … + 27 OSS-pattern tables)
+              ├─► src/lib/store.ts     (hybrid store: LIVE when a table exists, LOCAL mirror + sync when it doesn't)
+              └─► Service worker / Cache API (offline shell, lesson packs)
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Data rule: every fetch degrades gracefully. Pages ship with bundled story data (`src/lib/fallback-data.ts`) and merge live rows on top; tools built on `src/lib/store.ts` label themselves `LIVE — public.<table>` or `LOCAL STORE — … PENDING MIGRATION`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Deeper detail: [docs/architecture.md](docs/architecture.md).
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+---
+
+## Quick start
+
+### Docker (recommended)
+
+```bash
+docker compose up -d --build
 ```
+
+Open **http://localhost:8088**. Health check: `http://localhost:8088/healthz`.
+
+### Node
+
+Requires Node 20+.
+
+```bash
+npm ci
+npm run dev        # http://localhost:5173
+npm run build      # production build into dist/
+npm run preview    # serve dist/ locally
+```
+
+### Backend migration (one time)
+
+Apply `supabase/migrations/20261020_oss_patterns.sql` to the Supabase project (SQL editor, or `supabase db push`). Until it is applied, the new tools work against a local store and say so. See the [Ops Manual](docs/ops-manual.md#2-database-migration).
+
+---
+
+## Project structure
+
+```
+src/
+  pages/                 Route pages (Home, Doors, Trust, Pricing, Stack, AppHome, Feed, Biz, Market, Learn, Profile, Scan)
+  components/
+    primitives/          Biz tool implementations (farmer/roaster/shop/misc), drawers, data hooks, curriculum
+    oss/                 Open-source-pattern modules mounted as tool sub-tabs (+ extensions.tsx registry)
+    trust/ home/ doors/ stack/ proof/ app/ ui/
+  lib/
+    supabase.ts          Supabase client + live→UI adapters with fallbacks
+    store.ts             Hybrid LIVE/LOCAL table store with sync
+    merkle.ts            RFC 6962 Merkle log (inclusion + consistency proofs)
+    alog.ts              Artisan .alog roast-profile reader
+    xlsform.ts           XLSForm expression engine (ODK semantics)
+    offline.ts           Service worker registration, Cache API packs, outbox, device TTS
+    zip.ts               Dependency-free ZIP writer
+    oss-seeds.ts         Seed rows for the OSS-pattern tables (single source for the migration)
+    fallback-data.ts     Bundled story data
+public/                  Images, badges, sw.js, samples/
+supabase/migrations/     SQL migrations
+scripts/                 gen-oss-migration.ts, gen-sample-alog.mjs
+docs/                    Persona guides, ops manual, architecture
+```
+
+---
+
+## Documentation
+
+| Document | For |
+|---|---|
+| [docs/personas/farmer.md](docs/personas/farmer.md) | Farmers and field collectors |
+| [docs/personas/roaster.md](docs/personas/roaster.md) | Roasters and distillers |
+| [docs/personas/shop.md](docs/personas/shop.md) | Café, bar and shop owners and staff |
+| [docs/personas/consumer.md](docs/personas/consumer.md) | Coffee drinkers |
+| [docs/ops-manual.md](docs/ops-manual.md) | Operators: deploy, migrate, configure, monitor, troubleshoot |
+| [docs/architecture.md](docs/architecture.md) | Engineers: data model, data flow, conventions |
+| [OSS-INTEGRATION.md](OSS-INTEGRATION.md) | Which open-source project powers which feature |
+
+---
+
+## Open-source credits and licensing
+
+Auctum reimplements **patterns, data models and file formats** from these projects natively; it embeds **no** AGPL/GPL code: Google Trillian (RFC 6962), getodk/collect (XLSForm), farmOS, Kolibri, Frappe LMS, Artisan (`.alog`), Brewtarget, ERPNext, Medusa, Open Food Network, Foodsoft, OSPOS / Odoo, listmonk, Mautic, Twenty, Krayin, refref, HumHub, Open Food Facts. Permissive libraries (`qrcode`, `@supabase/supabase-js`, React, etc.) are standard dependencies. The `/stack` page lists each project with its licence. Details: [OSS-INTEGRATION.md](OSS-INTEGRATION.md).
+
+---
+
+## Status and known limits
+
+- Runs on **seeded demonstration data** (The Ledger Café, Meridian Roast Works, four seeded farms).
+- No sign-in yet: the persona is chosen with the switcher (`?tier=`); write paths are open to the anonymous role. **Tighten RLS before onboarding real tenants** ([Ops Manual §6](docs/ops-manual.md#6-security)).
+- Email campaigns export an `.mbox` outbox; no SMTP relay is wired.
+- Service workers do not register in some embedded browsers; use Chrome, Edge, Firefox or Safari.

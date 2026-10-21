@@ -1,0 +1,90 @@
+# Architecture
+
+## Overview
+
+A single-page React application served as static files. All data access goes from the browser straight to Supabase (PostgREST) with the publishable key; authorization is enforced by Postgres row-level security. There is no custom application server.
+
+```
+┌──────────────────────────── Browser ────────────────────────────┐
+│ React SPA (react-router)                                        │
+│   pages/*  ── marketing doors, Trust, App primitives, /p, /scan │
+│   components/primitives/*  ── Biz tools (locked 6/8/12 registry)│
+│   components/oss/*  ── OSS-pattern modules (tool sub-tabs)       │
+│                                                                 │
+│   lib/supabase.ts  ── client + live→UI adapters + fallbacks     │
+│   lib/store.ts     ── hybrid LIVE/LOCAL table store + sync      │
+│   lib/merkle.ts    ── RFC 6962 log (WebCrypto SHA-256)          │
+│   lib/offline.ts   ── SW registration, Cache API, outbox, TTS   │
+└──────────┬───────────────────────────────┬──────────────────────┘
+           │ HTTPS (PostgREST, RLS)        │ Cache API / SW
+           ▼                               ▼
+   Supabase Postgres               Offline shell + lesson packs
+```
+
+## Routing
+
+| Route | Page | Notes |
+|---|---|---|
+| `/` | Home | Marketing |
+| `/doors` | Doors | Four persona chapters |
+| `/trust` | Trust | Badges, ledger, chain verifier, transparency log |
+| `/pricing` | Pricing | Floor, ladder, plans |
+| `/stack` | Stack | Open-source registry |
+| `/app` | AppHome | Persona "Today" |
+| `/app/feed` · `/app/biz` · `/app/market` · `/app/learn` | Primitives | Persona from `?tier=` |
+| `/p/:handle` | Profile | Public profile |
+| `/scan/:lot` | Scan | No-login scan-to-story |
+| `/market`, `/learn` | Redirects | → `/app/...` |
+| `*` | Not found | |
+
+Persona state lives in the URL (`?tier=farmer|roaster|shop|consumer`) so links are shareable and the switcher changes every page instantly.
+
+## Tool registry and extensions
+
+`components/primitives/data.ts` defines the locked registry (6 farmer · 8 roaster · 12 shop). `pages/Biz.tsx` renders:
+
+1. **Inherited Layer pills** — upstream tiers' tools, opened read-only.
+2. **Native grid** — clicking a card opens a drawer whose body is resolved by `BaseToolBody(slug)` (biztools + `FARMER_TOOLS`, `ROASTER_TOOLS`, `SHOP_TOOLS`, `MISC_TOOLS` maps).
+3. **Extensions** — `components/oss/extensions.tsx` maps a slug to a `ToolTabs` wrapper that puts the base tool first and adds OSS-pattern tabs. A slug with no functional body falls back to a generic read-out drawer (never blank).
+
+## Data model (public schema)
+
+**Core** (pre-existing): `profiles` (persona_tier, tier_rank, business_name, location) · `tools` · `lots` (name carries the code: `LOT 26-007 · …`) · `trust_badges` (entity_type/entity_id, badge_type, status, hash, prev_hash) · `cupping_scores` (total_score) · `reviews` (reviewer_id, target_profile_id, source) · `feed_posts` · `follows` · `listings` (lot / group_buy / cherry_bulk / custom_lot) · `group_buy_commits` · `orders` (handoff_log jsonb) · `courses` (module) · `enrollments` · `menu_items` · `loyalty_members` / `loyalty_events` · `plots` / `plot_scores` · `harvest_logs` · `recipes` / `recipe_versions` (curve jsonb, hash chain) · `story_entries` · `scan_events` · `tips` · `farmer_payouts` · `roaster_catalog_items` · `license_records` · `price_benchmarks` · `integrations`.
+
+**OSS-pattern** (migration `20261020_oss_patterns.sql`):
+
+| Area | Tables |
+|---|---|
+| POS / inventory / costing | `pos_sales`, `inventory_moves`, `recipe_lines` |
+| Email marketing | `subscribers` (attribs jsonb, unique shop+email), `campaigns`, `campaign_deliveries` |
+| Automation | `automations` (nodes jsonb), `score_rules` |
+| CRM | `crm_contacts`, `crm_activities` |
+| Loyalty | `loyalty_cards` (unique shop+phone), `stamp_events` (nonce unique), `referral_codes`, `referral_events` (referee_phone unique) |
+| Community | `spaces`, `space_members`, `space_posts` |
+| Group buying | `order_cycles` (listing_ids uuid[]), `cycle_ledger` |
+| Trade | `price_lists`, `quality_inspections`, `rfqs`, `rfq_quotes` |
+| Learn | `certificates` (score ≥ 80, cert_hash unique) |
+| Farm | `farm_logs` |
+| Trust | `tree_heads`, `review_sources` (source_id unique) |
+
+## Adapters (live ↔ UI shapes)
+
+The UI types in `lib/fallback-data.ts` predate the live schema. `lib/supabase.ts` maps live rows into them:
+
+- **Lots:** code parsed from `lots.name`; producer from `profiles`; cup score averaged from `cupping_scores.total_score`; farmgate $/lb = (floor + share payouts mentioning the lot code) ÷ floor lb; chain head from the latest `trust_badges` row.
+- **Badges:** `entity_id` → `lot_id`; `origin_verified` → `origin`, etc.
+- **Profiles:** handle = slug of `display_name` (NFD, diacritics and `đ` stripped). The four story handles (`toi-nguyen`, `vuong-family`, `hana-choi`, `meridian-bar`) resolve to bundled story profiles.
+- **Lists** (`fetchLots`, `fetchTrustBadges`, `fetchProfiles`, `fetchCuppingScores`, `fetchReviews`) return bundled story rows **plus** mapped live rows, so narrative pages keep their references and live data is visible.
+
+## Trust: transparency log
+
+`lib/merkle.ts` implements RFC 6962: leaf `SHA-256(0x00‖data)`, node `SHA-256(0x01‖l‖r)`, split at the largest power of two below n; inclusion and consistency proofs with RFC 9162 verifiers. Leaves are canonical JSON (sorted keys) of `trust_badges`, `price_benchmarks` and `certificates`, ordered by timestamp then id. Tree heads are stored in `tree_heads`. Unit-tested for every tree size 1–20 plus tamper cases and CT test vectors.
+
+(The older `ChainVerifier` on the same page checks the seeded MD5 per-row chain and is kept for continuity.)
+
+## Conventions
+
+- **Never blank, never fake:** every fetch degrades to bundled data; a missing table yields a labelled LOCAL store; nothing invents values (e.g. Google reviews are imported, never generated).
+- **Design law:** parchment surfaces, ink text, oxblood accents, tier colours as accents only; Fraunces (display), Archivo (body), IBM Plex Mono for every number; 2px radius, hairline borders.
+- **Voice:** "lot / cup score / process / offer"; numbers before adjectives; Vietnamese diacritics preserved.
+- **Seeds:** `lib/oss-seeds.ts` → `scripts/gen-oss-migration.ts` → SQL; the LOCAL store seeds from the same rows.

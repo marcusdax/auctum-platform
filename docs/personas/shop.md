@@ -1,0 +1,123 @@
+# Shop / Bar guide — Buy verified, tell the story, keep the margin
+
+**Who this is for:** café, bar and coffee-shop owners, managers and bar staff.
+**Your colour on the platform:** navy.
+
+Your desk (`/app/biz?tier=shop`) has **12 native tools**, plus two Inherited Layer pills showing the **14 farmer and roaster tools** read-only — so you can see the evidence behind everything you buy.
+
+---
+
+## Daily routine (bar staff)
+
+| When | Tool | Do |
+|---|---|---|
+| Every sale | **POS Integration → Register** | Tap items, check the ticket, **Charge** |
+| Customer gives their phone | **Loyalty → Punch Cards** | Find card → **Mint stamp token** → customer scans → **Redeem token** |
+| New customer with a code | **Loyalty → Referrals** | **Attribute** the code; **Record first purchase** after they buy |
+| Delivery arrives | **POS Integration → Inventory** | **Post move** → *Receive* |
+| End of day | **POS Integration → Inventory** | Log *Waste*; check items marked **REORDER** |
+
+## Weekly routine (manager)
+
+| Tool | Do |
+|---|---|
+| **Menu Engineering** | Review the quadrant matrix; re-price or retire items |
+| **Customer Feed → CRM** | Follow up contacts flagged **ROTTING** |
+| **Customer Feed → Email Campaigns** | Send the week's lot-arrival or win-back campaign |
+| **Review Aggregation** | Import new Google reviews; refresh JSON-LD |
+| **Procurement Ledger** | Export the purchase book (CSV) for the accountant |
+
+---
+
+## 1. Selling — POS Integration
+
+**Register:** tap item tiles to build a ticket (use −/+ to adjust), check subtotal, tax (8.75%) and total, then **Charge**. Each charge:
+- writes an order to the ledger,
+- records **one sales line per item** (this feeds Menu Engineering), and
+- posts a **stock move** for each retail bag sold (this feeds Inventory).
+
+**Inventory:** on-hand per SKU is the sum of all moves. Post **Receive**, **Sale**, **Waste** or **Adjust (+)** moves with quantity and a note. A move that would take stock below zero is refused. Items at or below their reorder point show **REORDER** (12 ea, 3 kg, 10 l by default).
+
+## 2. Pricing — Menu Engineering
+
+**Matrix tab** (Kasavana–Smith method, from the last 28 days of real till sales; beverages and retail are analysed separately):
+
+| Quadrant | Meaning | Action |
+|---|---|---|
+| **KEEP-FRONT** | Popular and profitable | Feature it; hold the price |
+| **WORKHORSE** | Popular, low margin | Trim cost or raise price carefully |
+| **RE-PRICE** | Profitable, unpopular | Reposition, re-name, train staff to suggest it |
+| **RETIRE** | Neither | Strike it from the menu |
+
+*Popular* = at least 70% of an even share of its group's sales. *Profitable* = contribution margin at or above the group's units-weighted average. Edit a price inline — prices at or below cost are refused — and the quadrant re-derives.
+
+**Recipe Costing tab:** each drink or bag has a recipe card (e.g. espresso: 18 g coffee, cup and lid, water). The tool totals the **cost per unit** and **food-cost %**, and compares it with the cost on your menu (Δ). Add or remove ingredient lines; press **Apply cost to menu** to update the menu cost the matrix uses.
+
+## 3. Regulars — Loyalty
+
+**Members & Points:** named members accrue and redeem points (redemptions above the balance are refused); tiers brass → silver → gold.
+
+**Punch Cards** — phone number is the card, no app needed:
+1. Type the customer's phone in any format and press **Find / open card** (add their name if it's a new number).
+2. Press **Mint stamp token** — a QR appears, valid for **120 seconds**.
+3. The customer scans it; paste the scanned payload and press **Redeem token**. The card gains a stamp.
+4. Every 9 stamps (default) earns a reward; the card rolls over automatically.
+
+*Fraud guards:* a token works once only, expires after 120 s, and must have been minted at this till.
+
+**Referrals:**
+1. **Issue a code** for a regular (e.g. `LEDGER-AMARA`). Share the link shown — it opens the lot story page with the code attached.
+2. When a new customer arrives with a code, **Attribute** it (code, name, phone).
+3. After their first purchase, **Record first purchase** — the referrer gets a stamp on their punch card.
+
+*Blocked:* self-referral, a phone already referred, existing customers, unknown codes.
+
+## 4. Marketing — Customer Feed
+
+**Posts:** publish updates to your customers' feed.
+
+**Email Campaigns:**
+1. **Subscribers:** add people with **Add subscriber (double opt-in)** — they start *unconfirmed*. Press **Record opt-in** when they confirm, **Unsubscribe** when asked. Attributes (favourite drink, visits, spend, last visit) are JSON and drive segments and merge tags.
+2. **Segments:** all confirmed, or RFM groups — **Champions**, **Loyal**, **At risk**, **New**. Unconfirmed subscribers are never mailed.
+3. **New campaign:** write the subject and body using merge tags — `{{ .Subscriber.name }}`, `{{ .Subscriber.email }}`, `{{ .Subscriber.attribs.favorite }}`. Use **Preview as** to read it as any subscriber; unknown tags are flagged.
+4. **Save draft**, then **Send to n — export outbox**. The platform renders each message and downloads an **.mbox** file to hand to your email provider. Duplicate sends are blocked.
+
+**Automations** (build once, run on triggers):
+- Trigger: *contact confirms opt-in*, *first visit*, or *no visit in 30 days*.
+- Nodes: **Send email**, **Wait n days**, **Condition** (visits / spend / points / emails opened), **Adjust points**. Re-order with ↑, remove with ×.
+- **Point rules** score activity (visit, purchase, email open/click, review, referral).
+- **Dry-run over contacts** shows each contact's path — nothing is sent or written. **Activate / Pause** controls the automation.
+
+**CRM:** contacts move through **First visit → Regular → Advocate → Wholesale lead** with ← →. Each stage has a "rot" window (14 / 21 / 30 / 10 days); quiet contacts are flagged **ROTTING**. Open a contact to see the activity timeline and **Log activity** (note, visit, email, task). Duplicate phone/email is refused.
+
+## 5. Provenance and SEO
+
+- **QR Generator → Sheet:** one QR per SKU linking to its lot's scan page, printable with cut marks.
+- **QR Generator → Print Batch:** choose error correction (**Q** recommended for print), optionally put the **Auctum seal in the centre** (forces level **H**), tick SKUs, and **Download ZIP** — vector SVGs plus `manifest.csv`.
+- **Story Ledger:** write hash-chained stories tied to purchases; publish or unpublish.
+- **Curated Lots:** pick verified lots for your bar's shelf.
+- **SEO Pages:** per-SKU title, meta description and JSON-LD; copy or download.
+- **Schema Export:** your full `CafeOrCoffeeShop` JSON-LD (address, menu, rating, items) for your website.
+
+## 6. Reviews — Review Aggregation
+
+- **Rollup:** average, platform vs. Google counts, distribution, and **AggregateRating JSON-LD**. The markup counts **only first-party reviews** — Google's rules forbid re-marking up Google reviews.
+- **Google Import:** choose your Google Business Profile export (the API's reviews JSON, or a CSV with `review_id,author,rating,text,date`), **Preview**, then **Import n new**. Already-imported reviews (same Google id) are skipped.
+
+## 7. Money
+
+- **Margin Dashboard:** full-screen COGS-to-price view per SKU.
+- **Procurement Ledger:** every purchase joined to its listing, with running totals and **CSV export**.
+
+---
+
+## Troubleshooting
+
+| You see | What to do |
+|---|---|
+| `LOCAL STORE — … PENDING MIGRATION` | Data is saved on this device until the operator applies the database update; it syncs afterwards. Use one device per tool until then. |
+| "Token expired" | Mint a new token — they last 120 seconds. |
+| "Token already used" | Working as designed: each token stamps once. |
+| Campaign won't send | Check the segment has confirmed subscribers and no **unresolved merge tags**. |
+| Menu matrix shows 0 units | No till sales in the last 28 days for that item — ring sales through **Register**. |
+| "Apply cost to menu" greyed out | The menu couldn't be loaded from the server; reconnect and reopen the tool. |
