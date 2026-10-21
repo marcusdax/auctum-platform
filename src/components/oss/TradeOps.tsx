@@ -34,6 +34,7 @@ import { Link } from "react-router-dom";
 import { Btn, Cap, Err, In, Lbl, ModeNote, Receipt, Sel, Table, fmtDate, fmtUsd } from "@/components/oss/kit";
 import { MOISTURE_BAND } from "@/lib/education/policy";
 import { checkGate, storedLocale, type ReadinessAction } from "@/lib/education/api";
+import { CustomerGroups } from "@/components/oss/Commerce";
 import { useAuth } from "@/lib/auth";
 
 const ROASTER = "var(--c-roaster)";
@@ -57,6 +58,8 @@ const FALLBACK_LOTS: LotLite[] = [
   { id: "19605ade-aae9-46b1-b619-f51d5f7ef86c", name: "LOT 26-021 · 96B Liberica Revival" },
   { id: "10e3a60e-bb93-4324-8f72-5868e81b6c8e", name: "LOT 26-003 · Luna Láctea" },
 ];
+/** Lots intake can receive — shared with the green-inventory tab. */
+export const INTAKE_LOTS = FALLBACK_LOTS;
 const FALLBACK_LISTINGS: ListingLite[] = [
   { id: "0b0c29cc-de8f-4f99-ba4f-47af9f38b279", title: "Fine Robusta · Cold-Front Anaerobic Honey", listing_type: "lot", price_per_kg: 12.56, quantity_kg: 1200, min_commit_kg: 60 },
   { id: "67f71687-99ad-4213-9898-edc35b597005", title: "Java Arabica · Lạc Dương Washed", listing_type: "lot", price_per_kg: 17.6, quantity_kg: 900, min_commit_kg: 60 },
@@ -159,7 +162,7 @@ export function QualityInspectionPanel() {
   const cupBlocked = gate !== null && gate !== "unavailable" && !gate.allowed;
   const lots = useLiveList<LotLite>("lots", "id,name", FALLBACK_LOTS);
   const qis = useTable<QualityInspection>("quality_inspections", SEED_QUALITY_INSPECTIONS, { column: "created_at" });
-  const [f, setF] = useState({ lot_id: FALLBACK_LOTS[2].id, moisture: "", aw: "", c1: "0", c2: "", screen: "", cup: "", notes: "" });
+  const [f, setF] = useState({ lot_id: FALLBACK_LOTS[2].id, moisture: "", aw: "", c1: "0", c2: "", screen: "", cup: "", notes: "", received: "" });
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -181,9 +184,12 @@ export function QualityInspectionPanel() {
     if (!v) return setErr("MOISTURE, WATER ACTIVITY, DEFECTS AND SCREEN ARE REQUIRED.");
     if (draft.moisture_pct <= 0 || draft.moisture_pct > 30 || draft.water_activity <= 0 || draft.water_activity > 1) return setErr("READINGS OUT OF PHYSICAL RANGE — CHECK THE METER.");
     if (draft.cup_score != null && cupBlocked) return setErr("CUP SCORE REFUSED — CUPPER_TIER_2 REQUIRED. LEAVE IT BLANK TO FILE A HOLD.");
-    await qis.insert({ lot_id: f.lot_id, inspector: "Meridian QC", ...draft, verdict: v.verdict, notes: f.notes.trim() || null, created_at: new Date().toISOString() });
+    const received = f.received === "" ? null : Number(f.received);
+    if (received !== null && !(received > 0)) return setErr("RECEIVED KILOS MUST BE POSITIVE (OR LEAVE IT BLANK).");
+    // received kilos on an accepted inspection become the green-inventory receipt (database trigger)
+    await qis.insert({ lot_id: f.lot_id, inspector: "Meridian QC", ...draft, verdict: v.verdict, notes: f.notes.trim() || null, received_kg: received, created_at: new Date().toISOString() });
     setMsg(`INSPECTION FILED — ${v.verdict.toUpperCase()}${v.fails.length ? ` · ${v.fails.join(" · ")}` : ""}`);
-    setF({ ...f, moisture: "", aw: "", c2: "", screen: "", cup: "", notes: "" });
+    setF({ ...f, moisture: "", aw: "", c2: "", screen: "", cup: "", notes: "", received: "" });
   };
 
   const lotName = (id: string) => lots.find((l) => l.id === id)?.name ?? id.slice(0, 8);
@@ -227,7 +233,10 @@ export function QualityInspectionPanel() {
         <Lbl label={cupBlocked ? "CUP SCORE — CUPPER_TIER_2 REQUIRED" : "CUP SCORE (BLANK = HOLD)"}>
           <In type="number" step="0.25" value={f.cup} disabled={cupBlocked} onChange={(e) => setF({ ...f, cup: e.target.value })} />
         </Lbl>
-        <div className="sm:col-span-2">
+        <Lbl label="RECEIVED KG (→ GREEN INVENTORY)">
+          <In type="number" step="0.1" value={f.received} onChange={(e) => setF({ ...f, received: e.target.value })} />
+        </Lbl>
+        <div className="sm:col-span-1">
           <Lbl label="NOTES">
             <In value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
           </Lbl>
@@ -327,8 +336,18 @@ export function RfqBoard() {
   const award = async (q: RfqQuote) => {
     if (!rfq) return;
     if (q.verified_badges < 1) return setErr("CANNOT AWARD AN UNVERIFIED SUPPLIER — EVERY LISTING NEEDS A VERIFIED BADGE.");
+    if (rfqs.mode === "LIVE") {
+      // ERPNext: the award creates the purchase order in the pipeline, in the same transaction
+      const { data, error } = await supabase.rpc("award_rfq", { p_rfq: rfq.id, p_quote: q.id });
+      if (!error) {
+        await rfqs.reload();
+        const r = data as { orderId?: string; duplicate?: boolean };
+        return setMsg(r.duplicate ? "ALREADY AWARDED" : `AWARDED TO ${q.supplier_label.toUpperCase()} · PURCHASE ORDER ${String(r.orderId).slice(0, 8).toUpperCase()} OPENED IN THE PIPELINE · ${fmtUsd(q.price_per_kg * rfq.qty_kg)}`);
+      }
+      if (!/sample|policy|42501/i.test(error.message)) return setErr(error.message.toUpperCase());
+    }
     await rfqs.update(rfq.id, { status: "awarded", awarded_quote_id: q.id });
-    setMsg(`AWARDED TO ${q.supplier_label.toUpperCase()} · ${fmtUsd(q.price_per_kg)}/KG × ${rfq.qty_kg} KG = ${fmtUsd(q.price_per_kg * rfq.qty_kg)}`);
+    setMsg(`AWARDED TO ${q.supplier_label.toUpperCase()} · ${fmtUsd(q.price_per_kg)}/KG × ${rfq.qty_kg} KG = ${fmtUsd(q.price_per_kg * rfq.qty_kg)} (DEMO — NO ORDER CREATED)`);
   };
 
   return (
@@ -456,6 +475,7 @@ export function PriceLists() {
   };
 
   const groups = [...new Set(mine.map((l) => l.customer_group))];
+  const groupsPanel = <CustomerGroups groups={groups} />;
 
   return (
     <div>
@@ -513,6 +533,7 @@ export function PriceLists() {
         </Btn>
       </form>
       <Err msg={err} />
+      {groupsPanel}
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
         PATTERN — MEDUSA PRICE LISTS × CUSTOMER GROUPS (MIT) · REIMPLEMENTED NATIVELY
       </p>

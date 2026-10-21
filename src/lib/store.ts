@@ -69,7 +69,7 @@ export const TENANT_TABLES = new Set([
   "pos_sales", "inventory_moves", "recipe_lines", "subscribers", "campaigns", "campaign_deliveries", "automations",
   "score_rules", "crm_contacts", "crm_activities", "loyalty_cards", "stamp_events", "referral_codes", "referral_events",
   "cycle_ledger", "price_lists", "quality_inspections", "rfqs", "review_sources", "farm_logs",
-  "email_queue", "automation_runs", "contact_points", "pos_shifts", "green_inventory", "crm_tasks", "crm_quotes", "form_definitions",
+  "email_queue", "automation_runs", "customer_group_members", "pos_shifts", "green_inventory", "crm_tasks", "crm_quotes", "form_definitions",
 ]);
 
 async function sessionUserId(): Promise<string | null> {

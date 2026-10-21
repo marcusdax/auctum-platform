@@ -247,7 +247,7 @@ export const SEED_PRICE_LISTS: PriceList[] = [
 ];
 
 /* ---------- ERPNext — quality inspection + RFQ ---------- */
-export interface QualityInspection { id: string; lot_id: string; inspector: string; moisture_pct: number; water_activity: number; defects_cat1: number; defects_cat2: number; screen_size: number; cup_score: number | null; verdict: "accepted" | "rejected" | "hold"; notes: string | null; created_at: string }
+export interface QualityInspection { id: string; lot_id: string; inspector: string; moisture_pct: number; water_activity: number; defects_cat1: number; defects_cat2: number; screen_size: number; cup_score: number | null; verdict: "accepted" | "rejected" | "hold"; notes: string | null; created_at: string; received_kg?: number | null }
 export const SEED_QUALITY_INSPECTIONS: QualityInspection[] = [
   { id: sid(21, 1), lot_id: LOT.JAVA, inspector: "Meridian QC", moisture_pct: 10.8, water_activity: 0.55, defects_cat1: 0, defects_cat2: 3, screen_size: 17, cup_score: 86, verdict: "accepted", notes: "Clean; stone fruit, cane.", created_at: "2026-10-03T10:00:00Z" },
   { id: sid(21, 2), lot_id: LOT.ROBUSTA, inspector: "Meridian QC", moisture_pct: 11.4, water_activity: 0.58, defects_cat1: 0, defects_cat2: 4, screen_size: 16, cup_score: 82.75, verdict: "accepted", notes: "Fine Robusta threshold met.", created_at: "2026-10-04T10:00:00Z" },
@@ -275,7 +275,7 @@ export const SEED_FARM_LOGS: FarmLog[] = [
 ];
 
 /* ---------- Trillian — signed tree heads history ---------- */
-export interface TreeHead { id: string; tree_size: number; root_hash: string; created_at: string }
+export interface TreeHead { id: string; tree_size: number; root_hash: string; created_at: string; signature?: string | null; key_id?: string | null; signed_at?: string | null }
 export const SEED_TREE_HEADS: TreeHead[] = [];
 
 /* ---------- Google Business Profile import provenance (dedupe key) ---------- */

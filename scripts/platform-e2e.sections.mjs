@@ -146,4 +146,114 @@ export default [
       ok(sql(`select count(*) from referral_events where code_id = (select id from referral_codes where code = '${code}')`) === "1", "one referral row in total");
     },
   },
+  {
+    name: "trillian",
+    async run({ http, rest, fn, sql, sqlErr, user, run, ok }) {
+      console.log("5. Trillian — append-only log, Ed25519-signed tree heads");
+      const m = await import(new URL("../src/lib/merkle.ts", import.meta.url).href);
+      const leavesNow = async () => {
+        const out = [];
+        for (let from = 0; ; from += 1000) {
+          const r = (await http(`/rest/v1/transparency_log?select=seq,leaf&order=seq&offset=${from}&limit=1000`)).json;
+          out.push(...r.map((x) => x.leaf));
+          if (r.length < 1000) return out;
+        }
+      };
+      const hashesOf = async (ls) => Promise.all(ls.map((l) => m.leafHash(m.canonicalJson(l))));
+      const pub = (await fn("tree-head", { method: "GET" })).json;
+      ok(pub?.publicKey?.crv === "Ed25519" && /^dev-[0-9a-f]{16}$/.test(pub.keyId), "anyone can fetch the Ed25519 public key (development keys are labelled dev-)", pub);
+      const anon = await http("/functions/v1/tree-head", { method: "POST", headers: { Authorization: "" }, body: {} });
+      ok(anon.status === 403, "an anonymous caller cannot ask for a signature", anon.status);
+      const u = await user("auditor", "consumer");
+      const s1 = (await fn("tree-head", { method: "POST", token: u.token, body: {} })).json;
+      ok(s1?.head?.signature && s1.head.key_id === pub.keyId, "a member requests a signed head", s1);
+      const leaves = await leavesNow();
+      const hs = await hashesOf(leaves);
+      ok(s1.head.tree_size === leaves.length && s1.head.root_hash === m.toHex(await m.rootOf(hs)), "the signed root matches the root recomputed independently from the public log");
+      const key = await crypto.subtle.importKey("jwk", pub.publicKey, { name: "Ed25519" }, false, ["verify"]);
+      const stmt = `auctum-transparency-log-v1
+${s1.head.tree_size}
+${s1.head.root_hash}
+${new Date(s1.head.signed_at).toISOString()}`;
+      const sigOk = await crypto.subtle.verify({ name: "Ed25519" }, key, Uint8Array.from(atob(s1.head.signature), (c) => c.charCodeAt(0)), new TextEncoder().encode(stmt));
+      ok(sigOk, "the Ed25519 signature verifies over the published statement");
+      const forged = stmt.replace(s1.head.root_hash, "00".repeat(32));
+      ok(!(await crypto.subtle.verify({ name: "Ed25519" }, key, Uint8Array.from(atob(s1.head.signature), (c) => c.charCodeAt(0)), new TextEncoder().encode(forged))), "… and fails for a forged root");
+      ok((await fn("tree-head", { method: "POST", token: u.token, body: {} })).json?.duplicate === true, "re-signing an unchanged log returns the same head");
+      ok((await rest("tree_heads", { method: "POST", token: u.token, body: { tree_size: 1, root_hash: "ab" } })).status >= 400, "no client can write a tree head");
+
+      ok(/append-only/.test(sqlErr("update transparency_log set leaf = '{}' where seq = 1") ?? ""), "log rows cannot be edited — not even by the database owner");
+      ok(/append-only/.test(sqlErr("delete from transparency_log where seq = 1") ?? ""), "… or deleted");
+      ok(/append-only/.test(sqlErr("update certificates set score_pct = 100") ?? ""), "certificates are immutable");
+      ok(/append-only/.test(sqlErr("update recipe_versions set notes = 'x'") ?? ""), "roast-recipe versions are immutable (Artisan)");
+      ok(/append-only/.test(sqlErr("update tree_heads set root_hash = 'x'") ?? ""), "tree heads are immutable");
+
+      const badge = (await rest("trust_badges", { method: "POST", body: { entity_type: "lot", entity_id: randomUUID(), badge_type: "origin", status: "pending", hash: "h", created_at: new Date().toISOString() } })).json?.[0];
+      sql(`update trust_badges set status = 'verified' where id = '${badge.id}'`);
+      const revs = sql(`select string_agg(revision || ':' || (leaf->>'status'), ',' order by revision) from transparency_log where ref_id = '${badge.id}'`);
+      ok(revs === "1:pending,2:verified", "a badge status change appends a new leaf; the old one stays", revs);
+      const farmer = await user("logfarmer", "farmer");
+      const fl = (await rest("farm_logs", { method: "POST", token: farmer.token, body: { owner_id: farmer.id, log_type: "observation", name: "Leaf rust 2%", status: "done" } })).json?.[0];
+      ok(/^[0-9a-f]{64}$/.test(fl?.hash ?? "") && sql(`select count(*) from transparency_log where ref_id = '${fl.id}'`) === "1", "a farm log is SHA-256-hashed and appended (farmOS)", fl);
+      const s2 = (await fn("tree-head", { method: "POST", token: u.token, body: {} })).json;
+      const leaves2 = await leavesNow();
+      const hs2 = await hashesOf(leaves2);
+      ok(s2.head.tree_size === s1.head.tree_size + 3, "the next head covers the 3 new leaves", { a: s1.head.tree_size, b: s2.head.tree_size });
+      const proof = await m.consistencyProof(hs2, s1.head.tree_size);
+      ok(await m.verifyConsistency(s1.head.tree_size, hs2.length, m.fromHex(s1.head.root_hash), m.fromHex(s2.head.root_hash), proof), "consistency proof: the new head extends the old one — nothing was rewritten");
+    },
+  },
+  {
+    name: "commerce",
+    async run({ rest, rpc, sql, sqlErr, user, run, ok }) {
+      console.log("6. Medusa — price lists at checkout; ERPNext — award → order, supplier quotes, green inventory");
+      const seller = await user("seller", "roaster", "roaster_pro");
+      const buyer = await user("buyer", "shop", "shop_pro");
+      const sellerProfile = sql(`select profile_id from accounts where user_id = '${seller.id}'`);
+      const listing = (await rest("listings", { method: "POST", body: { seller_id: sellerProfile, listing_type: "lot", title: `Test lot ${run}`, price_per_kg: 20, quantity_kg: 1000, min_commit_kg: 1, status: "active" } })).json[0];
+      await rest("price_lists", { method: "POST", token: seller.token, body: { owner_id: randomUUID(), name: "Wholesale cafés", customer_group: "wholesale", discount_pct: 10, min_kg: 50 } });
+      await rest("price_lists", { method: "POST", token: seller.token, body: { owner_id: randomUUID(), name: "Co-op", customer_group: "coop", discount_pct: 20, min_kg: 200 } });
+      ok((await rpc("quote_price", { p_listing: listing.id, p_qty: 60 }, buyer.token)).json?.unitPerKg === 20, "a buyer in no group pays the listing price");
+      ok((await rpc("add_group_member", { p_group: "wholesale", p_email: buyer.email }, buyer.token)).status >= 400, "only a seller on a plan manages groups");
+      const add = (await rpc("add_group_member", { p_group: "Wholesale", p_email: buyer.email }, seller.token)).json;
+      ok(add?.status === "added", "the seller adds the buyer to their wholesale group by email", add);
+      ok((await rpc("add_group_member", { p_group: "coop", p_email: `nobody-${run}@x.test` }, seller.token)).json?.status === "no_account", "unknown emails are reported, not invented");
+      const q10 = (await rpc("quote_price", { p_listing: listing.id, p_qty: 10 }, buyer.token)).json;
+      const q60 = (await rpc("quote_price", { p_listing: listing.id, p_qty: 60 }, buyer.token)).json;
+      ok(q10.unitPerKg === 20 && q60.unitPerKg === 18 && q60.priceList === "Wholesale cafés", "the list applies once its minimum is met", { q10, q60 });
+      ok((await rpc("quote_price", { p_listing: listing.id, p_qty: 300 }, buyer.token)).json?.unitPerKg === 18, "groups the buyer is not in never apply (co-op stays out)");
+      const order = (await rest("orders", { method: "POST", token: buyer.token, body: { listing_id: listing.id, quantity_kg: 60, unit_price: 1, status: "placed", handoff_log: [] } })).json?.[0];
+      ok(order?.unit_price === 18 && order.discount_pct === 10 && order.base_unit_price === 20 && order.account_id === buyer.id, "checkout is priced by the database — the $1 the client sent is ignored", order);
+
+      const farmer = await user("supplier", "farmer");
+      const farmerProfile = sql(`select profile_id from accounts where user_id = '${farmer.id}'`);
+      const lot = (await rest("lots", { method: "POST", body: { owner_id: farmerProfile, name: `Supplier lot ${run}`, origin: "Lâm Đồng", quantity_kg: 900 } })).json[0];
+      for (const b of ["origin", "quality", "quality"]) await rest("trust_badges", { method: "POST", body: { entity_type: "lot", entity_id: lot.id, badge_type: b, status: "verified", hash: "h" } });
+      const rfq = (await rest("rfqs", { method: "POST", token: seller.token, body: { buyer_id: sellerProfile, title: "Washed 84+", spec: "≤ 11.5 %", qty_kg: 600, needed_by: "2026-12-01" } })).json[0];
+      const q1 = (await rest("rfq_quotes", { method: "POST", token: farmer.token, body: { rfq_id: rfq.id, supplier_label: "", supplier_id: farmer.id, price_per_kg: 9.4, lead_days: 21, verified_badges: 5 } })).json?.[0];
+      ok(q1?.verified_badges === 2 && q1.supplier_label === "supplier", "a supplier's verified badges are counted from the ledger (2), not typed in (5)", q1);
+      const stranger = await user("stranger", "farmer");
+      const q2 = (await rest("rfq_quotes", { method: "POST", token: stranger.token, body: { rfq_id: rfq.id, supplier_label: "Cheap", supplier_id: stranger.id, price_per_kg: 4, lead_days: 5, verified_badges: 5 } })).json?.[0];
+      ok(q2?.verified_badges === 0, "an unverified supplier gets 0 badges");
+      const bad = await rpc("award_rfq", { p_rfq: rfq.id, p_quote: q2.id }, seller.token);
+      ok(bad.status >= 400 && /unverified/.test(bad.text), "an unverified supplier cannot be awarded");
+      ok((await rpc("award_rfq", { p_rfq: rfq.id, p_quote: q1.id }, buyer.token)).status >= 400, "only the RFQ's buyer can award it");
+      const aw = (await rpc("award_rfq", { p_rfq: rfq.id, p_quote: q1.id }, seller.token)).json;
+      ok(aw?.status === "awarded" && aw.totalUsd === 5640, "the award goes through", aw);
+      const po = sql(`select quantity_kg || '|' || unit_price || '|' || status || '|' || (rfq_id = '${rfq.id}') from orders where id = '${aw.orderId}'`);
+      ok(po === "600|9.40|placed|true", "… and creates the purchase order in the pipeline", po);
+      ok((await rpc("award_rfq", { p_rfq: rfq.id, p_quote: q1.id }, seller.token)).json?.duplicate === true, "awarding twice is refused");
+
+      const insp = (await rest("quality_inspections", { method: "POST", token: seller.token, body: { lot_id: lot.id, inspector: "QC", moisture_pct: 11.2, water_activity: 0.6, defects_cat1: 0, defects_cat2: 2, screen_size: 16, verdict: "accepted", received_kg: 600 } })).json?.[0];
+      ok(!!insp, "intake inspection filed with received kilos");
+      const inv = (await rest(`green_inventory?lot_id=eq.${lot.id}`, { token: seller.token })).json;
+      ok(inv?.length === 1 && inv[0].kg === 600 && inv[0].kind === "receipt" && inv[0].source === "inspection", "an accepted inspection posts the receipt to green inventory", inv);
+      ok((await rest("green_inventory", { method: "POST", token: seller.token, body: { lot_id: lot.id, kind: "receipt", kg: 999, source: "manual" } })).status >= 400, "receipts come only from inspections");
+      ok((await rest("green_inventory", { method: "POST", token: seller.token, body: { lot_id: lot.id, kind: "roast", kg: -120, note: "R-23 batch" } })).status === 201, "a roast takes 120 kg out");
+      const over = await rest("green_inventory", { method: "POST", token: seller.token, body: { lot_id: lot.id, kind: "roast", kg: -1000 } });
+      ok(over.status >= 400 && /on hand/.test(over.text), "cannot roast more than is on hand", over.text);
+      ok(sql(`select sum(kg) from green_inventory where lot_id = '${lot.id}'`) === "480.00", "on hand = 480 kg");
+      ok(/append-only/.test(sqlErr(`update green_inventory set kg = 1 where lot_id = '${lot.id}'`) ?? ""), "inventory moves are never edited — a correction is another move");
+    },
+  },
 ];

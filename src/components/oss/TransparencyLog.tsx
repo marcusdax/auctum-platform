@@ -1,14 +1,16 @@
 /**
  * TRUST — Transparency log (Google Trillian / Certificate Transparency pattern).
  *
- * Every trust attestation (badge rows, price-benchmark snapshots, issued
- * certificates) becomes a leaf in an RFC 6962 Merkle tree. The panel:
- *   1. computes the signed-tree-head equivalent (size + SHA-256 root),
+ * Every attestation (badges and their status changes, price benchmarks,
+ * certificates, roast-recipe versions, farm logs) is a leaf in the append-only
+ * public.transparency_log, in insertion order. The panel:
+ *   1. computes the tree head (size + SHA-256 root) from the public log,
  *   2. lets anyone pick a leaf and verify its inclusion proof (audit path),
- *   3. records tree heads to public.tree_heads and proves append-only growth
- *      between any recorded head and now (consistency proof),
- *   4. demonstrates tamper-evidence: alter one leaf locally and watch the
- *      proof against the recorded root fail.
+ *   3. asks the tree-head function for an Ed25519-signed head and verifies
+ *      every signature in this browser against the published key,
+ *   4. proves append-only growth between any signed head and now (consistency),
+ *   5. demonstrates tamper-evidence: alter one leaf locally and watch it fail.
+ * Without the log migration it falls back to deriving leaves from the tables.
  */
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -31,14 +33,40 @@ import { Btn, Cap, Err, ModeNote, Receipt, fmtDate } from "@/components/oss/kit"
 const TRUST = "var(--c-trust)";
 
 interface LeafSrc {
-  kind: "badge" | "benchmark" | "certificate";
+  kind: "badge" | "benchmark" | "certificate" | "roast_version" | "farm_log";
   id: string;
   label: string;
   at: string;
   body: Record<string, unknown>;
 }
 
-async function fetchLeaves(): Promise<{ leaves: LeafSrc[]; live: boolean }> {
+const labelOf = (l: Record<string, unknown>): string => {
+  switch (l.kind) {
+    case "badge": return `${l.badge_type} · ${l.status}${l.revision ? ` · rev ${l.revision}` : ""}`;
+    case "benchmark": return `${l.origin} · ${l.grade} · $${l.price_per_lb}/lb`;
+    case "certificate": return `${l.course_title} · ${l.holder_label}`;
+    case "roast_version": return `roast v${l.version} · ${String(l.hash ?? "").slice(0, 10)}`;
+    case "farm_log": return `${l.log_type} · ${l.name}${l.revision ? ` · rev ${l.revision}` : ""}`;
+    default: return String(l.kind);
+  }
+};
+
+/** The append-only log itself, when the migration is applied (all pages, in seq order). */
+async function fetchLog(): Promise<LeafSrc[] | null> {
+  const out: LeafSrc[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from("transparency_log").select("seq,leaf_type,ref_id,leaf,created_at").order("seq").range(from, from + 999);
+    if (error) return from === 0 ? null : out;
+    for (const r of (data ?? []) as { seq: number; leaf_type: LeafSrc["kind"]; ref_id: string; leaf: Record<string, unknown>; created_at: string }[]) {
+      out.push({ kind: r.leaf_type, id: `${r.seq}`, label: labelOf(r.leaf), at: r.created_at, body: r.leaf });
+    }
+    if (!data || data.length < 1000) return out;
+  }
+}
+
+async function fetchLeaves(): Promise<{ leaves: LeafSrc[]; live: boolean; log: boolean }> {
+  const log = await fetchLog();
+  if (log && log.length) return { leaves: log, live: true, log: true };
   const out: LeafSrc[] = [];
   let live = false;
   try {
@@ -84,12 +112,29 @@ async function fetchLeaves(): Promise<{ leaves: LeafSrc[]; live: boolean }> {
   }
   // append-only order: by timestamp, then id — the same on every client
   out.sort((a, b) => (a.at === b.at ? a.id.localeCompare(b.id) : a.at.localeCompare(b.at)));
-  return { leaves: out, live };
+  return { leaves: out, live, log: false };
+}
+
+const STATEMENT = (size: number, root: string, signedAt: string) => `auctum-transparency-log-v1\n${size}\n${root}\n${new Date(signedAt).toISOString()}`;
+
+/** Verify a head's Ed25519 signature here, in the browser, against the published key. */
+async function verifyHead(h: TreeHead, jwk: JsonWebKey | null): Promise<boolean | null> {
+  if (!h.signature || !h.signed_at || !jwk) return null;
+  try {
+    const key = await crypto.subtle.importKey("jwk", jwk, { name: "Ed25519" }, false, ["verify"]);
+    const sig = Uint8Array.from(atob(h.signature), (c) => c.charCodeAt(0));
+    return await crypto.subtle.verify({ name: "Ed25519" }, key, sig, new TextEncoder().encode(STATEMENT(h.tree_size, h.root_hash, h.signed_at)));
+  } catch {
+    return null; // this browser has no Ed25519 in WebCrypto
+  }
 }
 
 export default function TransparencyLog() {
   const [src, setSrc] = useState<LeafSrc[]>([]);
   const [live, setLive] = useState(false);
+  const [fromLog, setFromLog] = useState(false);
+  const [pub, setPub] = useState<{ publicKey: JsonWebKey; keyId: string } | null>(null);
+  const [sigOk, setSigOk] = useState<Record<string, boolean | null>>({});
   const [hashes, setHashes] = useState<Hash[]>([]);
   const [root, setRoot] = useState<Hash | null>(null);
   const [sel, setSel] = useState(0);
@@ -107,8 +152,26 @@ export default function TransparencyLog() {
       const r = await fetchLeaves();
       setSrc(r.leaves);
       setLive(r.live);
+      setFromLog(r.log);
+      if (r.log) {
+        const { data } = await supabase.functions.invoke("tree-head", { method: "GET" });
+        if (data?.publicKey) setPub({ publicKey: data.publicKey, keyId: data.keyId });
+      }
     })();
   }, []);
+
+  // check every signed head against the published key
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const out: Record<string, boolean | null> = {};
+      for (const h of heads.rows) out[h.id] = await verifyHead(h, pub?.publicKey ?? null);
+      if (!cancelled) setSigOk(out);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [heads.rows, pub]);
 
   // leaf hashes — the tamper toggle rewrites leaf `sel`'s status locally
   useEffect(() => {
@@ -145,6 +208,18 @@ export default function TransparencyLog() {
       setErr("TURN TAMPER OFF — ONLY AN HONEST TREE HEAD MAY BE RECORDED.");
       return;
     }
+    if (fromLog) {
+      // heads are computed and signed by the server over the public log, never written by a browser
+      const { data, error } = await supabase.functions.invoke("tree-head", { method: "POST", body: {} });
+      if (error || !data?.head) {
+        setErr("SIGN IN TO REQUEST A SIGNED TREE HEAD.");
+        return;
+      }
+      await heads.reload();
+      const same = data.head.root_hash === honestRootHex && data.head.tree_size === hashes.length;
+      setMsg(`${data.duplicate ? "ALREADY SIGNED" : "SIGNED"} — SIZE ${data.head.tree_size} · ROOT ${String(data.head.root_hash).slice(0, 12)}… · KEY ${data.head.key_id}${same ? " · MATCHES THE ROOT THIS BROWSER COMPUTED" : " · DIFFERS FROM THIS BROWSER'S ROOT — RELOAD"}${data.witness ? ` · WITNESSED (${data.witness})` : ""}`);
+      return;
+    }
     if (heads.rows.some((h) => h.tree_size === hashes.length && h.root_hash === honestRootHex)) {
       setMsg(`TREE HEAD ${hashes.length} ALREADY RECORDED`);
       return;
@@ -176,6 +251,8 @@ export default function TransparencyLog() {
       badge: src.filter((s) => s.kind === "badge").length,
       benchmark: src.filter((s) => s.kind === "benchmark").length,
       certificate: src.filter((s) => s.kind === "certificate").length,
+      roast: src.filter((s) => s.kind === "roast_version").length,
+      farm: src.filter((s) => s.kind === "farm_log").length,
     }),
     [src]
   );
@@ -187,7 +264,7 @@ export default function TransparencyLog() {
           TRANSPARENCY LOG — RFC 6962 MERKLE TREE · SHA-256
         </p>
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-          {live ? "LEAVES FROM LIVE TABLES" : "OFFLINE — DETERMINISTIC FALLBACK LEAVES"}
+          {fromLog ? "APPEND-ONLY LOG · IN INSERTION ORDER" : live ? "LEAVES DERIVED FROM LIVE TABLES (LOG MIGRATION PENDING)" : "OFFLINE — DETERMINISTIC FALLBACK LEAVES"}
         </span>
       </div>
 
@@ -197,7 +274,7 @@ export default function TransparencyLog() {
           <Cap>TREE SIZE</Cap>
           <p className="mt-1 font-mono text-3xl text-ink">{hashes.length}</p>
           <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-            {counts.badge} BADGES · {counts.benchmark} BENCHMARKS · {counts.certificate} CERTS
+            {counts.badge} BADGES · {counts.benchmark} BENCHMARKS · {counts.certificate} CERTS{counts.roast ? ` · ${counts.roast} ROASTS` : ""}{counts.farm ? ` · ${counts.farm} FARM LOGS` : ""}
           </p>
         </div>
         <div className="border border-[var(--hairline)] p-3 sm:col-span-2">
@@ -205,8 +282,9 @@ export default function TransparencyLog() {
           <p className="mt-1 break-all font-mono text-[11px] text-ink">{honestRootHex || "computing…"}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Btn accent={TRUST} onClick={recordHead}>
-              RECORD TREE HEAD
+              {fromLog ? "REQUEST A SIGNED TREE HEAD" : "RECORD TREE HEAD"}
             </Btn>
+            {pub && <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">ED25519 KEY {pub.keyId}</span>}
             <ModeNote mode={heads.mode} table="tree_heads" />
           </div>
         </div>
@@ -299,6 +377,7 @@ export default function TransparencyLog() {
             {heads.rows.map((h) => (
               <option key={h.id} value={h.id}>
                 SIZE {h.tree_size} · {h.root_hash.slice(0, 10)}… · {fmtDate(h.created_at)}
+                {h.signature ? (sigOk[h.id] === true ? " · SIGNED ✓" : sigOk[h.id] === false ? " · SIGNATURE INVALID ✗" : " · SIGNED (UNVERIFIED IN THIS BROWSER)") : " · UNSIGNED"}
               </option>
             ))}
           </select>

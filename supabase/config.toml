@@ -421,3 +421,7 @@ verify_jwt = false
 # Email links are opened from inboxes with no session; every link is HMAC-signed instead.
 [functions.email-link]
 verify_jwt = false
+
+# Anyone may read the signing key and latest head (GET); POST checks its caller itself.
+[functions.tree-head]
+verify_jwt = false

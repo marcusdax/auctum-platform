@@ -21,9 +21,10 @@ import HashChainBlock from "@/components/HashChainBlock";
 import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
 import { OrderCycles } from "@/components/oss/TradeOps";
+import { SupplierRfqs, useListingQuote } from "@/components/oss/Commerce";
 import { supabase } from "@/lib/supabase";
 
-type TabKey = "lots" | "group" | "cherry" | "foundry" | "brave";
+type TabKey = "lots" | "group" | "cherry" | "foundry" | "brave" | "rfq";
 
 const TABS: [TabKey, string][] = [
   ["lots", "LOTS"],
@@ -31,6 +32,7 @@ const TABS: [TabKey, string][] = [
   ["cherry", "CHERRY BULK"],
   ["foundry", "FLAVOR FOUNDRY"],
   ["brave", "BRAVE FEW"],
+  ["rfq", "BUYER REQUESTS"],
 ];
 
 /** adapt the page-local MarketLot to the shared ReceiptLotCard shape */
@@ -606,9 +608,12 @@ function CommitModal({
 /* ---------------- Place order modal (lot drawer) ---------------- */
 
 function PlaceOrderModal({ lot, accent, onClose }: { lot: MarketLot; accent: string; onClose: () => void }) {
-  // unit price from the listing ledger; fallback = farmgate converted $/lb → $/kg
-  const unitPrice = lot.pricePerKg ?? (lot.farmgate != null ? lot.farmgate * 2.20462 : 0);
   const [qty, setQty] = useState(60);
+  // Medusa price lists: the database prices the order for this buyer; this is its quote
+  const quote = useListingQuote(lot.listingId ?? null, qty);
+  const listPrice = lot.pricePerKg ?? (lot.farmgate != null ? lot.farmgate * 2.20462 : 0);
+  const [charged, setCharged] = useState<number | null>(null);
+  const unitPrice = charged ?? quote?.unitPerKg ?? listPrice;
   const [phase, setPhase] = useState<"form" | "busy" | "done">("form");
   const [orderNo, setOrderNo] = useState<string | null>(null);
   const [placedAt, setPlacedAt] = useState<string | null>(null);
@@ -640,10 +645,14 @@ function PlaceOrderModal({ lot, accent, onClose }: { lot: MarketLot; accent: str
           status: "placed",
           handoff_log: [{ stage: "placed", at }],
         })
-        .select("id")
+        .select("id, unit_price")
         .single();
       if (error) local = true;
-      else id = (data as { id: string } | null)?.id ?? null;
+      else {
+        id = (data as { id: string } | null)?.id ?? null;
+        // what the database actually charged
+        if ((data as { unit_price: number } | null)?.unit_price != null) setCharged(Number((data as { unit_price: number }).unit_price));
+      }
     } catch {
       local = true;
     }
@@ -700,6 +709,11 @@ function PlaceOrderModal({ lot, accent, onClose }: { lot: MarketLot; accent: str
           </div>
           {reason && (
             <p className="mt-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-oxblood">{reason}</p>
+          )}
+          {quote && quote.discountPct > 0 && (
+            <p className="mt-4 font-mono text-[10px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--status-verified)" }}>
+              {quote.priceList} · {quote.group?.toUpperCase()} −{quote.discountPct}% · LIST ${Number(quote.basePerKg).toFixed(2)}/KG
+            </p>
           )}
           <p className="mt-4 font-mono text-sm text-ink">
             UNIT PRICE <span className="font-semibold">${unitPrice.toFixed(2)}/KG</span> · TOTAL{" "}
@@ -1154,7 +1168,9 @@ export default function Market() {
   const [tab, setTab] = useState<TabKey>(
     typeof window !== "undefined" && window.location.hash === "#brave-few"
       ? "brave"
-      : tier === "farmer"
+      : typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "rfq"
+        ? "rfq"
+        : tier === "farmer"
         ? "cherry"
         : "lots",
   );
@@ -1238,6 +1254,7 @@ export default function Market() {
         {tab === "cherry" && <CherryBulkTab rows={market.cherry} lots={market.lots} />}
         {tab === "foundry" && <FoundryEntry accent={accent} onOpen={() => setFoundryOpen(true)} />}
         {tab === "brave" && <BraveFewTab lots={market.lots} onOpenLot={setOpenLot} />}
+        {tab === "rfq" && <SupplierRfqs accent={accent} />}
       </main>
 
       {/* S7 — take-rate footer */}

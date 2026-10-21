@@ -10,8 +10,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { readAlog, sampleCurve, type RoastProfile } from "@/lib/alog";
-import { demoHash, hash8 } from "@/components/primitives/biztools";
+import { hash8 } from "@/components/primitives/biztools";
 import { Btn, Cap, Err, LineChart, Receipt, Sel, Table, mmss } from "@/components/oss/kit";
+import { sha256Hex } from "@/lib/hash";
 
 const ROASTER = "var(--c-roaster)";
 
@@ -72,6 +73,8 @@ export function ArtisanImport() {
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const batchRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
   const recipeId = pickedRecipe || recipes[0]?.id || "";
 
   const parse = (text: string, name: string) => {
@@ -105,34 +108,28 @@ export function ArtisanImport() {
     }
   };
 
-  const chain = async () => {
-    if (!profile || !recipeId) return;
-    setErr(null);
-    setMsg(null);
-    const m = profile.milestones;
-    if (m.chargeTempC == null || !m.drop || profile.durationS == null) {
-      setErr("PROFILE HAS NO CHARGE / DROP EVENTS — MARK THEM IN ARTISAN, THEN RE-EXPORT.");
-      return;
-    }
-    const mine = versions.filter((v) => v.recipe_id === recipeId).sort((a, b) => b.version - a.version);
-    const latest = mine[0] ?? null;
+  /** Chain one parsed profile after `latest`; returns the stored version (or null with the reason). */
+  const chainProfile = async (prof: RoastProfile, latest: Version | null): Promise<{ row: Version | null; ok: boolean; reason?: string }> => {
+    const m = prof.milestones;
+    if (m.chargeTempC == null || !m.drop || prof.durationS == null) return { row: null, ok: false, reason: "NO CHARGE / DROP EVENTS — MARK THEM IN ARTISAN, THEN RE-EXPORT" };
     const nextVersion = (latest?.version ?? 0) + 1;
     const prevHash = latest?.hash ?? "0x0";
-    const curve = sampleCurve(profile.bt, 48);
+    const curve = sampleCurve(prof.bt, 48);
     const notes = [
-      `Artisan .alog import — ${profile.title}`,
+      `Artisan .alog import — ${prof.title}`,
       m.turningPoint ? `TP ${mmss(m.turningPoint.t)} @ ${m.turningPoint.temp}°C` : null,
       m.dryEnd ? `DRY ${mmss(m.dryEnd.t)}` : null,
       m.fcStart ? `FCs ${mmss(m.fcStart.t)} @ ${m.fcStart.temp}°C` : null,
-      profile.dtrPct != null ? `DTR ${profile.dtrPct}%` : null,
-      profile.weightLossPct != null ? `loss ${profile.weightLossPct}%` : null,
+      prof.dtrPct != null ? `DTR ${prof.dtrPct}%` : null,
+      prof.weightLossPct != null ? `loss ${prof.weightLossPct}%` : null,
     ]
       .filter(Boolean)
       .join(" · ");
     const charge = m.chargeTempC;
     const drop = m.drop.temp;
-    const duration = Math.round(profile.durationS);
-    const hash = demoHash(JSON.stringify({ selRecipe: recipeId, nextVersion, charge, drop, duration, prevHash, notes }));
+    const duration = Math.round(prof.durationS);
+    // SHA-256 over the version's content and its parent hash — the chain the transparency log carries
+    const hash = await sha256Hex(JSON.stringify({ selRecipe: recipeId, nextVersion, charge, drop, duration, prevHash, notes }));
     const row: Version = { id: `local-${hash.slice(0, 12)}`, recipe_id: recipeId, version: nextVersion, charge_temp_c: charge, drop_temp_c: drop, duration_s: duration, curve, notes, hash, prev_hash: prevHash };
     let ok = false;
     try {
@@ -146,9 +143,56 @@ export function ArtisanImport() {
     } catch {
       ok = false;
     }
-    setVersions((vs) => [...vs, ok ? row : { ...row, localOnly: true }]);
-    if (ok) setMsg(`V${nextVersion} CHAINED FROM ARTISAN — ${hash8(hash)} → PREV ${prevHash === "0x0" ? "GENESIS" : hash8(prevHash)}`);
+    return { row: ok ? row : { ...row, localOnly: true }, ok };
+  };
+
+  const latestFor = () => versions.filter((v) => v.recipe_id === recipeId).sort((a, b) => b.version - a.version)[0] ?? null;
+
+  const chain = async () => {
+    if (!profile || !recipeId) return;
+    setErr(null);
+    setMsg(null);
+    const r = await chainProfile(profile, latestFor());
+    if (!r.row) return setErr(`PROFILE HAS ${r.reason}.`);
+    setVersions((vs) => [...vs, r.row!]);
+    if (r.ok) setMsg(`V${r.row.version} CHAINED FROM ARTISAN — ${hash8(r.row.hash!)} → PREV ${r.row.prev_hash === "0x0" ? "GENESIS" : hash8(r.row.prev_hash!)} · APPENDED TO THE TRANSPARENCY LOG`);
     else setErr("WRITE FAILED — VERSION HELD IN THIS SESSION ONLY. RETRY WHEN ONLINE.");
+  };
+
+  /** Watch-folder style batch: many .alog files at once, chained in file-name order (Artisan names carry the roast date). */
+  const importBatch = async (files: File[]) => {
+    if (!files.length || !recipeId) return;
+    setErr(null);
+    setMsg(null);
+    let latest = latestFor();
+    const done: string[] = [];
+    const failed: string[] = [];
+    for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
+      if (f.size > 5_000_000) {
+        failed.push(`${f.name} (over 5 MB)`);
+        continue;
+      }
+      let prof: RoastProfile;
+      try {
+        prof = readAlog(await f.text());
+      } catch (e) {
+        failed.push(`${f.name} (${(e as Error).message})`);
+        continue;
+      }
+      const r = await chainProfile(prof, latest);
+      if (!r.row) {
+        failed.push(`${f.name} (${r.reason?.toLowerCase()})`);
+        continue;
+      }
+      setVersions((vs) => [...vs, r.row!]);
+      setProfile(prof);
+      setFileName(f.name);
+      latest = r.row;
+      done.push(`V${r.row.version}`);
+      if (!r.ok) failed.push(`${f.name} (held locally — offline)`);
+    }
+    if (done.length) setMsg(`${done.length} PROFILES CHAINED: ${done.join(" → ")}`);
+    if (failed.length) setErr(`NOT CHAINED: ${failed.join(" · ")}`.toUpperCase());
   };
 
   const m = profile?.milestones;
@@ -163,7 +207,23 @@ export function ArtisanImport() {
 
   return (
     <div>
-      <Cap>IMPORT AN ARTISAN ROAST PROFILE (.ALOG) — MEASURED CURVES BECOME CHAINED VERSIONS</Cap>
+      <Cap>IMPORT ARTISAN ROAST PROFILES (.ALOG) — MEASURED CURVES BECOME CHAINED, LOGGED VERSIONS</Cap>
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          void importBatch(Array.from(e.dataTransfer.files).filter((f) => /\.(alog|json|txt)$/i.test(f.name)));
+        }}
+        className="mt-2 border border-dashed px-3 py-3 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-slate"
+        style={{ borderColor: dragging ? ROASTER : "var(--hairline)" }}
+      >
+        DROP A DAY'S .ALOG FILES HERE — CHAINED IN FILE-NAME ORDER
+      </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Sel value={recipeId} onChange={(e) => setRecipeId(e.target.value)} className="max-w-[300px]">
           {recipes.map((r) => (
@@ -173,8 +233,12 @@ export function ArtisanImport() {
           ))}
         </Sel>
         <input ref={fileRef} type="file" accept=".alog,.json,text/plain" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
+        <input ref={batchRef} type="file" multiple accept=".alog,.json,text/plain" className="hidden" onChange={(e) => void importBatch(Array.from(e.target.files ?? []))} />
         <Btn accent={ROASTER} onClick={() => fileRef.current?.click()}>
           CHOOSE .ALOG FILE
+        </Btn>
+        <Btn accent={ROASTER} onClick={() => batchRef.current?.click()}>
+          IMPORT A FOLDER OF ROASTS
         </Btn>
         <Btn accent={ROASTER} onClick={loadSample}>
           LOAD SAMPLE PROFILE

@@ -7,7 +7,8 @@ import type { ReactNode } from "react";
 import { ToolTabs } from "@/components/oss/kit";
 import { FarmLogs, OdkForm, PlotGeo } from "@/components/oss/FarmerOps";
 import { ArtisanImport, RecipeDiff } from "@/components/oss/RoastProfiles";
-import { OrderCycles, PriceLists, QualityInspectionPanel, RfqBoard } from "@/components/oss/TradeOps";
+import { INTAKE_LOTS, OrderCycles, PriceLists, QualityInspectionPanel, RfqBoard } from "@/components/oss/TradeOps";
+import { GreenInventory } from "@/components/oss/Commerce";
 import { Automations, Campaigns, Crm } from "@/components/oss/ShopMarketing";
 import { PunchCards, Referrals } from "@/components/oss/ShopLoyalty";
 import { GoogleImport, Inventory, QrBatch, RecipeCosting } from "@/components/oss/ShopOps";
@@ -42,7 +43,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
   "recipe-versioning": ({ accent, base }) => (
     <ToolTabs accent={accent} tabs={[["VERSIONS", base], ["ARTISAN IMPORT", <ArtisanImport key="a" />], ["DIFF", <RecipeDiff key="d" />]]} />
   ),
-  "lot-verify": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["BADGE LEDGER", base], ["INTAKE QC", <QualityInspectionPanel key="q" />]]} />,
+  "lot-verify": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["BADGE LEDGER", base], ["INTAKE QC", <QualityInspectionPanel key="q" />], ["GREEN INVENTORY", <GreenInventory key="g" lots={INTAKE_LOTS} />]]} />,
   "order-pipeline": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PIPELINE", base], ["RFQ", <RfqBoard key="r" />]]} />,
   "menu-builder": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["PRICE LISTS", <PriceLists key="p" />]]} />,
   "cooperative-purchase": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["GROUP BUYS", base], ["ORDER CYCLES", <OrderCycles key="c" accent={accent} />]]} />,

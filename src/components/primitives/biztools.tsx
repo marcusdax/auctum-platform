@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
+import { sha256Hex } from "@/lib/hash";
 
 /* ================================================================== */
 /* Deterministic demo hash (md5-style, 32 hex chars)                    */
@@ -261,7 +262,7 @@ export function HarvestLogTool({ accent }: { accent: string }) {
 
   const num = (v: string): number | null => (v.trim() === "" ? null : Number(v));
 
-  const buildEntry = (): HarvestLog | null => {
+  const buildEntry = async (): Promise<HarvestLog | null> => {
     const weight = num(form.weight);
     if (!form.plotId || !form.date || weight === null || !(weight > 0)) return null;
     const plot = plots.find((p) => p.id === form.plotId);
@@ -276,7 +277,7 @@ export function HarvestLogTool({ accent }: { accent: string }) {
       temp_c: num(form.temp),
       note: form.note || null,
     };
-    const hash = demoHash(JSON.stringify(payload));
+    const hash = await sha256Hex(JSON.stringify(payload));
     return { id: `local-${hash.slice(0, 12)}`, ...payload, synced: false, hash };
   };
 
@@ -305,7 +306,7 @@ export function HarvestLogTool({ accent }: { accent: string }) {
     e.preventDefault();
     setError(null);
     setReceipt(null);
-    const entry = buildEntry();
+    const entry = await buildEntry();
     if (!entry) {
       setError("PLOT, DATE AND A POSITIVE WEIGHT ARE REQUIRED — EMPTY ENTRIES DO NOT ENTER THE LEDGER.");
       return;
@@ -713,7 +714,7 @@ export function RecipeVersioningTool({ accent }: { accent: string }) {
     const nextVersion = (latest?.version ?? 0) + 1;
     const prevHash = latest?.hash ?? "0x0";
     const curve = synthCurve(charge, drop, duration);
-    const hash = demoHash(JSON.stringify({ selRecipe, nextVersion, charge, drop, duration, prevHash, notes: form.notes }));
+    const hash = await sha256Hex(JSON.stringify({ selRecipe, nextVersion, charge, drop, duration, prevHash, notes: form.notes }));
     const row: RecipeVersion = {
       id: `local-${hash.slice(0, 12)}`,
       recipe_id: selRecipe,

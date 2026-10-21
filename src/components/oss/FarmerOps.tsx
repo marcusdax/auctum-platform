@@ -17,9 +17,10 @@ import { runForm, surveyCsv, type SurveyRow, type Values } from "@/lib/xlsform";
 import { CONSTANTS, MOISTURE_BAND } from "@/lib/education/policy";
 import { outboxFlush, outboxRead, outboxWrite, useOnline } from "@/lib/offline";
 import { downloadText } from "@/lib/zip";
-import { demoHash, hash8 } from "@/components/primitives/biztools";
+import { hash8 } from "@/components/primitives/biztools";
 import { FARMER_HIEU, SEED_FARM_LOGS, type FarmLog } from "@/lib/oss-seeds";
 import { Area, Btn, Cap, Err, In, Lbl, ModeNote, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
+import { sha256Hex } from "@/lib/hash";
 
 const FARMER = "var(--c-farmer)";
 
@@ -164,7 +165,7 @@ export function OdkForm() {
       temp_c: n("temp_c"),
       note: [v.stage ? `stage=${v.stage}` : "", v.floor_usd ? `floor=$${v.floor_usd}` : "", v.note ?? ""].filter(Boolean).join(" · ") || null,
     };
-    const item: QueuedHarvest = { ...payload, hash: demoHash(JSON.stringify(payload)), queued_at: new Date().toISOString() };
+    const item: QueuedHarvest = { ...payload, hash: await sha256Hex(JSON.stringify(payload)), queued_at: new Date().toISOString() };
     const ok = online ? await sendHarvest(item) : false;
     if (!ok) {
       const q = [...outboxRead<QueuedHarvest>(OUTBOX), item];
