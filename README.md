@@ -15,6 +15,7 @@ Auctum connects the four parties in a coffee's life — **farmers → roasters/d
 - [The five primitives](#the-five-primitives)
 - [Tool registry](#tool-registry)
 - [Trust architecture](#trust-architecture)
+- [Education and credentials](#education-and-credentials)
 - [Producer economics](#producer-economics)
 - [Tech stack and architecture](#tech-stack-and-architecture)
 - [Quick start](#quick-start)
@@ -60,7 +61,7 @@ Persona how-to guides: [Farmer](docs/personas/farmer.md) · [Roaster/Distiller](
 | **Trust** | `/trust` | Verification strip, the five badges and their evidence, reputation ledger, chain verifier, **transparency log**, Brave Few honour roll |
 | **Biz** | `/app/biz` | The persona's desk: Inherited Layer pills + native tool grid; each tool opens in a drawer, many with sub-tabs |
 | **Market** | `/app/market` | Lots (badge-gated), Group Buys + **Order Cycles**, Cherry Bulk, Flavor Foundry custom lots, Brave Few |
-| **Learn** | `/app/learn` | Tracks A–F, 8 credentials, quizzes (pass ≥ 80%), **offline packs**, **certificates**, mentorship |
+| **Learn** | `/app/learn` | A **readiness surface** first (credentials held, what expires, what is blocked or warned and the shortest fix), then tracks A–F (42 modules, 44 lessons). Assessments are **graded on the server**; lesson completion works **offline**; 13 locales, Vietnamese-first Track D; offline packs; certificates |
 
 Other public pages: `/` (home), `/doors` (persona doors), `/pricing`, `/stack` (open-source stack), `/account` (sign up, sign in, plan and billing), `/p/:handle` (public profile), `/scan/:lot` (no-login scan-to-story).
 
@@ -78,7 +79,7 @@ The registry is locked at **6 / 8 / 12**. Open-source functionality lives *insid
 | Income Floor Tracker (`income-guarantee-tracker`) | Payouts by kind, five-pillar floor, record advance |
 | Harvest Log (`harvest-log`) | Quick Capture · **ODK Form** · **Farm Records** |
 | Plot Map (`plot-map`) | Plots & Scores · **GeoJSON** |
-| Learning Catalog (`learn-catalog`) | Catalog · **Offline Packs** |
+| Learning Catalog (`learn-catalog`) | Catalog (the Learn curriculum, enrolment via the server) · **Offline Packs** |
 
 ### Roaster / Distiller
 | Tool (slug) | Sub-tabs |
@@ -151,6 +152,17 @@ Setup: [Ops Manual §2b](docs/ops-manual.md#2b-accounts-and-billing).
 | Guarantees | Floor payments are never gated by a subscription or credential; never clawed back except confirmed fraud |
 
 ---
+
+## Education and credentials
+
+Credentials gate authority on the server (Curriculum Architecture v1). Eight credential types cover the cupper tiers, sample custody, the exception adjudicator, the document operator, collector pass-through and producer onboarding. Each is earned through its track, an assessor-witnessed practical, a calibration or a signed attestation.
+
+- Money-adjacent actions block when a credential is missing or lapsed: recording a cup score, Tier 1 exception cupping, Tier 2 disposition. Everything else warns. A QC manager can grant an audited override.
+- Every block names the missing credential, the reason and the shortest lesson, localized.
+- **Intake QC enforces CUPPER_TIER_2 on cup scores**, in the UI and in a database trigger.
+- Thresholds live in one policy module (`src/lib/education/policy.ts`). Lessons cite them as tokens, so changing the moisture band (Exhibit A: 10.5–12.5 %) changes the ODK form, Intake QC and the training at once.
+- No credential ever gates a floor payment, and education never feeds Trust.
+- Details: [Ops Manual §2c](docs/ops-manual.md#2c-education-learn-credentials-gates) and [education-localization.md](docs/education-localization.md).
 
 ## Tech stack and architecture
 
@@ -242,6 +254,7 @@ docs/                    Persona guides, ops manual, architecture
 | [docs/architecture.md](docs/architecture.md) | Engineers: data model, data flow, conventions |
 | [OSS-INTEGRATION.md](OSS-INTEGRATION.md) | Which open-source project powers which feature |
 | [docs/oss-embedding-status.md](docs/oss-embedding-status.md) | Fully vs. partially embedded projects, and what it takes to finish each |
+| [docs/education-localization.md](docs/education-localization.md) | Curriculum decisions, translation status, addendum discrepancies |
 
 ---
 

@@ -4,9 +4,10 @@
  *
  * Query params: ?mode=signup|signin  ?persona=<tier>  ?plan=<plan_code>
  * (continue straight to checkout after sign-in)  ?checkout=success|cancelled
+ * ?next=/app/... (return there after signing in, e.g. from a Learn assessment)
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BILLING_ERRORS, billingRedirect, useAuth } from "@/lib/auth";
 import { PLANS, fmtPrice, paidPlansFor, planByCode } from "@/lib/plans";
 import type { PersonaTier } from "@/lib/fallback-data";
@@ -291,6 +292,14 @@ function MemberPanel() {
 
 export default function Account() {
   const { user, loading } = useAuth();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const next = params.get("next");
+  // only same-site app paths — never an absolute URL from the query string
+  const safeNext = next && /^\/app(\/|\?|$)/.test(next) ? next : null;
+  useEffect(() => {
+    if (user && safeNext) navigate(safeNext, { replace: true });
+  }, [user, safeNext, navigate]);
   return (
     <main className="mx-auto max-w-[1296px] px-4 pb-24 pt-28 md:px-8">
       <p className="kicker">YOUR ACCOUNT</p>

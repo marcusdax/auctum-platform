@@ -124,6 +124,11 @@ Your desk (`/app/biz?tier=shop`) has **12 native tools**, plus two Inherited Lay
 - **Margin Dashboard:** full-screen COGS-to-price view per SKU.
 - **Procurement Ledger:** every purchase joined to its listing, with running totals and **CSV export**.
 
+## 8. Learning (Learn)
+
+- **Track F — Buyer Literacy** (free, optional) gives bar staff the facts behind the story: reading a verification record, why cup scores are never rounded, retained samples, EUDR documentation.
+- **Track E — Document Intake** earns **DOC_OPERATOR** for anyone accepting documents into the ledger. It is renewed by a monthly calibration set recorded by a QC manager.
+
 ---
 
 ## Troubleshooting

@@ -587,6 +587,7 @@ function ChainCtaSection({ lot, badges }: { lot: Lot; badges: TrustBadge[] }) {
 export default function ScanPage() {
   const { lot: lotParam = "" } = useParams();
   const [lot, setLot] = useState<Lot | null>(null);
+  const [missing, setMissing] = useState(false);
   const [badges, setBadges] = useState<TrustBadge[]>([]);
   const [scores, setScores] = useState<CuppingScore[]>([]);
   /* live "verified N times today" — null until the table answers */
@@ -596,8 +597,14 @@ export default function ScanPage() {
     let alive = true;
     (async () => {
       const code = lotParam.replace(/^lot-/i, "");
+      setMissing(false);
       const found = await fetchLotByCode(code);
-      if (!alive || !found) return;
+      if (!alive) return;
+      if (!found) {
+        setLot(null);
+        setMissing(true);
+        return;
+      }
       const [b, sc] = await Promise.all([fetchTrustBadges(found.id), fetchCuppingScores(found.id)]);
       if (!alive) return;
       setLot(found);
@@ -661,6 +668,20 @@ export default function ScanPage() {
       ),
     [badges]
   );
+
+  if (missing) {
+    return (
+      <div className="mx-auto flex min-h-[60dvh] max-w-[560px] flex-col items-start justify-center gap-4 px-4">
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-oxblood">NO LOT ON THE LEDGER</p>
+        <p className="font-display text-2xl leading-snug text-ink">
+          Nothing is recorded under “{lotParam.replace(/^lot-/i, "").toUpperCase()}”. Check the code on the bag, or browse the verified lots.
+        </p>
+        <Link to="/app/market?tier=consumer" className="font-mono text-[11px] uppercase tracking-[0.14em] underline text-ink">
+          VERIFIED LOTS →
+        </Link>
+      </div>
+    );
+  }
 
   if (!lot) {
     return (

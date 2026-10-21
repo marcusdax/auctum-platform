@@ -87,36 +87,6 @@ export async function followProfile(followedId: string | null): Promise<WriteRes
   return insert("follows", { follower_id: null, followed_id: followedId });
 }
 
-/* ---------------- Learn — Kolibri / Frappe LMS pattern, native -------- */
-
-export async function enrollCourse(input: {
-  profileId: string | null;
-  courseId: string;
-  progress: number;
-}): Promise<WriteResult> {
-  const progress = Math.max(0, Math.min(100, Math.round(input.progress)));
-  const row: Record<string, unknown> = {
-    profile_id: input.profileId,
-    course_id: input.courseId,
-    progress,
-  };
-  if (progress >= 100) row.completed_at = new Date().toISOString();
-  return insert("enrollments", row);
-}
-
-/** Resolve the course row for a curriculum lesson id (e.g. "A1"). */
-export async function resolveCourseId(lessonId: string): Promise<string | null> {
-  try {
-    const { data, error } = await supabase.from("courses").select("id, title");
-    if (error || !data || data.length === 0) return null;
-    const rows = data as { id: string; title: string }[];
-    const hit = rows.find((r) => r.title.toUpperCase().startsWith(lessonId.toUpperCase()));
-    return (hit ?? rows[0])?.id ?? null;
-  } catch {
-    return null;
-  }
-}
-
 /* ---------------- Scan — Open Food Facts pattern, native --------------- */
 
 /** One row per page mount — the scan ping. */

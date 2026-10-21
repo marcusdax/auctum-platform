@@ -226,7 +226,8 @@ export async function fetchLotByCode(lotCode: string): Promise<Lot | null> {
   } catch {
     /* unreachable — bundled lots below */
   }
-  return FALLBACK_LOTS.find((l) => l.lot_code.toLowerCase() === lotCode.toLowerCase()) ?? FALLBACK_LOTS[0] ?? null;
+  // an unknown code is not found — a scan must never show a different lot
+  return FALLBACK_LOTS.find((l) => l.lot_code.toLowerCase() === lotCode.toLowerCase()) ?? null;
 }
 
 const LIVE_BADGE_TYPE: Record<string, TrustBadge["badge_type"]> = {

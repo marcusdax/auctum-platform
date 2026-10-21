@@ -97,6 +97,11 @@ export default function PillarBar({
               disabled={!interactive}
               onMouseEnter={() => interactive && setActive(i)}
               onMouseLeave={() => interactive && setActive(null)}
+              // tap / keyboard: touch screens have no hover
+              onClick={() => interactive && setActive((v) => (v === i ? null : i))}
+              onFocus={() => interactive && setActive(i)}
+              onBlur={() => interactive && setActive(null)}
+              aria-pressed={interactive ? active === i : undefined}
               className={`text-left font-mono text-[9px] md:text-[10px] font-medium uppercase tracking-[0.1em] ${
                 active === i ? "text-ink" : "text-slate"
               }`}

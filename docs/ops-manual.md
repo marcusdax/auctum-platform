@@ -123,6 +123,58 @@ Local auth emails are captured by Mailpit at http://127.0.0.1:54324. Webhooks ca
 
 ---
 
+## 2c. Education (Learn, credentials, gates)
+
+### Components
+| Piece | File |
+|---|---|
+| Curriculum (tracks A–F, modules, lessons, answer keys) | `src/lib/education/curriculum.ts`. It is only ever imported by scripts, never by the browser; a test enforces this. |
+| Policy (every threshold, tier, band, renewal term, gated action) | `src/lib/education/policy.ts` |
+| String catalog (13 locales) and Vietnamese Track D | `src/lib/education/i18n.ts`, `content.vi.ts` |
+| Generator | `npm run gen:education` writes `supabase/migrations/20261022000000_education.sql` and `src/lib/education/catalog.generated.ts` (the public catalog, with no keys). It refuses to write if the content audit finds a hardcoded threshold. |
+| Browser client | `src/lib/education/api.ts` (`useEducation`, offline completion outbox, gate checks), `markdown.tsx` (safe renderer), `src/pages/Learn.tsx` |
+| Point of work | Intake QC (`src/components/oss/TradeOps.tsx`). Recording a cup score needs `CUPPER_TIER_2`; the database trigger `edu_cup_score_gate` enforces it on `quality_inspections`. |
+| Decisions and translation discrepancies | [education-localization.md](education-localization.md) |
+
+### Go-live
+1. Apply the migration (`supabase db push`). It creates the `edu_*` tables, RLS, the security-definer API (`edu_catalog`, `edu_readiness`, `edu_enroll`, `edu_complete_lesson`, `edu_start_attempt`, `edu_submit_attempt`, `edu_record_practical`, `edu_record_calibration`, `edu_sign_attestation`, `edu_record_external_credential`, `edu_override`, `edu_can`) and the seeds.
+2. Enable **pg_cron** (Database → Extensions) *before* applying, or re-run the last block of the migration afterwards. It schedules `edu_scan_credentials()` daily at 02:00 UTC, which emits `credential.expiring` at 30, 7 and 1 days, `credential.lapsed` and `credential.stale`. Without pg_cron, call `select public.edu_scan_credentials();` from any scheduler.
+3. Name the QC managers. Only SQL (service role) can do this:
+   ```sql
+   insert into public.edu_staff_roles (user_id, role) values ('<auth user id>', 'qc_manager');
+   ```
+4. Record each Q-Grader's external licence, which every Track A practical needs. A signed-in QC manager can call the `edu_record_external_credential` RPC, which needs their session. From the SQL editor, insert the row and its event:
+   ```sql
+   with c as (
+     insert into public.edu_credentials (user_id, credential_type, expires_at, external_ref)
+     values ('<user id>', 'CUPPER_TIER_1', now() + interval '3 years', '<Q licence ref>')
+     returning id, user_id)
+   insert into public.edu_credential_events (credential_id, user_id, event_type, reason)
+   select id, user_id, 'issued', 'external Q-Grader licence recorded' from c;
+   ```
+5. Check the build: `npm test` (21 checks) and the local end-to-end run below.
+
+### How authority is decided
+- A credential's state is derived on read: `active`, `expiring` (inside 30 days), `stale` (earned against an older course `content_version`), `probation` (drift breaches > 0), `lapsed` (expired, revoked, or 3 consecutive drift breaches).
+- **Money-adjacent** actions block when the credential is not held or has lapsed: cupping sign-off, Tier 1 exception cupping, Tier 2 disposition. All other actions warn. `stale` and `probation` always warn.
+- A QC manager can lift a block with `edu_override` (reason of at least 10 characters, at most 72 hours). The override is written to the credential's event log and the outbox.
+- **No credential gates a floor payment.** `PRODUCER_ONBOARDED` is advisory. Education data never feeds Trust.
+- Drift data (`edu_calibration_points`, restricted events) is readable only by the person and QC managers.
+- Answer keys live in `edu_assessment_keys`. No client role can read that table, and grading happens in `edu_submit_attempt`.
+
+### Changing content or a threshold
+Edit `curriculum.ts` or `policy.ts`, then run `npm run gen:education` and `npm test`. For a project that already has the migration applied, write a new dated migration from the generator's output, or re-run the seeds section, which is idempotent (`on conflict … do update`). When you change a course's substance, bump its `content_version`: every credential earned on the old version turns `stale`, and the scan emits `credential.stale` once.
+
+### Local end-to-end testing
+```bash
+npx supabase start -x studio,imgproxy,vector,logflare,realtime,storage-api,postgres-meta,supavisor
+npx supabase migration up --local
+node scripts/education-e2e.mjs http://127.0.0.1:54321 <anon key> <service key> supabase_db_<project>
+```
+The script runs 71 checks: server grading, key secrecy, idempotent completion, attempts, practicals and assessor rules, drift probation and lapse, privacy, override, the Intake QC cup-score trigger, Track E calibration, the scheduled scan, the append-only log and the stored-XSS guard. It refuses to run against anything but localhost.
+
+---
+
 ## 3. Build and deploy
 
 ### Docker (any host with Docker)

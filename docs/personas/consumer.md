@@ -52,4 +52,9 @@ Every farm, roaster and shop has a public page at `/p/<handle>` — their lots, 
 
 ## 6. Learn (optional)
 
-**Track F — Buyer Literacy** teaches you to read an autopsy and a cup score. Free.
+**Track F — Buyer Literacy** is free, optional and has no exams:
+- F1, reading a verification record and why cup scores are never rounded
+- F2, retained samples and sample kits
+- F3, EUDR documentation
+
+Choose your language at the top of the Learn page.

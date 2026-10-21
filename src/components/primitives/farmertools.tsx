@@ -12,8 +12,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { FC } from "react";
 import { supabase } from "@/lib/supabase";
-import { FALLBACK_COURSES } from "@/lib/fallback-data";
-import type { Course } from "@/lib/fallback-data";
+import { useAuth } from "@/lib/auth";
+import { storedLocale, useEducation } from "@/lib/education/api";
+import type { LocaleCode } from "@/lib/education/i18n";
 import {
   FALLBACK_FARMER_PAYOUTS,
   FALLBACK_PRICE_BENCHMARKS,
@@ -21,7 +22,6 @@ import {
   FARMER_ECONOMICS,
 } from "@/components/primitives/data";
 import type {
-  EnrollmentRow,
   FarmerPayout,
   PriceBenchmark,
 } from "@/components/primitives/data";
@@ -474,195 +474,96 @@ function IncomeGuaranteeTool() {
 
 /* ================================================================== */
 /* 3 — LEARN CATALOG                                                    */
+/* The same curriculum the Learn page teaches (src/lib/education):      */
+/* six tracks, their real modules, server-recorded progress. Enrolment  */
+/* goes through edu_enroll; each module opens on the Learn page.        */
 /* ================================================================== */
 
-const TRACK_NAMES: Record<string, string> = {
-  A: "TRACK A — THE LEDGER",
-  B: "TRACK B — THE CUP",
-  C: "TRACK C — THE ROAST",
-  D: "TRACK D — THE FIELD",
-  E: "TRACK E — THE MARGIN",
-  F: "TRACK F — THE PROOF",
-};
-
 function LearnCatalogTool() {
-  const [courses, setCourses] = useState<Course[]>(FALLBACK_COURSES);
-  const [enrollments, setEnrollments] = useState<EnrollmentRow[]>([]);
-  const [pending, setPending] = useState<Set<string>>(new Set());
+  const { user } = useAuth();
+  const [locale] = useState<LocaleCode>(() => storedLocale() ?? "vi");
+  const edu = useEducation(locale, !!user);
   const [note, setNote] = useState<string | null>(null);
-  const mounted = useRef(true);
+  const [pending, setPending] = useState<string | null>(null);
+  const r = edu.readiness;
 
-  useEffect(() => {
-    mounted.current = true;
-    (async () => {
-      const [c, e] = await Promise.all([
-        selectTable<Course>("courses"),
-        selectTable<EnrollmentRow>("enrollments"),
-      ]);
-      if (!mounted.current) return;
-      // live rows carry `module` ("A · Cupper Certification"), not the Course shape —
-      // normalise so tracks group correctly and nothing renders "undefined"
-      if (c && c.length) {
-        setCourses(
-          (c as (Course & { module?: string | null })[]).map((row) => {
-            const module = (row.module ?? "").trim();
-            const track = (row.track ?? module.charAt(0).toUpperCase()) as Course["track"];
-            return {
-              id: row.id,
-              track,
-              slug: row.slug ?? row.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-              title: row.title,
-              credential: row.credential ?? module.replace(/^[A-F]\s*·\s*/, ""),
-              lessons: row.lessons ?? 1,
-              pass_mark: row.pass_mark ?? 80,
-            };
-          })
-        );
-      }
-      if (e) setEnrollments(e);
-    })();
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  const enrolledMap = useMemo(() => {
-    const m = new Map<string, EnrollmentRow>();
-    for (const e of enrollments) {
-      const cur = m.get(e.course_id);
-      if (!cur || e.progress > cur.progress) m.set(e.course_id, e);
-    }
-    return m;
-  }, [enrollments]);
-
-  const enroll = async (course: Course) => {
-    if (pending.has(course.id) || enrolledMap.has(course.id)) return;
-    setPending((s) => new Set(s).add(course.id));
-    /* optimistic — ENROLLED ✓ at 0% immediately */
-    const optimistic: EnrollmentRow = {
-      id: `local-${demoHash(course.id + Date.now()).slice(0, 12)}`,
-      profile_id: null,
-      course_id: course.id,
-      progress: 0,
-      completed_at: null,
-    };
-    setEnrollments((es) => [...es, optimistic]);
-    let ok = false;
-    try {
-      const { error } = await supabase
-        .from("enrollments")
-        .insert({ profile_id: null, course_id: course.id, progress: 0 });
-      ok = !error;
-    } catch {
-      ok = false;
-    }
-    if (!mounted.current) return;
-    setPending((s) => {
-      const n = new Set(s);
-      n.delete(course.id);
-      return n;
-    });
-    if (!ok) {
-      setEnrollments((es) => es.map((e) => (e.id === optimistic.id ? { ...e, localOnly: true } : e)));
-      setNote("ENROLLED LOCALLY — WILL SYNC WHEN THE NETWORK RETURNS.");
-    } else {
-      setNote(`ENROLLED — ${course.title.toUpperCase()} · WRITTEN TO THE LEDGER ✓`);
+  const enroll = async (courseId: string, title: string) => {
+    setPending(courseId);
+    const { error } = await supabase.rpc("edu_enroll", { p_course: courseId });
+    setPending(null);
+    if (error) setNote(`NOT ENROLLED — ${error.message.toUpperCase()}`);
+    else {
+      setNote(`ENROLLED — ${title.toUpperCase()} · WRITTEN TO YOUR TRANSCRIPT`);
+      edu.refresh();
     }
   };
 
-  const byTrack = useMemo(() => {
-    const m = new Map<string, Course[]>();
-    for (const c of courses) {
-      const arr = m.get(c.track) ?? [];
-      arr.push(c);
-      m.set(c.track, arr);
-    }
-    return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [courses]);
-
   return (
     <div>
-      <p className="caption">FREE EDUCATION — {courses.length} COURSES · VIETNAMESE-FIRST</p>
-
-      {byTrack.map(([track, list]) => (
-        <section key={track} className="mt-4">
-          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em]" style={{ color: GREEN }}>
-            {TRACK_NAMES[track] ?? `TRACK ${track}`}
-          </p>
-          <ul className="mt-2 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-            {list.map((c) => {
-              const enr = enrolledMap.get(c.id);
-              const isPending = pending.has(c.id);
-              return (
-                <li key={c.id} className="py-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h4 className="font-display text-lg leading-tight text-ink">{c.title}</h4>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-                        <span>
-                          {c.lessons} LESSON{c.lessons === 1 ? "" : "S"}
-                        </span>
-                        <span className="border px-1.5 py-0.5" style={{ borderColor: GREEN, color: GREEN }}>
-                          FREE
-                        </span>
-                        <span className="border border-[var(--hairline)] px-1.5 py-0.5">
-                          CERTIFIED · PASS ≥{c.pass_mark}%
-                        </span>
-                      </p>
-                      {track === "D" && (
-                        <p className="mt-1 font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate">
-                          OFFLINE PACK AVAILABLE — SAVE IT IN THE OFFLINE PACKS TAB
-                        </p>
-                      )}
-                      {enr && (
-                        <div className="mt-2">
-                          <div className="h-2 w-full bg-[var(--parchment-deep)]">
-                            <div
-                              className="h-full transition-all duration-700"
-                              style={{ width: `${enr.progress}%`, backgroundColor: GREEN, transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}
-                            />
-                          </div>
-                          <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-                            PROGRESS {enr.progress}% {enr.localOnly && "· LOCAL ONLY — WILL SYNC"}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                    {enr ? (
-                      <Link
-                        to="/app/learn"
-                        className="flex min-h-[64px] w-28 shrink-0 flex-col items-center justify-center border px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em]"
-                        style={{ borderColor: GREEN, color: GREEN }}
-                      >
-                        <span>ENROLLED ✓</span>
-                        <span className="mt-0.5">CONTINUE →</span>
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => enroll(c)}
-                        className="flex min-h-[64px] w-28 shrink-0 items-center justify-center border px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] disabled:opacity-40"
-                        style={{ borderColor: GREEN, color: GREEN }}
-                      >
-                        {isPending ? "WRITING…" : "ENROLL →"}
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-
+      <p className="caption">
+        FREE EDUCATION — {edu.catalog.length} TRACKS · {edu.catalog.reduce((n, c) => n + c.modules.length, 0)} MODULES · VIETNAMESE-FIRST FOR TRACK D
+      </p>
+      <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+        {edu.mode === "live" ? "LIVE — PROGRESS AND GRADES FROM THE SERVER" : "BUNDLED CATALOG — ENROLMENT OPENS ONCE THE EDUCATION MIGRATION IS APPLIED"}
+      </p>
+      {edu.catalog.map((c) => {
+        const lessons = c.modules.flatMap((m) => m.lessons);
+        const done = lessons.filter((l) => r.completedLessons.includes(l.id)).length;
+        const pct = lessons.length ? Math.round((done / lessons.length) * 100) : 0;
+        const enrolled = r.enrolledCourses.includes(c.id);
+        return (
+          <section key={c.id} className="mt-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em]" style={{ color: GREEN }}>
+                TRACK {c.track} — {c.title}
+                {c.credentialType ? ` · ${c.credentialType}${c.isGating ? "" : " (ADVISORY)"}` : " · NO CREDENTIAL"}
+              </p>
+              {enrolled ? (
+                <Link to={`/app/learn?tier=farmer&module=${c.modules[0].code}`} className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: GREEN }}>
+                  ENROLLED ✓ · {pct}% · CONTINUE →
+                </Link>
+              ) : user && edu.mode === "live" ? (
+                <button
+                  type="button"
+                  disabled={pending === c.id}
+                  onClick={() => void enroll(c.id, c.title)}
+                  className="border px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] disabled:opacity-40"
+                  style={{ borderColor: GREEN, color: GREEN }}
+                >
+                  {pending === c.id ? "WRITING…" : "ENROLL →"}
+                </button>
+              ) : (
+                <Link to={user ? `/app/learn?tier=farmer&module=${c.modules[0].code}` : "/account?next=%2Fapp%2Fbiz%3Ftier%3Dfarmer%26tool%3Dlearn-catalog"} className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] underline" style={{ color: GREEN }}>
+                  {user ? "OPEN →" : "SIGN IN TO ENROLL →"}
+                </Link>
+              )}
+            </div>
+            <ul className="mt-2 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+              {c.modules.map((m) => {
+                const moduleDone = m.lessons.every((l) => r.completedLessons.includes(l.id));
+                const minutes = m.lessons.reduce((n, l) => n + l.estMinutes, 0);
+                return (
+                  <li key={m.id}>
+                    <Link to={`/app/learn?tier=farmer&module=${m.code}`} className="flex items-center gap-3 py-2 hover:bg-[var(--parchment-deep)]">
+                      <span className="w-8 shrink-0 font-mono text-[10px] text-slate">{m.code}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-ink">{m.title}</span>
+                      <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+                        {moduleDone ? "DONE ✓" : `${minutes} MIN`}
+                        {m.assessments.length ? ` · ${m.assessments.map((a) => a.kind.replace("_", " ")).join(" + ")}` : ""}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
       {note && (
-        <p className="mt-3 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
-          {note}
-        </p>
+        <p className="mt-3 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">{note}</p>
       )}
       <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-        GROW MORE, SELL HIGHER, LEARN FREE · CREDENTIAL — {enrolledMap.size} ENROLLMENT{enrolledMap.size === 1 ? "" : "S"} ON YOUR LEDGER
+        GROW MORE, SELL HIGHER, LEARN FREE · NO CREDENTIAL EVER GATES A FLOOR PAYMENT
       </p>
       <PatternCaption toolSlug="learn-catalog" className="mt-4" />
     </div>

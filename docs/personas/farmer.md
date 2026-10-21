@@ -30,7 +30,7 @@ Open **Biz**. You'll see your six tools. Tap a tool card to open it in a drawer;
 1. Choose the **plot** and **harvest date** (it will not accept a future date).
 2. Choose **what you are weighing**: fresh cherry, wet parchment, or dried.
    - *Cherry* asks for **Brix** (5–35) and **ferment pH**.
-   - *Parchment / dried* asks for **moisture**; dried coffee must read **9–12.5%** before bagging.
+   - *Parchment / dried* asks for **moisture**; dried coffee must read **10.5–12.5%** before bagging, the band in Exhibit A of your Revenue Share agreement.
    - *Dried* also calculates **green-equivalent lb** and the **floor value at $3.00/lb** for you.
 3. Fix anything shown in red, then press **Finalize & send**.
 
@@ -71,7 +71,7 @@ How you are paid:
 
 ### 2.4 Learn — Learning Catalog
 
-Lists every course grouped by track. Press **Enroll →** to start; progress follows you to the Learn page. The **Offline Packs** tab saves whole tracks to your phone (see §4).
+Lists the six tracks and their modules, the same curriculum the Learn page teaches. Signed in, press **Enroll →** on a track. Tap any module to open it on the Learn page. Your progress comes from your transcript on the server. The **Offline Packs** tab saves whole tracks to your phone (see §4).
 
 ---
 
@@ -85,13 +85,26 @@ Lists every course grouped by track. Press **Enroll →** to start; progress fol
 
 ## 4. Learning (Learn) — free, Vietnamese-first, offline
 
-1. Open **Learn**. Start with **Track D — Producer & Collector**: short, audio-first lessons (D1 *Paid Twice* … D8 *Collector Obligations*).
-2. Open a lesson and press **▶**. Track D lessons are read aloud **in Vietnamese** by your phone's own voice — this works without internet. (If your phone has no Vietnamese voice installed, the label says so and the default voice is used.)
-3. Take the **quiz**. Pass mark **80%**; three attempts, then a short cool-down. A miss tells you what to review.
-4. Finishing a track's final quiz issues a **certificate** with a unique hash (see *Certificates*). Set the **name printed on new certificates** first.
-5. **Offline Packs**: press **Save for offline** on a track while you have signal. It shows **ON DEVICE ✓** when saved.
+1. Open **Learn**. For farmers it opens in **Tiếng Việt**; change it with **Ngôn ngữ / Language** at the top right.
+2. The page starts with **readiness**: which credentials you hold, what expires, and what you would be blocked or warned from, each with its reason and the shortest lesson that fixes it.
+3. Start with **Track D — Producer & Collector**, marked **START HERE**:
+   - D1 *You are paid twice*
+   - D2 *Reading your True Price Receipt*, with a worked receipt
+   - D3 *What a cup score is*
+   - D4 *The five tiers*
+   - D5 *Moisture and drying*, the 10.5–12.5 % band
+   - D6 *Disclosing a protocol deviation*
+   - D7 *Your rights*
+   - D8 *Collector obligations*
+4. Open a module and press **▶ Nghe / Listen**. Your phone's own voice reads the lesson in Vietnamese, and this works without internet. Then press **Đánh dấu đã học xong / Mark lesson complete**. With no signal, the completion is **saved on the phone and syncs later**, and it counts only once however many times it syncs.
+5. Each module has its own short check. Press **Bắt đầu bài kiểm tra / Start assessment**, answer, then **Nộp để chấm / Submit**. The server grades it, and the answers are never sent to your phone. The pass mark comes from policy (80 %). If you miss, the result tells you how many items to review, and you can re-sit.
+6. Finishing Track D issues **PRODUCER_ONBOARDED**. It is **advisory only**: it never gates anything, least of all your payment.
+7. **Collectors:** after reading D8, sign the **pass-through attestation** (Exhibit C: at least 80 % of every share dollar passes through to the farmer, at most 20 % is kept, and the floor is remitted within 3 business days). Signing issues **COLLECTOR_PASSTHROUGH_ATTESTED** for 12 months.
+8. **Offline Packs:** press **Save for offline** on a track while you have signal. It shows **ON DEVICE ✓** when saved.
 
-> Doctrine: credentials are advisory. **No credential may gate a floor payment**, and education never feeds a trust score.
+Vietnamese lessons are marked *machine translation — awaiting review*. For contract terms, the English Revenue Share agreement governs.
+
+> Doctrine: **no credential may gate a floor payment**, and education never feeds a trust score.
 
 ---
 

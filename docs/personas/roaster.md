@@ -37,14 +37,16 @@ Open your desk (`/app/biz?tier=roaster`). It shows:
 
    | Criterion | Accept |
    |---|---|
-   | Moisture | 9–12% |
+   | Moisture | 10.5–12.5% (Revenue Share Exhibit A, read from policy) |
    | Water activity | ≤ 0.70 aw |
    | Category-1 defects | 0 |
    | Category-2 defects | ≤ 5 per 350 g |
    | Screen | ≥ 15 |
-   | Cup score | ≥ 80 |
+   | Cup score | ≥ 80. Recording one needs **CUPPER_TIER_2** (see §5) |
 
 3. Press **File inspection**. The history table keeps every inspection with its verdict (accepted / hold / rejected).
+
+**Cup scores need a credential.** A cup score sets the farmer's revenue-share tier, so it is a financial instrument. The cup-score field opens only for a signed-in cupper holding **CUPPER_TIER_2**, and the database refuses it otherwise. Without the credential, the field shows the reason and a link straight to the lesson that fixes it. You can still file a **hold** without a cup score. A QC manager can grant a time-boxed, reason-required override, which is logged.
 
 ### 2.2 Score a supplier — Counterparty Score
 
@@ -96,7 +98,8 @@ The **Pipeline** tab tracks orders through *placed → paid → sealed → shipp
 ## 5. Community and learning
 
 - **Feed → Spaces:** post roast releases and cupping results in your roaster space; join producer circles (trade spaces are hidden from consumers).
-- **Learn:** Track A (Cupper Certification, 8 lessons) and Track B (Retained Sample Custody) are aimed at roasters. Completing a track issues a hash-identified certificate.
+- **Learn:** Track A (*Cupper Certification*, A1–A8) earns **CUPPER_TIER_2**. Its knowledge checks and scenarios are graded on the server. A2 (aroma identification), A3 (lexicon) and A4 (consistency) are practicals recorded by a Q-Grader holding **CUPPER_TIER_1** in the **Assessor desk** on the Learn page. Track B (*Retained Sample Custody*) earns **SAMPLE_CUSTODY**, and Track C (*Exception Handling*) earns **EXCEPTION_ADJUDICATOR**.
+- **Drift:** QC managers record calibration sessions. A mean variance beyond ±3 points puts a cupper on **probation** (the gate warns), and three consecutive breaches **lapse** the credential (the gate blocks). An in-band session reinstates it. Only you and the QC manager can see your drift data.
 
 ---
 

@@ -1,550 +1,738 @@
 /**
  * FOLIO 09 — THE SCHOOL. `/app/learn`
- * Transcript & readiness surface: 8 credential chips, six tracks A–F,
- * the ≥80% quiz → certification loop with remedy states, and
- * Vietnamese-first / audio-primary / offline Track D.
+ *
+ * A readiness surface first, a catalog second (curriculum spec v1 §13):
+ * what you hold, what expires, what you are blocked from and the shortest
+ * path through — then the six tracks A–F with their real modules, lessons
+ * and assessments (src/lib/education). Assessments are graded on the server;
+ * lesson completion queues offline; Track D is Vietnamese-first and
+ * audio-primary.
+ *
+ * Query params: ?tier=<persona>  ?module=<A5>  ?first=1 (farmer welcome)
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import { listPacks, speak } from "@/lib/offline";
-import { Certificates, OfflinePacks, issueCertificate } from "@/components/oss/LearnOps";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import AppSurface, { Drawer } from "@/components/primitives/chrome";
-import {
-  INITIAL_CREDENTIALS,
-  MENTORS,
-  TIER_COLOR,
-  quizFor,
-  useCurriculum,
-  usePersona,
-} from "@/components/primitives/data";
-import type { Credential, Lesson, Track } from "@/components/primitives/data";
-import WaxSeal from "@/components/WaxSeal";
-import GhostButton from "@/components/GhostButton";
+import { TIER_COLOR, usePersona } from "@/components/primitives/data";
 import { OssCreditForTool } from "@/components/oss/oss";
+import { Certificates, OfflinePacks, issueCertificate } from "@/components/oss/LearnOps";
+import { Btn, Err, In, Receipt, Sel } from "@/components/oss/kit";
+import { useAuth } from "@/lib/auth";
+import { speak } from "@/lib/offline";
+import { SafeMarkdown } from "@/lib/education/markdown";
+import { CONSTANTS, GATED_ACTIONS, parseHundredths, sharePctForScore } from "@/lib/education/policy";
+import { LOCALES, localeSpec, matchLocale, t, type LocaleCode } from "@/lib/education/i18n";
 import {
-  enrollCourse,
-  readSessionJSON,
-  resolveCourseId,
-  writeSessionJSON,
-} from "@/components/app/communityWrites";
+  grantOverride,
+  recordCalibration,
+  recordPractical,
+  storeLocale,
+  storedLocale,
+  useEducation,
+  type Attempt,
+  type GradeResult,
+  type Readiness,
+  type ReadinessAction,
+  type ViewCourse,
+  type ViewModule,
+} from "@/lib/education/api";
 
-const DOCTRINE =
-  "PRODUCER_ONBOARDED IS ADVISORY AND NEVER GATES PAYMENT. NO CREDENTIAL MAY GATE A FLOOR PAYMENT. EDUCATION DOES NOT FEED THE TRUST SCORE.";
+type Edu = ReturnType<typeof useEducation>;
 
-const TRACK_CREDENTIAL: Record<string, string> = {
-  A: "CUPPER_TIER_2",
-  B: "SAMPLE_CUSTODY",
-  C: "EXCEPTION_ADJUDICATOR",
-  D: "PRODUCER_ONBOARDED",
-  E: "DOC_OPERATOR",
-};
+const RECOMMENDED: Record<string, ViewCourse["track"]> = { farmer: "D", roaster: "A", shop: "F", consumer: "F" };
 
-const INITIAL_DONE = ["A1", "A2", "A3", "A4", "B1", "B2", "C1", "D1"];
-
-/* ---------------- Doctrine line — types in once, then rests ---------------- */
-
-function DoctrineLine() {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (n >= DOCTRINE.length) return;
-    const t = setTimeout(() => setN((v) => v + 1), 16);
-    return () => clearTimeout(t);
-  }, [n]);
-  return (
-    <p className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate">
-      {DOCTRINE.slice(0, n)}
-      {n < DOCTRINE.length && <span className="animate-caret-blink text-oxblood">▌</span>}
-    </p>
-  );
-}
-
-/* ---------------- Credential chip (S1) ---------------- */
-
-const STATE_STYLE: Record<Credential["state"], { border: string; color: string; bg: string }> = {
+const STATE_STYLE: Record<string, { border: string; color: string; bg: string }> = {
   active: { border: "var(--status-verified)", color: "var(--status-verified)", bg: "rgb(47 125 70 / 0.06)" },
   expiring: { border: "var(--status-review)", color: "var(--status-review)", bg: "rgb(183 121 31 / 0.06)" },
-  stale: { border: "var(--hairline)", color: "var(--slate)", bg: "transparent" },
+  stale: { border: "var(--status-review)", color: "var(--status-review)", bg: "transparent" },
+  probation: { border: "var(--status-review)", color: "var(--status-review)", bg: "rgb(183 121 31 / 0.06)" },
   lapsed: { border: "var(--oxblood)", color: "var(--oxblood)", bg: "rgb(140 47 34 / 0.05)" },
+  not_held: { border: "var(--hairline)", color: "var(--slate)", bg: "transparent" },
 };
 
-function CredentialChip({ cred, index }: { cred: Credential; index: number }) {
-  const [stamped, setStamped] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setStamped(true), index * 60);
-    return () => clearTimeout(t);
-  }, [index]);
-  const s = STATE_STYLE[cred.state];
-  return (
-    <div
-      title={`${cred.code} — ${cred.detail}`}
-      className="border px-3 py-2 transition-all duration-300"
-      style={{
-        borderColor: s.border,
-        backgroundColor: s.bg,
-        opacity: stamped ? 1 : 0,
-        transform: stamped ? "rotate(0deg) scale(1)" : "rotate(1deg) scale(0.96)",
-        transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)",
-      }}
-    >
-      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: s.color }}>
-        {cred.state === "active" && "✓ "}
-        {cred.code}
-      </p>
-      <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-slate">{cred.note}</p>
-      <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.1em]" style={{ color: s.color }}>
-        {cred.detail}
-      </p>
-    </div>
-  );
-}
+const MODE_COLOR: Record<string, string> = {
+  block: "var(--oxblood)",
+  warn: "var(--status-review)",
+  override: "var(--status-review)",
+  ok: "var(--status-verified)",
+  signed_out: "var(--slate)",
+};
 
-/* ---------------- Track block (S2) ---------------- */
+/** Where a gated action lives in the platform today (spec §11). */
+const SURFACE_LINK: Record<string, string> = {
+  "cupping.independent_standard_check": "/app/biz?tier=roaster&tool=lot-verify&tab=intake-qc",
+};
 
-function TrackBlock({
-  track,
-  doneIds,
-  open,
-  onToggle,
-  onOpenLesson,
-  onEnroll,
-  index,
+const plain = (md: string) => md.replace(/[*`]/g, "").replace(/\s+/g, " ").trim();
+const fmtDate = (iso: string | null, locale: LocaleCode) =>
+  iso ? new Date(iso).toLocaleDateString(localeSpec(locale)?.speech ?? "en-US", { year: "numeric", month: "short", day: "numeric" }) : "";
+
+/* ================================================================== */
+/* Readiness (S1) — the first thing on the page                        */
+/* ================================================================== */
+
+function ReadinessPanel({
+  r,
+  locale,
+  edu,
+  signedIn,
+  accent,
+  onGoTo,
 }: {
-  track: Track;
-  doneIds: Set<string>;
-  open: boolean;
-  onToggle: () => void;
-  onOpenLesson: (t: Track, l: Lesson) => void;
-  onEnroll: (t: Track, pct: number) => void;
-  index: number;
+  r: Readiness;
+  locale: LocaleCode;
+  edu: Edu;
+  signedIn: boolean;
+  accent: string;
+  onGoTo: (code: string) => void;
 }) {
-  const done = track.lessons.filter((l) => doneIds.has(l.id)).length;
-  const pct = Math.round((done / track.lessons.length) * 100);
-  const [grown, setGrown] = useState(false);
-  useEffect(() => {
-    if (open) {
-      const t = setTimeout(() => setGrown(true), 60);
-      return () => clearTimeout(t);
-    }
-  }, [open]);
-
+  const location = useLocation();
+  const flagged = r.actions.filter((a) => a.mode !== "ok" || a.state === "expiring");
   return (
-    <section
-      className="border border-[var(--hairline)] transition-all duration-500"
-      style={{ transitionDelay: `${index * 100}ms` }}
-    >
-      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full p-4 text-left md:p-5">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <span className="font-mono text-xs tracking-[0.14em] text-slate">TRACK {track.key}</span>
-          <span className="font-display text-2xl leading-tight text-ink">{track.title}</span>
-          {track.optional && (
-            <span className="border border-[var(--hairline)] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-              OPTIONAL
-            </span>
-          )}
-          <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-            {track.lessons.length} LESSONS · {track.assessment} · {track.credential}
-          </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEnroll(track, pct);
-            }}
-            className="border px-2 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.14em] transition-colors hover:bg-[var(--parchment-deep)]"
-            style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }}
-          >
-            ENROLL →
-          </button>
-          <span className="font-mono text-sm transition-transform duration-200" style={{ transform: open ? "rotate(90deg)" : "none" }}>
-            →
-          </span>
-        </div>
-        {track.fieldFirst && (
-          <p className="mt-2 font-mono text-[9px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--c-farmer)" }}>
-            VIETNAMESE-FIRST · AUDIO-PRIMARY · OFFLINE PRE-CACHE · CHEAP-ANDROID-FIRST
-          </p>
-        )}
-        {track.fieldFirst && (
-          <div onClick={(e) => e.stopPropagation()}>
-            <OssCreditForTool toolSlug="learn-catalog" repos={["learningequality/kolibri"]} className="mt-2" />
-          </div>
-        )}
-        <div className="mt-3 flex items-center gap-3">
-          <div className="h-2 flex-1 bg-[var(--parchment-deep)]">
-            <div
-              className="h-full bg-[var(--sage)] transition-all duration-700"
-              style={{ width: grown || !open ? `${pct}%` : "0%", transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}
-            />
-          </div>
-          <span className="font-mono text-[11px] font-semibold text-ink">{pct}%</span>
-        </div>
-      </button>
-
-      <div
-        className="grid transition-[grid-template-rows] duration-[250ms] ease-out"
-        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
-      >
-        <div className="overflow-hidden">
-          <ul className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
-            {track.lessons.map((l) => (
-              <li key={l.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpenLesson(track, l)}
-                  className="group flex w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-[var(--parchment-deep)] md:px-5"
-                >
-                  <span className="w-8 shrink-0 font-mono text-xs tracking-[0.12em] text-slate">{l.index}</span>
-                  <span className="min-w-0 flex-1 truncate font-display text-lg text-ink">{l.title}</span>
-                  <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-slate sm:block">
-                    {doneIds.has(l.id) ? "DONE ✓" : `${l.minutes} MIN`}
-                    {l.audio ? " · AUDIO ✓" : ""}
-                    {l.offline ? " · OFFLINE PACK" : ""}
-                  </span>
-                  <span className="font-mono text-sm transition-transform duration-200 group-hover:translate-x-1">→</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <section className="mt-8 border border-[var(--hairline)] p-4 md:p-5" aria-label={t(locale, "ui.readiness")}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="caption">{t(locale, "ui.readiness").toUpperCase()}</p>
+        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+          {edu.mode === "live" ? "LIVE — GRADED ON THE SERVER" : "BUNDLED CATALOG — " + t(locale, "ui.pending_migration").toUpperCase()}
+          {!edu.online && ` · ${t(locale, "ui.offline").toUpperCase()}`}
+        </span>
       </div>
+      <p className="mt-2 text-sm text-slate">{t(locale, "ui.readiness_lead")}</p>
+      {r.preview && (
+        <p className="mt-3 border border-[var(--hairline)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+          {t(locale, "ui.demo_readiness")}{" "}
+          {!signedIn && (
+            <Link to={`/account?next=${encodeURIComponent(location.pathname + location.search)}`} className="underline" style={{ color: accent }}>
+              /account →
+            </Link>
+          )}
+        </p>
+      )}
+
+      {/* what is blocked or warned — every block states its remedy in the same breath */}
+      <h2 className="mt-5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">{t(locale, "ui.blocked")}</h2>
+      {flagged.length === 0 ? (
+        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ color: "var(--status-verified)" }}>
+          {t(locale, "ui.none_blocked")}
+        </p>
+      ) : (
+        <ul className="mt-2 space-y-2">
+          {flagged.map((a) => (
+            <ActionRow key={a.action} a={a} locale={locale} onGoTo={onGoTo} />
+          ))}
+        </ul>
+      )}
+
+      {/* what you hold */}
+      <h2 className="mt-6 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">{t(locale, "ui.credentials")}</h2>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {r.credentials.map((c) => {
+          const s = STATE_STYLE[c.state] ?? STATE_STYLE.not_held;
+          return (
+            <div key={c.type} className="border px-3 py-2" style={{ borderColor: s.border, background: s.bg }} title={c.type}>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: s.color }}>
+                {c.state === "active" && "✓ "}
+                {c.label}
+              </p>
+              <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-slate">{c.type}</p>
+              <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.1em]" style={{ color: s.color }}>
+                {c.stateLabel}
+                {c.expiresAt ? ` · ${t(locale, "ui.expires", { date: fmtDate(c.expiresAt, locale) })}` : c.state !== "not_held" ? ` · ${t(locale, "ui.no_expiry")}` : ""}
+                {!c.isGating && ` · ${t(locale, "ui.advisory")}`}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      {r.learnerId && (
+        <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+          LEARNER ID — GIVE IT TO YOUR ASSESSOR FOR PRACTICALS: <span className="select-all normal-case text-ink">{r.learnerId}</span>
+        </p>
+      )}
+      {edu.queued > 0 && (
+        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ color: "var(--status-review)" }}>
+          {edu.queued} × {t(locale, "ui.queued")}
+        </p>
+      )}
+      <p className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate">{t(locale, "ui.doctrine")}</p>
     </section>
   );
 }
 
-/* ---------------- Lesson drawer (S3) ---------------- */
+function ActionRow({ a, locale, onGoTo }: { a: ReadinessAction; locale: LocaleCode; onGoTo: (code: string) => void }) {
+  const color = MODE_COLOR[a.mode] ?? "var(--slate)";
+  const where = SURFACE_LINK[a.action];
+  return (
+    <li className="border-l-2 py-1 pl-3" style={{ borderColor: color }}>
+      <p className="text-sm leading-relaxed text-ink">{a.sentence}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-3 font-mono text-[9px] uppercase tracking-[0.12em]">
+        <span style={{ color }}>{a.mode === "block" ? "BLOCKS" : a.mode === "override" ? "OVERRIDE ACTIVE" : "WARNS"}{a.moneyAdjacent ? " · MONEY-ADJACENT" : ""}</span>
+        {a.remedy && (
+          <button type="button" onClick={() => onGoTo(a.remedy!.module)} className="underline" style={{ color: "var(--oxblood)" }}>
+            {t(locale, "ui.go_to", { module: a.remedy.module })} →
+          </button>
+        )}
+        {where && (
+          <Link to={where} className="text-slate underline">
+            ENFORCED AT {a.surface?.toUpperCase()} →
+          </Link>
+        )}
+      </div>
+    </li>
+  );
+}
 
-function WorkedReceiptExhibit() {
+/* ================================================================== */
+/* Tracks (S2)                                                         */
+/* ================================================================== */
+
+function moduleDone(m: ViewModule, r: Readiness) {
+  const lessons = m.lessons.every((l) => r.completedLessons.includes(l.id));
+  const checks = m.assessments.filter((a) => !a.recurring).every((a) => r.passedAssessments.includes(a.id));
+  return lessons && checks;
+}
+
+function TrackBlock({
+  course,
+  r,
+  locale,
+  open,
+  recommended,
+  onToggle,
+  onOpenModule,
+}: {
+  course: ViewCourse;
+  r: Readiness;
+  locale: LocaleCode;
+  open: boolean;
+  recommended: boolean;
+  onToggle: () => void;
+  onOpenModule: (m: ViewModule) => void;
+}) {
+  const lessons = course.modules.flatMap((m) => m.lessons);
+  const done = lessons.filter((l) => r.completedLessons.includes(l.id)).length;
+  const pct = lessons.length ? Math.round((done / lessons.length) * 100) : 0;
+  const cred = r.credentials.find((c) => c.type === course.credentialType);
+  const field = course.track === "D";
+  return (
+    <section className="border border-[var(--hairline)]">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full p-4 text-left md:p-5">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span className="font-mono text-xs tracking-[0.14em] text-slate">TRACK {course.track}</span>
+          <span className="font-display text-2xl leading-tight text-ink">{course.title}</span>
+          {recommended && (
+            <span className="border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em]" style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }}>
+              START HERE
+            </span>
+          )}
+          {course.optional && (
+            <span className="border border-[var(--hairline)] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+              {t(locale, "ui.optional")}
+            </span>
+          )}
+          <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            {t(locale, "ui.lessons", { n: lessons.length })} · {course.modules.length} MODULES
+            {course.credentialType ? ` · ${course.credentialType}` : ""}
+            {cred && cred.state !== "not_held" ? ` · ${cred.stateLabel}` : ""}
+          </span>
+          <span className="font-mono text-sm transition-transform duration-200" style={{ transform: open ? "rotate(90deg)" : "none" }}>
+            →
+          </span>
+        </div>
+        {field && (
+          <p className="mt-2 font-mono text-[9px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--c-farmer)" }}>
+            VIETNAMESE-FIRST · AUDIO-PRIMARY · OFFLINE PRE-CACHE · NEVER GATES A FLOOR PAYMENT
+          </p>
+        )}
+        <div className="mt-3 flex items-center gap-3">
+          <div className="h-2 flex-1 bg-[var(--parchment-deep)]">
+            <div className="h-full bg-[var(--sage)] transition-all duration-700" style={{ width: `${pct}%` }} />
+          </div>
+          <span className="font-mono text-[11px] font-semibold text-ink">{pct}%</span>
+        </div>
+      </button>
+      {open && (
+        <ul className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
+          {course.modules.map((m) => {
+            const finished = moduleDone(m, r);
+            const minutes = m.lessons.reduce((n, l) => n + l.estMinutes, 0);
+            const kinds = [...new Set(m.assessments.map((a) => t(locale, `kind.${a.kind}`)))].join(" + ");
+            return (
+              <li key={m.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpenModule(m)}
+                  className="group flex w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-[var(--parchment-deep)] md:px-5"
+                >
+                  <span className="w-8 shrink-0 font-mono text-xs tracking-[0.12em] text-slate">{m.code}</span>
+                  <span className="min-w-0 flex-1 truncate font-display text-lg text-ink">{m.title}</span>
+                  <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-slate sm:block">
+                    {finished ? `${t(locale, "ui.completed")} ✓` : t(locale, "unit.minutes", { n: minutes })}
+                    {kinds ? ` · ${kinds}` : ""}
+                  </span>
+                  <span className="font-mono text-sm transition-transform duration-200 group-hover:translate-x-1">→</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/* ================================================================== */
+/* Module drawer (S3): lessons, assessment, attestation                */
+/* ================================================================== */
+
+function WorkedReceipt() {
+  // the D2 worked example, computed from policy — never typed numbers
+  const lb = 1000;
+  const score = 84;
+  const floorPerLb = parseHundredths(CONSTANTS.floorPerLb) / 100;
+  const floor = lb * floorPerLb;
+  const net = 1200;
+  const pct = sharePctForScore(score);
+  const share = (net * pct) / 100;
+  const total = floor + share;
+  const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   return (
     <div className="border border-[var(--hairline)]">
       <header className="flex h-7 items-center justify-between bg-[var(--sage)] px-3">
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
-          TRUE PRICE RECEIPT — 1,000 LB @ 84 PTS
+          WORKED RECEIPT — {lb.toLocaleString("en-US")} LB @ {score} PTS
         </span>
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM</span>
       </header>
       <dl className="px-4 py-2">
         {[
-          ["FLOOR — 1,000 LB × $3.00", "$3,000"],
-          ["REVENUE SHARE — CUP 84 → 35%", "$420"],
-          ["TOTAL", "$3,420 = $3.42/LB"],
+          [`FLOOR — ${lb.toLocaleString("en-US")} LB × $${CONSTANTS.floorPerLb}`, usd(floor)],
+          [`REVENUE SHARE — CUP ${score} → ${pct}% OF ${usd(net)} NET`, usd(share)],
+          ["TOTAL", `${usd(total)} = $${(total / lb).toFixed(2)}/LB`],
         ].map(([k, v], i) => (
-          <div
-            key={k}
-            className={`flex items-baseline justify-between gap-3 py-2 ${i < 2 ? "border-b border-dotted border-[var(--hairline)]" : ""}`}
-          >
+          <div key={k} className={`flex items-baseline justify-between gap-3 py-2 ${i < 2 ? "border-b border-dotted border-[var(--hairline)]" : ""}`}>
             <dt className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-slate">{k}</dt>
-            <dd className={`font-mono text-sm ${i === 2 ? "font-semibold text-ink" : "text-ink"}`}>{v}</dd>
+            <dd className={`font-mono text-sm ${i === 2 ? "font-semibold" : ""} text-ink`}>{v}</dd>
           </div>
         ))}
       </dl>
-      <footer className="mx-3 mb-3 border border-[var(--oxblood)] px-3 py-1.5 text-center">
-        <span className="font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-oxblood">
-          SETTLED ≤15 BD · NEVER CLAWED BACK EXCEPT CONFIRMED FRAUD
-        </span>
-      </footer>
     </div>
   );
 }
 
-function Quiz({
+function LessonView({
   lesson,
+  locale,
+  edu,
+  signedIn,
+  done,
   accent,
-  onPass,
+  onCredential,
 }: {
-  lesson: Lesson;
+  lesson: ViewModule["lessons"][number];
+  locale: LocaleCode;
+  edu: Edu;
+  signedIn: boolean;
+  done: boolean;
   accent: string;
-  onPass: (pct: number) => void;
+  onCredential: (c: GradeResult["credential"]) => void;
 }) {
-  const questions = useMemo(() => quizFor(lesson), [lesson]);
-  const [answers, setAnswers] = useState<(number | null)[]>(questions.map(() => null));
-  const [result, setResult] = useState<number | null>(null);
-  const [attempts, setAttempts] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [voice, setVoice] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const opened = useRef(0);
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    opened.current = Date.now();
+    return () => stop.current?.();
+  }, []);
+  const location = useLocation();
+  const lang = localeSpec(lesson.locale)?.speech ?? "en-US";
 
-  const submit = () => {
-    const correct = questions.reduce((sum, q, i) => sum + (answers[i] === q.correct ? 1 : 0), 0);
-    const pct = Math.round((correct / questions.length) * 100);
-    setResult(pct);
-    setAttempts((a) => a + 1);
-    if (pct >= 80) onPass(pct);
+  const toggle = () => {
+    if (playing) {
+      stop.current?.();
+      setPlaying(false);
+      return;
+    }
+    const res = speak(`${lesson.title}. ${plain(lesson.bodyMd)}`, lang, () => setPlaying(false));
+    if (!res) return setVoice("THIS DEVICE HAS NO SPEECH ENGINE — READ THE TEXT BELOW");
+    stop.current = res.stop;
+    setVoice(res.usedLang);
+    setPlaying(true);
   };
 
-  const coolDown = attempts >= 3 && (result ?? 0) < 80;
+  const complete = async () => {
+    const seconds = Math.round((Date.now() - opened.current) / 1000);
+    const res = await edu.completeLesson(lesson.id, seconds);
+    if (res.state === "done") {
+      setNote(t(locale, "ui.completed"));
+      if (res.credential?.event) onCredential(res.credential);
+    } else if (res.state === "queued") setNote(t(locale, "ui.queued"));
+  };
 
-  if (result !== null) {
-    const passed = result >= 80;
-    return (
-      <div className="mt-6 flex flex-col items-center border border-[var(--hairline)] p-8 text-center">
-        <div style={{ animation: "stampIn 0.35s cubic-bezier(0.22,1,0.36,1)" }}>
-          <style>{`@keyframes stampIn { from { transform: scale(1.3) rotate(-4deg); opacity: 0; } to { transform: scale(1) rotate(0deg); opacity: 1; } }`}</style>
-          <WaxSeal variant={passed ? "light" : "light"} size={72} spinning={passed} />
-        </div>
-        <p
-          className="mt-4 font-mono text-lg font-semibold uppercase tracking-[0.14em]"
-          style={{ color: passed ? "var(--status-verified)" : "var(--status-review)" }}
-        >
-          {passed ? `PASSED — ${result}%` : `NOT YET — ${result}%`}
+  return (
+    <article className="border-b border-[var(--hairline)] pb-6">
+      <h3 className="font-display text-2xl leading-snug text-ink">{lesson.title}</h3>
+      <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+        {t(locale, "unit.minutes", { n: lesson.estMinutes })} · SOURCE {lesson.sourceRef} · {lesson.locale.toUpperCase()}
+      </p>
+      {lesson.localeResolvedFrom && (
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em]" style={{ color: "var(--status-review)" }}>
+          {t(locale, "ui.fallback_note", { locale: localeSpec(lesson.localeResolvedFrom)?.label ?? lesson.localeResolvedFrom })}
         </p>
-        {passed ? (
-          <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-            THE STAMP IS THE CELEBRATION — YOUR TRANSCRIPT IS UPDATED.
-          </p>
+      )}
+      {lesson.translationStatus === "machine" && (
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em]" style={{ color: "var(--status-review)" }}>{t(locale, "ui.machine_note")}</p>
+      )}
+      {lesson.legalReviewRequired && lesson.locale !== "en" && (
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-oxblood">{t(locale, "ui.legal_note")}</p>
+      )}
+
+      <div className="mt-4 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={playing ? t(locale, "ui.stop") : t(locale, "ui.listen")}
+          className="flex h-12 w-12 shrink-0 items-center justify-center border-[1.5px]"
+          style={{ borderColor: accent, color: accent }}
+        >
+          {playing ? <span className="font-mono">❚❚</span> : <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5Z" /></svg>}
+        </button>
+        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+          {playing ? `${t(locale, "ui.stop")} · ${voice ?? lang}` : `${t(locale, "ui.listen")} — ${voice ?? lang} · DEVICE VOICE, WORKS OFFLINE`}
+        </p>
+      </div>
+
+      <SafeMarkdown source={lesson.bodyMd} className="mt-4 text-base leading-relaxed text-ink" />
+
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        {done ? (
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--status-verified)" }}>
+            {t(locale, "ui.completed")} ✓
+          </span>
+        ) : signedIn ? (
+          <Btn accent={accent} onClick={() => void complete()}>{t(locale, "ui.complete_lesson")}</Btn>
         ) : (
-          <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-            REMEDY: REVIEW BLOCKS 2–3 → THEN RE-SIT. EVERY BLOCK STATES ITS REMEDY.
-          </p>
+          <Link to={`/account?next=${encodeURIComponent(location.pathname + location.search)}`} className="font-mono text-[10px] uppercase tracking-[0.14em] underline" style={{ color: accent }}>
+            {t(locale, "ui.sign_in_to_sit")} →
+          </Link>
         )}
-        {coolDown && (
-          <p className="mt-2 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-oxblood">
-            3 ATTEMPTS — COOL-DOWN. REMEDY: REVIEW THE LESSON AND RETURN TOMORROW.
-          </p>
-        )}
-        {!passed && !coolDown && (
-          <div className="mt-5">
-            <GhostButton
-              accent={accent}
-              onClick={() => {
-                setResult(null);
-                setAnswers(questions.map(() => null));
-              }}
-            >
-              RE-SIT THE QUIZ
-            </GhostButton>
-          </div>
-        )}
+        <Receipt msg={note} accent={accent} />
+      </div>
+    </article>
+  );
+}
+
+function AssessmentPanel({
+  assessment,
+  locale,
+  edu,
+  signedIn,
+  passed,
+  accent,
+  onCredential,
+}: {
+  assessment: ViewModule["assessments"][number];
+  locale: LocaleCode;
+  edu: Edu;
+  signedIn: boolean;
+  passed: boolean;
+  accent: string;
+  onCredential: (c: GradeResult["credential"], score: string) => void;
+}) {
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [result, setResult] = useState<GradeResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const location = useLocation();
+  const kind = t(locale, `kind.${assessment.kind}`);
+  const sittable = assessment.kind === "knowledge_check" || assessment.kind === "scenario";
+
+  const header = (
+    <p className="caption">
+      {kind.toUpperCase()} · {assessment.title.toUpperCase()}
+      {sittable ? ` · ${assessment.itemCount} ITEMS` : ""}
+      {passed ? ` · ${t(locale, "ui.passed").toUpperCase()} ✓` : ""}
+    </p>
+  );
+
+  if (!sittable) {
+    return (
+      <div className="border border-[var(--hairline)] p-4">
+        {header}
+        <p className="mt-2 text-sm text-slate">{t(locale, assessment.kind === "practical" ? "ui.practical_note" : "ui.calibration_note")}</p>
       </div>
     );
   }
 
-  return (
-    <div className="mt-6 border border-[var(--hairline)] p-4 md:p-6">
-      <p className="caption">QUIZ · PASS ≥80% · 3 ATTEMPTS BEFORE COOL-DOWN · ATTEMPT {attempts + 1}</p>
-      <div className="mt-4 space-y-6">
-        {questions.map((q, qi) => (
-          <fieldset key={qi}>
-            <legend className="font-display text-lg leading-snug text-ink">
-              {qi + 1}. {q.q}
-            </legend>
-            <div className="mt-2 space-y-1">
-              {q.answers.map((a, ai) => (
-                <button
-                  key={ai}
-                  type="button"
-                  onClick={() => setAnswers((prev) => prev.map((v, i) => (i === qi ? ai : v)))}
-                  className="block w-full border px-3 py-2 text-left font-mono text-xs transition-colors"
-                  style={{
-                    borderColor: answers[qi] === ai ? accent : "var(--hairline)",
-                    backgroundColor: answers[qi] === ai ? `color-mix(in srgb, ${accent} 8%, transparent)` : "transparent",
-                    color: answers[qi] === ai ? "var(--ink)" : "var(--slate)",
-                  }}
-                >
-                  {String.fromCharCode(65 + ai)} — {a}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        ))}
-      </div>
-      <div className="mt-6">
-        <GhostButton accent={accent} onClick={submit}>
-          SUBMIT — PASS ≥80%
-        </GhostButton>
-      </div>
-    </div>
-  );
-}
-
-function LessonDrawerBody({
-  lesson,
-  accent,
-  onPass,
-}: {
-  lesson: Lesson;
-  accent: string;
-  onPass: (l: Lesson, pct: number) => void;
-}) {
-  const [quizOpen, setQuizOpen] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const [voice, setVoice] = useState<string | null>(null);
-  const [cached, setCached] = useState(false);
-  const stopRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    if (!playing) return;
-    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(t);
-  }, [playing]);
-
-  /* the OFFLINE ✓ mark is only shown when the track pack is really on this device */
-  useEffect(() => {
-    void listPacks().then((keys) => setCached(keys.includes(`track-${lesson.index[0]}`)));
-  }, [lesson.index]);
-
-  useEffect(() => () => stopRef.current?.(), []);
-
-  /* device text-to-speech — Vietnamese narration where written, English otherwise; works offline */
-  const togglePlay = () => {
-    if (playing) {
-      stopRef.current?.();
-      setPlaying(false);
-      return;
-    }
-    const text = lesson.vi ?? `${lesson.title}. ${lesson.desc}`;
-    const res = speak(text, lesson.vi ? "vi-VN" : "en-US", () => setPlaying(false));
-    if (!res) {
-      setVoice("THIS DEVICE HAS NO SPEECH ENGINE — READ THE TEXT BELOW");
-      return;
-    }
-    stopRef.current = res.stop;
-    setVoice(res.usedLang);
-    setSeconds(0);
-    setPlaying(true);
+  const start = async () => {
+    setErr(null);
+    setBusy(true);
+    const r = await edu.startAttempt(assessment.id);
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    setAttempt(r.attempt!);
+    setAnswers({});
+    setResult(null);
   };
 
-  const timecode = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  const submit = async () => {
+    if (!attempt) return;
+    setBusy(true);
+    const r = await edu.submitAttempt(attempt.attemptId, answers);
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    setResult(r.result!);
+    setAttempt(null);
+    if (r.result!.credential?.event) onCredential(r.result!.credential, r.result!.score);
+  };
 
   return (
-    <div>
-      {/* audio-primary lessons lead with the play control */}
-      {lesson.audio && (
-        <div className="flex items-center gap-4 border border-[var(--hairline)] p-4">
-          <button
-            type="button"
-            aria-label={playing ? "Stop audio" : "Play audio"}
-            onClick={togglePlay}
-            className="flex h-16 w-16 shrink-0 items-center justify-center border-[1.5px] transition-colors"
-            style={{ borderColor: "var(--c-farmer)", color: "var(--c-farmer)" }}
-          >
-            {playing ? (
-              <span className="font-mono text-lg">❚❚</span>
-            ) : (
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
-                <path d="M7 4.5v15l13-7.5Z" />
-              </svg>
-            )}
-          </button>
-          <div>
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink">
-              AUDIO — {lesson.vi ? "TIẾNG VIỆT" : "ENGLISH"} · {lesson.minutes} MIN ·{" "}
-              {cached ? "SAVED FOR OFFLINE ✓" : "SAVE THE TRACK FOR OFFLINE BELOW"}
-            </p>
+    <div className="border border-[var(--hairline)] p-4 md:p-5">
+      {header}
+      <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{t(locale, "ui.graded_on_server")}</p>
+
+      {result && (
+        <div className="mt-4">
+          <p className="font-mono text-lg font-semibold uppercase tracking-[0.14em]" style={{ color: result.passed ? "var(--status-verified)" : "var(--status-review)" }}>
+            {result.passed ? t(locale, "ui.passed") : t(locale, "ui.not_yet")} — {result.score}%
+            {result.passMark ? <span className="ml-2 text-[10px] text-slate">/ {result.passMark}%</span> : null}
+          </p>
+          {!result.passed && (
             <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-              {playing ? `PLAYING — ${timecode}${voice ? ` · ${voice}` : ""}` : voice ?? "DEVICE VOICE — PLAYS WITHOUT A CONNECTION"}
+              REMEDY: RE-READ THE LESSON ABOVE, THEN RE-SIT. ITEMS MISSED: {result.items.filter((i) => !i.correct).length} OF {result.items.length}.
             </p>
-            {lesson.vi && <p className="mt-2 text-sm leading-relaxed text-ink">{lesson.vi}</p>}
-          </div>
+          )}
+          {result.credential?.event && (
+            <p className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--status-verified)" }}>
+              {result.credential.credentialType} {result.credential.event.toUpperCase()} ✓
+            </p>
+          )}
         </div>
       )}
 
-      {/* lesson blocks — Fraunces prose alternating with mono exhibits */}
-      <div className="mt-6 space-y-6">
-        <p className="font-display text-xl leading-relaxed text-ink">{lesson.desc}</p>
-        <p className="text-base leading-relaxed text-slate">
-          Written down means written down: this lesson is a ledger entry in your transcript. Read it, hear it, or
-          cache it — then prove it at the quiz. The pass mark is 80%, and a miss always names its remedy.
-        </p>
-        {lesson.id === "D2" ? (
-          <WorkedReceiptExhibit />
-        ) : (
-          <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-4">
-            <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate">
-              EXHIBIT — {lesson.index} · IF YOU DID NOT WRITE IT DOWN, IT DID NOT HAPPEN · NUMBERS BEFORE ADJECTIVES
-            </p>
-          </div>
-        )}
-        <p className="text-base leading-relaxed text-slate">
-          When you are ready, the quiz waits below. Three attempts before cool-down; the transcript keeps the highest
-          stamp.
-        </p>
-      </div>
-
-      {/* quiz entry */}
-      {!quizOpen ? (
-        <button
-          type="button"
-          onClick={() => setQuizOpen(true)}
-          className="mt-8 flex w-full items-center justify-between border border-[var(--hairline)] p-4 text-left transition-colors hover:bg-[var(--parchment-deep)]"
-        >
-          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink">
-            QUIZ · PASS ≥80% · 3 ATTEMPTS BEFORE COOL-DOWN
-          </span>
-          <span className="font-mono text-sm" style={{ color: accent }}>
-            BEGIN →
-          </span>
-        </button>
+      {attempt ? (
+        <div className="mt-4 space-y-5">
+          {attempt.items.map((it, qi) => (
+            <fieldset key={it.id}>
+              <legend className="font-display text-lg leading-snug text-ink">
+                {qi + 1}. {it.prompt}
+              </legend>
+              {it.itemType === "single_choice" && it.options ? (
+                <div className="mt-2 space-y-1">
+                  {it.options.map((o, oi) => {
+                    const on = answers[it.id] === o.id;
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => setAnswers((a) => ({ ...a, [it.id]: o.id }))}
+                        className="block w-full border px-3 py-2 text-left font-mono text-xs"
+                        style={{ borderColor: on ? accent : "var(--hairline)", color: on ? "var(--ink)" : "var(--slate)", background: on ? `color-mix(in srgb, ${accent} 8%, transparent)` : "transparent" }}
+                      >
+                        {String.fromCharCode(65 + oi)} — {o.text}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <In inputMode="decimal" value={answers[it.id] ?? ""} onChange={(e) => setAnswers((a) => ({ ...a, [it.id]: e.target.value }))} className="mt-2 max-w-[160px]" placeholder="0.00" />
+              )}
+            </fieldset>
+          ))}
+          <Btn accent={accent} solid disabled={busy || attempt.items.some((i) => !answers[i.id])} onClick={() => void submit()}>
+            {t(locale, "ui.submit")}
+          </Btn>
+        </div>
       ) : (
-        <Quiz lesson={lesson} accent={accent} onPass={(pct) => onPass(lesson, pct)} />
+        <div className="mt-4">
+          {!signedIn ? (
+            <Link to={`/account?next=${encodeURIComponent(location.pathname + location.search)}`} className="font-mono text-[10px] uppercase tracking-[0.14em] underline" style={{ color: accent }}>
+              {t(locale, "ui.sign_in_to_sit")} →
+            </Link>
+          ) : edu.mode !== "live" ? (
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">{t(locale, "ui.pending_migration")}</p>
+          ) : (
+            <Btn accent={accent} disabled={busy} onClick={() => void start()}>
+              {result || passed ? t(locale, "ui.retry") : t(locale, "ui.start_assessment")}
+            </Btn>
+          )}
+        </div>
       )}
+      <Err msg={err} />
+    </div>
+  );
+}
 
-      {/* persistent mini-bar while audio plays */}
-      {playing && (
-        <div className="fixed inset-x-0 bottom-14 z-[75] flex items-center justify-between border-t border-[var(--hairline)] bg-[var(--parchment)] px-4 py-2 md:bottom-0 md:left-[72px]">
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
-            ▶ {lesson.index} — TIẾNG VIỆT
-          </span>
-          <span className="font-mono text-[10px] tabular-nums text-slate">{timecode}</span>
-          <button
-            type="button"
-            onClick={() => {
-              stopRef.current?.();
-              setPlaying(false);
-            }}
-            className="font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood"
-          >
-            STOP
-          </button>
+function AttestationPanel({ locale, edu, r, accent, onCredential }: { locale: LocaleCode; edu: Edu; r: Readiness; accent: string; onCredential: (c: GradeResult["credential"]) => void }) {
+  const [name, setName] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const signed = r.attestations.some((a) => a.type === "collector_passthrough");
+  const sign = async () => {
+    setErr(null);
+    const res = await edu.signAttestation(name);
+    if (res.error) return setErr(res.error);
+    if (res.credential?.event) onCredential(res.credential);
+  };
+  return (
+    <div className="border p-4" style={{ borderColor: "var(--c-farmer)" }}>
+      <p className="caption">{t(locale, "ui.attestation").toUpperCase()} · EXHIBIT C</p>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">
+        <li>≥ {CONSTANTS.collectorPassThroughPct}% of every revenue-share dollar passes through to the named farmer.</li>
+        <li>≤ {CONSTANTS.collectorRetainMaxPct}% is retained by the collector.</li>
+        <li>The farmer's floor is remitted within {CONSTANTS.floorRemitBusinessDays} business days. Farmers keep the audit and direct-contact rights.</li>
+      </ul>
+      <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-oxblood">{t(locale, "ui.legal_note")}</p>
+      {signed ? (
+        <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--status-verified)" }}>{t(locale, "ui.signed")} ✓</p>
+      ) : edu.mode !== "live" || r.preview ? (
+        <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">{r.preview ? t(locale, "ui.sign_in_to_sit") : t(locale, "ui.pending_migration")}</p>
+      ) : (
+        <div className="mt-3 space-y-2">
+          <label className="block">
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">{t(locale, "ui.attest_name")}</span>
+            <In value={name} onChange={(e) => setName(e.target.value)} className="mt-1 max-w-sm" />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> {t(locale, "ui.attest_confirm")}
+          </label>
+          <Btn accent={accent} solid disabled={!agree || name.trim().length < 3} onClick={() => void sign()}>{t(locale, "ui.sign")}</Btn>
+          <Err msg={err} />
         </div>
       )}
     </div>
   );
 }
 
-/* ---------------- Mentorship rail (S4) ---------------- */
+/* ================================================================== */
+/* Assessor + QC desk — practicals, calibration, overrides              */
+/* ================================================================== */
 
-function MentorshipRail({ accent }: { accent: string }) {
-  const [requested, setRequested] = useState<Set<string>>(new Set());
+function AssessorDesk({ catalog, r, accent }: { catalog: ViewCourse[]; r: Readiness; accent: string }) {
+  const held = (type: string) => ["active", "expiring"].includes(r.credentials.find((c) => c.type === type)?.state ?? "");
+  const canA = held("CUPPER_TIER_1");
+  const canB = held("SAMPLE_CUSTODY");
+  const practicals = catalog
+    .filter((c) => (c.track === "A" && canA) || (c.track === "B" && canB))
+    .flatMap((c) => c.modules.flatMap((m) => m.assessments.filter((a) => a.kind === "practical" || a.kind === "calibration").map((a) => ({ a, code: m.code }))));
+  const [subject, setSubject] = useState("");
+  const [pick, setPick] = useState(practicals[0]?.a.id ?? "");
+  const [m, setM] = useState({ identified: "", presented: "20", selfVariance: "", panelDelta: "", pass: false });
+  const [cal, setCal] = useState({ kind: "cupping" as "cupping" | "documents", lines: "" });
+  const [ov, setOv] = useState({ action: GATED_ACTIONS[0].action, reason: "", hours: "4" });
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  if (!r.qcManager && practicals.length === 0) return null;
+  const chosen = practicals.find((p) => p.a.id === pick);
+
+  const record = async () => {
+    setErr(null);
+    setMsg(null);
+    const measured: Record<string, unknown> =
+      chosen?.code === "A2" ? { identified: Number(m.identified), presented: Number(m.presented) }
+      : chosen?.a.kind === "calibration" ? { selfVariance: Number(m.selfVariance), panelDelta: Number(m.panelDelta) }
+      : { note: "witnessed" };
+    const res = await recordPractical(pick, subject.trim(), measured, m.pass);
+    if (res.error) return setErr(res.error);
+    setMsg(`${chosen?.code} RECORDED — ${res.result!.passed ? "PASS" : "NOT YET"}${res.result!.credential?.event ? ` · ${res.result!.credential.credentialType} ${res.result!.credential.event.toUpperCase()}` : ""}`);
+  };
+
+  const calibrate = async () => {
+    setErr(null);
+    setMsg(null);
+    const points = cal.lines.split("\n").map((l) => l.split(",").map((x) => x.trim())).filter((x) => x.length === 3 && x[0])
+      .map(([ref, expected, observed]) => ({ [cal.kind === "cupping" ? "lotCode" : "documentRef"]: ref, expected: Number(expected), observed: Number(observed) }));
+    if (!points.length) return setErr("ENTER ONE POINT PER LINE: REF, EXPECTED, OBSERVED");
+    const res = await recordCalibration(cal.kind, subject.trim(), points);
+    if (res.error) return setErr(res.error);
+    setMsg(`CALIBRATION RECORDED — ${JSON.stringify(res.result).slice(0, 160)}`);
+  };
+
+  const override = async () => {
+    setErr(null);
+    setMsg(null);
+    const res = await grantOverride(subject.trim(), ov.action, ov.reason, Number(ov.hours));
+    if (res.error) return setErr(res.error);
+    setMsg(`OVERRIDE GRANTED FOR ${ov.hours} H — AUDITED`);
+  };
+
   return (
-    <aside className="border border-[var(--hairline)] p-4 md:p-5 lg:sticky lg:top-16">
-      <p className="kicker">MENTORSHIP</p>
-      <ul className="mt-4 space-y-4">
-        {MENTORS.map((m) => {
-          const on = requested.has(m.name);
-          return (
-            <li key={m.name} className="flex items-center gap-3 border-b border-[var(--hairline)] pb-4 last:border-b-0">
-              <WaxSeal variant="light" size={40} spinning={false} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-lg leading-tight text-ink">{m.name}</p>
-                <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-                  {m.credential} · {m.langs} · {m.slots} SLOT{m.slots === 1 ? "" : "S"}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setRequested((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(m.name)) next.delete(m.name);
-                    else next.add(m.name);
-                    return next;
-                  })
-                }
-                className="whitespace-nowrap border px-2.5 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] transition-colors"
-                style={
-                  on
-                    ? { borderColor: "var(--status-verified)", color: "var(--status-verified)" }
-                    : { borderColor: accent, color: accent }
-                }
-              >
-                {on ? "REQUESTED ✓" : "REQUEST →"}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-        MENTORS ARE CREDENTIALED — CUPPER_TIER_1 OR PANEL.
+    <section className="mt-10 border border-[var(--hairline)] p-4 md:p-5" aria-label="Assessor desk">
+      <p className="kicker" style={{ color: accent }}>ASSESSOR DESK</p>
+      <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+        THE PLATFORM IS A WITNESS, NOT THE EXAMINER. DRIFT DATA IS VISIBLE ONLY TO THE LEARNER AND THE QC MANAGER.
       </p>
-    </aside>
+      <label className="mt-3 block">
+        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">LEARNER ID</span>
+        <In value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="from the learner's readiness panel" className="mt-1 max-w-md" />
+      </label>
+
+      {practicals.length > 0 && (
+        <div className="mt-4 border-t border-[var(--hairline)] pt-3">
+          <p className="caption">RECORD A PRACTICAL</p>
+          <div className="mt-2 flex flex-wrap items-end gap-2">
+            <Sel value={pick} onChange={(e) => setPick(e.target.value)} className="max-w-xs">
+              {practicals.map((p) => <option key={p.a.id} value={p.a.id}>{p.code} — {p.a.title}</option>)}
+            </Sel>
+            {chosen?.code === "A2" && (
+              <>
+                <In value={m.identified} onChange={(e) => setM({ ...m, identified: e.target.value })} placeholder="identified" className="w-28" />
+                <In value={m.presented} onChange={(e) => setM({ ...m, presented: e.target.value })} placeholder="presented" className="w-28" />
+              </>
+            )}
+            {chosen?.a.kind === "calibration" && (
+              <>
+                <In value={m.selfVariance} onChange={(e) => setM({ ...m, selfVariance: e.target.value })} placeholder="self-variance" className="w-32" />
+                <In value={m.panelDelta} onChange={(e) => setM({ ...m, panelDelta: e.target.value })} placeholder="Δ panel avg" className="w-32" />
+              </>
+            )}
+            {chosen?.code !== "A2" && chosen?.a.kind !== "calibration" && (
+              <label className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
+                <input type="checkbox" checked={m.pass} onChange={(e) => setM({ ...m, pass: e.target.checked })} /> PASS
+              </label>
+            )}
+            <Btn accent={accent} disabled={!subject.trim() || !pick} onClick={() => void record()}>RECORD</Btn>
+          </div>
+        </div>
+      )}
+
+      {r.qcManager && (
+        <>
+          <div className="mt-4 border-t border-[var(--hairline)] pt-3">
+            <p className="caption">CALIBRATION SESSION</p>
+            <div className="mt-2 flex flex-wrap items-start gap-2">
+              <Sel value={cal.kind} onChange={(e) => setCal({ ...cal, kind: e.target.value as "cupping" | "documents" })} className="max-w-[180px]">
+                <option value="cupping">Cupping — drift</option>
+                <option value="documents">Documents — Track E agreement</option>
+              </Sel>
+              <textarea
+                value={cal.lines}
+                onChange={(e) => setCal({ ...cal, lines: e.target.value })}
+                rows={4}
+                placeholder={"LOT-26-007, 84.50, 85.25\nLOT-26-014, 82.75, 82.50"}
+                className="min-w-[260px] flex-1 border border-[var(--hairline)] bg-transparent px-3 py-2 font-mono text-xs text-ink"
+              />
+              <Btn accent={accent} disabled={!subject.trim()} onClick={() => void calibrate()}>RECORD SESSION</Btn>
+            </div>
+          </div>
+          <div className="mt-4 border-t border-[var(--hairline)] pt-3">
+            <p className="caption">OVERRIDE A BLOCK — REASON REQUIRED, AUDITED, ≤ 72 H</p>
+            <div className="mt-2 flex flex-wrap items-end gap-2">
+              <Sel value={ov.action} onChange={(e) => setOv({ ...ov, action: e.target.value })} className="max-w-xs">
+                {GATED_ACTIONS.map((g) => <option key={g.action} value={g.action}>{g.label}</option>)}
+              </Sel>
+              <In value={ov.reason} onChange={(e) => setOv({ ...ov, reason: e.target.value })} placeholder="reason (10+ characters)" className="min-w-[240px] flex-1" />
+              <In value={ov.hours} onChange={(e) => setOv({ ...ov, hours: e.target.value })} className="w-20" />
+              <Btn accent="var(--oxblood)" disabled={!subject.trim() || ov.reason.trim().length < 10} onClick={() => void override()}>GRANT</Btn>
+            </div>
+          </div>
+        </>
+      )}
+      <div className="mt-3"><Receipt msg={msg} accent={accent} /><Err msg={err} /></div>
+    </section>
   );
 }
 
@@ -555,176 +743,168 @@ function MentorshipRail({ accent }: { accent: string }) {
 export default function Learn() {
   const [tier, setTier] = usePersona();
   const accent = TIER_COLOR[tier];
-  const [params] = useSearchParams();
-  const tracks = useCurriculum();
-  const [creds, setCreds] = useState<Credential[]>(INITIAL_CREDENTIALS);
-  /* progress persists per session; enrollment rows land in Supabase */
-  const [doneIds, setDoneIds] = useState<Set<string>>(
-    () => new Set(readSessionJSON<string[]>("auctum:learn:done", INITIAL_DONE))
-  );
-  const [openTrack, setOpenTrack] = useState<string | null>("A");
-  const [lesson, setLesson] = useState<{ track: Track; lesson: Lesson } | null>(null);
-  const [ledgerNote, setLedgerNote] = useState<{ note: string; ok: boolean } | null>(null);
-  /* bumps when a certificate is issued so the register re-reads its table */
+  const [params, setParams] = useSearchParams();
+  const { user } = useAuth();
+  const [locale, setLocale] = useState<LocaleCode>(() => storedLocale() ?? (tier === "farmer" ? "vi" : matchLocale(typeof navigator === "undefined" ? "en" : navigator.language)));
+  const edu = useEducation(locale, !!user);
+  const r = edu.readiness;
+  const [openTrack, setOpenTrack] = useState<string | null>(RECOMMENDED[tier] ?? "A");
   const [certTick, setCertTick] = useState(0);
+  const [banner, setBanner] = useState<string | null>(null);
+
+  const moduleCode = params.get("module");
+  const openModule = (() => {
+    if (!moduleCode) return null;
+    for (const c of edu.catalog) for (const m of c.modules) if (m.code === moduleCode) return { course: c, module: m };
+    return null;
+  })();
+
+  const goTo = (code: string) => {
+    const next = new URLSearchParams(params);
+    next.set("module", code);
+    setParams(next);
+    setOpenTrack(code[0]);
+  };
+  const closeModule = () => {
+    const next = new URLSearchParams(params);
+    next.delete("module");
+    setParams(next);
+  };
+  const chooseLocale = (code: LocaleCode) => {
+    setLocale(code);
+    storeLocale(code);
+  };
+
+  const onCredential = (c: GradeResult["credential"], score = "100.00") => {
+    if (!c?.event) return;
+    setBanner(`${c.credentialType} ${c.event.toUpperCase()} — WRITTEN TO YOUR TRANSCRIPT`);
+    const course = edu.catalog.find((x) => x.credentialType === c.credentialType);
+    if (c.event === "issued" && course) {
+      void issueCertificate({ courseId: course.id, courseTitle: `Track ${course.track} · ${course.title}`, scorePct: Math.round(Number(score)) }).then(() => setCertTick((n) => n + 1));
+    }
+  };
 
   const firstLoginFarmer = tier === "farmer" && params.get("first") === "1";
-
-  const persistDone = (next: Set<string>) => {
-    setDoneIds(next);
-    writeSessionJSON("auctum:learn:done", [...next]);
-  };
-
-  /* ENROLL — real row in `enrollments` (profile_id null allowed) */
-  const handleEnroll = (t: Track, pct: number) => {
-    void (async () => {
-      const courseId = await resolveCourseId(t.lessons[0]?.id ?? `${t.key}1`);
-      if (!courseId) {
-        setLedgerNote({ note: "ENROLLED LOCALLY — CATALOG UNREACHABLE", ok: false });
-        return;
-      }
-      const res = await enrollCourse({ profileId: null, courseId, progress: pct });
-      setLedgerNote({
-        note: res.ok
-          ? `ENROLLED — TRACK ${t.key} · PROGRESS ${pct}% · WRITTEN TO THE LEDGER`
-          : res.note,
-        ok: res.ok,
-      });
-    })();
-  };
-
-  const handlePass = (l: Lesson, pct: number) => {
-    persistDone(new Set(doneIds).add(l.id));
-    const trackKey = l.id[0];
-    const track = tracks.find((t) => t.key === trackKey);
-    if (track && track.lessons[track.lessons.length - 1]?.id === l.id) {
-      const code = TRACK_CREDENTIAL[trackKey];
-      if (code) {
-        const today = new Date().toISOString().slice(0, 10);
-        setCreds((prev) =>
-          prev.map((c) =>
-            c.code === code ? { ...c, state: "active", detail: `ISSUED ${today} · QUIZ ${pct}%` } : c
-          )
-        );
-      }
-    }
-    /* completion → enrollment row at 100% with completed_at */
-    void (async () => {
-      const courseId = await resolveCourseId(l.id);
-      if (!courseId) return;
-      /* final lesson of a track → hash-identified certificate (Frappe LMS pattern) */
-      if (track && track.lessons[track.lessons.length - 1]?.id === l.id) {
-        const cert = await issueCertificate({ courseId, courseTitle: `Track ${track.key} · ${track.title}`, scorePct: pct });
-        if (cert) setCertTick((n) => n + 1);
-      }
-      const res = await enrollCourse({ profileId: null, courseId, progress: 100 });
-      setLedgerNote({
-        note: res.ok
-          ? `COMPLETED — ${l.id} · PROGRESS 100% · ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} ✓`
-          : res.note,
-        ok: res.ok,
-      });
-    })();
-  };
+  const recommended = RECOMMENDED[tier];
 
   return (
     <AppSurface folio="09" section="THE SCHOOL" pillar="learn" tier={tier} onTier={setTier}>
-      {/* first-login farmer welcome */}
       {firstLoginFarmer && (
         <p className="mb-6 border border-[var(--c-farmer)] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--c-farmer)" }}>
-          LEARN FREE — START WITH TRACK D.
+          LEARN FREE — START WITH TRACK D. HỌC MIỄN PHÍ — BẮT ĐẦU VỚI LỘ TRÌNH D.
         </p>
       )}
 
-      {/* S1 — header + readiness strip */}
       <header>
-        <p className="kicker" style={{ color: accent }}>
-          LEARN — THE SCHOOL
-        </p>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <p className="kicker" style={{ color: accent }}>LEARN — THE SCHOOL</p>
+          <label className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+            {t(locale, "ui.language")}
+            <Sel value={locale} onChange={(e) => chooseLocale(e.target.value as LocaleCode)} aria-label={t(locale, "ui.language")} className="w-auto">
+              {LOCALES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}{l.scope === "track-f-only" ? " — Track F" : ""}
+                </option>
+              ))}
+            </Sel>
+          </label>
+        </div>
         <hr className="rule mt-4" />
-        <h1 className="statement mt-8 text-[40px] leading-tight text-ink">
-          {tier === "farmer" ? "Grow more. Learn free." : "Certified, in writing."}
-        </h1>
-
-        <section className="mt-8 border border-[var(--hairline)] p-4 md:p-5" aria-label="Transcript">
-          <p className="caption">TRANSCRIPT</p>
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            {creds.map((c, i) => (
-              <CredentialChip key={c.code} cred={c} index={i} />
-            ))}
-          </div>
-          <OssCreditForTool toolSlug="learn-catalog" repos={["frappe/lms"]} className="mt-4" />
-          {ledgerNote && (
-            <p
-              className="mt-3 inline-block border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
-              style={{
-                borderColor: ledgerNote.ok ? "var(--status-verified)" : "var(--status-review)",
-                color: ledgerNote.ok ? "var(--status-verified)" : "var(--status-review)",
-                animation: "stampIn 0.35s cubic-bezier(0.22,1,0.36,1)",
-              }}
-            >
-              {ledgerNote.note}
-              <button
-                type="button"
-                onClick={() => setLedgerNote(null)}
-                className="ml-3 text-slate hover:text-ink"
-                aria-label="Dismiss"
-              >
-                ×
-              </button>
-            </p>
-          )}
-          <DoctrineLine />
-        </section>
+        <h1 className="statement mt-8 text-[40px] leading-tight text-ink">{tier === "farmer" ? "Grow more. Learn free." : "Certified, in writing."}</h1>
+        {banner && (
+          <p className="mt-4 inline-block border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ borderColor: "var(--status-verified)", color: "var(--status-verified)" }}>
+            {banner}
+            <button type="button" onClick={() => setBanner(null)} className="ml-3 text-slate hover:text-ink" aria-label="Dismiss">×</button>
+          </p>
+        )}
+        <ReadinessPanel r={r} locale={locale} edu={edu} signedIn={!!user} accent={accent} onGoTo={goTo} />
       </header>
 
-      {/* S2 — the six tracks + S4 mentorship rail */}
       <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-3">
-          {tracks.map((t, i) => (
+          <p className="caption">{t(locale, "ui.tracks").toUpperCase()}</p>
+          {edu.catalog.map((c) => (
             <TrackBlock
-              key={t.key}
-              track={t}
-              index={i}
-              doneIds={doneIds}
-              open={openTrack === t.key}
-              onToggle={() => setOpenTrack((v) => (v === t.key ? null : t.key))}
-              onOpenLesson={(track, l) => setLesson({ track, lesson: l })}
-              onEnroll={handleEnroll}
+              key={c.id}
+              course={c}
+              r={r}
+              locale={locale}
+              open={openTrack === c.track}
+              recommended={c.track === recommended}
+              onToggle={() => setOpenTrack((v) => (v === c.track ? null : c.track))}
+              onOpenModule={(m) => goTo(m.code)}
             />
           ))}
         </div>
-        <MentorshipRail accent={accent} />
+        <aside className="border border-[var(--hairline)] p-4 md:p-5 lg:sticky lg:top-16 lg:self-start">
+          <p className="kicker">WHERE CREDENTIALS ARE CHECKED</p>
+          <ul className="mt-3 space-y-3">
+            {GATED_ACTIONS.map((g) => (
+              <li key={g.action} className="border-b border-[var(--hairline)] pb-3 last:border-b-0">
+                <p className="text-sm text-ink">{locale === "en" ? g.label : t(locale, g.labelKey)}</p>
+                <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+                  {g.requiresCredential} · {g.moneyAdjacent ? "BLOCKS WHEN LAPSED" : "WARNS"}
+                </p>
+                {SURFACE_LINK[g.action] ? (
+                  <Link to={SURFACE_LINK[g.action]} className="mt-1 inline-block font-mono text-[9px] uppercase tracking-[0.12em] underline" style={{ color: accent }}>
+                    {g.surface} →
+                  </Link>
+                ) : (
+                  <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">GATE DEFINED · SURFACE NOT BUILT YET</p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <OssCreditForTool toolSlug="learn-catalog" repos={["learningequality/kolibri", "frappe/lms"]} className="mt-4" />
+        </aside>
       </div>
 
-      {/* Kolibri pattern — offline packs · Frappe LMS pattern — certificates */}
+      {user && edu.mode === "live" && <AssessorDesk catalog={edu.catalog} r={r} accent={accent} />}
+
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
-        <OfflinePacks tracks={tracks} accent={accent} />
+        <OfflinePacks tracks={edu.catalog} accent={accent} />
         <Certificates key={certTick} accent={accent} />
       </div>
 
-      {/* S5 — field doctrine footer */}
       <footer className="mt-16 border-y border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 py-5 text-center">
         <p className="mx-auto max-w-3xl font-mono text-[10px] font-medium uppercase leading-relaxed tracking-[0.14em] text-slate">
-          EVERY BLOCK EXPLAINS ITSELF AND STATES ITS REMEDY IN THE SAME BREATH. · VIETNAMESE-FIRST, AUDIO-PRIMARY,
-          OFFLINE-FIRST. · FREE — FOREVER — FOR PRODUCERS.
+          EVERY BLOCK EXPLAINS ITSELF AND STATES ITS REMEDY IN THE SAME BREATH. · VIETNAMESE-FIRST, AUDIO-PRIMARY, OFFLINE-FIRST. · FREE — FOREVER — FOR PRODUCERS.
         </p>
       </footer>
 
-      {/* S3 — lesson drawer */}
-      <Drawer
-        open={lesson !== null}
-        onClose={() => setLesson(null)}
-        kicker={lesson ? `LESSON ${lesson.lesson.index} — ${lesson.lesson.title.toUpperCase()}` : "LESSON"}
-        accent={accent}
-      >
-        {lesson && (
-          <LessonDrawerBody
-            key={lesson.lesson.id}
-            lesson={lesson.lesson}
-            accent={lesson.track.fieldFirst ? "var(--c-farmer)" : accent}
-            onPass={handlePass}
-          />
+      <Drawer open={openModule !== null} onClose={closeModule} kicker={openModule ? `${openModule.module.code} — ${openModule.module.title.toUpperCase()}` : "MODULE"} accent={openModule?.course.track === "D" ? "var(--c-farmer)" : accent}>
+        {openModule && (
+          <div className="space-y-6">
+            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+              TRACK {openModule.course.track} · {openModule.course.title} · SOURCE {openModule.module.sourceRef}
+            </p>
+            {openModule.module.lessons.map((l) => (
+              <LessonView
+                key={`${l.id}-${l.locale}`}
+                lesson={l}
+                locale={locale}
+                edu={edu}
+                signedIn={!!user}
+                done={r.completedLessons.includes(l.id)}
+                accent={openModule.course.track === "D" ? "var(--c-farmer)" : accent}
+                onCredential={(c) => onCredential(c)}
+              />
+            ))}
+            {openModule.module.code === "D2" && <WorkedReceipt />}
+            {openModule.module.assessments.map((a) => (
+              <AssessmentPanel
+                key={`${a.id}-${locale}`}
+                assessment={a}
+                locale={locale}
+                edu={edu}
+                signedIn={!!user}
+                passed={r.passedAssessments.includes(a.id)}
+                accent={openModule.course.track === "D" ? "var(--c-farmer)" : accent}
+                onCredential={onCredential}
+              />
+            ))}
+            {openModule.module.code === "D8" && <AttestationPanel locale={locale} edu={edu} r={r} accent="var(--c-farmer)" onCredential={(c) => onCredential(c)} />}
+          </div>
         )}
       </Drawer>
     </AppSurface>

@@ -4,9 +4,10 @@
  *  OfflinePacks (learningequality/kolibri): download a track as a content
  *    pack into the Cache API; the service worker serves the app shell offline;
  *    lessons read from the pack when the network is gone.
- *  Certificates (frappe/lms): a passed track (quiz ≥ 80%) issues a
- *    certificate whose SHA-256 hash is stored and becomes a leaf in the Trust
- *    transparency log; anyone can verify a certificate by its hash.
+ *  Certificates (frappe/lms): when the server issues a credential (graded
+ *    server-side, src/lib/education), a certificate whose SHA-256 hash is
+ *    stored becomes a leaf in the transparency log; anyone can verify a
+ *    certificate by its hash.
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTable, insertRow } from "@/lib/store";
@@ -14,7 +15,7 @@ import { SEED_CERTIFICATES, type Certificate } from "@/lib/oss-seeds";
 import { canonicalJson, toHex } from "@/lib/merkle";
 import { listPacks, removePack, savePack, useOnline } from "@/lib/offline";
 import { downloadText } from "@/lib/zip";
-import type { Track } from "@/components/primitives/data";
+import type { ViewCourse } from "@/lib/education/api";
 import { Btn, Cap, Err, In, ModeNote, Receipt, Table, fmtDate } from "@/components/oss/kit";
 
 const NAME_KEY = "auctum:learner-name";
@@ -35,9 +36,8 @@ export function certBody(c: Pick<Certificate, "holder_label" | "course_id" | "co
   return canonicalJson({ holder: c.holder_label, course_id: c.course_id, course: c.course_title, score_pct: c.score_pct, issued_at: c.issued_at, issuer: "Auctum Learn" });
 }
 
-/** Issue a certificate (score must be ≥ 80). Returns the stored row. */
+/** Record a certificate for a credential the server has just issued. */
 export async function issueCertificate(input: { courseId: string; courseTitle: string; scorePct: number }): Promise<Certificate | null> {
-  if (input.scorePct < 80) return null;
   const base = { holder_label: learnerName(), course_id: input.courseId, course_title: input.courseTitle, score_pct: input.scorePct, issued_at: new Date().toISOString() };
   const cert_hash = await sha256Hex(certBody(base));
   const r = await insertRow<Certificate>("certificates", { ...base, cert_hash });
@@ -54,7 +54,7 @@ export function useCachedTracks() {
   return { cached, refresh };
 }
 
-export function OfflinePacks({ tracks, accent }: { tracks: Track[]; accent: string }) {
+export function OfflinePacks({ tracks, accent }: { tracks: ViewCourse[]; accent: string }) {
   const { cached, refresh } = useCachedTracks();
   const online = useOnline();
   const [msg, setMsg] = useState<string | null>(null);
@@ -69,19 +69,20 @@ export function OfflinePacks({ tracks, accent }: { tracks: Track[]; accent: stri
     void navigator.serviceWorker.getRegistration().then((r) => setSw(r?.active ? "active" : "none"));
   }, []);
 
-  const save = async (t: Track) => {
+  const lessonCount = (t: ViewCourse) => t.modules.reduce((n, m) => n + m.lessons.length, 0);
+  const save = async (t: ViewCourse) => {
     setErr(null);
     setMsg(null);
-    const ok = await savePack(`track-${t.key}`, { key: t.key, title: t.title, credential: t.credential, lessons: t.lessons, saved_at: new Date().toISOString() });
+    const ok = await savePack(`track-${t.track}`, { ...t, saved_at: new Date().toISOString() });
     await refresh();
-    if (ok) setMsg(`TRACK ${t.key} SAVED FOR OFFLINE — ${t.lessons.length} LESSONS`);
+    if (ok) setMsg(`TRACK ${t.track} SAVED FOR OFFLINE — ${lessonCount(t)} LESSONS`);
     else setErr("THIS BROWSER BLOCKS OFFLINE STORAGE (PRIVATE MODE?) — LESSONS NEED A CONNECTION.");
   };
 
-  const remove = async (t: Track) => {
-    await removePack(`track-${t.key}`);
+  const remove = async (t: ViewCourse) => {
+    await removePack(`track-${t.track}`);
     await refresh();
-    setMsg(`TRACK ${t.key} REMOVED FROM THIS DEVICE`);
+    setMsg(`TRACK ${t.track} REMOVED FROM THIS DEVICE`);
   };
 
   return (
@@ -96,11 +97,11 @@ export function OfflinePacks({ tracks, accent }: { tracks: Track[]; accent: stri
       </div>
       <ul className="mt-3 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
         {tracks.map((t) => {
-          const has = cached.has(`track-${t.key}`);
+          const has = cached.has(`track-${t.track}`);
           return (
-            <li key={t.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <li key={t.track} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span className="font-mono text-[11px] text-ink">
-                TRACK {t.key} · {t.title} · {t.lessons.length} LESSONS
+                TRACK {t.track} · {t.title} · {lessonCount(t)} LESSONS
               </span>
               {has ? (
                 <span className="flex items-center gap-2">
@@ -134,7 +135,7 @@ function certificateHtml(c: Certificate): string {
 .k{font:600 11px/1.4 "IBM Plex Mono",monospace;letter-spacing:.16em;color:#8C2F22;text-transform:uppercase}h1{font-size:40px;margin:16px 0 8px}p{font-size:18px}
 .m{font:11px/1.6 "IBM Plex Mono",monospace;word-break:break-all;color:#5B6A5F}</style></head><body><main>
 <p class="k">AUCTUM LEARN — CERTIFICATE OF COMPLETION</p><h1>${esc(c.holder_label)}</h1>
-<p>completed <strong>${esc(c.course_title)}</strong> with an assessed score of <strong>${c.score_pct}%</strong> (pass mark 80%).</p>
+<p>completed <strong>${esc(c.course_title)}</strong>; final graded score <strong>${c.score_pct}%</strong>, graded by the Auctum server against the policy pass mark.</p>
 <p class="m">ISSUED ${esc(c.issued_at)}<br>CERTIFICATE HASH (SHA-256) ${esc(c.cert_hash)}<br>VERIFY: recompute SHA-256 over the canonical JSON of holder, course_id, course, score_pct, issued_at, issuer — or paste the hash into Auctum Learn → Certificates → Verify.</p>
 </main></body></html>`;
 }
@@ -195,7 +196,7 @@ export function Certificates({ accent }: { accent: string }) {
                 DOWNLOAD
               </Btn>,
             ])}
-          empty="NONE YET — COMPLETE A TRACK'S FINAL QUIZ AT ≥ 80% TO ISSUE ONE."
+          empty="NONE YET — ONE IS RECORDED EACH TIME THE SERVER ISSUES YOU A CREDENTIAL."
         />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">

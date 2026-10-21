@@ -63,7 +63,7 @@ Persona state lives in the URL (`?tier=farmer|roaster|shop|consumer`) so links a
 | Community | `spaces`, `space_members`, `space_posts` |
 | Group buying | `order_cycles` (listing_ids uuid[]), `cycle_ledger` |
 | Trade | `price_lists`, `quality_inspections`, `rfqs`, `rfq_quotes` |
-| Learn | `certificates` (score ≥ 80, cert_hash unique) |
+| Learn | `edu_*` (courses, modules, lessons, localized content, assessments, **keys (no client access)**, enrollments, progress, attempts, credentials, append-only credential events, calibration, attestations, overrides, outbox, policy, i18n). See Ops Manual §2c · `certificates` (cert_hash unique) |
 | Farm | `farm_logs` |
 | Trust | `tree_heads`, `review_sources` (source_id unique) |
 

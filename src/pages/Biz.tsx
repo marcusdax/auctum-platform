@@ -6,6 +6,7 @@
  * Consumers never see this page.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import AppSurface, { CountUp, Drawer, FullCanvas, Modal, WordReveal } from "@/components/primitives/chrome";
 import {
   TIER_COLOR,
@@ -467,6 +468,16 @@ export default function Biz() {
     if (t.slug === "margin-dashboard" && can("tool:margin-dashboard")) setMarginOpen(true);
     else setOpenTool(t);
   };
+
+  // deep link: /app/biz?tier=roaster&tool=lot-verify&tab=intake-qc opens that tool (and sub-tab)
+  const [params] = useSearchParams();
+  const deepTool = params.get("tool");
+  useEffect(() => {
+    if (!deepTool) return;
+    const t = nativeTools.find((x) => x.slug === deepTool);
+    if (t) handleOpenTool(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deepTool, nativeTools]);
 
   return (
     <AppSurface folio="07" section="THE DESK" pillar="biz" tier={tier} onTier={setTier}>

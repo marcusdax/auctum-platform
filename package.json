@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test scripts/*.test.ts",
+    "gen:education": "node scripts/gen-education-migration.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

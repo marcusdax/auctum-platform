@@ -5,7 +5,8 @@ import { inspectAttr } from 'plugin-inspect-react-code'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: './',
+  // absolute: deep links (/app/learn, /scan/<lot> from a QR code) must load /assets, not /app/assets
+  base: '/',
   plugins: [inspectAttr(), react()],
   server: {
     port: 3000,

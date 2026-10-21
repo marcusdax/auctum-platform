@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { outboxRead } from "@/lib/offline";
 import {
   CloudUpload,
   Map,
@@ -28,6 +29,8 @@ import InheritedLayerPill from "@/components/InheritedLayerPill";
 import HashChainBlock from "@/components/HashChainBlock";
 import { ECONOMICS } from "@/lib/fallback-data";
 import type { Lot, PersonaTier, TrustBadge } from "@/lib/fallback-data";
+
+const MotionLink = motion.create(Link);
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -84,7 +87,9 @@ function Block({
 
 function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
   const accent = TIER_COLORS.farmer;
-  const [synced, setSynced] = useState(false);
+  // the real on-device queues: ODK harvest submissions and Learn lesson completions
+  const [queued] = useState(() => ({ harvest: outboxRead("odk-harvest").length, lessons: outboxRead("edu-lessons").length }));
+  const synced = queued.harvest + queued.lessons === 0;
   const lot = lots.find((l) => l.lot_code === "24-017") ?? lots[0];
 
   const kpis: Kpi[] = [
@@ -94,10 +99,10 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
   ];
 
   const actions = [
-    { label: "LOG HARVEST", icon: Sprout },
-    { label: "PLOT MAP", icon: Map },
-    { label: "PRICE CHECK", icon: CloudUpload },
-    { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST LOGIN" },
+    { label: "LOG HARVEST", icon: Sprout, to: "/app/biz?tier=farmer&tool=harvest-log" },
+    { label: "PLOT MAP", icon: Map, to: "/app/biz?tier=farmer&tool=plot-map" },
+    { label: "PRICE CHECK", icon: CloudUpload, to: "/app/biz?tier=farmer&tool=price-benchmark" },
+    { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST LOGIN", to: "/app/learn?tier=farmer&first=1" },
   ];
 
   /* floor tracker geometry — scale $2.50 … $4.50 */
@@ -114,24 +119,23 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
         className="mb-8 flex items-center justify-between gap-3 bg-[var(--sage)] px-3 py-2"
       >
         <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
-          OFFLINE-FIRST — {synced ? "SYNCED JUST NOW · QUEUE CLEAR" : "SYNCED 2H AGO · "}
+          OFFLINE-FIRST — {synced ? "QUEUE CLEAR ON THIS DEVICE" : ""}
           {!synced && (
             <motion.span
               animate={{ opacity: [1, 0.45, 1] }}
               transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
             >
-              3 FIELD ENTRIES QUEUED
+              {queued.harvest} FIELD {queued.harvest === 1 ? "ENTRY" : "ENTRIES"} · {queued.lessons} LESSON{queued.lessons === 1 ? "" : "S"} QUEUED
             </motion.span>
           )}
         </p>
         {!synced && (
-          <button
-            type="button"
-            onClick={() => setSynced(true)}
+          <Link
+            to={queued.harvest ? "/app/biz?tier=farmer&tool=harvest-log&tab=odk-form" : "/app/learn?tier=farmer"}
             className="shrink-0 border border-[var(--parchment)] px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment"
           >
-            SYNC NOW
-          </button>
+            SYNC NOW →
+          </Link>
         )}
       </motion.div>
 
@@ -141,9 +145,9 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
       <Block className="mt-10" delay={0.1}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {actions.map((a) => (
-            <motion.button
+            <MotionLink
               key={a.label}
-              type="button"
+              to={a.to}
               whileTap={{ scale: 0.96 }}
               className="relative flex h-16 flex-col items-center justify-center gap-1.5 border-[1.5px] bg-transparent"
               style={{ borderColor: accent, color: accent }}
@@ -160,7 +164,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
                   {a.tag}
                 </span>
               )}
-            </motion.button>
+            </MotionLink>
           ))}
         </div>
         <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
@@ -663,25 +667,25 @@ function ShopToday({
                   <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
                     @{r.author} · HASH {r.hash}
                   </p>
-                  <button
-                    type="button"
-                    className="mt-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
+                  <Link
+                    to="/app/biz?tier=shop&tool=review-aggregation"
+                    className="mt-1 inline-block font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
                     style={{ color: accent }}
                   >
                     ANSWER →
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
           </Block>
           <Block delay={0.32}>
-            <button
-              type="button"
+            <Link
+              to="/app/biz?tier=shop&tool=qr-generator"
               className="flex w-full items-center justify-center gap-2 border px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
               style={{ borderColor: accent, color: accent }}
             >
               <QrCode size={15} strokeWidth={1.6} /> QR GENERATOR
-            </button>
+            </Link>
           </Block>
         </div>
       </div>

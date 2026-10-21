@@ -8,8 +8,15 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import type { StoreMode } from "@/lib/store";
 
+const tabSlug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** Sub-tabs; `?tab=<slug of label>` in the URL selects one (deep links from other pages). */
 export function ToolTabs({ tabs, accent, initial = 0 }: { tabs: [string, ReactNode][]; accent: string; initial?: number }) {
-  const [i, setI] = useState(initial);
+  const [i, setI] = useState(() => {
+    const want = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
+    const hit = want ? tabs.findIndex(([label]) => tabSlug(label) === want) : -1;
+    return hit >= 0 ? hit : initial;
+  });
   return (
     <div>
       <div role="tablist" className="mb-4 flex flex-wrap gap-1 border-b border-[var(--hairline)]">

@@ -6,7 +6,7 @@
  * knowledge-bank rail. Live data: Supabase `feed_posts` joined to `profiles`,
  * with bundled fallback artifacts (graceful degradation built in).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookMarked, Share2, UserPlus } from "lucide-react";
@@ -243,11 +243,17 @@ function Composer({
   onPost: (item: FeedItem, note: string, ok: boolean) => void;
 }) {
   const accent = TIER_COLORS[tier];
-  const [text, setText] = useState("");
+  // /app/feed?mention=<handle> (from a profile) starts the post with the mention
+  const [text, setText] = useState(() => {
+    const m = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("mention");
+    return m && /^[a-z0-9-]{2,64}$/i.test(m) ? `@${m} ` : "";
+  });
   const [postType, setPostType] = useState<PostType>("update");
   const [scope, setScope] = useState<string>("all");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [attached, setAttached] = useState<Lot | null>(null);
+  const [withScorecard, setWithScorecard] = useState(false);
+  const typeRef = useRef<HTMLSelectElement>(null);
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -263,7 +269,10 @@ function Composer({
   const attachedBadges = attached ? badges.filter((b) => b.lot_id === attached.id) : [];
 
   const submit = async () => {
-    const body = text.trim();
+    const scorecard = withScorecard && attached ? `
+
+Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"} (three-cup average, unrounded).` : "";
+    const body = (text.trim() + scorecard).trim();
     if (!body || busy) return;
     setBusy(true);
     /* optimistic render at the top of the feed — the ledger write follows */
@@ -292,6 +301,7 @@ function Composer({
     onPost(item, res.note, res.ok);
     setText("");
     setAttached(null);
+    setWithScorecard(false);
     setBusy(false);
   };
 
@@ -329,6 +339,7 @@ function Composer({
         <label className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
           TYPE
           <select
+            ref={typeRef}
             value={postType}
             onChange={(e) => setPostType(e.target.value as PostType)}
             className="border border-[var(--hairline)] bg-transparent px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
@@ -366,20 +377,37 @@ function Composer({
         >
           {attached ? `LOT ${attached.lot_code} ATTACHED ×` : "ATTACH LOT →"}
         </button>
-        <button type="button" className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate hover:text-ink">
-          ATTACH SCORECARD
+        {/* the scorecard rides with an attached lot — pick one first */}
+        <button
+          type="button"
+          onClick={() => (attached ? setWithScorecard((v) => !v) : setPickerOpen(true))}
+          className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] hover:text-ink"
+          style={{ color: withScorecard ? accent : "var(--slate)" }}
+        >
+          {withScorecard && attached ? `SCORECARD LOT ${attached.lot_code} ATTACHED ×` : attached ? "ATTACH SCORECARD" : "ATTACH SCORECARD — PICK A LOT →"}
         </button>
-        <button type="button" className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate hover:text-ink">
-          TAG TOPIC
+        <button
+          type="button"
+          onClick={() => {
+            typeRef.current?.focus();
+            try {
+              typeRef.current?.showPicker?.();
+            } catch {
+              /* showPicker needs a user gesture in some browsers — focus is enough */
+            }
+          }}
+          className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate hover:text-ink"
+        >
+          TAG TOPIC — {TOPIC_BY_TYPE[postType]}
         </button>
         {tier === "roaster" && (
-          <button
-            type="button"
+          <Link
+            to="/app/biz?tier=roaster&tool=marketing-composer"
             className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
             style={{ color: accent }}
           >
             BRANDED POST COMPOSER →
-          </button>
+          </Link>
         )}
         <button
           type="button"
@@ -537,6 +565,22 @@ function PostCard({
   onOpenArtifact: (item: FeedItem) => void;
 }) {
   const [saved, setSaved] = useState(false);
+  const [shared, setShared] = useState<string | null>(null);
+  /* a lot post shares its public receipt (/scan/<lot>); others share the feed */
+  const shareReceipt = async () => {
+    const url = `${window.location.origin}${item.lotCode ? `/scan/${item.lotCode}` : "/app/feed"}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: item.title, url });
+        setShared("SHARED ✓");
+      } else {
+        await navigator.clipboard.writeText(url);
+        setShared("LINK COPIED ✓");
+      }
+    } catch {
+      setShared(url);
+    }
+  };
   const lot = item.lotCode ? lots.find((l) => l.lot_code === item.lotCode) : undefined;
   const stripBadges =
     item.artifact === "harvest" ? harvestBadges(lot) : lot ? badges.filter((b) => b.lot_id === lot.id) : [];
@@ -660,9 +704,10 @@ function PostCard({
           </button>
           <button
             type="button"
+            onClick={() => void shareReceipt()}
             className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate hover:text-ink"
           >
-            <Share2 size={12} strokeWidth={1.6} /> SHARE RECEIPT
+            <Share2 size={12} strokeWidth={1.6} /> {shared ?? "SHARE RECEIPT"}
           </button>
           <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
             {item.savedBy}
@@ -675,12 +720,13 @@ function PostCard({
 
 /* ---------------------------------------------------------------- rails */
 
+/* every entry opens the lesson or tool that holds it */
 const BANK_ENTRIES = [
-  { index: "01", title: "Fermentation Cookbook (2nd ed.)", tag: "28 RECIPES · REFERENCE" },
-  { index: "02", title: "Reading your True Price Receipt", tag: "PRIMER · LEDGER" },
-  { index: "03", title: "Moisture & drying — field guide", tag: "FIELD · TRACK D" },
-  { index: "04", title: "The five tiers: 79 vs 80, worked", tag: "LEDGER · CUPPING" },
-  { index: "05", title: "The 80/20 Register Rule, on one page", tag: "SHOP · MARGIN" },
+  { index: "01", title: "Fermentation & roast recipes, versioned", tag: "RECIPES · REFERENCE", to: "/app/biz?tier=roaster&tool=recipe-versioning" },
+  { index: "02", title: "Reading your True Price Receipt", tag: "PRIMER · TRACK D2", to: "/app/learn?tier=farmer&module=D2" },
+  { index: "03", title: "Moisture & drying — field guide", tag: "FIELD · TRACK D5", to: "/app/learn?tier=farmer&module=D5" },
+  { index: "04", title: "The five tiers, worked at the edge", tag: "LEDGER · TRACK D4", to: "/app/learn?tier=farmer&module=D4" },
+  { index: "05", title: "Collector pass-through, on one page", tag: "COLLECTORS · TRACK D8", to: "/app/learn?tier=farmer&module=D8" },
 ];
 
 function KnowledgeBankRail({ accent }: { accent: string }) {
@@ -717,8 +763,8 @@ function KnowledgeBankRail({ accent }: { accent: string }) {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.4, delay: i * 0.05, ease: EASE }}
           >
-            <button
-              type="button"
+            <Link
+              to={e.to}
               className="group flex w-full items-baseline gap-3 py-3 text-left transition-colors hover:bg-[var(--parchment-deep)]"
             >
               <span className="w-6 shrink-0 font-mono text-xs text-slate">{e.index}</span>
@@ -726,7 +772,7 @@ function KnowledgeBankRail({ accent }: { accent: string }) {
               <span className="ml-auto shrink-0 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
                 {e.tag} →
               </span>
-            </button>
+            </Link>
           </motion.li>
         ))}
         {matches.length === 0 && (

@@ -359,7 +359,8 @@ export default function ProfilePage() {
               <GhostButton accent={tier.color} onClick={toggleFollow}>
                 {following ? "FOLLOWING ✓" : "FOLLOW"}
               </GhostButton>
-              <GhostButton>MESSAGE</GhostButton>
+              {/* no private messaging yet — the honest equivalent is a public mention in the feed */}
+              <GhostButton to={`/app/feed?mention=${encodeURIComponent(handle)}`}>MENTION IN THE FEED</GhostButton>
               <button
                 type="button"
                 className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-oxblood"

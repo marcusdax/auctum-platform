@@ -4,7 +4,6 @@
  * repo's functionality lives inside the tool it strengthens.
  */
 import type { ReactNode } from "react";
-import { useCurriculum } from "@/components/primitives/data";
 import { ToolTabs } from "@/components/oss/kit";
 import { FarmLogs, OdkForm, PlotGeo } from "@/components/oss/FarmerOps";
 import { ArtisanImport, RecipeDiff } from "@/components/oss/RoastProfiles";
@@ -14,6 +13,7 @@ import { PunchCards, Referrals } from "@/components/oss/ShopLoyalty";
 import { GoogleImport, Inventory, QrBatch, RecipeCosting } from "@/components/oss/ShopOps";
 import { OfflinePacks } from "@/components/oss/LearnOps";
 import { useAuth } from "@/lib/auth";
+import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
 
 type Ext = (p: { accent: string; base: ReactNode }) => ReactNode;
@@ -25,8 +25,9 @@ function Gated({ feature, title, accent, children }: { feature: string; title: s
 }
 
 function LearnPacks({ accent }: { accent: string }) {
-  const tracks = useCurriculum();
-  return <OfflinePacks tracks={tracks} accent={accent} />;
+  const { user } = useAuth();
+  const { catalog } = useEducation(storedLocale() ?? "vi", !!user);
+  return <OfflinePacks tracks={catalog} accent={accent} />;
 }
 
 export const TOOL_EXTENSIONS: Record<string, Ext> = {

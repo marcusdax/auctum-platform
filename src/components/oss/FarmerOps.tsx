@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useTable } from "@/lib/store";
 import { runForm, surveyCsv, type SurveyRow, type Values } from "@/lib/xlsform";
+import { CONSTANTS, MOISTURE_BAND } from "@/lib/education/policy";
 import { outboxFlush, outboxRead, outboxWrite, useOnline } from "@/lib/offline";
 import { downloadText } from "@/lib/zip";
 import { demoHash, hash8 } from "@/components/primitives/biztools";
@@ -75,9 +76,10 @@ export const HARVEST_SURVEY: SurveyRow[] = [
   { type: "decimal", name: "brix", label: "Cherry Brix (°Bx)", relevant: "${stage} = 'cherry'", constraint: ". >= 5 and . <= 35", constraint_message: "Brix outside 5–35 — re-check the refractometer.", hint: "Ripe red cherry usually reads 18–26." },
   { type: "decimal", name: "ph", label: "Ferment pH", relevant: "${stage} != 'dried'", constraint: ". >= 2.5 and . <= 7.5", constraint_message: "pH outside 2.5–7.5 — re-calibrate the probe." },
   { type: "decimal", name: "temp_c", label: "Ferment / bed temperature (°C)", constraint: ". >= -5 and . <= 60", constraint_message: "Temperature outside −5–60 °C." },
-  { type: "decimal", name: "moisture_pct", label: "Moisture (%)", relevant: "${stage} != 'cherry'", required: true, constraint: "if(${stage} = 'dried', . >= 9 and . <= 12.5, . >= 9 and . <= 60)", constraint_message: "Dried coffee must read 9–12.5% before bagging." },
+  // the Exhibit A band and the floor come from the education policy module — one edit changes form, QC and training
+  { type: "decimal", name: "moisture_pct", label: "Moisture (%)", relevant: "${stage} != 'cherry'", required: true, constraint: `if(\${stage} = 'dried', . >= ${MOISTURE_BAND.min} and . <= ${MOISTURE_BAND.max}, . >= ${MOISTURE_BAND.min} and . <= 60)`, constraint_message: `Dried coffee must read ${MOISTURE_BAND.min}–${MOISTURE_BAND.max}% before bagging (Revenue Share Exhibit A).` },
   { type: "calculate", name: "green_lb", label: "Green-equivalent lb", relevant: "${stage} = 'dried'", calculation: "round(${weight_kg} * 2.20462, 1)" },
-  { type: "calculate", name: "floor_usd", label: "Floor value @ $3.00/lb", relevant: "${stage} = 'dried'", calculation: "round(${green_lb} * 3, 2)" },
+  { type: "calculate", name: "floor_usd", label: `Floor value @ $${CONSTANTS.floorPerLb}/lb`, relevant: "${stage} = 'dried'", calculation: `round(\${green_lb} * ${CONSTANTS.floorPerLb}, 2)` },
   { type: "text", name: "note", label: "Note", constraint: "string-length(.) <= 280", constraint_message: "Keep notes to 280 characters." },
 ];
 

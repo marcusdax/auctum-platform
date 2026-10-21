@@ -30,7 +30,11 @@ import {
   type Rfq,
   type RfqQuote,
 } from "@/lib/oss-seeds";
+import { Link } from "react-router-dom";
 import { Btn, Cap, Err, In, Lbl, ModeNote, Receipt, Sel, Table, fmtDate, fmtUsd } from "@/components/oss/kit";
+import { MOISTURE_BAND } from "@/lib/education/policy";
+import { checkGate, storedLocale, type ReadinessAction } from "@/lib/education/api";
+import { useAuth } from "@/lib/auth";
 
 const ROASTER = "var(--c-roaster)";
 
@@ -83,9 +87,9 @@ function useLiveList<T>(table: string, cols: string, fallback: T[]): T[] {
 /* QUALITY INSPECTION                                                   */
 /* ================================================================== */
 
-/** SCA green-grading style acceptance criteria. */
+/** SCA green-grading style acceptance criteria. Moisture is the Revenue Share Exhibit A band, owned by the education policy module. */
 export const QC_CRITERIA = {
-  moisture: [9, 12] as const, // %
+  moisture: [MOISTURE_BAND.min, MOISTURE_BAND.max] as const, // %
   waterActivity: 0.7, // max aw
   cat1Max: 0, // Specialty Grade: zero Category-1 defects
   cat2Max: 5, // ≤ 5 Category-2 defects per 350 g
@@ -95,7 +99,7 @@ export const QC_CRITERIA = {
 
 export function qcVerdict(q: { moisture_pct: number; water_activity: number; defects_cat1: number; defects_cat2: number; screen_size: number; cup_score: number | null }) {
   const fails: string[] = [];
-  if (q.moisture_pct < QC_CRITERIA.moisture[0] || q.moisture_pct > QC_CRITERIA.moisture[1]) fails.push(`MOISTURE ${q.moisture_pct}% OUTSIDE 9–12%`);
+  if (q.moisture_pct < QC_CRITERIA.moisture[0] || q.moisture_pct > QC_CRITERIA.moisture[1]) fails.push(`MOISTURE ${q.moisture_pct}% OUTSIDE ${QC_CRITERIA.moisture[0]}–${QC_CRITERIA.moisture[1]}%`);
   if (q.water_activity > QC_CRITERIA.waterActivity) fails.push(`aw ${q.water_activity} > 0.70`);
   if (q.defects_cat1 > QC_CRITERIA.cat1Max) fails.push(`${q.defects_cat1} CAT-1 DEFECTS`);
   if (q.defects_cat2 > QC_CRITERIA.cat2Max) fails.push(`${q.defects_cat2} CAT-2 DEFECTS > 5`);
@@ -105,7 +109,54 @@ export function qcVerdict(q: { moisture_pct: number; water_activity: number; def
   return { verdict: fails.length ? ("rejected" as const) : ("accepted" as const), fails };
 }
 
+const CUP_ACTION = "cupping.independent_standard_check";
+
+/** Recording a cup score needs CUPPER_TIER_2 (curriculum spec §11, QC module). Checked server-side by edu_can. */
+function useCupGate() {
+  const { user } = useAuth();
+  const [gate, setGate] = useState<ReadinessAction | null | "unavailable">(null);
+  useEffect(() => {
+    let cancelled = false;
+    void checkGate(CUP_ACTION, storedLocale() ?? "en").then((g) => !cancelled && setGate(g ?? "unavailable"));
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+  return gate;
+}
+
+function CupGateNote({ gate }: { gate: ReadinessAction | null | "unavailable" }) {
+  if (gate === null) return <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">CHECKING CUPPER_TIER_2…</p>;
+  if (gate === "unavailable")
+    return (
+      <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+        CREDENTIAL CHECK UNAVAILABLE (EDUCATION MIGRATION PENDING) — CUP SCORES ARE RECORDED WITHOUT A CUPPER_TIER_2 CHECK UNTIL IT IS APPLIED.
+      </p>
+    );
+  if (gate.mode === "ok") return <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--status-verified)" }}>CUPPER_TIER_2 ✓ — YOU MAY RECORD A CUP SCORE</p>;
+  if (gate.mode === "signed_out")
+    return (
+      <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-oxblood">
+        A CUP SCORE NEEDS A SIGNED-IN CUPPER HOLDING CUPPER_TIER_2.{" "}
+        <Link to="/account?next=%2Fapp%2Fbiz%3Ftier%3Droaster%26tool%3Dlot-verify%26tab%3Dintake-qc" className="underline">SIGN IN →</Link>
+      </p>
+    );
+  const color = gate.mode === "block" ? "var(--oxblood)" : "var(--status-review)";
+  return (
+    <div className="border-l-2 py-1 pl-3" style={{ borderColor: color }}>
+      <p className="text-sm text-ink">{gate.sentence}</p>
+      {gate.remedy && (
+        <Link to={`/app/learn?tier=roaster&module=${gate.remedy.module}`} className="mt-1 inline-block font-mono text-[9px] uppercase tracking-[0.12em] underline" style={{ color }}>
+          OPEN {gate.remedy.module} NOW ({gate.remedy.minutes} MIN) →
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export function QualityInspectionPanel() {
+  const gate = useCupGate();
+  const cupBlocked = gate !== null && gate !== "unavailable" && !gate.allowed;
   const lots = useLiveList<LotLite>("lots", "id,name", FALLBACK_LOTS);
   const qis = useTable<QualityInspection>("quality_inspections", SEED_QUALITY_INSPECTIONS, { column: "created_at" });
   const [f, setF] = useState({ lot_id: FALLBACK_LOTS[2].id, moisture: "", aw: "", c1: "0", c2: "", screen: "", cup: "", notes: "" });
@@ -129,6 +180,7 @@ export function QualityInspectionPanel() {
     setMsg(null);
     if (!v) return setErr("MOISTURE, WATER ACTIVITY, DEFECTS AND SCREEN ARE REQUIRED.");
     if (draft.moisture_pct <= 0 || draft.moisture_pct > 30 || draft.water_activity <= 0 || draft.water_activity > 1) return setErr("READINGS OUT OF PHYSICAL RANGE — CHECK THE METER.");
+    if (draft.cup_score != null && cupBlocked) return setErr("CUP SCORE REFUSED — CUPPER_TIER_2 REQUIRED. LEAVE IT BLANK TO FILE A HOLD.");
     await qis.insert({ lot_id: f.lot_id, inspector: "Meridian QC", ...draft, verdict: v.verdict, notes: f.notes.trim() || null, created_at: new Date().toISOString() });
     setMsg(`INSPECTION FILED — ${v.verdict.toUpperCase()}${v.fails.length ? ` · ${v.fails.join(" · ")}` : ""}`);
     setF({ ...f, moisture: "", aw: "", c2: "", screen: "", cup: "", notes: "" });
@@ -143,7 +195,7 @@ export function QualityInspectionPanel() {
         <ModeNote mode={qis.mode} table="quality_inspections" />
       </div>
       <p className="mt-2 font-mono text-[10px] text-slate">
-        CRITERIA — MOISTURE 9–12% · aw ≤ 0.70 · CAT-1 DEFECTS 0 · CAT-2 ≤ 5 / 350 g · SCREEN ≥ 15 · CUP ≥ 80
+        CRITERIA — MOISTURE {QC_CRITERIA.moisture[0]}–{QC_CRITERIA.moisture[1]}% (EXHIBIT A) · aw ≤ 0.70 · CAT-1 DEFECTS 0 · CAT-2 ≤ 5 / 350 g · SCREEN ≥ 15 · CUP ≥ 80
       </p>
       <form onSubmit={submit} className="mt-3 grid gap-2 border border-[var(--hairline)] p-4 sm:grid-cols-4">
         <div className="sm:col-span-4">
@@ -172,13 +224,16 @@ export function QualityInspectionPanel() {
         <Lbl label="SCREEN SIZE">
           <In type="number" min="10" max="20" value={f.screen} onChange={(e) => setF({ ...f, screen: e.target.value })} />
         </Lbl>
-        <Lbl label="CUP SCORE (BLANK = HOLD)">
-          <In type="number" step="0.25" value={f.cup} onChange={(e) => setF({ ...f, cup: e.target.value })} />
+        <Lbl label={cupBlocked ? "CUP SCORE — CUPPER_TIER_2 REQUIRED" : "CUP SCORE (BLANK = HOLD)"}>
+          <In type="number" step="0.25" value={f.cup} disabled={cupBlocked} onChange={(e) => setF({ ...f, cup: e.target.value })} />
         </Lbl>
         <div className="sm:col-span-2">
           <Lbl label="NOTES">
             <In value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
           </Lbl>
+        </div>
+        <div className="sm:col-span-4">
+          <CupGateNote gate={gate} />
         </div>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-4">
           {v && (
