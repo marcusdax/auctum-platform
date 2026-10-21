@@ -9,6 +9,7 @@ import { FarmLogs, OdkForm, PlotGeo } from "@/components/oss/FarmerOps";
 import { ArtisanImport, RecipeDiff } from "@/components/oss/RoastProfiles";
 import { INTAKE_LOTS, OrderCycles, PriceLists, QualityInspectionPanel, RfqBoard } from "@/components/oss/TradeOps";
 import { GreenInventory } from "@/components/oss/Commerce";
+import { PosRegister, PosShift } from "@/components/oss/PosOps";
 import { Automations, Campaigns, Crm } from "@/components/oss/ShopMarketing";
 import { PunchCards, Referrals } from "@/components/oss/ShopLoyalty";
 import { GoogleImport, Inventory, QrBatch, RecipeCosting } from "@/components/oss/ShopOps";
@@ -64,7 +65,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
       ]}
     />
   ),
-  "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", base], ["INVENTORY", <Inventory key="i" />]]} />,
+  "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", <PosRegister key="r" demo={base} />], ["INVENTORY", <Inventory key="i" />], ["SHIFT & Z-REPORT", <PosShift key="s" />]]} />,
   "qr-generator": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SHEET", base], ["PRINT BATCH", <QrBatch key="b" />]]} />,
   "review-aggregation": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["ROLLUP", base], ["GOOGLE IMPORT", <GoogleImport key="g" />]]} />,
 };

@@ -73,10 +73,14 @@ export async function compose(q: QueueRow): Promise<{ html: string; text: string
   for (const [u, t] of tracked) html = html.split(esc(u)).join(`<a href="${esc(t)}">${esc(u)}</a>`);
   html = html.replace("[[CONFIRM]]", confirm ? `<p><a href="${esc(confirm)}" style="display:inline-block;border:1px solid #17231D;padding:10px 18px;color:#17231D;text-decoration:none;font-family:monospace;letter-spacing:.12em">CONFIRM SUBSCRIPTION</a></p>` : "");
   html = html.replace(/\n/g, "<br>");
+  // transactional mail (receipts, notifications) is not marketing: no tracking pixel, no list footer
+  const transactional = q.kind === "receipt" || q.kind === "notification";
   const footer = q.kind === "optin"
     ? `You received this because this address was added to ${esc(q.from_name)}'s list on Auctum. Not you? Ignore it — nothing more will be sent.`
-    : `You get this because you subscribed to ${esc(q.from_name)} on Auctum. <a href="${esc(unsubscribe)}">Unsubscribe</a> in one click.`;
-  const pixel = q.kind === "optin" ? "" : `<img src="${esc(await link("o", q.id))}" width="1" height="1" alt="" style="display:block;border:0">`;
+    : transactional
+      ? `Sent by ${esc(q.from_name)} through Auctum because you asked for it.`
+      : `You get this because you subscribed to ${esc(q.from_name)} on Auctum. <a href="${esc(unsubscribe)}">Unsubscribe</a> in one click.`;
+  const pixel = q.kind === "optin" || transactional ? "" : `<img src="${esc(await link("o", q.id))}" width="1" height="1" alt="" style="display:block;border:0">`;
   html = `<!doctype html><html><body style="margin:0;background:#F1F2EA"><div style="max-width:600px;margin:0 auto;padding:32px;font-family:Georgia,serif;font-size:16px;line-height:1.6;color:#17231D">${html}<hr style="border:0;border-top:1px solid #c9cbbf;margin:32px 0 12px"><p style="font-family:monospace;font-size:11px;color:#5B6A5F">${footer}</p>${pixel}</div></body></html>`;
 
   const text = q.body.replace("[[CONFIRM]]", confirm ? `Confirm: ${confirm}` : "") +
@@ -90,7 +94,7 @@ export async function deliver(q: QueueRow, body: { html: string; text: string; u
   const fromAddr = Deno.env.get("EMAIL_FROM") ?? "mail@auctum.local";
   const from = `${q.from_name.replace(/[<>"]/g, "")} via Auctum <${fromAddr}>`;
   const to = q.to_name ? `${q.to_name.replace(/[<>"]/g, "")} <${q.to_email}>` : q.to_email;
-  const headers: Record<string, string> = q.kind === "optin" ? {} : { "List-Unsubscribe": `<${body.unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+  const headers: Record<string, string> = q.kind === "optin" || q.kind === "receipt" || q.kind === "notification" ? {} : { "List-Unsubscribe": `<${body.unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
 
   if (p === "resend") {
     const r = await fetch("https://api.resend.com/emails", {

@@ -256,4 +256,49 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok(/append-only/.test(sqlErr(`update green_inventory set kg = 1 where lot_id = '${lot.id}'`) ?? ""), "inventory moves are never edited — a correction is another move");
     },
   },
+  {
+    name: "pos",
+    async run({ rest, rpc, fn, sql, sqlErr, user, run, ok }) {
+      console.log("7. OSPOS / Odoo — tenders, receipts, voids, refunds, shift close, offline-safe charges");
+      const shop = await user("posshop", "shop", "shop_pro");
+      const free = await user("posfree", "shop");
+      const esp = sql("select id from menu_items where sku = 'ESP-014' limit 1");
+      const bag = sql("select id from menu_items where category = 'retail' limit 1");
+      const bagSku = sql(`select sku from menu_items where id = '${bag}'`);
+      const lines = [{ menu_item_id: esp, qty: 2, price: 0.01 }, { menu_item_id: bag, qty: 1, price: 0.01 }];
+      ok((await rpc("pos_charge", { p_key: randomUUID(), p_lines: lines, p_tender: "card", p_cash: null, p_phone: null }, free.token)).status >= 400, "no plan, no register");
+      await rpc("pos_open_shift", { p_float: 100 }, shop.token);
+      const short = await rpc("pos_charge", { p_key: randomUUID(), p_lines: lines, p_tender: "cash", p_cash: 5, p_phone: null }, shop.token);
+      ok(short.status >= 400 && /less than the total/.test(short.text), "cash tendered below the total is refused");
+      const key = `offline-${run}`;
+      const t1 = (await rpc("pos_charge", { p_key: key, p_lines: lines, p_tender: "cash", p_cash: 50, p_phone: null }, shop.token)).json;
+      const expected = 2 * 4.5 + Number(sql(`select price from menu_items where id = '${bag}'`));
+      ok(Number(t1?.subtotal) === expected, "menu prices win over the till's ($0.01 sent)", t1);
+      ok(Number(t1.change_due) === Math.round((50 - Number(t1.total)) * 100) / 100 && t1.receipt_no === 1, "change due computed; receipt R1");
+      for (let i = 0; i < 2; i++) await rpc("pos_charge", { p_key: key, p_lines: lines, p_tender: "cash", p_cash: 50, p_phone: null }, shop.token);
+      ok(sql(`select count(*) from pos_tickets where account_id = '${shop.id}'`) === "1", "an offline charge synced three times is one ticket");
+      ok(sql(`select count(*) from pos_sales where ticket_id = '${t1.id}'`) === "2", "one sales line per item (menu engineering)");
+      ok(sql(`select sum(qty) from inventory_moves where note = 'POS receipt R1' and account_id = '${shop.id}'`) === "-1.000", "the retail bag moved out of stock");
+      const t2 = (await rpc("pos_charge", { p_key: randomUUID(), p_lines: [{ menu_item_id: esp, qty: 3 }], p_tender: "card", p_cash: null, p_phone: null }, shop.token)).json;
+      ok(t2.receipt_no === 2, "receipt numbers run on (R2)");
+      const ref = await rpc("pos_refund", { p_ticket: t1.id, p_lines: [{ menu_item_id: bag, qty: 1 }], p_reason: "damaged bag" }, shop.token);
+      ok(ref.json?.status === "partially_refunded", "partial refund of the bag", ref.text);
+      ok(sql(`select sum(qty) from inventory_moves where account_id = '${shop.id}' and sku = '${bagSku}'`) === "0.000", "… which goes back to stock");
+      ok((await rpc("pos_refund", { p_ticket: t1.id, p_lines: [{ menu_item_id: bag, qty: 1 }], p_reason: "again" }, shop.token)).status >= 400, "a line cannot be refunded twice");
+      ok(sql(`select sum(qty) from pos_sales where ticket_id = '${t1.id}' and menu_item_id = '${bag}'`) === "0", "net units for the bag are zero after the refund (menu engineering stays honest)");
+      const other = await user("posother", "shop", "shop_pro");
+      ok((await rpc("pos_void", { p_ticket: t2.id, p_reason: "wrong order" }, other.token)).status >= 400, "another shop cannot void it");
+      const v = await rpc("pos_void", { p_ticket: t2.id, p_reason: "rang twice" }, shop.token);
+      ok(v.json?.status === "void", "voided within the shift", v.text);
+      ok((await rpc("pos_email_receipt", { p_ticket: t1.id, p_email: `diner-${run}@inbox.test` }, shop.token)).json?.queued === true, "receipt emailed on request");
+      await fn("email-worker", { method: "POST", token: shop.token, body: {} });
+      const mail = (await rest(`email_queue?kind=eq.receipt&to_email=eq.diner-${run}@inbox.test&select=status,rendered_html`, { token: shop.token })).json?.[0];
+      ok(mail?.status === "sent" && /Receipt R1/.test(mail.rendered_html) && !/a=o/.test(mail.rendered_html) && !/Unsubscribe/.test(mail.rendered_html), "receipt delivered as transactional mail (no tracking pixel, no list footer)");
+      const z = (await rpc("pos_close_shift", { p_counted: 100 + Number(t1.total) - 30 }, shop.token)).json;
+      ok(z?.tickets === 2 && z.voids === 1 && z.byTender.cash === Number(t1.total), "Z-report: tickets, voids, totals by tender", z);
+      ok(typeof z.variance === "number" && typeof z.expectedCash === "number", "expected cash vs counted cash → variance");
+      ok((await rpc("pos_void", { p_ticket: t1.id, p_reason: "late" }, shop.token)).status >= 400, "after close, voids are refused (refund instead)");
+      ok(/closed shift/.test(sqlErr(`update pos_shifts set counted_cash = 0 where account_id = '${shop.id}'`) ?? ""), "a closed shift's Z-report cannot be edited");
+    },
+  },
 ];
