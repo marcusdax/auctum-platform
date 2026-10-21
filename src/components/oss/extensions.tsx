@@ -1,0 +1,52 @@
+/**
+ * OSS-pattern extensions, mounted as sub-tabs inside the LOCKED tool
+ * registry (6 farmer · 8 roaster · 12 shop). No slugs are added — each
+ * repo's functionality lives inside the tool it strengthens.
+ */
+import type { ReactNode } from "react";
+import { useCurriculum } from "@/components/primitives/data";
+import { ToolTabs } from "@/components/oss/kit";
+import { FarmLogs, OdkForm, PlotGeo } from "@/components/oss/FarmerOps";
+import { ArtisanImport, RecipeDiff } from "@/components/oss/RoastProfiles";
+import { OrderCycles, PriceLists, QualityInspectionPanel, RfqBoard } from "@/components/oss/TradeOps";
+import { Automations, Campaigns, Crm } from "@/components/oss/ShopMarketing";
+import { PunchCards, Referrals } from "@/components/oss/ShopLoyalty";
+import { GoogleImport, Inventory, QrBatch, RecipeCosting } from "@/components/oss/ShopOps";
+import { OfflinePacks } from "@/components/oss/LearnOps";
+
+type Ext = (p: { accent: string; base: ReactNode }) => ReactNode;
+
+function LearnPacks({ accent }: { accent: string }) {
+  const tracks = useCurriculum();
+  return <OfflinePacks tracks={tracks} accent={accent} />;
+}
+
+export const TOOL_EXTENSIONS: Record<string, Ext> = {
+  /* FARMER */
+  "harvest-log": ({ accent, base }) => (
+    <ToolTabs accent={accent} tabs={[["QUICK CAPTURE", base], ["ODK FORM", <OdkForm key="o" />], ["FARM RECORDS", <FarmLogs key="f" />]]} />
+  ),
+  "plot-map": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PLOTS & SCORES", base], ["GEOJSON", <PlotGeo key="g" />]]} />,
+  "learn-catalog": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["OFFLINE PACKS", <LearnPacks key="p" accent={accent} />]]} />,
+
+  /* ROASTER */
+  "recipe-versioning": ({ accent, base }) => (
+    <ToolTabs accent={accent} tabs={[["VERSIONS", base], ["ARTISAN IMPORT", <ArtisanImport key="a" />], ["DIFF", <RecipeDiff key="d" />]]} />
+  ),
+  "lot-verify": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["BADGE LEDGER", base], ["INTAKE QC", <QualityInspectionPanel key="q" />]]} />,
+  "order-pipeline": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PIPELINE", base], ["RFQ", <RfqBoard key="r" />]]} />,
+  "menu-builder": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["PRICE LISTS", <PriceLists key="p" />]]} />,
+  "cooperative-purchase": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["GROUP BUYS", base], ["ORDER CYCLES", <OrderCycles key="c" accent={accent} />]]} />,
+
+  /* SHOP */
+  "menu-engineering": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["MATRIX", base], ["RECIPE COSTING", <RecipeCosting key="r" />]]} />,
+  loyalty: ({ accent, base }) => (
+    <ToolTabs accent={accent} tabs={[["MEMBERS & POINTS", base], ["PUNCH CARDS", <PunchCards key="p" />], ["REFERRALS", <Referrals key="r" />]]} />
+  ),
+  "customer-feed": ({ accent, base }) => (
+    <ToolTabs accent={accent} tabs={[["POSTS", base], ["EMAIL CAMPAIGNS", <Campaigns key="c" />], ["AUTOMATIONS", <Automations key="a" />], ["CRM", <Crm key="m" />]]} />
+  ),
+  "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", base], ["INVENTORY", <Inventory key="i" />]]} />,
+  "qr-generator": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SHEET", base], ["PRINT BATCH", <QrBatch key="b" />]]} />,
+  "review-aggregation": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["ROLLUP", base], ["GOOGLE IMPORT", <GoogleImport key="g" />]]} />,
+};

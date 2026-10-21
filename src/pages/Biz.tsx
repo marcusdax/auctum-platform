@@ -1,0 +1,651 @@
+/**
+ * FOLIO 07 — THE DESK. `/app/biz`
+ * The signature screen: the Inheritance Layer stacked above native tools,
+ * the full locked tool registry (6/8/12), order-pipeline drawer,
+ * margin-dashboard full canvas, and the Expand Tier path.
+ * Consumers never see this page.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import AppSurface, { CountUp, Drawer, FullCanvas, Modal, WordReveal } from "@/components/primitives/chrome";
+import {
+  TIER_COLOR,
+  TIER_LABEL,
+  usePersona,
+  useTools,
+  useMarketData,
+} from "@/components/primitives/data";
+import type { DeskTool, PersonaTier } from "@/components/primitives/data";
+import WaxSeal from "@/components/WaxSeal";
+import GhostButton from "@/components/GhostButton";
+import {
+  HarvestLogTool,
+  PlotMapTool,
+  RecipeVersioningTool,
+  OrderPipelineTool,
+  MarginDashboardLive,
+  LicenseComplianceTool,
+  PatternCaption,
+  demoHash,
+  hash8,
+} from "@/components/primitives/biztools";
+import { FARMER_TOOLS } from "@/components/primitives/farmertools";
+import { ROASTER_TOOLS } from "@/components/primitives/roastertools";
+import { SHOP_TOOLS } from "@/components/primitives/shoptools";
+import { MISC_TOOLS } from "@/components/primitives/misctools";
+import { TOOL_EXTENSIONS } from "@/components/oss/extensions";
+
+/* Every expansion tool resolves here — a slug with no entry renders blank,
+   so the registry must cover all persona tool slugs. */
+const EXPANSION_TOOLS: Record<string, React.FC> = {
+  ...FARMER_TOOLS,
+  ...ROASTER_TOOLS,
+  ...SHOP_TOOLS,
+  ...MISC_TOOLS,
+};
+
+const GREETING: Record<Exclude<PersonaTier, "consumer">, string> = {
+  farmer: "Grow more, sell higher, learn free.",
+  roaster: "Roast with confidence, sell with story.",
+  shop: "Buy verified, tell the story, keep the margin.",
+};
+
+const PLAN: Record<Exclude<PersonaTier, "consumer">, string> = {
+  farmer: "PLAN — FREE FOREVER",
+  roaster: "PLAN — ROASTER PRO $49/MO",
+  shop: "PLAN — BUSINESS $149/MO",
+};
+
+const NEXT_TIER: Partial<Record<PersonaTier, PersonaTier>> = { farmer: "roaster", roaster: "shop" };
+
+/* ================================================================== */
+/* Inheritance pill — page-local: rows open a read-only drawer        */
+/* ================================================================== */
+
+function InheritancePill({
+  fromTier,
+  tools,
+  onOpenTool,
+  autoExpandOnce = false,
+  slideDelay = 0,
+}: {
+  fromTier: "farmer" | "roaster";
+  tools: DeskTool[];
+  onOpenTool: (t: DeskTool) => void;
+  autoExpandOnce?: boolean;
+  slideDelay?: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const [inView, setInView] = useState(false);
+  const color = TIER_COLOR[fromTier];
+
+  useEffect(() => {
+    const t = setTimeout(() => setInView(true), slideDelay);
+    return () => clearTimeout(t);
+  }, [slideDelay]);
+
+  // teaching auto-expand: first load per session, 2.5s, then collapse
+  useEffect(() => {
+    if (!autoExpandOnce) return;
+    try {
+      if (sessionStorage.getItem("auctum-pill-taught")) return;
+      sessionStorage.setItem("auctum-pill-taught", "1");
+    } catch {
+      /* private mode */
+    }
+    const open_ = setTimeout(() => setOpen(true), 600);
+    const close = setTimeout(() => setOpen(false), 3100);
+    return () => {
+      clearTimeout(open_);
+      clearTimeout(close);
+    };
+  }, [autoExpandOnce]);
+
+  return (
+    <div
+      className="transition-all duration-500"
+      style={{
+        opacity: inView ? 1 : 0,
+        transform: inView ? "translateX(0)" : "translateX(-16px)",
+        transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)",
+      }}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between gap-3 rounded-full border-[1.5px] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] transition-colors"
+        style={{ borderColor: color, color, backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)` }}
+      >
+        <span>
+          YOU INHERITED {tools.length} {fromTier.toUpperCase()} TOOLS
+        </span>
+        <span className="whitespace-nowrap">{open ? "CLOSE ↑" : "VIEW THEM →"}</span>
+      </button>
+      <div
+        className="grid transition-[grid-template-rows] duration-[250ms] ease-out"
+        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
+      >
+        <div className="overflow-hidden">
+          <ul
+            className="mt-2 divide-y divide-[var(--hairline)] border border-[var(--hairline)]"
+            style={{ backgroundColor: `color-mix(in srgb, ${color} 6%, transparent)` }}
+          >
+            {tools.map((t, i) => (
+              <li key={t.slug}>
+                <button
+                  type="button"
+                  onClick={() => onOpenTool(t)}
+                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-[var(--parchment-deep)]"
+                  style={{ transitionDelay: `${i * 50}ms` }}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="h-1.5 w-1.5 shrink-0" style={{ backgroundColor: color }} aria-hidden="true" />
+                    <span className="font-mono text-xs text-ink">{t.slug}</span>
+                    <span className="hidden truncate font-display text-sm text-slate sm:inline">— {t.name}</span>
+                  </span>
+                  <span className="whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+                    INHERITED ≠ OWNED
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+            READ-ONLY UNTIL YOU EXPAND · VALUE COMPOUNDS, IT DOESN'T REPLACE
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* KPI strip                                                           */
+/* ================================================================== */
+
+function Kpi({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="border border-[var(--hairline)] px-4 py-3">
+      <p className="caption">{label}</p>
+      <p className="mt-1 font-mono text-xl font-semibold text-ink md:text-2xl">{children}</p>
+    </div>
+  );
+}
+
+function KpiStrip({ tier }: { tier: Exclude<PersonaTier, "consumer"> }) {
+  if (tier === "farmer")
+    return (
+      <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+        <Kpi label="MORE/KG YOY">
+          $<CountUp value={1.14} decimals={2} />
+        </Kpi>
+        <Kpi label="FLOOR HELD">
+          $<CountUp value={3.0} decimals={2} />
+        </Kpi>
+        <Kpi label="PENDING SETTLEMENT">
+          $<CountUp value={420} />
+        </Kpi>
+      </div>
+    );
+  if (tier === "roaster")
+    return (
+      <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+        <Kpi label="OPEN ORDERS">
+          <CountUp value={7} />
+        </Kpi>
+        <Kpi label="PIPELINE">
+          $<CountUp value={18240} />
+        </Kpi>
+        <Kpi label="AVG MARGIN">
+          <CountUp value={38} />%
+        </Kpi>
+      </div>
+    );
+  return (
+    <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+      <Kpi label="MARGIN PER SKU">
+        <CountUp value={61} />%
+      </Kpi>
+      <Kpi label="SKUS LIVE">
+        <CountUp value={26} />
+      </Kpi>
+      <Kpi label="QR SCANS — TODAY">
+        <CountUp value={142} />
+      </Kpi>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* Farmer blocks (S7)                                                  */
+/* ================================================================== */
+
+function FarmerBlocks() {
+  return (
+    <div className="mt-8 grid gap-3 md:grid-cols-2">
+      {/* income guarantee tracker */}
+      <section className="border border-[var(--hairline)] p-4">
+        <p className="caption">INCOME GUARANTEE TRACKER — LIVE</p>
+        <div className="mt-3">
+          <div className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+            <span>REALIZED $5.70/LB</span>
+            <span className="text-oxblood">FLOOR $3.00</span>
+          </div>
+          <div className="relative mt-1 h-3 w-full bg-[var(--parchment-deep)]">
+            <div
+              className="absolute inset-y-0 left-0 bg-[var(--c-farmer)] transition-all duration-700"
+              style={{ width: "100%" }}
+            />
+            <div
+              className="absolute inset-y-0 w-0.5 bg-[var(--oxblood)]"
+              style={{ left: `${(3.0 / 5.7) * 100}%` }}
+              aria-label="Floor line"
+            />
+          </div>
+          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+            WHEN THE MARKET FALLS, THE FLOOR DOES NOT · NEVER CLAWED BACK EXCEPT CONFIRMED FRAUD
+          </p>
+        </div>
+        <ul className="mt-4 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+          {[
+            ["$3,000", "FLOOR — SETTLED 3 BD ✓"],
+            ["$420", "REVENUE SHARE 35% — SETTLED 11 BD ✓"],
+          ].map(([amt, line]) => (
+            <li key={line} className="flex items-baseline justify-between gap-3 py-2">
+              <span className="font-mono text-sm font-semibold text-ink">{amt}</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">{line}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* benchmark card */}
+      <section className="border border-[var(--hairline)] p-4">
+        <p className="caption">YOUR $/KG vs DISTRICT vs FLOOR</p>
+        <div className="mt-4 space-y-3">
+          {[
+            { label: "YOU — $12.56/KG", pct: 100, color: "var(--c-farmer)" },
+            { label: "DISTRICT — $9.40/KG", pct: 75, color: "var(--sage)" },
+            { label: "FLOOR — $6.61/KG", pct: 53, color: "var(--oxblood)" },
+          ].map((b) => (
+            <div key={b.label}>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">{b.label}</p>
+              <div className="mt-1 h-2.5 w-full bg-[var(--parchment-deep)]">
+                <div
+                  className="h-full transition-all duration-700"
+                  style={{ width: `${b.pct}%`, backgroundColor: b.color, transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+          BENCHMARKS RENDER FROM LEDGERED SETTLEMENTS ONLY
+        </p>
+        <p className="mt-2 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink">
+          SNAPSHOT ANCHORED — {hash8(demoHash("benchmark|you:12.56|district:9.40|floor:6.61"))} · TAMPER-EVIDENT
+        </p>
+      </section>
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* Tool card + grid (S3)                                               */
+/* ================================================================== */
+
+function ToolCard({
+  tool,
+  accent,
+  index,
+  onOpen,
+}: {
+  tool: DeskTool;
+  accent: string;
+  index: number;
+  onOpen: (t: DeskTool) => void;
+}) {
+  const [dealt, setDealt] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setDealt(true), 80 + index * 50);
+    return () => clearTimeout(t);
+  }, [index]);
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(tool)}
+      className="group relative overflow-hidden border border-[var(--hairline)] bg-[var(--parchment)] p-4 text-left transition-all duration-300 hover:-translate-y-0.5"
+      style={{
+        opacity: dealt ? 1 : 0,
+        transform: dealt ? "rotate(0deg)" : `rotate(${index % 2 === 0 ? -1 : 1}deg) translateY(12px)`,
+        transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)",
+      }}
+    >
+      <span
+        className="absolute inset-x-0 top-0 h-0.5 transition-opacity group-hover:opacity-100"
+        style={{ backgroundColor: accent, opacity: 0.65 }}
+        aria-hidden="true"
+      />
+      <p className="mt-1 font-mono text-[10px] tracking-[0.08em] text-slate">{tool.slug}</p>
+      <h3 className="mt-1 font-display text-xl leading-tight text-ink">{tool.name}</h3>
+      <p className="mt-1 text-sm leading-snug text-slate">{tool.desc}</p>
+      <p className="mt-3 flex items-center justify-between font-mono text-[10px] font-medium uppercase tracking-[0.14em]">
+        <span style={{ color: accent }} className="transition-transform duration-200 group-hover:translate-x-1">
+          OPEN →
+        </span>
+        {tool.tag && (
+          <span className="border border-[var(--hairline)] px-1.5 py-0.5 text-[9px] text-slate">{tool.tag}</span>
+        )}
+      </p>
+    </button>
+  );
+}
+
+/* ================================================================== */
+/* Functional tool routing (S4/S5 live in biztools.tsx)                 */
+/* ================================================================== */
+
+function BaseToolBody({ slug, accent }: { slug: string; accent: string }) {
+  switch (slug) {
+    case "harvest-log":
+      return <HarvestLogTool accent={accent} />;
+    case "plot-map":
+    case "agronomy-scorecard":
+      return <PlotMapTool accent={accent} />;
+    case "recipe-versioning":
+      return <RecipeVersioningTool accent={accent} />;
+    case "order-pipeline":
+      return <OrderPipelineTool accent={accent} />;
+    case "compliance-license":
+      return <LicenseComplianceTool accent={accent} />;
+    default: {
+      const ExpansionTool = EXPANSION_TOOLS[slug];
+      return ExpansionTool ? <ExpansionTool /> : null;
+    }
+  }
+}
+
+/** Base tool, wrapped in its OSS-pattern sub-tabs where the registry extends it. */
+function FunctionalToolBody({ slug, accent }: { slug: string; accent: string }) {
+  const base = BaseToolBody({ slug, accent });
+  const ext = TOOL_EXTENSIONS[slug];
+  if (!base) return null;
+  return ext ? <>{ext({ accent, base })}</> : base;
+}
+
+/* ================================================================== */
+/* Generic + read-only tool drawer                                     */
+/* ================================================================== */
+
+function ToolDrawerBody({ tool, readOnly }: { tool: DeskTool; readOnly: boolean }) {
+  return (
+    <div>
+      <h3 className="font-display text-2xl text-ink">{tool.name}</h3>
+      <p className="mt-1 text-sm text-slate">{tool.desc}</p>
+      <dl className="mt-5 border-y border-[var(--hairline)]">
+        {[
+          ["REGISTRY SLUG", tool.slug],
+          ["OWNER TIER", tool.ownerTier.toUpperCase()],
+          ["DATA SOURCE", "SUPABASE — LEDGERED ENTRIES ONLY"],
+        ].map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-3 border-b border-dotted border-[var(--hairline)] py-2 last:border-b-0">
+            <dt className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">{k}</dt>
+            <dd className="text-right font-mono text-xs text-ink">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-5 flex gap-3">
+        <button
+          type="button"
+          disabled={readOnly}
+          className="ghost-btn ghost-btn-light disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <span>OPERATE</span>
+          <span className="ghost-arrow">→</span>
+        </button>
+      </div>
+      {readOnly && (
+        <p className="mt-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-oxblood">
+          READ-ONLY — EXPAND YOUR TIER TO OPERATE THIS TOOL
+        </p>
+      )}
+      <PatternCaption toolSlug={tool.slug} className="mt-6" />
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* Main page                                                           */
+/* ================================================================== */
+
+export default function Biz() {
+  const [tier, setTier] = usePersona();
+  const tools = useTools();
+  const market = useMarketData();
+  const [openTool, setOpenTool] = useState<DeskTool | null>(null);
+  const [readOnlyTool, setReadOnlyTool] = useState<DeskTool | null>(null);
+  const [marginOpen, setMarginOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // `/` focuses the tool search field
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "/" && document.activeElement?.tagName !== "INPUT") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const nativeTools: DeskTool[] = useMemo(
+    () => (tier === "consumer" ? [] : tools[tier]),
+    [tier, tools]
+  );
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return nativeTools;
+    return nativeTools.filter((t) => t.slug.includes(q) || t.name.toLowerCase().includes(q));
+  }, [nativeTools, query]);
+
+  const handleOpenTool = (t: DeskTool) => {
+    if (t.slug === "margin-dashboard") setMarginOpen(true);
+    else setOpenTool(t);
+  };
+
+  return (
+    <AppSurface folio="07" section="THE DESK" pillar="biz" tier={tier} onTier={setTier}>
+      {tier === "consumer" ? (
+        /* S0 — Consumers never see Biz tools */
+        <div className="flex min-h-[50dvh] flex-col items-start justify-center border border-[var(--hairline)] p-8 md:p-16">
+          <p className="kicker" style={{ color: TIER_COLOR.consumer }}>
+            BIZ — DISABLED
+          </p>
+          <hr className="rule mt-4 w-full" />
+          <h1 className="statement mt-8 text-4xl text-ink md:text-5xl">Consumers inherit transparency, not tools.</h1>
+          <p className="mt-4 font-mono text-xs uppercase tracking-[0.14em] text-slate">
+            CONSUMERS INHERIT TRANSPARENCY, NOT TOOLS.
+          </p>
+          <div className="mt-8">
+            <GhostButton to="/trust" accent={TIER_COLOR.consumer}>
+              GO TO TRUST — YOUR HOME
+            </GhostButton>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* S1 — header */}
+          <header>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <p className="kicker" style={{ color: TIER_COLOR[tier] }}>
+                BIZ — {TIER_LABEL[tier]} DESK
+              </p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+                {PLAN[tier]}
+                {tier !== "farmer" && (
+                  <button type="button" className="ml-2 text-oxblood">
+                    · MANAGE →
+                  </button>
+                )}
+              </p>
+            </div>
+            <hr className="rule mt-4" />
+            <h1 className="statement mt-8 text-[40px] leading-tight text-ink">
+              <WordReveal text={GREETING[tier]} key={tier} />
+            </h1>
+            <KpiStrip tier={tier} />
+          </header>
+
+          {/* S7 — farmer blocks above the tool grid */}
+          {tier === "farmer" && <FarmerBlocks />}
+
+          {/* S2 — the Inheritance Layer: serial position, above native tools */}
+          <section className="mt-10" aria-label="Inheritance layer">
+            {tier === "farmer" && (
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
+                YOU ARE THE BASE OF THE STACK — EVERYTHING BELOW INHERITS FROM YOU.
+              </p>
+            )}
+            {tier === "roaster" && (
+              <InheritancePill
+                fromTier="farmer"
+                tools={tools.farmer}
+                onOpenTool={setReadOnlyTool}
+                autoExpandOnce
+              />
+            )}
+            {tier === "shop" && (
+              <div className="space-y-2">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
+                  {tools.farmer.length + tools.roaster.length} TOOLS INHERITED FROM FARMERS &amp; ROASTERS
+                </p>
+                <InheritancePill fromTier="farmer" tools={tools.farmer} onOpenTool={setReadOnlyTool} autoExpandOnce slideDelay={0} />
+                <InheritancePill fromTier="roaster" tools={tools.roaster} onOpenTool={setReadOnlyTool} slideDelay={150} />
+              </div>
+            )}
+          </section>
+
+          {/* S3 — native tool grid */}
+          <section className="mt-8" aria-label="Native tools">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="caption">
+                NATIVE — {nativeTools.length} {TIER_LABEL[tier]} TOOLS
+              </p>
+              <input
+                ref={searchRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="FILTER TOOLS — /"
+                className="w-56 border border-[var(--hairline)] bg-transparent px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink placeholder:text-slate focus:outline-none"
+                style={{ caretColor: TIER_COLOR[tier] }}
+              />
+            </div>
+            <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((t, i) => (
+                <ToolCard key={t.slug} tool={t} accent={TIER_COLOR[tier]} index={i} onOpen={handleOpenTool} />
+              ))}
+            </div>
+            {filtered.length === 0 && (
+              <p className="mt-4 font-mono text-xs uppercase tracking-[0.14em] text-slate">
+                NO TOOL MATCHES — THE REGISTRY IS LOCKED AT {nativeTools.length}.
+              </p>
+            )}
+            {tier === "roaster" && (
+              <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+                COMPLIANCE-LICENSE CARRIES A DISTILLER ONLY TAG — HIDDEN FOR PURE ROASTERS.
+              </p>
+            )}
+          </section>
+
+          {/* S6 — the upgrade path */}
+          {NEXT_TIER[tier] && (
+            <section className="mt-10 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-6 md:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-6">
+                <h2 className="font-display text-3xl italic text-ink">Expand the desk.</h2>
+                <p className="max-w-xl font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+                  EXPAND TO {TIER_LABEL[NEXT_TIER[tier]!]} → — KEEPS YOUR{" "}
+                  {tier === "farmer" ? "HARVEST LOGS" : "RECIPES"}, YOUR TOOLS, YOUR TRUST PROFILE. ONE ACCOUNT. THE
+                  LEDGER DOES NOT BELIEVE IN STARTING OVER.
+                </p>
+                <GhostButton accent={TIER_COLOR[tier]} onClick={() => setUpgradeOpen(true)}>
+                  EXPAND
+                </GhostButton>
+              </div>
+            </section>
+          )}
+        </>
+      )}
+
+      {/* S4 — order-pipeline drawer (depth example A) / generic tool shell */}
+      <Drawer
+        open={openTool !== null}
+        onClose={() => setOpenTool(null)}
+        kicker={`TOOL — ${openTool?.slug ?? ""}`}
+        accent={TIER_COLOR[tier]}
+      >
+        {openTool &&
+          (BaseToolBody({ slug: openTool.slug, accent: TIER_COLOR[tier] }) !== null ? (
+            <FunctionalToolBody slug={openTool.slug} accent={TIER_COLOR[tier]} />
+          ) : (
+            <ToolDrawerBody tool={openTool} readOnly={false} />
+          ))}
+      </Drawer>
+
+      {/* inherited tool — read-only drawer */}
+      <Drawer
+        open={readOnlyTool !== null}
+        onClose={() => setReadOnlyTool(null)}
+        kicker={`INHERITED — ${readOnlyTool?.slug ?? ""}`}
+        accent={readOnlyTool ? TIER_COLOR[readOnlyTool.ownerTier] : undefined}
+      >
+        {readOnlyTool && <ToolDrawerBody tool={readOnlyTool} readOnly />}
+      </Drawer>
+
+      {/* S5 — margin dashboard (depth example B): dashboards take the desk */}
+      <FullCanvas
+        open={marginOpen}
+        onClose={() => setMarginOpen(false)}
+        kicker="TOOL — MARGIN-DASHBOARD"
+        accent={TIER_COLOR[tier]}
+      >
+        <MarginDashboardLive
+          accent={TIER_COLOR[tier]}
+          verifyFor={(lotId) => {
+            const lot = market.lots.find((l) => l.id === lotId);
+            return !!lot && lot.badges.length === 5 && lot.badges.every((b) => b.status === "verified");
+          }}
+        />
+      </FullCanvas>
+
+      {/* S6 — expand-tier confirmation modal */}
+      <Modal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} label="Expand tier">
+        <div className="flex flex-col items-center text-center">
+          <WaxSeal variant="light" size={72} />
+          <h3 className="statement mt-4 text-3xl text-ink">One account. Nothing left behind.</h3>
+          <p className="mt-3 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+            14 LEDGER ENTRIES · {tier === "farmer" ? "6" : "8"} TOOLS · TRUST PROFILE 4.9★
+          </p>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            CARRIES OVER TO {NEXT_TIER[tier] ? TIER_LABEL[NEXT_TIER[tier]!] : ""} — THE STACK ACCUMULATES.
+          </p>
+          <div className="mt-6 flex gap-3">
+            <GhostButton
+              accent={TIER_COLOR[tier]}
+              onClick={() => {
+                const next = NEXT_TIER[tier];
+                setUpgradeOpen(false);
+                if (next) setTier(next);
+              }}
+            >
+              CONFIRM EXPAND
+            </GhostButton>
+            <GhostButton onClick={() => setUpgradeOpen(false)}>NOT YET</GhostButton>
+          </div>
+        </div>
+      </Modal>
+    </AppSurface>
+  );
+}

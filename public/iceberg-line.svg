@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+  <!-- cup above the waterline -->
+  <path d="M152 60h96v26a48 48 0 0 1-96 0V60Z"/>
+  <path d="M248 66h14a16 16 0 0 1 0 32h-16"/>
+  <path d="M176 44c4-8 8-8 12 0M204 40c4-8 8-8 12 0" stroke-dasharray="2 3"/>
+  <!-- waterline -->
+  <line x1="16" y1="140" x2="384" y2="140" stroke-dasharray="6 6"/>
+  <!-- iceberg -->
+  <path d="M120 140 L160 210 L140 300 L185 380 L170 470 L230 540 L300 480 L275 380 L320 290 L285 210 L300 140"/>
+  <path d="M120 140 L300 140"/>
+  <path d="M160 210 L285 210 M140 300 L320 290 M185 380 L275 380 M170 470 L300 480"/>
+  <path d="M160 210 L185 380 L230 540 M285 210 L275 380 L300 480 M185 380 L275 380"/>
+  <!-- depth markers -->
+  <g stroke-width="0.9">
+    <line x1="344" y1="140" x2="344" y2="540"/>
+    <line x1="336" y1="210" x2="344" y2="210"/>
+    <line x1="336" y1="290" x2="344" y2="290"/>
+    <line x1="336" y1="380" x2="344" y2="380"/>
+    <line x1="336" y1="470" x2="344" y2="470"/>
+    <line x1="336" y1="540" x2="344" y2="540"/>
+  </g>
+  <g font-family="'IBM Plex Mono',monospace" font-size="10" letter-spacing="1.5" fill="currentColor" stroke="none">
+    <text x="352" y="146">0M</text>
+    <text x="352" y="214">ORIGIN</text>
+    <text x="352" y="294">PROCESS</text>
+    <text x="352" y="384">QUALITY</text>
+    <text x="352" y="474">LOGISTICS</text>
+    <text x="352" y="544">STORY</text>
+  </g>
+</svg>

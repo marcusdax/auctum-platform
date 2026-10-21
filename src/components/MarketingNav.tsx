@@ -1,0 +1,115 @@
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Menu, X } from "lucide-react";
+import WaxSeal from "@/components/WaxSeal";
+import GhostButton from "@/components/GhostButton";
+
+const LINKS = [
+  { to: "/doors", label: "THE DOORS" },
+  { to: "/trust", label: "TRUST" },
+  { to: "/pricing", label: "PRICING" },
+  { to: "/market", label: "MARKET" },
+  { to: "/learn", label: "LEARN" },
+  { to: "/stack", label: "THE STACK" },
+];
+
+/**
+ * §5.1 MarketingNav — sticky top, parchment, hairline bottom border.
+ * Left: rotating compass seal + AUCTUM wordmark. Center: mono uppercase links.
+ * Right: ghost button ENTER THE PLATFORM →. Mobile: full-parchment ledger menu.
+ */
+export default function MarketingNav() {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    const t = setTimeout(() => setMounted(true), 50);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
+
+  return (
+    <nav
+      className={`sticky top-0 z-50 border-b border-[var(--hairline)] bg-[var(--parchment)] transition-opacity duration-[400ms] ${
+        mounted ? "opacity-100" : "opacity-0"
+      }`}
+    >
+      <div className="mx-auto flex h-16 max-w-[1296px] items-center justify-between gap-4 px-4 md:px-8">
+        {/* left: seal + wordmark */}
+        <Link to="/" className="flex items-center gap-3" aria-label="Auctum — home">
+          <WaxSeal variant="light" size={34} />
+          <span className="font-display text-xl font-semibold tracking-[0.04em] text-ink">AUCTUM</span>
+        </Link>
+
+        {/* center: mono uppercase links */}
+        <div className="hidden items-center gap-7 lg:flex">
+          {LINKS.map((l) => (
+            <NavLink
+              key={l.to}
+              to={l.to}
+              className={({ isActive }) =>
+                `relative pb-1 font-mono text-[11px] font-medium uppercase tracking-[0.18em] transition-colors ${
+                  isActive
+                    ? "text-oxblood after:absolute after:bottom-0 after:left-1/2 after:h-px after:w-6 after:-translate-x-1/2 after:bg-[var(--oxblood)]"
+                    : "text-ink hover:text-oxblood"
+                }`
+              }
+            >
+              {l.label}
+            </NavLink>
+          ))}
+        </div>
+
+        {/* right: CTA + hamburger */}
+        <div className="flex items-center gap-3">
+          <GhostButton to="/app" className="hidden !px-4 !py-2 md:inline-flex">
+            ENTER THE PLATFORM
+          </GhostButton>
+          <button
+            type="button"
+            className="flex h-10 w-10 items-center justify-center text-ink lg:hidden"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </div>
+
+      {/* mobile: full-parchment ink-typed ledger menu */}
+      {open && (
+        <div className="border-t border-[var(--hairline)] bg-[var(--parchment)] lg:hidden">
+          <ul>
+            {[{ to: "/", label: "HOME" }, ...LINKS].map((l, i) => (
+              <li key={l.to} className="border-b border-[var(--hairline)] last:border-b-0">
+                <NavLink
+                  to={l.to}
+                  className={({ isActive }) =>
+                    `group flex items-center gap-4 px-5 py-4 ${isActive ? "text-oxblood" : "text-ink"}`
+                  }
+                >
+                  <span className="font-mono text-[10px] tracking-[0.14em] text-slate">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="font-display text-xl">{l.label}</span>
+                  <span className="ml-auto font-mono text-xs transition-transform duration-200 group-hover:translate-x-1">
+                    →
+                  </span>
+                </NavLink>
+              </li>
+            ))}
+            <li className="px-5 py-4">
+              <GhostButton to="/app" className="w-full justify-center">
+                ENTER THE PLATFORM
+              </GhostButton>
+            </li>
+          </ul>
+        </div>
+      )}
+    </nav>
+  );
+}
