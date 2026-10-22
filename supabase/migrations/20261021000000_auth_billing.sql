@@ -46,7 +46,15 @@ begin
       new.id, v_name, v_tier, v_rank, v_biz
     ) into v_profile;
   exception when others then
-    v_profile := null; -- profile schema differs; account still created
+    -- hosted schema: tier_rank is generated from persona_tier
+    begin
+      execute format(
+        'insert into public.profiles (user_id, display_name, persona_tier, business_name) values (%L, %L, %L, %L) returning id',
+        new.id, v_name, v_tier, v_biz
+      ) into v_profile;
+    exception when others then
+      v_profile := null; -- profile schema differs; account still created
+    end;
   end;
   insert into public.accounts (user_id, persona_tier, display_name, business_name, profile_id)
   values (new.id, v_tier, v_name, v_biz, v_profile)

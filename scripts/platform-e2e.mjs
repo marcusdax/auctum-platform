@@ -94,7 +94,10 @@ if (want("tenancy")) {
 export const ctx = { http, rest, rpc, fn, sql, sqlErr, user, run, want, ok };
 globalThis.__platform = ctx;
 
-const sections = (await import(new URL("./platform-e2e.sections.mjs", import.meta.url).href).catch(() => ({ default: [] }))).default;
+const sections = (await import(new URL("./platform-e2e.sections.mjs", import.meta.url).href).catch((e) => {
+  console.error("cannot load platform-e2e.sections.mjs:", e);
+  process.exit(2);
+})).default;
 for (const s of sections) if (want(s.name)) await s.run(ctx);
 
 console.log(`\n${pass} passed, ${fail} failed`);

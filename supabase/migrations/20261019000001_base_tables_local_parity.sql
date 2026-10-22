@@ -857,19 +857,27 @@ begin
   end if;
 end $$;
 
-insert into public.profiles (id, user_id, display_name, persona_tier, tier_rank, business_name, bio, location, country, avatar_url, reputation_score, is_distiller, created_at) values
-  ('f116c86c-2894-4cb9-804e-4f4d5f0ee604', null, 'Tôi Nguyễn', 'farmer', 1, 'Future Farm', 'Fine Robusta producer. Cold-Front anaerobic honey protocols. Paid $5.70/lb, CQI 82.75.', 'Đắk Lắk', 'Vietnam', null, 4.9, false, '2026-10-18T04:04:32.098806+00:00'),
-  ('8eea27dd-ed2f-477b-b674-0ee89897835b', null, 'Hiếu Vương', 'farmer', 1, 'Vương Family Farm', 'Java Arabica, 12 ha, 5,000 trees at 1,360–1,520 masl. Paid $8.00/lb, CQI 86.', 'Lạc Dương, Lâm Đồng', 'Vietnam', null, 5, false, '2026-10-18T04:04:32.098806+00:00'),
-  ('efe7a064-35ea-41d4-9bae-1c1aa0e8a356', null, 'Hana Choi', 'farmer', 1, '96B Project', 'Liberica revival. Experimental lots, documented processes.', 'Đắk Lắk', 'Vietnam', null, 4.7, false, '2026-10-18T04:04:32.098806+00:00'),
-  ('c1827f0e-8cde-4a61-ad63-6d4fa705c32a', null, 'Miguel Herrera', 'farmer', 1, 'Finca Herrera', 'Fermentation protocol author. Process IP partner.', 'Huila', 'Colombia', null, 4.8, false, '2026-10-18T04:04:32.098806+00:00'),
-  ('60571efd-373b-44df-8997-3862b0508a36', null, 'Meridian Roast Works', 'roaster', 2, 'Meridian Roast Works', 'Small-batch roaster. Sources verified lots, publishes roast-to-shelf narratives.', 'Portland, OR', 'United States', null, 4.8, false, '2026-10-18T04:04:32.098806+00:00'),
-  ('f61ad839-08eb-4c0c-9b39-bf415e5d4245', null, 'Still & Bean Distilling', 'roaster', 2, 'Still & Bean Distilling', 'Coffee distiller and roaster. Licensed spirits producer.', 'Austin, TX', 'United States', null, 4.6, true, '2026-10-18T04:04:32.098806+00:00'),
-  ('dc7e1c26-71b9-4661-bd2e-c2d3e1d7e851', null, 'Kilo Coffee Roasters', 'roaster', 2, 'Kilo Coffee Roasters', 'Cooperative purchasing organizer for independent roasters.', 'Melbourne', 'Australia', null, 4.7, false, '2026-10-18T04:04:32.098806+00:00'),
-  ('38dca6a2-3f37-45ba-8b1b-25204000a844', null, 'The Ledger Café', 'shop', 3, 'The Ledger Café', 'Every SKU carries a scan-to-story QR. Margin transparent to the shelf.', 'Brooklyn, NY', 'United States', null, 4.9, false, '2026-10-18T04:04:32.098806+00:00'),
-  ('c41743bd-8721-42a1-bd1f-261b61938d31', null, 'Bãi Đậu Coffee Bar', 'shop', 3, 'Bãi Đậu Coffee Bar', 'Vietnamese-origin pour-over bar. Direct farm relationships.', 'Ho Chi Minh City', 'Vietnam', null, 4.8, false, '2026-10-18T04:04:32.098806+00:00'),
-  ('f69a7377-2759-42c0-956e-75622791ba36', null, 'North & Vine', 'shop', 3, 'North & Vine', 'Restaurant group sourcing verified coffee and coffee spirits.', 'Chicago, IL', 'United States', null, 4.5, false, '2026-10-18T04:04:32.098806+00:00'),
-  ('eb733b1b-8746-403e-941f-29ee4514534c', null, 'Amara Okafor', 'consumer', 4, null, 'Follows 14 farms. Tips through the platform. Scans every bag.', 'London', 'United Kingdom', null, 4.4, false, '2026-10-18T04:04:32.098806+00:00'),
-  ('8f272803-69cf-4992-b503-df7660641a9b', null, 'Jonas Berg', 'consumer', 4, null, 'Home brewer. Brave Few member — pays above floor on direct lots.', 'Oslo', 'Norway', null, 4.6, false, '2026-10-18T04:04:32.098806+00:00')
-on conflict (id) do nothing;
+-- the hosted project already has these profiles, with tier_rank generated from persona_tier
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles'
+              and column_name = 'tier_rank' and is_generated = 'ALWAYS') then
+    return;
+  end if;
+  insert into public.profiles (id, user_id, display_name, persona_tier, tier_rank, business_name, bio, location, country, avatar_url, reputation_score, is_distiller, created_at) values
+    ('f116c86c-2894-4cb9-804e-4f4d5f0ee604', null, 'Tôi Nguyễn', 'farmer', 1, 'Future Farm', 'Fine Robusta producer. Cold-Front anaerobic honey protocols. Paid $5.70/lb, CQI 82.75.', 'Đắk Lắk', 'Vietnam', null, 4.9, false, '2026-10-18T04:04:32.098806+00:00'),
+    ('8eea27dd-ed2f-477b-b674-0ee89897835b', null, 'Hiếu Vương', 'farmer', 1, 'Vương Family Farm', 'Java Arabica, 12 ha, 5,000 trees at 1,360–1,520 masl. Paid $8.00/lb, CQI 86.', 'Lạc Dương, Lâm Đồng', 'Vietnam', null, 5, false, '2026-10-18T04:04:32.098806+00:00'),
+    ('efe7a064-35ea-41d4-9bae-1c1aa0e8a356', null, 'Hana Choi', 'farmer', 1, '96B Project', 'Liberica revival. Experimental lots, documented processes.', 'Đắk Lắk', 'Vietnam', null, 4.7, false, '2026-10-18T04:04:32.098806+00:00'),
+    ('c1827f0e-8cde-4a61-ad63-6d4fa705c32a', null, 'Miguel Herrera', 'farmer', 1, 'Finca Herrera', 'Fermentation protocol author. Process IP partner.', 'Huila', 'Colombia', null, 4.8, false, '2026-10-18T04:04:32.098806+00:00'),
+    ('60571efd-373b-44df-8997-3862b0508a36', null, 'Meridian Roast Works', 'roaster', 2, 'Meridian Roast Works', 'Small-batch roaster. Sources verified lots, publishes roast-to-shelf narratives.', 'Portland, OR', 'United States', null, 4.8, false, '2026-10-18T04:04:32.098806+00:00'),
+    ('f61ad839-08eb-4c0c-9b39-bf415e5d4245', null, 'Still & Bean Distilling', 'roaster', 2, 'Still & Bean Distilling', 'Coffee distiller and roaster. Licensed spirits producer.', 'Austin, TX', 'United States', null, 4.6, true, '2026-10-18T04:04:32.098806+00:00'),
+    ('dc7e1c26-71b9-4661-bd2e-c2d3e1d7e851', null, 'Kilo Coffee Roasters', 'roaster', 2, 'Kilo Coffee Roasters', 'Cooperative purchasing organizer for independent roasters.', 'Melbourne', 'Australia', null, 4.7, false, '2026-10-18T04:04:32.098806+00:00'),
+    ('38dca6a2-3f37-45ba-8b1b-25204000a844', null, 'The Ledger Café', 'shop', 3, 'The Ledger Café', 'Every SKU carries a scan-to-story QR. Margin transparent to the shelf.', 'Brooklyn, NY', 'United States', null, 4.9, false, '2026-10-18T04:04:32.098806+00:00'),
+    ('c41743bd-8721-42a1-bd1f-261b61938d31', null, 'Bãi Đậu Coffee Bar', 'shop', 3, 'Bãi Đậu Coffee Bar', 'Vietnamese-origin pour-over bar. Direct farm relationships.', 'Ho Chi Minh City', 'Vietnam', null, 4.8, false, '2026-10-18T04:04:32.098806+00:00'),
+    ('f69a7377-2759-42c0-956e-75622791ba36', null, 'North & Vine', 'shop', 3, 'North & Vine', 'Restaurant group sourcing verified coffee and coffee spirits.', 'Chicago, IL', 'United States', null, 4.5, false, '2026-10-18T04:04:32.098806+00:00'),
+    ('eb733b1b-8746-403e-941f-29ee4514534c', null, 'Amara Okafor', 'consumer', 4, null, 'Follows 14 farms. Tips through the platform. Scans every bag.', 'London', 'United Kingdom', null, 4.4, false, '2026-10-18T04:04:32.098806+00:00'),
+    ('8f272803-69cf-4992-b503-df7660641a9b', null, 'Jonas Berg', 'consumer', 4, null, 'Home brewer. Brave Few member — pays above floor on direct lots.', 'Oslo', 'Norway', null, 4.6, false, '2026-10-18T04:04:32.098806+00:00')
+  on conflict (id) do nothing;
+end $$;
 
 notify pgrst, 'reload schema';

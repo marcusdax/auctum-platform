@@ -184,21 +184,24 @@ ${new Date(s1.head.signed_at).toISOString()}`;
 
       ok(/append-only/.test(sqlErr("update transparency_log set leaf = '{}' where seq = 1") ?? ""), "log rows cannot be edited — not even by the database owner");
       ok(/append-only/.test(sqlErr("delete from transparency_log where seq = 1") ?? ""), "… or deleted");
-      ok(/append-only/.test(sqlErr("update certificates set score_pct = 100") ?? ""), "certificates are immutable");
+      // fixture written as the database owner (browsers cannot write certificates)
+      const certId = sql(`insert into certificates (holder_label, course_id, course_title, score_pct, cert_hash) values ('Fixture', '${randomUUID()}', 'Fixture', 90, 'fixture-${run}') returning id`).split("\n")[0];
+      ok(/append-only/.test(sqlErr(`update certificates set score_pct = 100 where id = '${certId}'`) ?? ""), "certificates are immutable");
       ok(/append-only/.test(sqlErr("update recipe_versions set notes = 'x'") ?? ""), "roast-recipe versions are immutable (Artisan)");
       ok(/append-only/.test(sqlErr("update tree_heads set root_hash = 'x'") ?? ""), "tree heads are immutable");
 
-      const badge = (await rest("trust_badges", { method: "POST", body: { entity_type: "lot", entity_id: randomUUID(), badge_type: "origin", status: "pending", hash: "h", created_at: new Date().toISOString() } })).json?.[0];
+      const badge = { id: sql(`insert into trust_badges (entity_type, entity_id, badge_type, status, hash, created_at) values ('lot', '${randomUUID()}', 'origin_verified', 'in_review', 'h', now()) returning id`).split("\n")[0] };
       sql(`update trust_badges set status = 'verified' where id = '${badge.id}'`);
       const revs = sql(`select string_agg(revision || ':' || (leaf->>'status'), ',' order by revision) from transparency_log where ref_id = '${badge.id}'`);
-      ok(revs === "1:pending,2:verified", "a badge status change appends a new leaf; the old one stays", revs);
+      ok(revs === "1:in_review,2:verified", "a badge status change appends a new leaf; the old one stays", revs);
       const farmer = await user("logfarmer", "farmer");
       const fl = (await rest("farm_logs", { method: "POST", token: farmer.token, body: { owner_id: farmer.id, log_type: "observation", name: "Leaf rust 2%", status: "done" } })).json?.[0];
       ok(/^[0-9a-f]{64}$/.test(fl?.hash ?? "") && sql(`select count(*) from transparency_log where ref_id = '${fl.id}'`) === "1", "a farm log is SHA-256-hashed and appended (farmOS)", fl);
       const s2 = (await fn("tree-head", { method: "POST", token: u.token, body: {} })).json;
       const leaves2 = await leavesNow();
       const hs2 = await hashesOf(leaves2);
-      ok(s2.head.tree_size === s1.head.tree_size + 3, "the next head covers the 3 new leaves", { a: s1.head.tree_size, b: s2.head.tree_size });
+      // certificate fixture + badge insert + badge update + farm log
+      ok(s2.head.tree_size === s1.head.tree_size + 4, "the next head covers the 4 new leaves", { a: s1.head.tree_size, b: s2.head.tree_size });
       const proof = await m.consistencyProof(hs2, s1.head.tree_size);
       ok(await m.verifyConsistency(s1.head.tree_size, hs2.length, m.fromHex(s1.head.root_hash), m.fromHex(s2.head.root_hash), proof), "consistency proof: the new head extends the old one — nothing was rewritten");
     },
@@ -210,7 +213,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       const seller = await user("seller", "roaster", "roaster_pro");
       const buyer = await user("buyer", "shop", "shop_pro");
       const sellerProfile = sql(`select profile_id from accounts where user_id = '${seller.id}'`);
-      const listing = (await rest("listings", { method: "POST", body: { seller_id: sellerProfile, listing_type: "lot", title: `Test lot ${run}`, price_per_kg: 20, quantity_kg: 1000, min_commit_kg: 1, status: "active" } })).json[0];
+      const listing = (await rest("listings", { method: "POST", body: { seller_id: sellerProfile, listing_type: "lot", title: `Test lot ${run}`, price_per_kg: 20, quantity_kg: 1000, min_commit_kg: 1, status: "open" } })).json[0];
       await rest("price_lists", { method: "POST", token: seller.token, body: { owner_id: randomUUID(), name: "Wholesale cafés", customer_group: "wholesale", discount_pct: 10, min_kg: 50 } });
       await rest("price_lists", { method: "POST", token: seller.token, body: { owner_id: randomUUID(), name: "Co-op", customer_group: "coop", discount_pct: 20, min_kg: 200 } });
       ok((await rpc("quote_price", { p_listing: listing.id, p_qty: 60 }, buyer.token)).json?.unitPerKg === 20, "a buyer in no group pays the listing price");
@@ -227,8 +230,9 @@ ${new Date(s1.head.signed_at).toISOString()}`;
 
       const farmer = await user("supplier", "farmer");
       const farmerProfile = sql(`select profile_id from accounts where user_id = '${farmer.id}'`);
-      const lot = (await rest("lots", { method: "POST", body: { owner_id: farmerProfile, name: `Supplier lot ${run}`, origin: "Lâm Đồng", quantity_kg: 900 } })).json[0];
-      for (const b of ["origin", "quality", "quality"]) await rest("trust_badges", { method: "POST", body: { entity_type: "lot", entity_id: lot.id, badge_type: b, status: "verified", hash: "h" } });
+      // ledger fixtures written by the database owner (visitors cannot create lots or badges)
+      const lot = { id: sql(`insert into lots (owner_id, name, origin, quantity_kg) values ('${farmerProfile}', 'Supplier lot ${run}', 'Lâm Đồng', 900) returning id`).split("\n")[0] };
+      for (const b of ["origin_verified", "quality_attested", "quality_attested"]) sql(`insert into trust_badges (entity_type, entity_id, badge_type, status, hash) values ('lot', '${lot.id}', '${b}', 'verified', 'h')`);
       const rfq = (await rest("rfqs", { method: "POST", token: seller.token, body: { buyer_id: sellerProfile, title: "Washed 84+", spec: "≤ 11.5 %", qty_kg: 600, needed_by: "2026-12-01" } })).json[0];
       const q1 = (await rest("rfq_quotes", { method: "POST", token: farmer.token, body: { rfq_id: rfq.id, supplier_label: "", supplier_id: farmer.id, price_per_kg: 9.4, lead_days: 21, verified_badges: 5 } })).json?.[0];
       ok(q1?.verified_badges === 2 && q1.supplier_label === "supplier", "a supplier's verified badges are counted from the ledger (2), not typed in (5)", q1);
@@ -362,12 +366,12 @@ ${new Date(s1.head.signed_at).toISOString()}`;
   },
   {
     name: "farmos",
-    async run({ rest, ok }) {
+    async run({ rest, sql, ok }) {
       console.log("9. farmOS — plot polygons kept");
       const ring = [[108.4371, 12.0412], [108.4389, 12.0412], [108.4389, 12.0428], [108.4371, 12.0428], [108.4371, 12.0412]];
-      const good = await rest("plots", { method: "POST", body: { owner_id: randomUUID(), name: "Polygon plot", geo_lat: 12.042, geo_lng: 108.438, area_ha: 3.4, boundary: { type: "Polygon", coordinates: [ring] } } });
+      const good = await rest("plots", { method: "POST", body: { owner_id: sql("select id from profiles limit 1"), name: "Polygon plot", geo_lat: 12.042, geo_lng: 108.438, area_ha: 3.4, boundary: { type: "Polygon", coordinates: [ring] } } });
       ok(good.status === 201 && good.json[0].boundary.coordinates[0].length === 5, "a plot keeps its GeoJSON polygon", good.text);
-      const bad = await rest("plots", { method: "POST", body: { owner_id: randomUUID(), name: "Bad", geo_lat: 1, geo_lng: 1, boundary: { type: "Point", coordinates: [1, 1] } } });
+      const bad = await rest("plots", { method: "POST", body: { owner_id: sql("select id from profiles limit 1"), name: "Bad", geo_lat: 1, geo_lng: 1, boundary: { type: "Point", coordinates: [1, 1] } } });
       ok(bad.status >= 400, "anything but a closed Polygon is refused as a boundary");
     },
   },

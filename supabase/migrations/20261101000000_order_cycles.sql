@@ -24,6 +24,17 @@ alter table public.group_buy_commits
 alter table public.cycle_ledger
   add column if not exists member_id uuid references auth.users (id) on delete set null;
 
+-- draft orders (written by finalize) and declined drafts are order states too; the hosted
+-- project's orders_status_check predates them
+do $$
+begin
+  if exists (select 1 from pg_constraint where conrelid = 'public.orders'::regclass and conname = 'orders_status_check') then
+    alter table public.orders drop constraint orders_status_check;
+    alter table public.orders add constraint orders_status_check
+      check (status in ('draft', 'placed', 'paid', 'sealed', 'shipped', 'delivered', 'disputed', 'declined'));
+  end if;
+end $$;
+
 create index if not exists group_buy_commits_cycle on public.group_buy_commits (cycle_id);
 create index if not exists cycle_ledger_member on public.cycle_ledger (member_id);
 
@@ -130,7 +141,7 @@ begin
       v_unit := coalesce((q ->> 'unitPerKg')::numeric, l.price_per_kg, 0);
       v_sub := round(a.allocated_kg * v_unit, 2);
       insert into orders (buyer_id, listing_id, quantity_kg, unit_price, base_unit_price, discount_pct, price_list_id, status, handoff_log, account_id)
-      values ((select profile_id::text from accounts where user_id = a.member_id), v_listing, a.allocated_kg, v_unit,
+      values ((select profile_id from accounts where user_id = a.member_id), v_listing, a.allocated_kg, v_unit,
               coalesce((q ->> 'basePerKg')::numeric, l.price_per_kg), coalesce((q ->> 'discountPct')::numeric, 0), (q ->> 'priceListId')::uuid,
               'draft',
               jsonb_build_array(jsonb_build_object('stage', 'draft', 'at', now(), 'note',
