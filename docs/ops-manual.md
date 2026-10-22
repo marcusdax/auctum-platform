@@ -283,6 +283,17 @@ docker compose down              # stop
 ```
 Image: two stages — `node:22-alpine` runs `npm ci` + `npm run build`; `nginx:1.27-alpine` serves `dist/`. ~125 MB. Restart policy `unless-stopped`.
 
+### Cloudflare Workers (production: auctum.coffee)
+
+`wrangler.jsonc` deploys `dist/` as the `auctum-web` Worker (static assets only, no Worker code) on the custom domains `auctum.coffee` and `www.auctum.coffee`. Unknown paths fall back to `index.html` so app routes load directly; `public/_headers` carries the same cache rules as `nginx.conf`, and `/healthz` answers `ok`.
+
+```bash
+npx wrangler login          # once per machine
+npm run build && npx wrangler deploy
+```
+
+Roll back with `npx wrangler rollback`. The functions' `SITE_URL` secret lists `https://auctum.coffee,https://www.auctum.coffee,http://localhost:8088` (the first entry is the canonical site); Supabase Auth's Site URL and redirect URLs must include the same domains.
+
 ### Static hosting (Vercel, Netlify, Cloudflare Pages, S3+CloudFront)
 ```bash
 npm ci

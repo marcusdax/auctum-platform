@@ -1,0 +1,15 @@
+// Cloudflare Workers static-assets deployment of the Auctum web app (the SPA in dist/).
+// The app talks to the hosted Supabase project directly from the browser; no Worker code runs.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "auctum-web",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "auctum.coffee", "custom_domain": true },
+    { "pattern": "www.auctum.coffee", "custom_domain": true }
+  ]
+}
