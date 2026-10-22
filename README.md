@@ -53,6 +53,12 @@ Persona how-to guides: [Farmer](docs/personas/farmer.md) · [Roaster/Distiller](
 
 ---
 
+## Auctum Copartner (AI expert guide)
+
+A floating **Copartner** on every page: a coffee expert from seed to cup (agronomy, fermentation and flavor engineering, trading and hedging, trade rules and EUDR, roasting, sensory QA, café economics, brand and IP, and the Vietnam, Brazil, Colombia and trade-hub markets) who also knows every Auctum page and tool and **works in them for the member** — opening tools, reading their own records, and setting things up (automations, campaigns, CRM tasks and quotes, price lists, order cycles, farm records, posts, co-op channels) after the member confirms each change. Long answers widen the panel and open in a full-page reader with copy and Markdown download. Free with any account; Claude Opus 5.5 through the `copartner` Edge Function ([Ops Manual §2d](docs/ops-manual.md#2d-platform-services)).
+
+---
+
 ## The five primitives
 
 | Primitive | Route | What lives there |

@@ -30,7 +30,7 @@ import type {
 
 // Override per environment with VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY (e.g. the local stack).
 export const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL || "https://mgibqeyjobhbuepxnoam.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY: string = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_3QiLUqPT5x3Ec7bx7HFcbw_FNGKjCZ_";
+export const SUPABASE_PUBLISHABLE_KEY: string = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_3QiLUqPT5x3Ec7bx7HFcbw_FNGKjCZ_";
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 

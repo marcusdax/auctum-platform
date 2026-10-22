@@ -188,10 +188,11 @@ Migrations `20261023000000_tenant_rls.sql` → `20261105000000_google_reviews.sq
 | `tree-head` | `--no-verify-jwt` (POST checks caller) | Signs RFC 6962 tree heads (Ed25519), optional witness | `TREE_HEAD_SIGNING_SEED`, optional `TREE_HEAD_WITNESS_URL`, `GITHUB_WITNESS_REPO`, `GITHUB_TOKEN` |
 | `odk` | `--no-verify-jwt` (device token in path) | OpenRosa formList / form XML / submission for ODK Collect | — |
 | `google-reviews` | verified | OAuth connect, sync now, disconnect; `sync_all` for the scheduler (service key only) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (never set `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` in production — they exist for the local mock) |
+| `copartner` | verified (signed-in members) | The Auctum Copartner (AI expert guide): streams Claude Opus 5.5 answers; tools run in the browser as the member; daily per-member limit | `ANTHROPIC_API_KEY`; optional `COPARTNER_MODEL` (default `claude-opus-5-5`), `COPARTNER_EFFORT` (default `medium`), `COPARTNER_DAILY_LIMIT` (default 150 requests/member/day) |
 | `review-widget` | `--no-verify-jwt` | Public review widget: iframe HTML, `&format=js`, `&format=json` | `SITE_URL` |
 
 ```bash
-supabase functions deploy email-worker google-reviews
+supabase functions deploy email-worker google-reviews copartner
 supabase functions deploy email-link tree-head odk review-widget --no-verify-jwt
 supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=… EMAIL_FROM="Auctum <hello@your-domain>" \
   EMAIL_LINK_SECRET=$(openssl rand -hex 32) EMAIL_LINK_BASE=https://<project>.supabase.co/functions/v1 \
@@ -202,6 +203,12 @@ Until an email provider is set, `email-worker` answers 503 and leaves every mess
 Keep `TREE_HEAD_SIGNING_SEED` in a password manager as well: losing it means a new key id (old heads stay verifiable with the old public key, which `tree-head` GET publishes).
 
 The web build needs `VITE_GOOGLE_CLIENT_ID` (public OAuth client id) for the CONNECT GOOGLE button; register `https://<site>/app/biz` as its redirect URI.
+
+### The Copartner (AI expert guide)
+
+- Knowledge bank: `docs/copartner/expert-profiles.md` (the owner-supplied expert profiles, one copy each, trade advice framed as lawful optimization) and `docs/copartner/platform-notes.md`, plus the README, persona guides, embedding status and the live tool/tab registry. After changing any of them run `node scripts/gen-copartner-knowledge.mjs` and redeploy `copartner` (`npm test` fails if the generated file is stale).
+- Cost control: the knowledge bank is sent as a cached system prefix (1-hour cache), so repeat questions pay cache-read rates; `copartner_usage` records requests and tokens per member per day, and `COPARTNER_DAILY_LIMIT` caps requests. Watch it with `select day, count(*) members, sum(requests), sum(output_tokens) from copartner_usage group by day order by day desc;`.
+- Without `ANTHROPIC_API_KEY` the panel says the Copartner is not switched on yet; nothing else changes.
 
 ### Scheduled jobs (pg_cron)
 

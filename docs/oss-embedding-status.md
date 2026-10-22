@@ -88,7 +88,8 @@ Nothing below can be done from code: each needs your accounts, keys or a decisio
 | 6 | **Supabase settings**: site URL + redirect URLs, auth SMTP, enable `pg_cron` and `pg_net`, store the Vault secrets (`email_worker_url/key`, `tree_head_url/key`, `google_sync_url/key`) and run the three `schedule_*()` functions once | Every scheduled job |
 | 7 | **Deploy the Edge Functions** (`supabase functions deploy …`, with `--no-verify-jwt` for `stripe-webhook`, `email-link`, `tree-head`, `odk`, `review-widget`) | Everything server-side |
 | 8 | **Name QC managers**: insert their user ids into `edu_staff_roles` | Assessor desk, lesson media, course authoring |
-| 9 | **Legal review** of the Vietnamese pass-through attestation text and the certificate wording | Production use of Track D attestations |
+| 9 | **Anthropic API key** for the Copartner: create one in the Claude Console (set a monthly spend limit there), then `supabase secrets set ANTHROPIC_API_KEY=…` | The AI expert guide on every page |
+| 10 | **Legal review** of the Vietnamese pass-through attestation text and the certificate wording | Production use of Track D attestations |
 
 ## 5. Remaining engineering (I can build these)
 

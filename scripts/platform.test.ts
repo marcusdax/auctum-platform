@@ -85,3 +85,23 @@ test("tenant tables listed in the store match the tenant-RLS migration", () => {
     assert.ok(store.includes(`"${t}"`), `${t} missing from TENANT_TABLES`);
   }
 });
+
+test("Copartner: browser executors and server tool definitions name the same tools and tables", async () => {
+  const { COPARTNER_TOOLS, READ_TABLES } = await import("../supabase/functions/_shared/copartner-tools.ts");
+  const client = read("src/lib/copartner/tools.ts");
+  const executors = [...client.matchAll(/^ {2}([a-z_]+): \{\n {4}confirm: (true|false)/gm)].map((m) => m[1]);
+  assert.deepEqual([...executors].sort(), COPARTNER_TOOLS.map((t: { name: string }) => t.name).sort());
+  const clientTables = JSON.parse(client.match(/export const READ_TABLES = (\[[\s\S]*?\]) as const;/)![1].replace(/,\s*\]/, "]"));
+  assert.deepEqual(clientTables, READ_TABLES);
+  // reading and navigating run at once; everything that writes asks the member first
+  const auto = [...client.matchAll(/^ {2}([a-z_]+): \{\n {4}confirm: false/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(auto, ["get_learning_status", "get_my_account", "open_page", "read_my_records"]);
+});
+
+test("Copartner: the generated knowledge bank is current and keeps trade advice lawful", () => {
+  const gen = read("supabase/functions/_shared/copartner-knowledge.ts");
+  const expert = read("docs/copartner/expert-profiles.md").replace(/\r\n/g, "\n");
+  assert.ok(gen.includes(JSON.stringify(expert)), "run node scripts/gen-copartner-knowledge.mjs");
+  assert.ok(!/circumvent|loophole/i.test(expert));
+  for (const slug of ["customer-feed", "review-aggregation", "cooperative-purchase", "harvest-log", "learn-catalog"]) assert.ok(gen.includes(`tool=${slug}`), slug);
+});
