@@ -86,8 +86,9 @@ if (want("tenancy")) {
   console.log("   append-only logs");
   ok((await rest("tree_heads", { method: "POST", body: { tree_size: 1, root_hash: "00" } })).status >= 400, "nobody but the signing function writes tree heads");
   const cert = await rest("certificates", { method: "POST", token: farmer.token, body: { holder_label: "F", course_id: randomUUID(), course_title: "T", score_pct: 90, cert_hash: `h-${run}` } });
-  ok(cert.status === 201, "a learner records their own certificate");
-  ok((await rest(`certificates?id=eq.${cert.json?.[0]?.id}`, { method: "PATCH", token: farmer.token, body: { score_pct: 100 } })).json?.length === 0, "certificates cannot be edited");
+  ok(cert.status >= 400, "browsers cannot write certificates (the database issues them with the credential)");
+  const sampleCert = sql("select id from certificates limit 1");
+  ok(!sampleCert || (await rest(`certificates?id=eq.${sampleCert}`, { method: "PATCH", token: farmer.token, body: { score_pct: 100 } })).json?.length === 0, "certificates cannot be edited");
 }
 
 export const ctx = { http, rest, rpc, fn, sql, sqlErr, user, run, want, ok };

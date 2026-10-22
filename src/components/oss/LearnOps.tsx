@@ -7,12 +7,14 @@
  *  Channels (learningequality/kolibri): a co-op curates an ordered set of
  *    tracks with an announcement and shares one link (/app/learn?channel=).
  *  Certificates (frappe/lms): when the server issues a credential (graded
- *    server-side, src/lib/education), a certificate whose SHA-256 hash is
- *    stored becomes a leaf in the transparency log; anyone can verify a
- *    certificate by its hash.
+ *    server-side, src/lib/education) the database issues the certificate,
+ *    bound to the account and its certificate name; its SHA-256 hash is a
+ *    leaf in the transparency log; anyone verifies a certificate by hash
+ *    (verify_certificate), only the holder lists their own.
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTable, insertRow } from "@/lib/store";
+import { supabase } from "@/lib/supabase";
 import { SEED_CERTIFICATES, type Certificate } from "@/lib/oss-seeds";
 import { canonicalJson, toHex } from "@/lib/merkle";
 import { cacheMedia, listPacks, removePack, savePack, useOnline } from "@/lib/offline";
@@ -39,8 +41,10 @@ export function certBody(c: Pick<Certificate, "holder_label" | "course_id" | "co
   return canonicalJson({ holder: c.holder_label, course_id: c.course_id, course: c.course_title, score_pct: c.score_pct, issued_at: c.issued_at, issuer: "Auctum Learn" });
 }
 
-/** Record a certificate for a credential the server has just issued. */
+/** Demo/offline only: signed-in accounts get their certificate from the database with the credential. */
 export async function issueCertificate(input: { courseId: string; courseTitle: string; scorePct: number }): Promise<Certificate | null> {
+  const { data: s } = await supabase.auth.getSession();
+  if (s.session) return null;
   const base = { holder_label: learnerName(), course_id: input.courseId, course_title: input.courseTitle, score_pct: input.scorePct, issued_at: new Date().toISOString() };
   const cert_hash = await sha256Hex(certBody(base));
   const r = await insertRow<Certificate>("certificates", { ...base, cert_hash });
@@ -228,9 +232,18 @@ function certificateHtml(c: Certificate): string {
 
 export function Certificates({ accent }: { accent: string }) {
   const certs = useTable<Certificate>("certificates", SEED_CERTIFICATES, { column: "issued_at" });
+  const { user } = useAuth();
+  const server = certs.mode === "LIVE" && !!user;
   const [name, setName] = useState(learnerName());
   const [check, setCheck] = useState("");
   const [verdict, setVerdict] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    if (!server || !user) return;
+    void supabase.from("accounts").select("certificate_name,display_name").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+      const a = data as { certificate_name: string | null; display_name: string } | null;
+      if (a) setName(a.certificate_name || a.display_name);
+    });
+  }, [server, user]);
 
   const saveName = (v: string) => {
     setName(v);
@@ -240,9 +253,23 @@ export function Certificates({ accent }: { accent: string }) {
       /* ignore */
     }
   };
+  const saveServerName = async () => {
+    const { data } = await supabase.rpc("set_certificate_name", { p_name: name });
+    if (data) setVerdict({ ok: true, text: `NEW CERTIFICATES WILL READ “${String(data).toUpperCase()}”` });
+  };
 
   const verify = async () => {
     const h = check.trim().toLowerCase();
+    if (certs.mode === "LIVE") {
+      const { data } = await supabase.rpc("verify_certificate", { p_hash: h });
+      const v = data as { found: boolean; holder?: string; course?: string; scorePct?: number; issuedAt?: string; recomputed?: string; credentialState?: string; currentVersion?: boolean } | null;
+      if (!v?.found) return setVerdict({ ok: false, text: "NO CERTIFICATE WITH THIS HASH IN THE LEDGER." });
+      if (v.recomputed !== h) return setVerdict({ ok: false, text: "HASH MISMATCH — THE STORED RECORD WAS ALTERED AFTER ISSUE." });
+      return setVerdict({
+        ok: v.credentialState === "active" || v.credentialState === "sample",
+        text: `VALID — ${v.holder?.toUpperCase()} · ${v.course?.toUpperCase()} · ${v.scorePct}% · ${fmtDate(v.issuedAt)} · CREDENTIAL ${v.credentialState?.toUpperCase()}${v.currentVersion === false ? " · EARNED ON SUPERSEDED CONTENT" : ""}`,
+      });
+    }
     const c = certs.rows.find((x) => x.cert_hash === h);
     if (!c) return setVerdict({ ok: false, text: "NO CERTIFICATE WITH THIS HASH IN THE LEDGER." });
     const recomputed = await sha256Hex(certBody(c));
@@ -264,8 +291,9 @@ export function Certificates({ accent }: { accent: string }) {
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="block">
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">NAME PRINTED ON NEW CERTIFICATES</span>
-          <In value={name} onChange={(e) => saveName(e.target.value)} className="mt-1" />
+          <In value={name} onChange={(e) => (server ? setName(e.target.value) : saveName(e.target.value))} className="mt-1" />
         </label>
+        {server && <Btn accent={accent} onClick={() => void saveServerName()} disabled={name.trim().length < 2}>SAVE NAME</Btn>}
       </div>
       <div className="mt-3">
         <Table

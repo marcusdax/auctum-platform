@@ -17,6 +17,7 @@ import AppSurface, { Drawer } from "@/components/primitives/chrome";
 import { TIER_COLOR, usePersona } from "@/components/primitives/data";
 import { OssCreditForTool } from "@/components/oss/oss";
 import { Certificates, OfflinePacks, issueCertificate } from "@/components/oss/LearnOps";
+import { Cohorts, LessonAuthoring } from "@/components/oss/LearnCohorts";
 import { Btn, Err, In, Receipt, Sel } from "@/components/oss/kit";
 import { useAuth } from "@/lib/auth";
 import { speak, useOnline } from "@/lib/offline";
@@ -830,6 +831,7 @@ export default function Learn() {
     setBanner(`${c.credentialType} ${c.event.toUpperCase()} — WRITTEN TO YOUR TRANSCRIPT`);
     const course = edu.catalog.find((x) => x.credentialType === c.credentialType);
     if (c.event === "issued" && course) {
+      // signed in: the database already issued it with the credential; the tick reloads the list
       void issueCertificate({ courseId: course.id, courseTitle: `Track ${course.track} · ${course.title}`, scorePct: Math.round(Number(score)) }).then(() => setCertTick((n) => n + 1));
     }
   };
@@ -925,11 +927,17 @@ export default function Learn() {
       </div>
 
       {user && edu.mode === "live" && <AssessorDesk catalog={edu.catalog} r={r} accent={accent} />}
+      {user && edu.mode === "live" && r.qcManager && <LessonAuthoring catalog={edu.catalog} accent={accent} />}
 
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
         <OfflinePacks tracks={tracks} accent={accent} />
         <Certificates key={certTick} accent={accent} />
       </div>
+      {user && edu.mode === "live" && (
+        <div className="mt-6">
+          <Cohorts tracks={edu.catalog} accent={accent} />
+        </div>
+      )}
 
       <footer className="mt-16 border-y border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 py-5 text-center">
         <p className="mx-auto max-w-3xl font-mono text-[10px] font-medium uppercase leading-relaxed tracking-[0.14em] text-slate">

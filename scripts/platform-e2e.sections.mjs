@@ -1,6 +1,6 @@
 // Sections of scripts/platform-e2e.mjs, one per embedded project. Each gets the
 // shared context (http/rest/rpc/fn/sql helpers, user factory, ok()).
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const linkFrom = (html, a) => {
   const m = html.match(new RegExp(`href="([^"]*email-link\\?a=${a}[^"]*)"`)) ?? html.match(new RegExp(`src="([^"]*email-link\\?a=${a}[^"]*)"`));
@@ -567,6 +567,61 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       const h = (await rpc("crm_purchase_history", { p_contact: cid }, shop.token)).json;
       ok(h?.visits === 2 && h.favorites?.[0]?.qty == 3, "purchase history matches POS tickets by phone across formats (+84 / 0…)", h);
       ok((await rpc("crm_purchase_history", { p_contact: cid }, other.token)).status >= 400, "… and is private to the shop");
+    },
+  },
+  {
+    name: "lms",
+    async run({ rest, rpc, sql, user, run, ok }) {
+      console.log("14. Frappe LMS — server-issued certificates, authoring with versions, mentor cohorts");
+      const learner = await user("lmslearner", "roaster");
+      const mentor = await user("lmsmentor", "roaster");
+      const stranger = await user("lmsstranger", "shop");
+      const qc = await user("lmsqc", "roaster");
+      sql(`insert into edu_staff_roles (user_id, role) values ('${qc.id}', 'qc_manager')`);
+      const named = (await rpc("set_certificate_name", { p_name: "Nguyễn Thị Lan" }, learner.token)).json;
+      ok(named === "Nguyễn Thị Lan", "the learner sets the name printed on certificates");
+      const [courseId, ctype] = sql("select id || '|' || credential_type from edu_courses where credential_type is not null and track = 'A' limit 1").split("|");
+      sql(`select public.edu_issue_or_renew('${learner.id}', '${ctype}', '${learner.id}', 'e2e', '{}'::jsonb, false)`);
+      const certs = (await rest(`certificates?user_id=eq.${learner.id}`, { token: learner.token })).json;
+      ok(certs?.length === 1 && certs[0].holder_label === "Nguyễn Thị Lan" && certs[0].course_id === courseId, "issuing the credential issues a certificate bound to the account and its name", certs);
+      const c = certs[0];
+      const canon = (o) => `{${Object.keys(o).sort().map((k) => `${JSON.stringify(k)}:${JSON.stringify(o[k] ?? null)}`).join(",")}}`;
+      const body = canon({ holder: c.holder_label, course_id: c.course_id, course: c.course_title, score_pct: c.score_pct, issued_at: c.issued_at, issuer: "Auctum Learn" });
+      ok(createHash("sha256").update(body).digest("hex") === c.cert_hash, "the browser's canonical-JSON SHA-256 reproduces the server's certificate hash", body);
+      ok((await rest(`certificates?user_id=eq.${learner.id}`, { token: stranger.token })).json?.length === 0, "other accounts cannot list someone's certificates");
+      const v = (await rpc("verify_certificate", { p_hash: c.cert_hash })).json;
+      ok(v?.found && v.recomputed === c.cert_hash && v.credentialState === "active", "anyone verifies a certificate by hash (recomputed, credential active)", v);
+      ok((await rpc("verify_certificate", { p_hash: "00".repeat(32) })).json?.found === false, "an unknown hash is reported as not found");
+      sql(`select public.edu_issue_or_renew('${learner.id}', '${ctype}', '${learner.id}', 'e2e', '{}'::jsonb, false)`);
+      ok(sql(`select count(*) from certificates where user_id = '${learner.id}'`) === "1", "re-issuing at the same content version does not duplicate the certificate");
+
+      const lesson = sql(`select l.id || '|' || l.content_version from edu_lessons l join edu_modules m on m.id = l.module_id where m.course_id = '${courseId}' order by m.ordinal, l.ordinal limit 1`).split("|");
+      const cv = Number(sql(`select content_version from edu_courses where id = '${courseId}'`));
+      const edit = (token, material = false) => rpc("edu_author_lesson", { p_lesson: lesson[0], p_locale: "en", p_title: "Calibrating the cupping table", p_body_md: "Updated guidance: run the triangulation set before every session and log the result.", p_material: material }, token);
+      ok((await edit(learner.token)).status >= 400, "only QC managers author lessons");
+      ok((await rpc("edu_author_lesson", { p_lesson: lesson[0], p_locale: "en", p_title: "Bad", p_body_md: "<script>alert(1)</script> and more words here", p_material: false }, qc.token)).status >= 400, "authoring refuses HTML");
+      const e1 = (await edit(qc.token)).json;
+      ok(e1?.contentVersion === Number(lesson[1]) + 1 && e1.courseVersion === cv, "a minor edit bumps the lesson version only", e1);
+      const cat = (await rpc("edu_catalog", { p_locale: "vi" }, learner.token)).json;
+      const L = cat.courses.flatMap((x) => x.modules).flatMap((m) => m.lessons).find((x) => x.id === lesson[0]);
+      ok(L && L.contentVersion === e1.contentVersion, "the catalog serves the new version in every locale (translations carried forward)", L?.contentVersion);
+      const viStatus = sql(`select coalesce(max(translation_status), 'none') from edu_lesson_content where lesson_id = '${lesson[0]}' and locale = 'vi' and content_version = ${e1.contentVersion}`);
+      ok(viStatus === "outdated" || viStatus === "none", "… with non-English rows marked outdated for re-translation", viStatus);
+      const e2 = (await edit(qc.token, true)).json;
+      ok(e2?.courseVersion === cv + 1, "a material edit bumps the course version (re-certification)", e2);
+      sql(`select public.edu_issue_or_renew('${learner.id}', '${ctype}', '${learner.id}', 'e2e', '{}'::jsonb, true)`);
+      ok(sql(`select count(*) from certificates where user_id = '${learner.id}'`) === "2", "renewing on the new course version issues a new certificate");
+      const older = (await rpc("verify_certificate", { p_hash: c.cert_hash })).json;
+      ok(older?.currentVersion === false, "verification flags a certificate earned on superseded content");
+
+      const coh = await rest("edu_cohorts", { method: "POST", token: mentor.token, body: { name: `Nov cohort ${run}`, course_id: courseId } });
+      ok(coh.status === 201 && /^[0-9A-F]{8}$/.test(coh.json[0].join_code), "a mentor opens a cohort with a join code", coh.text);
+      const code = coh.json[0].join_code;
+      ok((await rpc("edu_join_cohort", { p_code: code.toLowerCase() }, learner.token)).json?.cohortId === coh.json[0].id, "a learner joins with the code");
+      const prog = (await rpc("edu_cohort_progress", { p_cohort: coh.json[0].id }, mentor.token)).json;
+      ok(prog?.members?.length === 1 && prog.members[0].credential === "active" && !/drift/i.test(JSON.stringify(prog)), "the mentor sees progress and credential state — never drift data", prog);
+      ok((await rpc("edu_cohort_progress", { p_cohort: coh.json[0].id }, learner.token)).status >= 400, "learners cannot see the cohort's progress board");
+      ok((await rest(`edu_cohorts?id=eq.${coh.json[0].id}`, { token: stranger.token })).json?.length === 0, "outsiders cannot see the cohort");
     },
   },
 ];
