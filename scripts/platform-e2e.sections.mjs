@@ -460,4 +460,57 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok(shop?.listings?.some((l) => l.id === listing), "the producer shopfront lists the seller's listings publicly");
     },
   },
+  {
+    name: "spaces",
+    async run({ rest, rpc, sql, user, run, ok }) {
+      console.log("12. HumHub — memberships, scoped streams, comments, likes, moderation, invites, notifications");
+      const owner = await user("spaceowner", "roaster");
+      const trade = await user("tradeuser", "shop");
+      const fan = await user("consumerfan", "consumer");
+      const farmer = await user("farmeruser", "farmer");
+      const sp = await rest("spaces", { method: "POST", token: owner.token, body: { slug: `trade-${run}`, name: "Green buyers circle", persona_scope: "trade", description: "Trade only" } });
+      ok(sp.status === 201 && sp.json[0].account_id === owner.id, "an account creates a space it owns", sp.text);
+      const sid = sp.json[0].id;
+      ok((await rest(`space_members?space_id=eq.${sid}&user_id=eq.${owner.id}&role=eq.owner`, { token: owner.token })).json?.length === 1, "the creator is its owner member");
+      ok((await rest("space_members", { method: "POST", token: trade.token, body: { space_id: sid, member_label: "Fake", role: "owner", user_id: trade.id } })).status >= 400, "nobody inserts a membership directly (roles cannot be self-assigned)");
+      ok((await rpc("space_join", { p_space: sid }, fan.token)).status >= 400, "a consumer cannot join a trade space");
+      ok((await rpc("space_join", { p_space: sid }, trade.token)).json === "member", "a shop joins the trade space");
+      const post = await rest("space_posts", { method: "POST", token: trade.token, body: { space_id: sid, author_label: "Spoofed name", body: "Anyone have washed Robusta in Nov?", author_id: owner.id } });
+      ok(post.status === 201 && post.json[0].author_id === trade.id && post.json[0].author_label !== "Spoofed name", "members post as themselves (author stamped by the database)", post.text);
+      const pid = post.json[0].id;
+      ok((await rest("space_posts", { method: "POST", token: farmer.token, body: { space_id: sid, author_label: "x", body: "not a member" } })).status >= 400, "non-members cannot post");
+      ok((await rest(`space_posts?space_id=eq.${sid}`, { token: fan.token })).json?.length === 0, "a consumer cannot read the trade stream");
+      ok((await rest(`space_posts?space_id=eq.${sid}`)).json?.length === 0, "… nor can an anonymous visitor");
+      ok((await rest(`space_posts?space_id=eq.${sid}`, { token: farmer.token })).json?.length === 1, "a signed-in farmer (trade) reads it");
+      const cm = await rest("space_comments", { method: "POST", token: owner.token, body: { post_id: pid, author_label: "x", body: "Yes — 2 t from Ea Tam." } });
+      ok(cm.status === 201, "the owner comments", cm.text);
+      ok((await rest("space_likes", { method: "POST", token: owner.token, body: { post_id: pid, user_id: owner.id } })).status === 201, "… and likes the post");
+      ok((await rest("space_likes", { method: "POST", token: owner.token, body: { post_id: pid, user_id: owner.id } })).status >= 400, "one like per account");
+      const notes = (await rest(`notifications?order=created_at`, { token: trade.token })).json;
+      ok(notes?.some((n) => n.kind === "comment") && notes.some((n) => n.kind === "like"), "the author is notified in-app of the comment and the like", notes);
+      ok((await rest(`notifications?user_id=eq.${trade.id}`, { token: owner.token })).json?.length === 0, "notifications are private to their recipient");
+      ok(sql(`select count(*) from email_queue where to_email = '${trade.email}'`) === "0", "no email unless the member opted in");
+      await rpc("set_notify_email", { p_on: true }, trade.token);
+      await rest("space_comments", { method: "POST", token: owner.token, body: { post_id: pid, author_label: "x", body: "Price is $4.10/kg." } });
+      ok(sql(`select count(*) from email_queue where to_email = '${trade.email}' and kind = 'notification'`) === "1", "after opting in, a comment also queues a transactional email");
+      ok((await rpc("space_moderate", { p_kind: "post", p_id: pid, p_reason: "spam" }, trade.token)).status >= 400, "members cannot moderate");
+      ok((await rpc("space_moderate", { p_kind: "post", p_id: pid, p_reason: "" }, owner.token)).status >= 400, "hiding needs a reason");
+      ok((await rpc("space_moderate", { p_kind: "post", p_id: pid, p_reason: "Off-topic price talk" }, owner.token)).json === "hidden", "the owner hides a post with a reason");
+      ok((await rest(`space_posts?id=eq.${pid}`, { token: farmer.token })).json?.length === 0, "a hidden post disappears for readers");
+      const mine = (await rest(`space_posts?id=eq.${pid}`, { token: trade.token })).json;
+      ok(mine?.length === 1 && mine[0].hidden_reason === "Off-topic price talk", "… but its author still sees it, with the reason");
+      ok((await rest(`space_posts?id=eq.${pid}`, { method: "PATCH", token: trade.token, body: { hidden_at: null, hidden_reason: null } })).json?.length !== 1 || sql(`select hidden_at is not null from space_posts where id = '${pid}'`) === "t", "the author cannot un-hide their own post");
+      const priv = (await rest("spaces", { method: "POST", token: owner.token, body: { slug: `inv-${run}`, name: "Invite circle", persona_scope: "all", description: "", join_policy: "invite" } })).json[0];
+      ok((await rpc("space_join", { p_space: priv.id }, fan.token)).status >= 400, "an invite-only space refuses a plain join");
+      const inv = (await rpc("space_invite", { p_space: priv.id, p_max_uses: 1 }, owner.token)).json;
+      ok(/^[0-9a-f]{24}$/.test(inv?.code ?? ""), "the owner creates an invite link", inv);
+      ok((await rpc("space_invite_lookup", { p_code: inv.code })).json?.valid === true, "the link resolves publicly to the space");
+      ok((await rpc("space_join", { p_space: priv.id, p_code: inv.code }, fan.token)).json === "member", "the invite admits the holder");
+      ok((await rpc("space_join", { p_space: priv.id, p_code: inv.code }, farmer.token)).status >= 400, "a one-use invite is spent after one join");
+      ok((await rpc("space_set_role", { p_space: sid, p_user: trade.id, p_role: "moderator" }, owner.token)).json === "moderator", "the owner promotes a moderator");
+      ok((await rest(`space_members?space_id=eq.${sid}&user_id=eq.${owner.id}`, { method: "DELETE", token: owner.token })).json === undefined || sql(`select count(*) from space_members where space_id = '${sid}' and user_id = '${owner.id}'`) === "1", "the owner cannot leave their own space");
+      const fspace = sql("select id from spaces where persona_scope = 'farmer' and account_id is null limit 1");
+      if (fspace) ok((await rest(`spaces?id=eq.${fspace}`, { token: trade.token })).json?.length === 0 && (await rest(`spaces?id=eq.${fspace}`, { token: farmer.token })).json?.length === 1, "farmer-only spaces are invisible to everyone but farmers");
+    },
+  },
 ];

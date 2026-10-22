@@ -10,6 +10,8 @@ import { useTable } from "@/lib/store";
 import { SEED_SPACES, SEED_SPACE_MEMBERS, SEED_SPACE_POSTS, type Space, type SpaceMember, type SpacePost } from "@/lib/oss-seeds";
 import type { PersonaTier } from "@/lib/fallback-data";
 import { Btn, Cap, Err, ModeNote, fmtDate } from "@/components/oss/kit";
+import { useAuth } from "@/lib/auth";
+import SpacesLive from "@/components/oss/SpacesLive";
 
 /** The member identity each demo persona acts as. */
 const ME: Record<PersonaTier, string> = {
@@ -25,7 +27,15 @@ function canRead(s: Space, tier: PersonaTier): boolean {
   return tier === "farmer";
 }
 
+/** Signed-in accounts on a live database get the real spaces; visitors get the persona demo. */
 export default function Spaces({ tier, accent }: { tier: PersonaTier; accent: string }) {
+  const { user } = useAuth();
+  const probe = useTable<Space>("spaces", SEED_SPACES, { column: "created_at" });
+  if (user && probe.mode === "LIVE") return <SpacesLive accent={accent} />;
+  return <SpacesDemo tier={tier} accent={accent} />;
+}
+
+function SpacesDemo({ tier, accent }: { tier: PersonaTier; accent: string }) {
   const spaces = useTable<Space>("spaces", SEED_SPACES, { column: "created_at" });
   const members = useTable<SpaceMember>("space_members", SEED_SPACE_MEMBERS, { column: "created_at" });
   const posts = useTable<SpacePost>("space_posts", SEED_SPACE_POSTS, { column: "created_at" });
