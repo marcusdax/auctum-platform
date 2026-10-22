@@ -240,7 +240,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok((await rpc("award_rfq", { p_rfq: rfq.id, p_quote: q1.id }, buyer.token)).status >= 400, "only the RFQ's buyer can award it");
       const aw = (await rpc("award_rfq", { p_rfq: rfq.id, p_quote: q1.id }, seller.token)).json;
       ok(aw?.status === "awarded" && aw.totalUsd === 5640, "the award goes through", aw);
-      const po = sql(`select quantity_kg || '|' || unit_price || '|' || status || '|' || (rfq_id = '${rfq.id}') from orders where id = '${aw.orderId}'`);
+      const po = sql(`select trim_scale(quantity_kg) || '|' || unit_price || '|' || status || '|' || (rfq_id = '${rfq.id}') from orders where id = '${aw.orderId}'`);
       ok(po === "600|9.40|placed|true", "… and creates the purchase order in the pipeline", po);
       ok((await rpc("award_rfq", { p_rfq: rfq.id, p_quote: q1.id }, seller.token)).json?.duplicate === true, "awarding twice is refused");
 
