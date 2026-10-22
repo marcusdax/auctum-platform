@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReferralClaim from "@/components/ReferralClaim";
+import { LotPlots } from "@/components/oss/PlotMap";
 import { AnimatePresence, motion } from "framer-motion";
 import GhostButton from "@/components/GhostButton";
 import HashChainBlock from "@/components/HashChainBlock";
@@ -720,6 +721,7 @@ export default function ScanPage() {
 
       <AutopsySection lot={lot} />
       <PeopleSection lot={lot} badges={orderedBadges} />
+      <LotPlots lotId={lot.id} />
       <TipSection lot={lot} />
       <ChainCtaSection lot={lot} badges={orderedBadges} />
 

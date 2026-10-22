@@ -15,13 +15,14 @@ import { SUPABASE_URL, supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { BUILT_IN_FORMS, HARVEST_FORM, type FormDefinition } from "@/lib/forms";
 import { toXForm } from "@/lib/xform";
+import { PlotMapSvg, farmosExport } from "@/components/oss/PlotMap";
 import { useTable } from "@/lib/store";
 import { choicesCsv, repeatsOf, runForm, surveyCsv, type SurveyRow, type Values } from "@/lib/xlsform";
 import { outboxFlush, outboxRead, outboxWrite, useOnline } from "@/lib/offline";
 import { downloadText } from "@/lib/zip";
 import { hash8 } from "@/components/primitives/biztools";
 import { FARMER_HIEU, SEED_FARM_LOGS, type FarmLog } from "@/lib/oss-seeds";
-import { Area, Btn, Cap, Err, In, Lbl, ModeNote, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
+import { Area, Btn, Cap, Err, In, Lbl, LineChart, ModeNote, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
 import { sha256Hex } from "@/lib/hash";
 
 const FARMER = "var(--c-farmer)";
@@ -35,6 +36,7 @@ interface Plot {
   altitude_m: number | null;
   area_ha: number | null;
   variety: string | null;
+  boundary?: { type: "Polygon"; coordinates: [number, number][][] } | null;
 }
 
 function usePlots() {
@@ -623,9 +625,42 @@ export function FarmLogs() {
           <Err msg={err} />
         </div>
       </form>
+      <FermentationSeries />
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
         PATTERN — FARMOS LOG MODEL (TYPE · TIMESTAMP · QUANTITY · STATUS · ASSET) · REIMPLEMENTED; GPL CODE NOT EMBEDDED
       </p>
+    </div>
+  );
+}
+
+/** farmOS fermentation series submitted through the fermentation form (temperature and pH over hours). */
+function FermentationSeries() {
+  const { user } = useAuth();
+  const [rows, setRows] = useState<{ submission_id: string; method: string | null; started: string | null; hour: number; temp_c: number | null; ph: number | null }[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    void supabase.from("fermentation_readings").select("submission_id,method,started,hour,temp_c,ph").order("hour").then(({ data }) => setRows((data as typeof rows) ?? []));
+  }, [user]);
+  if (!rows.length) return null;
+  const runs = [...new Set(rows.map((r) => r.submission_id))].slice(-3);
+  return (
+    <div className="mt-5">
+      <Cap>FERMENTATION SERIES — FROM THE FERMENTATION FORM (TEMPERATURE °C · PH ×10)</Cap>
+      {runs.map((id) => {
+        const rs = rows.filter((r) => r.submission_id === id);
+        return (
+          <div key={id} className="mt-2">
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">{rs[0].method?.replace("_", " ")} · STARTED {rs[0].started} · {rs.length} READINGS</p>
+            <LineChart
+              height={140}
+              series={[
+                { label: "TEMP °C", color: FARMER, points: rs.filter((r) => r.temp_c != null).map((r) => ({ t: r.hour * 3600, temp: Number(r.temp_c) })) },
+                { label: "PH ×10", color: "var(--sage)", dashed: true, points: rs.filter((r) => r.ph != null).map((r) => ({ t: r.hour * 3600, temp: Number(r.ph) * 10 })) },
+              ]}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -664,12 +699,19 @@ export function PlotGeo() {
       type: "FeatureCollection",
       features: plots.map((p) => ({
         type: "Feature",
-        geometry: { type: "Point", coordinates: [Number(p.geo_lng), Number(p.geo_lat)] },
+        // the mapped boundary when there is one (farmOS land asset / EUDR geolocation), else the centre point
+        geometry: p.boundary ?? { type: "Point", coordinates: [Number(p.geo_lng), Number(p.geo_lat)] },
         properties: { id: p.id, name: p.name, variety: p.variety, altitude_m: p.altitude_m, area_ha: p.area_ha, owner_id: p.owner_id },
       })),
     };
     downloadText(`auctum-plots-${new Date().toISOString().slice(0, 10)}.geojson`, JSON.stringify(fc, null, 2), "application/geo+json");
-    setMsg(`${plots.length} PLOTS EXPORTED AS GEOJSON (RFC 7946, WGS 84)`);
+    setMsg(`${plots.length} PLOTS EXPORTED AS GEOJSON (RFC 7946, WGS 84) · ${plots.filter((p) => p.boundary).length} WITH BOUNDARIES`);
+  };
+
+  const exportFarmos = async () => {
+    const { data: logs } = await supabase.from("farm_logs").select("id,log_type,name,timestamp,status,notes,quantity,unit,plot_id");
+    downloadText(`auctum-farmos-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(farmosExport(plots, (logs as Parameters<typeof farmosExport>[1]) ?? []), null, 2), "application/vnd.api+json");
+    setMsg(`FARMOS JSON:API EXPORT — ${plots.length} LAND ASSETS + ${(logs ?? []).length} LOGS`);
   };
 
   const importGeo = async () => {
@@ -686,6 +728,7 @@ export function PlotGeo() {
     let lat: number;
     let lng: number;
     let ha: number | null = null;
+    let boundary: Plot["boundary"] = null;
     if (geom.type === "Point") {
       [lng, lat] = geom.coordinates as Pos;
     } else if (geom.type === "Polygon") {
@@ -695,11 +738,14 @@ export function PlotGeo() {
       lat = s.lat;
       lng = s.lng;
       ha = Math.round(s.ha * 100) / 100;
+      // keep the polygon itself (closed ring, 6 decimals ≈ 0.1 m)
+      const closed = ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring : [...ring, ring[0]];
+      boundary = { type: "Polygon", coordinates: [closed.map(([x, y]) => [Math.round(x * 1e6) / 1e6, Math.round(y * 1e6) / 1e6] as [number, number])] };
     } else return setErr(`UNSUPPORTED GEOMETRY ${geom.type.toUpperCase()} — USE POINT OR POLYGON.`);
     if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) return setErr("COORDINATES OUT OF RANGE — GEOJSON IS [LONGITUDE, LATITUDE].");
     if (!meta.name.trim()) return setErr("NAME THE PLOT.");
     try {
-      const { error } = await supabase.from("plots").insert({ owner_id: FARMER_HIEU, name: meta.name.trim(), geo_lat: Math.round(lat * 1e6) / 1e6, geo_lng: Math.round(lng * 1e6) / 1e6, altitude_m: meta.altitude === "" ? null : Number(meta.altitude), area_ha: ha, variety: meta.variety.trim() || null });
+      const { error } = await supabase.from("plots").insert({ owner_id: FARMER_HIEU, name: meta.name.trim(), geo_lat: Math.round(lat * 1e6) / 1e6, geo_lng: Math.round(lng * 1e6) / 1e6, altitude_m: meta.altitude === "" ? null : Number(meta.altitude), area_ha: ha, variety: meta.variety.trim() || null, boundary });
       if (error) throw error;
       await reload();
       setMsg(`PLOT ${meta.name.toUpperCase()} ADDED — ${lat.toFixed(5)}, ${lng.toFixed(5)}${ha != null ? ` · ${ha} HA` : ""}`);
@@ -717,11 +763,17 @@ export function PlotGeo() {
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">{live ? "LIVE — public.plots" : "OFFLINE"}</span>
       </div>
       <div className="mt-3">
-        <Table head={["PLOT", "LAT", "LNG", "ALT", "HA", "VARIETY"]} rows={plots.map((p) => [p.name, Number(p.geo_lat).toFixed(5), Number(p.geo_lng).toFixed(5), p.altitude_m ?? "—", p.area_ha ?? "—", p.variety ?? "—"])} />
+        <PlotMapSvg plots={plots} />
       </div>
       <div className="mt-3">
+        <Table head={["PLOT", "LAT", "LNG", "ALT", "HA", "BOUNDARY", "VARIETY"]} rows={plots.map((p) => [p.name, Number(p.geo_lat).toFixed(5), Number(p.geo_lng).toFixed(5), p.altitude_m ?? "—", p.area_ha ?? "—", p.boundary ? `${p.boundary.coordinates[0].length - 1} VERTICES` : "POINT ONLY", p.variety ?? "—"])} />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
         <Btn accent={FARMER} onClick={exportGeo} disabled={!plots.length}>
           EXPORT GEOJSON
+        </Btn>
+        <Btn accent={FARMER} onClick={() => void exportFarmos()} disabled={!plots.length}>
+          EXPORT FOR FARMOS (JSON:API)
         </Btn>
       </div>
       <div className="mt-4 border border-[var(--hairline)] p-4">

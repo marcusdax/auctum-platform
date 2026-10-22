@@ -360,4 +360,15 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok(sql(`select count(*) from transparency_log l join farm_logs f on f.id = l.ref_id where f.notes = 'form submission ${fInst}'`) === "1", "… recorded as a hashed farm log in the transparency log");
     },
   },
+  {
+    name: "farmos",
+    async run({ rest, ok }) {
+      console.log("9. farmOS — plot polygons kept");
+      const ring = [[108.4371, 12.0412], [108.4389, 12.0412], [108.4389, 12.0428], [108.4371, 12.0428], [108.4371, 12.0412]];
+      const good = await rest("plots", { method: "POST", body: { owner_id: randomUUID(), name: "Polygon plot", geo_lat: 12.042, geo_lng: 108.438, area_ha: 3.4, boundary: { type: "Polygon", coordinates: [ring] } } });
+      ok(good.status === 201 && good.json[0].boundary.coordinates[0].length === 5, "a plot keeps its GeoJSON polygon", good.text);
+      const bad = await rest("plots", { method: "POST", body: { owner_id: randomUUID(), name: "Bad", geo_lat: 1, geo_lng: 1, boundary: { type: "Point", coordinates: [1, 1] } } });
+      ok(bad.status >= 400, "anything but a closed Polygon is refused as a boundary");
+    },
+  },
 ];
