@@ -75,7 +75,7 @@ Other public pages: `/` (home), `/doors` (persona doors), `/pricing`, `/stack` (
 
 ## Tool registry
 
-The registry is locked at **6 / 8 / 12**. Open-source functionality lives *inside* the tool it strengthens as sub-tabs.
+The registry is **9 / 11 / 14**: the original 6 / 8 / 12 plus the business suite (products, orders and invoices, CRM and customer email for every persona). Open-source functionality lives *inside* the tool it strengthens as sub-tabs.
 
 ### Farmer
 | Tool (slug) | Sub-tabs |
@@ -85,7 +85,10 @@ The registry is locked at **6 / 8 / 12**. Open-source functionality lives *insid
 | Income Floor Tracker (`income-guarantee-tracker`) | Payouts by kind, five-pillar floor, record advance |
 | Harvest Log (`harvest-log`) | Quick Capture · **ODK Form** · **Farm Records** |
 | Plot Map (`plot-map`) | Plots & Scores · **GeoJSON** |
-| Learning Catalog (`learn-catalog`) | Catalog (the Learn curriculum, enrolment via the server) · **Offline Packs** |
+| Learning Catalog (`learn-catalog`) | Catalog (the Learn curriculum, enrolment via the server) · **Offline Packs** · **Channels** · **Cohorts** |
+| Products & Listings (`farm-products`) | Cherry, parchment and green lots for sale — photos, price, stock; coffee goes live only on a verified lot |
+| Orders & Invoices (`farm-orders`) | Buyer orders, status steps with customer emails, numbered invoices, offline payments |
+| Buyers CRM (`buyers-crm`) | Buyers · **Buyer updates (email)** — 500 marketing emails a month free |
 
 ### Roaster / Distiller
 | Tool (slug) | Sub-tabs |
@@ -98,6 +101,9 @@ The registry is locked at **6 / 8 / 12**. Open-source functionality lives *insid
 | Cooperative Purchase (`cooperative-purchase`) | Group Buys · **Order Cycles** |
 | License Compliance (`compliance-license`) | Licence register with expiry countdowns (distillers) |
 | Marketing Composer (`marketing-composer`) | Branded posts tied to the ledger |
+| Customer Feed (`roaster-customer-feed`) | **CRM** · **Email campaigns** · **Automations** (Business) · Posts |
+| Sales Orders & Invoices (`sales-orders`) | Wholesale and retail orders, fulfilment, invoices, payments |
+| Products & Storefront (`roaster-products`) | Roasted coffee, green resale, merch — Market, profile shopfront, Feed |
 
 ### Shop / Bar
 | Tool (slug) | Sub-tabs |
@@ -114,6 +120,8 @@ The registry is locked at **6 / 8 / 12**. Open-source functionality lives *insid
 | Curated Lots (`curated-lots`) | Verified-only selection shelf |
 | Schema Export (`schema-export`) | CafeOrCoffeeShop + menu + rating JSON-LD |
 | Procurement Ledger (`procurement-ledger`) | Purchases joined to listings, CSV export |
+| Online Store (`online-store`) | Products · **Orders & invoices** |
+| Vendors (`vendors`) | Suppliers you buy from on Auctum, reorders, vendor contacts |
 
 ---
 

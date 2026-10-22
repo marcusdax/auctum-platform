@@ -713,6 +713,8 @@ export function Automations() {
                   <option value="subscribed">CONTACT CONFIRMS OPT-IN</option>
                   <option value="first_visit">FIRST VISIT</option>
                   <option value="lapsed_30d">NO VISIT IN 30 DAYS</option>
+                  <option value="first_order">FIRST ORDER PLACED</option>
+                  <option value="order_shipped">ORDER SHIPPED</option>
                 </Sel>
               </Lbl>
               <Btn accent={auto.active ? "var(--oxblood)" : SHOP} onClick={() => void autos.update(auto.id, { active: !auto.active })}>
@@ -838,10 +840,12 @@ export function Automations() {
 /* ================================================================== */
 
 const STAGES: [CrmStage, string][] = [
+  ["lead", "NEW LEAD"],
+  ["wholesale_lead", "WHOLESALE LEAD"],
   ["first_visit", "FIRST VISIT"],
+  ["customer", "CUSTOMER"],
   ["regular", "REGULAR"],
   ["advocate", "ADVOCATE"],
-  ["wholesale_lead", "WHOLESALE LEAD"],
 ];
 
 export function Crm() {
@@ -900,7 +904,7 @@ export function Crm() {
         <ModeNote mode={contacts.mode} table="crm_contacts" />
       </div>
       {server && <CrmDueTasks names={Object.fromEntries(mine.map((c) => [c.id, c.name]))} onOpen={setOpen} />}
-      <div className="mt-3 grid gap-2 md:grid-cols-4">
+      <div className="mt-3 grid gap-2 md:grid-cols-3 xl:grid-cols-6">
         {STAGES.map(([stage, label], si) => (
           <section key={stage} className="min-h-[140px] border border-[var(--hairline)] p-2">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: SHOP }}>

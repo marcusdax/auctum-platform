@@ -74,6 +74,9 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "harvest-log", name: "Harvest Log", desc: "Offline-first field entries.", ownerTier: "farmer" },
     { slug: "plot-map", name: "Plot Map", desc: "GPS plots — EUDR-ready polygons (Phase 2).", ownerTier: "farmer" },
     { slug: "learn-catalog", name: "Learn Catalog", desc: "Free courses, Vietnamese-first.", ownerTier: "farmer" },
+    { slug: "farm-products", name: "Products & Listings", desc: "Sell your cherry, parchment and green lots.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "farm-orders", name: "Orders & Invoices", desc: "Buyer orders, invoices, payments.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "buyers-crm", name: "Buyers CRM", desc: "Your buyers, follow-ups, harvest updates.", ownerTier: "farmer", tag: "NEW" },
   ],
   roaster: [
     { slug: "lot-verify", name: "Lot Verify", desc: "Badge evidence viewer.", ownerTier: "roaster" },
@@ -84,6 +87,9 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "cooperative-purchase", name: "Cooperative Purchase", desc: "Group buying.", ownerTier: "roaster" },
     { slug: "compliance-license", name: "Compliance & License", desc: "Liquor license module.", ownerTier: "roaster", tag: "DISTILLER ONLY" },
     { slug: "marketing-composer", name: "Marketing Composer", desc: "Branded posts tied to the ledger.", ownerTier: "roaster" },
+    { slug: "roaster-customer-feed", name: "Customer Feed", desc: "Customers, campaigns, automated updates.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "sales-orders", name: "Sales Orders & Invoices", desc: "Wholesale and retail orders, invoices.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "roaster-products", name: "Products & Storefront", desc: "Your coffees and merch, for sale.", ownerTier: "roaster", tag: "NEW" },
   ],
   shop: [
     { slug: "menu-engineering", name: "Menu Engineering", desc: "Margin per SKU, engineered.", ownerTier: "shop" },
@@ -98,6 +104,8 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "curated-lots", name: "Selected Lots", desc: "Verified lots selected for your bar.", ownerTier: "shop" },
     { slug: "schema-export", name: "Schema Export", desc: "schema.org markup, one click.", ownerTier: "shop" },
     { slug: "procurement-ledger", name: "Procurement Ledger", desc: "Every sack in, written down.", ownerTier: "shop" },
+    { slug: "online-store", name: "Online Store", desc: "Retail bags and merch, online orders.", ownerTier: "shop", tag: "NEW" },
+    { slug: "vendors", name: "Vendors", desc: "Your roasters and suppliers, reorders.", ownerTier: "shop", tag: "NEW" },
   ],
 };
 

@@ -10,6 +10,7 @@ import { ArtisanImport, RecipeDiff } from "@/components/oss/RoastProfiles";
 import { INTAKE_LOTS, OrderCycles, PriceLists, QualityInspectionPanel, RfqBoard } from "@/components/oss/TradeOps";
 import { GreenInventory } from "@/components/oss/Commerce";
 import { MyCycleAccount } from "@/components/oss/CycleOps";
+import { SalesOrders } from "@/components/business/BusinessSuite";
 import { PosRegister, PosShift } from "@/components/oss/PosOps";
 import { Automations, Campaigns, Crm } from "@/components/oss/ShopMarketing";
 import { PunchCards, Referrals } from "@/components/oss/ShopLoyalty";
@@ -25,8 +26,10 @@ type Ext = (p: { accent: string; base: ReactNode }) => ReactNode;
 
 /** Sub-tab that needs a higher plan (Shop Business) than the tool itself. */
 function Gated({ feature, title, accent, children }: { feature: string; title: string; accent: string; children: ReactNode }) {
-  const { can } = useAuth();
-  return can(feature) ? <>{children}</> : <Paywall feature={feature} tier="shop" title={title} accent={accent} />;
+  const { can, entitlements } = useAuth();
+  const tier = entitlements.persona === "roaster" || entitlements.persona === "farmer" ? entitlements.persona : "shop";
+  // roasters and farmers hold the persona-neutral biz:* keys
+  return can(feature) ? <>{children}</> : <Paywall feature={tier === "shop" ? feature : feature.replace(/^shop:/, "biz:")} tier={tier} title={title} accent={accent} />;
 }
 
 function LearnPacks({ accent, view }: { accent: string; view: "packs" | "channels" | "cohorts" }) {
@@ -70,6 +73,28 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
       ]}
     />
   ),
+  /* BUSINESS SUITE — the same CRM, email and automation engine for every persona */
+  "buyers-crm": ({ accent, base }) => (
+    <ToolTabs
+      accent={accent}
+      tabs={[
+        ["BUYERS", base],
+        ["BUYER UPDATES (EMAIL)", <Gated key="c" feature="shop:campaigns" title="Buyer updates" accent={accent}><Campaigns /></Gated>],
+      ]}
+    />
+  ),
+  "roaster-customer-feed": ({ accent, base }) => (
+    <ToolTabs
+      accent={accent}
+      tabs={[
+        ["CRM", <Gated key="m" feature="shop:crm" title="CRM" accent={accent}><Crm /></Gated>],
+        ["EMAIL CAMPAIGNS", <Gated key="c" feature="shop:campaigns" title="Email campaigns" accent={accent}><Campaigns /></Gated>],
+        ["AUTOMATIONS", <Gated key="a" feature="shop:automations" title="Automations" accent={accent}><Automations /></Gated>],
+        ["POSTS", base],
+      ]}
+    />
+  ),
+  "online-store": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PRODUCTS", base], ["ORDERS & INVOICES", <SalesOrders key="o" accent={accent} />]]} />,
   "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", <PosRegister key="r" demo={base} />], ["INVENTORY", <Inventory key="i" />], ["SHIFT & Z-REPORT", <PosShift key="s" />]]} />,
   "qr-generator": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SHEET", base], ["PRINT BATCH", <QrBatch key="b" />]]} />,
   "review-aggregation": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["ROLLUP", base], ["GOOGLE IMPORT", <GoogleImport key="g" />], ["GOOGLE SYNC & WIDGET", <GoogleSync key="s" />]]} />,

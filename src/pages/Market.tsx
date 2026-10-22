@@ -22,17 +22,20 @@ import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
 import { OrderCycles } from "@/components/oss/TradeOps";
 import { SupplierRfqs, useListingQuote } from "@/components/oss/Commerce";
+import { BuyerOrders, NetworkCatalog } from "@/components/business/BusinessSuite";
 import { supabase } from "@/lib/supabase";
 
-type TabKey = "lots" | "group" | "cherry" | "foundry" | "brave" | "rfq";
+type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "brave" | "rfq" | "orders";
 
 const TABS: [TabKey, string][] = [
   ["lots", "LOTS"],
+  ["products", "SHOP THE NETWORK"],
   ["group", "GROUP BUYS"],
   ["cherry", "CHERRY BULK"],
   ["foundry", "FLAVOR FOUNDRY"],
   ["brave", "BRAVE FEW"],
   ["rfq", "BUYER REQUESTS"],
+  ["orders", "MY ORDERS"],
 ];
 
 /** adapt the page-local MarketLot to the shared ReceiptLotCard shape */
@@ -1261,6 +1264,8 @@ export default function Market() {
         {tab === "foundry" && <FoundryEntry accent={accent} onOpen={() => setFoundryOpen(true)} />}
         {tab === "brave" && <BraveFewTab lots={market.lots} onOpenLot={setOpenLot} />}
         {tab === "rfq" && <SupplierRfqs accent={accent} />}
+        {tab === "products" && <NetworkCatalog accent={accent} />}
+        {tab === "orders" && <BuyerOrders accent={accent} />}
       </main>
 
       {/* S7 — take-rate footer */}

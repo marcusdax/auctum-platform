@@ -10,8 +10,8 @@ const read = (p) => readFileSync(new URL(p, root), "utf8").replace(/\r\n/g, "\n"
 const tabSlug = (label) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // tool registry: ('id', 'slug', 'Name', 'biz', 'persona', rank, 'description')
-const parity = read("supabase/migrations/20261019000001_base_tables_local_parity.sql");
-const tools = [...parity.matchAll(/\('[0-9a-f-]{36}', '([a-z-]+)', '([^']+)', 'biz', '(farmer|roaster|shop)', \d+, '([^']*)'\)/g)]
+const registry = read("supabase/migrations/20261019000001_base_tables_local_parity.sql") + read("supabase/migrations/20261107000000_business_suite.sql");
+const tools = [...registry.matchAll(/\((?:'[0-9a-f-]{36}'|gen_random_uuid\(\)), '([a-z-]+)', '([^']+)', 'biz', '(farmer|roaster|shop)', (?:\d+, )?'([^']*)'\)/g)]
   .map(([, slug, name, persona, description]) => ({ slug, name, persona, description }));
 
 // sub-tabs per tool from TOOL_EXTENSIONS
@@ -19,7 +19,7 @@ const ext = read("src/components/oss/extensions.tsx");
 const tabs = {};
 for (const chunk of ext.split(/\n  "(?=[a-z-]+":)/).slice(1)) {
   const slug = chunk.slice(0, chunk.indexOf('"'));
-  tabs[slug] = [...chunk.matchAll(/\["([A-Z0-9 &·/'-]+)",/g)].map((m) => m[1]);
+  tabs[slug] = [...chunk.matchAll(/\["([A-Z0-9 &·/'()-]+)",/g)].map((m) => m[1]);
 }
 
 const toolMap = ["## Tool registry (persona → tool → tabs → deep link)", ""];

@@ -24,8 +24,11 @@ export interface Plan {
 
 const tools = (...slugs: string[]) => slugs.map((s) => `tool:${s}`);
 
-export const FARMER_TOOLS = tools("agronomy-scorecard", "price-benchmark", "income-guarantee-tracker", "harvest-log", "plot-map", "learn-catalog");
-const ROASTER_PRO_TOOLS = tools("lot-verify", "recipe-versioning", "menu-builder", "counterparty-score", "order-pipeline", "cooperative-purchase", "marketing-composer");
+export const FARMER_TOOLS = tools("agronomy-scorecard", "price-benchmark", "income-guarantee-tracker", "harvest-log", "plot-map", "learn-catalog", "farm-products", "farm-orders", "buyers-crm");
+/** Free for farmers only (has_feature scopes free non-tool features to the plan's persona). Marketing email capped at 500/month on unpaid plans. */
+export const FARMER_BIZ_FEATURES = ["biz:crm", "biz:orders", "biz:products", "biz:campaigns"];
+const ROASTER_PRO_TOOLS = tools("lot-verify", "recipe-versioning", "menu-builder", "counterparty-score", "order-pipeline", "cooperative-purchase", "marketing-composer", "roaster-customer-feed", "sales-orders", "roaster-products");
+const ROASTER_PRO_BIZ = ["biz:crm", "biz:orders", "biz:products"];
 const SHOP_TOOLS = tools(
   "menu-engineering",
   "loyalty",
@@ -38,14 +41,16 @@ const SHOP_TOOLS = tools(
   "customer-feed",
   "curated-lots",
   "schema-export",
-  "procurement-ledger"
+  "procurement-ledger",
+  "online-store",
+  "vendors"
 );
 
 /** Shop Business adds the marketing-automation layer inside Customer Feed. */
 export const SHOP_BUSINESS_FEATURES = ["shop:campaigns", "shop:automations", "shop:crm", "locations:multi"];
 
 export const PLANS: Plan[] = [
-  { code: "farmer_free", persona_tier: "farmer", name: "Farmer", amount_cents: 0, interval: "month", rank: 0, blurb: "Free forever — every farmer tool, Learn, Feed, Trust.", features: FARMER_TOOLS },
+  { code: "farmer_free", persona_tier: "farmer", name: "Farmer", amount_cents: 0, interval: "month", rank: 0, blurb: "Free forever — every farmer tool, your products and orders, buyers CRM and buyer updates, Learn, Feed, Trust.", features: [...FARMER_TOOLS, ...FARMER_BIZ_FEATURES] },
   { code: "consumer_free", persona_tier: "consumer", name: "Cupper", amount_cents: 0, interval: "month", rank: 0, blurb: "Free — Trust home, scan-to-story, follow, Feed, Learn.", features: [] },
   {
     code: "roaster_pro",
@@ -54,8 +59,8 @@ export const PLANS: Plan[] = [
     amount_cents: 4900,
     interval: "month",
     rank: 1,
-    blurb: "Seven roaster tools: lot verification & intake QC, recipe versioning & Artisan import, catalog & price lists, counterparty score, order pipeline & RFQ, cooperative purchase & order cycles, marketing composer.",
-    features: ROASTER_PRO_TOOLS,
+    blurb: "Ten roaster tools: lot verification & intake QC, recipe versioning & Artisan import, catalog & price lists, counterparty score, order pipeline & RFQ, cooperative purchase & order cycles, marketing composer, products & storefront, sales orders & invoices, customer feed & CRM.",
+    features: [...ROASTER_PRO_TOOLS, ...ROASTER_PRO_BIZ],
   },
   {
     code: "roaster_business",
@@ -64,8 +69,8 @@ export const PLANS: Plan[] = [
     amount_cents: 14900,
     interval: "month",
     rank: 2,
-    blurb: "Everything in Pro + License Compliance (distillers) + multi-seat.",
-    features: [...ROASTER_PRO_TOOLS, "tool:compliance-license", "seats:multi"],
+    blurb: "Everything in Pro + email campaigns and automations, License Compliance (distillers), multi-seat.",
+    features: [...ROASTER_PRO_TOOLS, "tool:compliance-license", "seats:multi", ...ROASTER_PRO_BIZ, "biz:campaigns", "biz:automations"],
   },
   {
     code: "shop_pro",
@@ -74,8 +79,8 @@ export const PLANS: Plan[] = [
     amount_cents: 4900,
     interval: "month",
     rank: 1,
-    blurb: "All 12 shop tools: POS & inventory, menu engineering & recipe costing, loyalty, punch cards & referrals, QR print batches, reviews, SEO & schema, story ledger, procurement.",
-    features: SHOP_TOOLS,
+    blurb: "All 14 shop tools: POS & inventory, online store & orders, vendors, menu engineering & recipe costing, loyalty, punch cards & referrals, QR print batches, reviews, SEO & schema, story ledger, procurement.",
+    features: [...SHOP_TOOLS, "biz:orders", "biz:products"],
   },
   {
     code: "shop_business",
@@ -85,7 +90,7 @@ export const PLANS: Plan[] = [
     interval: "month",
     rank: 2,
     blurb: "Everything in Shop Pro + email campaigns, automations, CRM and multi-location.",
-    features: [...SHOP_TOOLS, ...SHOP_BUSINESS_FEATURES],
+    features: [...SHOP_TOOLS, "biz:orders", "biz:products", ...SHOP_BUSINESS_FEATURES, "biz:crm", "biz:campaigns", "biz:automations"],
   },
 ];
 
@@ -101,6 +106,8 @@ export const SUBTAB_FEATURE: Record<string, string> = {
   "customer-feed:EMAIL CAMPAIGNS": "shop:campaigns",
   "customer-feed:AUTOMATIONS": "shop:automations",
   "customer-feed:CRM": "shop:crm",
+  "roaster-customer-feed:EMAIL CAMPAIGNS": "biz:campaigns",
+  "roaster-customer-feed:AUTOMATIONS": "biz:automations",
 };
 
 /** The cheapest plan that grants a feature for a tier, if any. */

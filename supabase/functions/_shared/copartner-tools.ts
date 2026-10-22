@@ -12,7 +12,7 @@ export const READ_TABLES = [
   "order_cycles", "cycle_ledger", "group_buy_commits", "listings", "lots", "orders", "rfqs", "rfq_quotes", "quality_inspections", "green_inventory",
   "recipes", "recipe_versions", "farm_logs", "harvest_logs", "plots", "form_submissions", "pos_tickets", "pos_shifts", "menu_items",
   "loyalty_cards", "referral_codes", "reviews", "review_sources", "spaces", "space_posts", "notifications", "certificates", "edu_channels",
-  "edu_cohorts", "google_connections",
+  "edu_cohorts", "google_connections", "products", "sales_orders", "invoices",
 ];
 
 export const COPARTNER_TOOLS = [
@@ -131,6 +131,26 @@ export const COPARTNER_TOOLS = [
     name: "post_to_space",
     description: "Post to a Feed space the member belongs to.",
     input_schema: obj({ space_id: str("Space id"), body: str("Post text (1–2,000 characters)") }, ["space_id", "body"]),
+  },
+  {
+    name: "create_product",
+    description: "Create a product the member sells (farmer: cherry, parchment, green_lot, service; roaster: roasted, green_lot, merch, equipment, service; shop: retail, roasted, merch, equipment, service). Coffee kinds go live only on a lot with a verified badge; otherwise save as a draft.",
+    input_schema: obj({
+      kind: { type: "string", enum: ["cherry", "parchment", "green_lot", "roasted", "retail", "merch", "equipment", "service"] },
+      name: str("Product name"), price: num("Price per unit"), unit: { type: "string", enum: ["kg", "lb", "bag", "box", "each", "hour"] },
+      currency: str("ISO currency, default USD"), description: str("Description (markdown, no HTML)"), stock_qty: num("Stock on hand (omit if not tracked)"),
+      min_order_qty: num("Minimum order (default 1)"), lot_id: str("Lot id (coffee)"), publish: { type: "boolean", description: "Publish now (default false = draft)" },
+    }, ["kind", "name", "price", "unit"]),
+  },
+  {
+    name: "update_order_status",
+    description: "Move one of the member's sales orders along: confirmed (takes stock), shipped, delivered, completed, or cancelled. The customer is emailed with the note.",
+    input_schema: obj({ order_id: str("Sales order id"), status: { type: "string", enum: ["confirmed", "shipped", "delivered", "completed", "cancelled"] }, note: str("Note for the customer (tracking number, pickup time…)") }, ["order_id", "status"]),
+  },
+  {
+    name: "issue_invoice",
+    description: "Issue a numbered invoice for one of the member's sales orders and email it to the customer (payment is offline; the member marks it paid).",
+    input_schema: obj({ order_id: str("Sales order id"), due_days: num("Days until due (default 14)"), notes: str("Payment instructions or terms") }, ["order_id"]),
   },
   {
     name: "save_learning_channel",

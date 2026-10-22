@@ -25,6 +25,7 @@ import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
 import { OssCreditForTool } from "@/components/oss/oss";
 import Spaces from "@/components/oss/Spaces";
+import { FeedForSale } from "@/components/business/BusinessSuite";
 import type { FeedPost, Lot, PersonaTier, Profile, TrustBadge } from "@/lib/fallback-data";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -1107,6 +1108,9 @@ export default function Feed() {
         <div className="mt-10">
           <Spaces tier={tier} accent={accent} />
         </div>
+
+        {/* products members promoted — order or contact the seller from the post */}
+        <FeedForSale accent={accent} />
 
         {/* filter rail — sticky under the header, thumb-height horizontal scroll */}
         <div className="sticky top-16 z-30 -mx-4 mt-8 border-y border-[var(--hairline)] bg-[var(--parchment)] px-4 md:mx-0 md:px-0">

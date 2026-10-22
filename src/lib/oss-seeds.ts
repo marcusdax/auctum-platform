@@ -136,7 +136,7 @@ export type AutoNode =
   | { kind: "wait"; days: number }
   | { kind: "condition"; field: "visits" | "spend" | "points" | "opened"; op: ">=" | "<"; value: number }
   | { kind: "points"; delta: number };
-export interface Automation { id: string; shop_id: string; name: string; trigger: "subscribed" | "first_visit" | "lapsed_30d"; nodes: AutoNode[]; active: boolean; created_at: string }
+export interface Automation { id: string; shop_id: string; name: string; trigger: "subscribed" | "first_visit" | "lapsed_30d" | "first_order" | "order_shipped"; nodes: AutoNode[]; active: boolean; created_at: string }
 export const SEED_AUTOMATIONS: Automation[] = [
   {
     id: sid(7, 1), shop_id: SHOP_ID, name: "Welcome → regular", trigger: "subscribed", active: true, created_at: "2026-10-01T10:00:00Z",
@@ -154,7 +154,7 @@ export const SEED_SCORE_RULES: ScoreRule[] = [
 ].map(([event, points], i) => ({ id: sid(8, i + 1), shop_id: SHOP_ID, event: event as string, points: points as number }));
 
 /* ---------- Twenty / Krayin — CRM ---------- */
-export type CrmStage = "first_visit" | "regular" | "advocate" | "wholesale_lead";
+export type CrmStage = "lead" | "first_visit" | "regular" | "customer" | "advocate" | "wholesale_lead";
 export interface CrmContact { id: string; shop_id: string; name: string; phone: string | null; email: string | null; stage: CrmStage; last_activity_at: string; created_at: string; attribs?: Record<string, unknown>; company?: string | null; account_id?: string | null }
 const cc = (n: number, name: string, phone: string | null, email: string | null, stage: CrmStage, last: string): CrmContact => ({ id: sid(9, n), shop_id: SHOP_ID, name, phone, email, stage, last_activity_at: last, created_at: "2026-08-01T10:00:00Z" });
 export const SEED_CRM_CONTACTS: CrmContact[] = [
@@ -172,7 +172,7 @@ export const SEED_CRM_ACTIVITIES: CrmActivity[] = [
   { id: sid(10, 4), contact_id: sid(9, 4), kind: "visit", body: "First visit — bought a Java Arabica bag.", created_at: "2026-10-19T12:30:00Z" },
 ];
 /** Krayin-style per-stage rotting window (days without activity → flag). */
-export const STAGE_ROTTING_DAYS: Record<CrmStage, number> = { first_visit: 14, regular: 21, advocate: 30, wholesale_lead: 10 };
+export const STAGE_ROTTING_DAYS: Record<CrmStage, number> = { lead: 3, first_visit: 14, regular: 21, customer: 30, advocate: 30, wholesale_lead: 10 };
 
 /* ---------- punch cards (phone identity + one-time nonce) ---------- */
 export interface LoyaltyCard { id: string; shop_id: string; phone: string; holder: string; stamps: number; reward_threshold: number; rewards_issued: number; created_at: string }

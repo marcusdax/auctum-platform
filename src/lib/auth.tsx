@@ -112,7 +112,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       can(feature: string) {
         if (entitlements.mode === "demo") return true; // public demo on seeded data
-        return FREE_FEATURES.has(feature) || entitlements.features.has(feature);
+        // a shop:* gate is also met by the persona-neutral biz:* feature (roasters, farmers)
+        const biz = feature.startsWith("shop:") ? `biz:${feature.slice(5)}` : null;
+        return FREE_FEATURES.has(feature) || entitlements.features.has(feature) || (biz !== null && entitlements.features.has(biz));
       },
     }),
     [session, loading, entitlements, loadEntitlements]

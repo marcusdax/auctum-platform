@@ -40,6 +40,12 @@ export interface Integration {
 /* ------------------------------------------------------------------ */
 
 export const FALLBACK_INTEGRATIONS: Integration[] = [
+  {"slug": "mercur", "repo": "mercurjs/mercur", "stars": 1863, "license": "MIT", "stack": "TypeScript (Medusa)", "personas": ["farmer", "roaster", "shop"], "primitive": "biz", "pairing_stack": "market", "integration_idea": "Multi-vendor marketplace pattern: every member is a vendor with their own products, orders and storefront on one shared market (vendor panel → products → Market and Feed).", "risk": "MIT — reimplemented natively on Supabase; no Medusa server to run.", "tool_slugs": ["farm-products", "roaster-products", "online-store"]},
+  {"slug": "invoiceninja", "repo": "invoiceninja/invoiceninja", "stars": 10311, "license": "Elastic-2.0 (source-available)", "stack": "PHP (Laravel)", "personas": ["farmer", "roaster", "shop"], "primitive": "biz", "pairing_stack": "biz", "integration_idea": "Order to numbered invoice to recorded payment, with client emails at each step.", "risk": "Source-available licence — pattern only, no code copied.", "tool_slugs": ["farm-orders", "sales-orders", "online-store"]},
+  {"slug": "crater", "repo": "crater-invoice-inc/crater", "stars": 8352, "license": "AGPL-3.0", "stack": "PHP (Laravel) + Vue", "personas": ["farmer", "roaster", "shop"], "primitive": "biz", "pairing_stack": "biz", "integration_idea": "Small-business invoicing: per-seller numbering, due dates, offline payment methods, printable invoices.", "risk": "AGPL — reimplemented natively.", "tool_slugs": ["farm-orders", "sales-orders"]},
+  {"slug": "inventree", "repo": "inventree/InvenTree", "stars": 7743, "license": "MIT", "stack": "Python (Django)", "personas": ["shop", "roaster"], "primitive": "biz", "pairing_stack": "biz", "integration_idea": "Supplier parts and purchase history: who you buy from, what and how often — reorder at today's prices.", "risk": "MIT — pattern reimplemented.", "tool_slugs": ["vendors"]},
+  {"slug": "chatwoot", "repo": "chatwoot/chatwoot", "stars": 38089, "license": "MIT (core)", "stack": "Ruby on Rails + Vue", "personas": ["farmer", "roaster", "shop"], "primitive": "feed", "pairing_stack": "biz", "integration_idea": "Conversation-to-contact capture: a message from a Feed post or product becomes a lead in the seller's CRM, with a notification.", "risk": "MIT core — pattern only.", "tool_slugs": ["buyers-crm", "roaster-customer-feed", "customer-feed"]},
+  {"slug": "spree", "repo": "spree/spree", "stars": 15771, "license": "BSD-3-Clause", "stack": "Ruby on Rails", "personas": ["shop", "roaster"], "primitive": "market", "pairing_stack": "market", "integration_idea": "B2B and wholesale conventions: minimum order quantities, one order per seller, buyer account with order and invoice history.", "risk": "BSD — pattern only.", "tool_slugs": ["online-store", "roaster-products"]},
   {
     slug: "farmos",
     repo: "farmOS/farmOS",
@@ -291,6 +297,12 @@ export function integrationsForTool(toolSlug: string, integrations: Integration[
 /* ------------------------------------------------------------------ */
 
 const DISPLAY_NAME: Record<string, string> = {
+  "mercurjs/mercur": "MERCUR",
+  "invoiceninja/invoiceninja": "INVOICE NINJA",
+  "crater-invoice-inc/crater": "CRATER",
+  "inventree/InvenTree": "INVENTREE",
+  "chatwoot/chatwoot": "CHATWOOT",
+  "spree/spree": "SPREE",
   "farmOS/farmOS": "FARMOS",
   "getodk/collect": "ODK COLLECT",
   "learningequality/kolibri": "KOLIBRI",
@@ -336,6 +348,12 @@ function formatStars(stars: number | string): string {
 
 /** The pattern each adopted repo contributes, implemented natively here. */
 const PATTERN_BY_REPO: Record<string, string> = {
+  "mercurjs/mercur": "PATTERN — MULTI-VENDOR STOREFRONTS",
+  "invoiceninja/invoiceninja": "PATTERN — ORDER → INVOICE → PAYMENT",
+  "crater-invoice-inc/crater": "PATTERN — ORDER → INVOICE → PAYMENT",
+  "inventree/InvenTree": "PATTERN — SUPPLIERS & REORDERS",
+  "chatwoot/chatwoot": "PATTERN — CONVERSATION → LEAD",
+  "spree/spree": "PATTERN — MULTI-VENDOR STOREFRONTS",
   "farmOS/farmOS": "PATTERN — FIELD-CAPTURE LEDGER",
   "getodk/collect": "PATTERN — FIELD-CAPTURE LEDGER",
   "learningequality/kolibri": "PATTERN — OFFLINE-FIRST LEARNING",

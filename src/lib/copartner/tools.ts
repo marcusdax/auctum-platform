@@ -68,7 +68,7 @@ export const READ_TABLES = [
   "order_cycles", "cycle_ledger", "group_buy_commits", "listings", "lots", "orders", "rfqs", "rfq_quotes", "quality_inspections", "green_inventory",
   "recipes", "recipe_versions", "farm_logs", "harvest_logs", "plots", "form_submissions", "pos_tickets", "pos_shifts", "menu_items",
   "loyalty_cards", "referral_codes", "reviews", "review_sources", "spaces", "space_posts", "notifications", "certificates", "edu_channels",
-  "edu_cohorts", "google_connections",
+  "edu_cohorts", "google_connections", "products", "sales_orders", "invoices",
 ] as const;
 const NO_CREATED_AT = new Set(["google_connections"]);
 
@@ -272,6 +272,31 @@ export const TOOLS: Record<string, ToolSpec> = {
       const row = await db(supabase.from("space_posts").insert({ space_id: s(i, "space_id", true, 64), author_label: "", body }).select("id,space_id").single());
       return { created: row };
     },
+  },
+  create_product: {
+    confirm: true,
+    summary: (i) => `${i.publish ? "Publish" : "Save draft"} product “${String(i.name)}” at ${String(i.price)} ${String(i.currency ?? "USD")}/${String(i.unit)}`,
+    run: async (i) => {
+      const kind = oneOf(i, "kind", ["cherry", "parchment", "green_lot", "roasted", "retail", "merch", "equipment", "service"] as const);
+      const price = n(i, "price", true)!;
+      if (price < 0) throw new InputError("price must be 0 or more");
+      const row = await db(supabase.from("products").insert({
+        kind, name: s(i, "name", true, 140), price, unit: oneOf(i, "unit", ["kg", "lb", "bag", "box", "each", "hour"] as const),
+        currency: (s(i, "currency", false, 3) ?? "USD").toUpperCase(), description_md: s(i, "description", false, 5000) ?? "", stock_qty: n(i, "stock_qty") ?? null,
+        min_order_qty: n(i, "min_order_qty") ?? 1, lot_id: s(i, "lot_id", false, 64) ?? null, status: i.publish === true ? "published" : "draft",
+      }).select("id,name,status").single());
+      return { created: row };
+    },
+  },
+  update_order_status: {
+    confirm: true,
+    summary: (i) => `Mark order ${String(i.order_id).slice(0, 8)} ${String(i.status)}${i.note ? ` — “${String(i.note)}”` : ""} (the customer is emailed)`,
+    run: async (i) => db(supabase.rpc("advance_sales_order", { p_order: s(i, "order_id", true, 64), p_status: oneOf(i, "status", ["confirmed", "shipped", "delivered", "completed", "cancelled"] as const), p_note: s(i, "note", false, 500) ?? "" })),
+  },
+  issue_invoice: {
+    confirm: true,
+    summary: (i) => `Issue and email an invoice for order ${String(i.order_id).slice(0, 8)}, due in ${String(i.due_days ?? 14)} days`,
+    run: async (i) => db(supabase.rpc("issue_invoice", { p_order: s(i, "order_id", true, 64), p_due_days: Math.round(n(i, "due_days") ?? 14), p_notes: s(i, "notes", false, 2000) ?? "" })),
   },
   save_learning_channel: {
     confirm: true,

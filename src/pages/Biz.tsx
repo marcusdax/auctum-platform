@@ -33,6 +33,7 @@ import { FARMER_TOOLS } from "@/components/primitives/farmertools";
 import { ROASTER_TOOLS } from "@/components/primitives/roastertools";
 import { SHOP_TOOLS } from "@/components/primitives/shoptools";
 import { MISC_TOOLS } from "@/components/primitives/misctools";
+import { BUSINESS_TOOLS } from "@/components/business/tools";
 import { TOOL_EXTENSIONS } from "@/components/oss/extensions";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
@@ -46,6 +47,7 @@ const EXPANSION_TOOLS: Record<string, React.FC> = {
   ...ROASTER_TOOLS,
   ...SHOP_TOOLS,
   ...MISC_TOOLS,
+  ...BUSINESS_TOOLS,
 };
 
 const GREETING: Record<Exclude<PersonaTier, "consumer">, string> = {

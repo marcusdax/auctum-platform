@@ -50,6 +50,16 @@ Test coverage: `node scripts/platform-e2e.mjs <api> <anon key> <db container> [s
 | **frappe/lms** | Learn → Certificates / Cohorts; QC authoring desk | Certificates issued by the database with the credential, on the account's certificate name, hash reproducible in the browser; public verification by hash; lesson authoring with content versions (material edits re-certify); mentor cohorts (no drift data) | `lms` |
 | **GoogleReviewWidget** | Shop → Review Aggregation → Google Sync & Widget | OAuth connect (refresh token server-side), paginated pull every 6 h, deduped on Google's review id; embeddable iframe / script / JSON widget | `reviews` |
 
+### Business suite (added 2026-10-22)
+
+| Project | Where | What works end to end | e2e section |
+|---|---|---|---|
+| **mercurjs/mercur** (MIT) + **spree/spree** (BSD) | Farmer → Products & Listings; Roaster → Products & Storefront; Shop → Online Store; Market → Shop the network; `/p/:handle` | Every member is a vendor: products with photos, stock and minimums; coffee publishes only on a verified lot; one order per seller, server-priced; buyer order history | `business` |
+| **invoiceninja/invoiceninja** (pattern) + **crater-invoice-inc/crater** (AGPL, pattern) | Orders & Invoices / Sales Orders & Invoices / Online Store → Orders | Order → confirm (stock) → ship → deliver → complete; numbered invoices per seller; offline payments (bank, cash, mobile money, card); customer emails each step; printable invoices | `business` |
+| **inventree/InvenTree** (MIT) | Shop → Vendors | Suppliers you buy from, spend and order counts, reorder at today's prices, vendor contacts (Shop Pro, without the full CRM) | `business` |
+| **chatwoot/chatwoot** (MIT core, pattern) | Feed → For sale on the network; product cards; profiles | "Contact seller" from a post, product or profile becomes a lead in the seller's CRM with a notification | `business` |
+| CRM, email and automations for every persona | Buyers CRM (farmer), Customer Feed (roaster) | The shop's CRM, campaigns and automations now serve farmers (CRM + buyer updates, free, 500 emails a month) and roasters (CRM in Pro; campaigns and automations in Business); automations start on `first_order` and `order_shipped` | `business` |
+
 ## 2. Still partial (🟡)
 
 | Project | Missing | Why / next step |
@@ -59,6 +69,7 @@ Test coverage: `node scripts/platform-e2e.mjs <api> <anon key> <db container> [s
 | Foodsoft | Payments recorded automatically from Stripe/bank | Payments are recorded by the coordinator today; a Stripe payment link per member balance is the next step |
 | Medusa | Stock reservations on draft orders | Draft orders do not hold inventory yet |
 | HumHub | Non-image file attachments | Images only (3 MB, JPEG/PNG/WebP) |
+| Mercur / Spree | Online card checkout | Orders are paid by invoice offline today; Stripe Connect checkout (each seller's own Stripe account, Auctum's 1–1.5 % fee) is the next step |
 
 ## 3. Evaluated, not embedded (❌)
 

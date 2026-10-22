@@ -815,7 +815,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
           const bb = backupSeen[0]?.body ?? {};
           ok(backupSeen[0]?.auth === "Bearer dev-mock-fallback" && bb.model === "mock-flash" && bb.stream === true, "the backup is called with its own key and model");
           ok(bb.messages?.[0]?.role === "system" && /backup model/i.test(bb.messages[0].content) && /expert_knowledge_bank/.test(bb.messages[0].content), "the backup gets the persona, the knowledge bank and a note that web search is off");
-          ok((bb.tools ?? []).length === 16 && bb.tools.every((t) => t.type === "function" && !JSON.stringify(t).includes('"additionalProperties":{')) && !bb.tools.some((t) => t.function.name === "web_search"), "all 16 Copartner tools are offered in a portable schema (no web search)");
+          ok((bb.tools ?? []).length === 19 && bb.tools.every((t) => t.type === "function" && !JSON.stringify(t).includes('"additionalProperties":{')) && !bb.tools.some((t) => t.function.name === "web_search"), "all 19 Copartner tools are offered in a portable schema (no web search)");
           ok((await call([{ role: "user", content: "FORCE_CREDIT what now" }]).then((r) => lines(r.text).find((e) => e.type === "done")))?.provider === "backup", "an exhausted Claude credit balance also falls back");
           const bad = lines((await call([{ role: "user", content: "FORCE_BADREQ x" }])).text);
           ok(bad.some((e) => e.type === "error") && backupSeen.length === 2, "a genuine request error is reported, not retried on the backup");
@@ -836,6 +836,113 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       } finally {
         mock.close();
       }
+    },
+  },
+  {
+    name: "business",
+    async run({ rest, rpc, sql, sqlErr, user, run, ok }) {
+      console.log("17. Business suite — products, orders, invoices, CRM and email for every persona");
+      const farmer = await user("bizfarmer", "farmer");
+      const roasterFree = await user("bizroasterfree", "roaster");
+      const roasterPro = await user("bizroasterpro", "roaster", "roaster_pro");
+      const roasterBiz = await user("bizroasterbiz", "roaster", "roaster_business");
+      const shop = await user("bizshop", "shop", "shop_pro");
+      const buyer = await user("bizbuyer", "consumer");
+      const ent = (u) => rpc("my_entitlements", {}, u.token).then((r) => r.json?.features ?? []);
+
+      // plans and gates
+      ok((await ent(farmer)).includes("biz:crm") && (await ent(farmer)).includes("tool:farm-orders"), "farmers get CRM, orders and products free");
+      ok(!(await ent(roasterFree)).includes("biz:crm") && (await ent(roasterFree)).includes("tool:farm-products"), "free business features stay with farmers (a roaster without a plan gets farmer tools, not farmer CRM)");
+      const contact = (u, extra = {}) => rest("crm_contacts", { method: "POST", token: u.token, body: { shop_id: randomUUID(), name: "Café Lan", email: `lan-${run}@cafe.test`, stage: "lead", last_activity_at: new Date().toISOString(), ...extra } });
+      ok((await contact(farmer)).status === 201, "a farmer keeps buyers in the CRM");
+      ok((await contact(roasterFree)).status >= 400, "a roaster without a plan cannot");
+      ok((await contact(roasterPro)).status === 201, "Roaster Pro has the CRM");
+      const camp = (u) => rest("campaigns", { method: "POST", token: u.token, body: { shop_id: randomUUID(), name: "Harvest update", subject: "New lots", body: "Hi", segment: "confirmed", status: "draft", sent_count: 0 } });
+      ok((await camp(roasterPro)).status >= 400, "email campaigns are Roaster Business, not Pro");
+      ok((await camp(roasterBiz)).status === 201, "Roaster Business sends campaigns");
+      ok((await camp(farmer)).status === 201, "farmers send buyer updates (capped)");
+      ok((await contact(shop)).status >= 400 && (await contact(shop, { kind: "vendor" })).status === 201, "Shop Pro keeps vendor contacts without the full CRM");
+      ok(sql("select count(*) from tools where slug in ('farm-products','farm-orders','buyers-crm','roaster-customer-feed','sales-orders','roaster-products','online-store','vendors')") === "8", "eight new desk tools are registered");
+
+      // products and the Market gate
+      const fProfile = sql(`select profile_id from accounts where user_id = '${farmer.id}'`);
+      const lot = sql(`insert into lots (owner_id, name, origin, quantity_kg) values ('${fProfile}', 'Ea Tam ${run}', 'Đắk Lắk', 2000) returning id`).split("\n")[0];
+      const product = (body, u = farmer) => rest("products", { method: "POST", token: u.token, body: { kind: "green_lot", name: "Honey Robusta", unit: "kg", price: 4.2, stock_qty: 500, min_order_qty: 60, ...body } });
+      ok((await product({ status: "published" })).status >= 400, "coffee cannot go live without a lot");
+      ok((await product({ status: "published", lot_id: lot })).status >= 400, "… or on a lot with no verified badge");
+      sql(`insert into trust_badges (entity_type, entity_id, badge_type, status, hash) values ('lot', '${lot}', 'origin_verified', 'verified', 'h')`);
+      const p1 = await product({ status: "published", lot_id: lot });
+      ok(p1.status === 201 && p1.json[0].persona === "farmer" && p1.json[0].seller_profile_id === fProfile, "with a verified lot it publishes, stamped with the seller", p1.text);
+      const pid = p1.json[0].id;
+      const draft = (await product({ name: "Natural lot (draft)" })).json[0];
+      ok((await rest(`products?id=eq.${pid}`)).json?.length === 1 && (await rest(`products?id=eq.${draft.id}`)).json?.length === 0, "anyone sees live products; drafts stay private");
+      ok((await rest("products", { method: "POST", token: roasterFree.token, body: { kind: "merch", name: "Tote", price: 10, unit: "each" } })).status >= 400, "a roaster without a plan cannot sell yet");
+      const merch = (await rest("products", { method: "POST", token: roasterPro.token, body: { kind: "merch", name: "Tote bag", price: 12, unit: "each", status: "published" } })).json?.[0];
+      ok(!!merch?.id, "non-coffee products (merch) publish without a lot");
+
+      // buyer orders
+      ok((await rpc("place_order", { p_lines: [{ product_id: pid, qty: 10 }] }, buyer.token)).status >= 400, "the seller's minimum order applies");
+      ok((await rpc("place_order", { p_lines: [{ product_id: pid, qty: 60 }, { product_id: merch.id, qty: 1 }] }, buyer.token)).status >= 400, "one seller per order");
+      ok((await rpc("place_order", { p_lines: [{ product_id: pid, qty: 60 }] }, farmer.token)).status >= 400, "sellers cannot order their own products");
+      const o1 = await rpc("place_order", { p_lines: [{ product_id: pid, qty: 100, unit_price: 0.01 }], p_ship_to: "Hanoi", p_channel: "feed" }, buyer.token);
+      ok(o1.status === 200 && Number(o1.json.total) === 420 && o1.json.order_no === 1001 && o1.json.status === "requested", "the database prices the order (client prices ignored) and numbers it", o1.json);
+      const oid = o1.json.id;
+      ok(sql(`select stage || '|' || kind from crm_contacts where account_id = '${farmer.id}' and auctum_account_id = '${buyer.id}'`) === "customer|customer", "the buyer lands in the farmer's CRM as a customer");
+      ok(sql(`select count(*) from notifications where user_id = '${farmer.id}' and kind = 'order'`) === "1", "the seller is notified of the new order");
+      ok(sql(`select count(*) from email_queue where to_email = '${buyer.email}' and subject like 'We received your order%'`) === "1", "the buyer gets an order confirmation email");
+      ok((await rest(`sales_orders?id=eq.${oid}`, { token: roasterPro.token })).json?.length === 0, "other accounts cannot see the order");
+      ok((await rpc("advance_sales_order", { p_order: oid, p_status: "confirmed" }, buyer.token)).status >= 400, "the buyer cannot confirm their own order");
+
+      // seller lifecycle
+      sql(`update products set stock_qty = 50 where id = '${pid}'`);
+      ok((await rpc("advance_sales_order", { p_order: oid, p_status: "confirmed" }, farmer.token)).status >= 400, "confirming more than the stock is refused");
+      sql(`update products set stock_qty = 500 where id = '${pid}'`);
+      const c1 = (await rpc("advance_sales_order", { p_order: oid, p_status: "confirmed", p_note: "Ready Friday" }, farmer.token)).json;
+      ok(c1?.status === "confirmed" && sql(`select stock_qty from products where id = '${pid}'`) === "400.00", "confirming takes the stock");
+      ok((await rpc("advance_sales_order", { p_order: oid, p_status: "delivered" }, farmer.token)).status >= 400, "steps cannot be skipped (confirmed → delivered)");
+      const inv = (await rpc("issue_invoice", { p_order: oid, p_due_days: 14 }, farmer.token)).json;
+      ok(inv?.invoice_no === 1 && Number(inv.total) === 420 && sql(`select payment_status from sales_orders where id = '${oid}'`) === "invoiced", "an invoice is numbered per seller and marks the order invoiced", inv);
+      ok((await rpc("issue_invoice", { p_order: oid }, farmer.token)).json?.id === inv.id, "issuing again returns the same open invoice");
+      ok((await rest(`invoices?id=eq.${inv.id}`, { token: buyer.token })).json?.length === 1, "the buyer can read their invoice");
+      ok((await rest("automations", { method: "POST", token: farmer.token, body: { shop_id: randomUUID(), name: "x", trigger: "order_shipped", nodes: [], active: false } })).status >= 400, "automations are a Business feature (farmers get buyer updates and automatic order emails)");
+      await rpc("advance_sales_order", { p_order: oid, p_status: "shipped", p_note: "Truck VN-123" }, farmer.token);
+      // automations on order events (Roaster Business)
+      const sub = (await rest("subscribers", { method: "POST", token: roasterBiz.token, body: { shop_id: randomUUID(), email: buyer.email, name: "Buyer", status: "confirmed", attribs: {} } })).json?.[0];
+      const auto = (await rest("automations", { method: "POST", token: roasterBiz.token, body: { shop_id: randomUUID(), name: "After shipping", trigger: "order_shipped", nodes: [{ kind: "wait", days: 3 }], active: true } })).json?.[0];
+      const auto1 = (await rest("automations", { method: "POST", token: roasterBiz.token, body: { shop_id: randomUUID(), name: "Welcome first order", trigger: "first_order", nodes: [{ kind: "wait", days: 1 }], active: true } })).json?.[0];
+      ok(!!sub && !!auto && !!auto1, "a roaster sets up first-order and shipped automations");
+      const rb = (await rest("products", { method: "POST", token: roasterBiz.token, body: { kind: "merch", name: "Cupping spoon", price: 9, unit: "each", status: "published" } })).json?.[0];
+      const ro = (await rpc("place_order", { p_lines: [{ product_id: rb.id, qty: 2 }] }, buyer.token)).json;
+      ok(sql(`select count(*) from automation_runs where automation_id = '${auto1?.id}'`) === "1", "a subscriber's first order starts the first-order automation");
+      await rpc("advance_sales_order", { p_order: ro.id, p_status: "confirmed" }, roasterBiz.token);
+      await rpc("advance_sales_order", { p_order: ro.id, p_status: "shipped" }, roasterBiz.token);
+      ok(sql(`select count(*) from automation_runs where automation_id = '${auto?.id}'`) === "1", "shipping the order starts the shipped automation");
+      ok(sql(`select count(*) from email_queue where to_email = '${buyer.email}' and subject like 'Order #1001 is shipped%' and body like '%VN-123%'`) === "1", "the customer is emailed each status, with the seller's note");
+      const paid = (await rpc("mark_invoice_paid", { p_invoice: inv.id, p_method: "bank_transfer", p_ref: "VCB 778" }, farmer.token)).json;
+      ok(paid?.status === "paid" && sql(`select payment_status from sales_orders where id = '${oid}'`) === "paid", "marking the invoice paid settles the order");
+      ok(sql(`select count(*) from crm_activities a join crm_contacts c on c.id = a.contact_id where c.account_id = '${farmer.id}' and c.auctum_account_id = '${buyer.id}'`) >= "5", "every step is on the customer's CRM timeline");
+
+      // buyer cancels a fresh order; seller manual order with a custom line
+      const o2 = (await rpc("place_order", { p_lines: [{ product_id: pid, qty: 60 }] }, buyer.token)).json;
+      ok((await rpc("advance_sales_order", { p_order: o2.id, p_status: "cancelled" }, buyer.token)).json?.status === "cancelled", "a buyer can cancel while the order is still a request");
+      const cid = sql(`select id from crm_contacts where account_id = '${farmer.id}' and auctum_account_id = '${buyer.id}'`);
+      const m = await rpc("create_sales_order", { p_customer: cid, p_lines: [{ product_id: pid, qty: 60 }, { name: "Drying service", unit_price: 15, qty: 2 }] }, farmer.token);
+      ok(m.status === 200 && Number(m.json.total) === 282 && m.json.channel === "manual", "the seller records a phone/stall order with a custom line", m.json);
+      ok((await rpc("create_sales_order", { p_customer: cid, p_lines: [{ product_id: merch.id, qty: 1 }] }, farmer.token)).status >= 400, "a seller cannot sell another seller's product");
+
+      // the Feed brings business
+      ok((await rpc("promote_product", { p_product: draft.id, p_text: "Coming soon" }, farmer.token)).status >= 400, "drafts cannot be promoted");
+      const post = (await rpc("promote_product", { p_product: pid, p_text: "Honey Robusta, 2026 harvest — 400 kg left" }, farmer.token)).json;
+      ok(!!post?.postId && sql(`select product_id from feed_posts where id = '${post.postId}'`) === pid, "a product is promoted to the Feed");
+      const lead = await rpc("contact_seller", { p_message: "Can you do 1 t for March?", p_product: pid }, roasterPro.token);
+      ok(lead.json?.sent === true && sql(`select stage from crm_contacts where account_id = '${farmer.id}' and auctum_account_id = '${roasterPro.id}'`) === "lead", "contacting the seller from a post creates a lead in their CRM", lead.text);
+      ok(sql(`select count(*) from notifications where user_id = '${farmer.id}' and kind = 'lead'`) === "1", "… and notifies the seller");
+
+      // free-plan email cap
+      sql(`insert into email_queue (account_id, kind, to_email, subject, body, status) select '${farmer.id}', 'campaign', 'x' || g || '@cap.test', 's', 'b', 'sent' from generate_series(1, 499) g`);
+      ok(/500 marketing emails/.test(sqlErr(`insert into email_queue (account_id, kind, to_email, subject, body) values ('${farmer.id}', 'campaign', 'one@cap.test', 's', 'b'), ('${farmer.id}', 'campaign', 'two@cap.test', 's', 'b')`) ?? ""), "free plans stop at 500 marketing emails a month");
+      ok(!sqlErr(`insert into email_queue (account_id, kind, to_email, subject, body) values ('${farmer.id}', 'notification', 'ok@cap.test', 's', 'b')`), "order and invoice emails are never capped");
+      ok(!sqlErr(`insert into email_queue (account_id, kind, to_email, subject, body, status) select '${roasterBiz.id}', 'campaign', 'p' || g || '@cap.test', 's', 'b', 'sent' from generate_series(1, 501) g`), "paid plans are not capped");
     },
   },
 ];

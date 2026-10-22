@@ -114,6 +114,11 @@ Your desk (`/app/biz?tier=shop`) has **12 native tools**, plus two Inherited Lay
 - **SEO Pages:** per-SKU title, meta description and JSON-LD; copy or download.
 - **Schema Export:** your full `CafeOrCoffeeShop` JSON-LD (address, menu, rating, items) for your website.
 
+## 5b. Online Store and Vendors
+
+- **Online Store** (Shop Pro): retail bags, merch, equipment, gift cards and classes for online orders, with the same order → invoice → payment flow as the roasters and farmers (each step emailed to the customer). Promote a product to the Feed to reach regulars and other members.
+- **Vendors** (Shop Pro): the roasters and farmers you buy from on Auctum with order counts and spend, a one-click **Reorder** at today's prices, and contacts for suppliers outside Auctum. Your own purchases are under **Market → My orders**, with invoices to download.
+
 ## 6. Reviews — Review Aggregation
 
 - **Rollup:** average, platform vs. Google counts, distribution, and **AggregateRating JSON-LD**. The markup counts **only first-party reviews** — Google's rules forbid re-marking up Google reviews.

@@ -88,6 +88,12 @@ The **Pipeline** tab tracks orders through *placed → paid → sealed → shipp
 
 ## 4. Selling with story
 
+**Your shop inside Auctum:**
+- **Products & Storefront** (Roaster Pro): roasted coffees, green resale, merch, equipment and services with photos, stock and minimums. Coffee goes live on a verified lot. Products appear in **Market → Shop the network**, on your public profile and, when you press **Promote to Feed**, in the Feed with Order and Contact buttons.
+- **Sales Orders & Invoices** (Pro): confirm (takes stock) → ship → deliver → complete, each step emailed to the customer; numbered invoices, offline payments marked paid; record phone and wholesale orders for CRM customers.
+- **Customer Feed** (Pro: CRM · Business: email campaigns and automations): customers and leads in stages (new lead, wholesale lead, customer, regular, advocate), tasks with reminders, wholesale quotes from your price lists, purchase history. Automations can start when a subscriber places a **first order** or an order **ships** — for example a brew guide three days after delivery.
+
+
 - **Menu Builder → Catalog:** your products with a status lifecycle (draft → active → retired) linked to lots.
 - **Menu Builder → Price Lists:** discounts by customer group (e.g. *Wholesale — cafés −12% from 6 kg*, *Co-op members −18% from 30 kg*). Choose a group and an order size to see each catalog item's price; the **best qualifying list wins**. Toggle lists **ON/OFF**.
 - **Marketing Composer:** branded posts tied to verified lots, published to the feed with the lot's trust strip.
