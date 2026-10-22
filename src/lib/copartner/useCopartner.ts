@@ -46,6 +46,8 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
+  /** label of the backup model when the last turn was answered by it, else null */
+  const [backup, setBackup] = useState<string | null>(null);
   const decisions = useRef<Record<string, (ok: boolean) => void>>({});
   const abort = useRef<AbortController | null>(null);
   const historyRef = useRef<Msg[]>([]);
@@ -108,8 +110,11 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
         const line = buf.slice(0, nl).trim();
         buf = buf.slice(nl + 1);
         if (!line) continue;
-        const ev = JSON.parse(line) as { type: string; text?: string; name?: string; content?: Block[]; stop_reason?: string; remaining?: number; error?: string };
-        if (ev.type === "text") {
+        const ev = JSON.parse(line) as { type: string; text?: string; name?: string; content?: Block[]; stop_reason?: string; remaining?: number; error?: string; provider?: string; model?: string };
+        if (ev.type === "reset") {
+          text = "";
+          setDraft("");
+        } else if (ev.type === "text") {
           text += ev.text ?? "";
           setDraft(text);
           setPhase("writing");
@@ -118,6 +123,7 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
         else if (ev.type === "done") {
           final = { content: ev.content ?? [], stop_reason: ev.stop_reason ?? null };
           if (typeof ev.remaining === "number") setRemaining(ev.remaining);
+          setBackup(ev.provider === "backup" ? (ev.model ?? "backup model") : null);
         } else if (ev.type === "error") setError(ev.error ?? "The Copartner ran into a problem.");
       }
     }
@@ -206,8 +212,9 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
     setDraft("");
     setError(null);
     setNotice(null);
+    setBackup(null);
     setPhase("idle");
   }, [stop]);
 
-  return { history, draft, phase, tools, error, notice, remaining, send, decide, stop, reset };
+  return { history, draft, phase, tools, error, notice, remaining, backup, send, decide, stop, reset };
 }

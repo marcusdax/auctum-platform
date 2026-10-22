@@ -19,6 +19,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 import { admin, corsHeaders, json, userFromRequest } from "../_shared/billing.ts";
 import { EXPERT_KNOWLEDGE, PLATFORM_KNOWLEDGE } from "../_shared/copartner-knowledge.ts";
 import { COPARTNER_TOOLS } from "../_shared/copartner-tools.ts";
+import { claudeUnavailable, fallbackConfig, fallbackTurn, type FallbackConfig } from "../_shared/copartner-fallback.ts";
 
 const MODEL = Deno.env.get("COPARTNER_MODEL") ?? "claude-opus-5-5";
 const EFFORT = (Deno.env.get("COPARTNER_EFFORT") ?? "medium") as "low" | "medium" | "high" | "xhigh" | "max";
@@ -58,6 +59,12 @@ const SYSTEM: Anthropic.Beta.BetaTextBlockParam[] = [
   { type: "text", text: `<auctum_platform_guide>\n${PLATFORM_KNOWLEDGE}\n</auctum_platform_guide>`, cache_control: { type: "ephemeral", ttl: "1h" } },
 ];
 
+const BACKUP_NOTE = `\n\nYou are running on Auctum's backup model because the primary model is unavailable right now. You cannot search the web in this mode: say so when a question needs current prices, rules or news, and give the best answer from the knowledge bank, clearly dated.`;
+
+function fallbackSystem(cfg: FallbackConfig): string {
+  return [PERSONA + BACKUP_NOTE, cfg.fullKnowledge ? `<expert_knowledge_bank>\n${EXPERT_KNOWLEDGE}\n</expert_knowledge_bank>` : "", `<auctum_platform_guide>\n${PLATFORM_KNOWLEDGE}\n</auctum_platform_guide>`].filter(Boolean).join("\n\n");
+}
+
 const TOOLS = [
   ...COPARTNER_TOOLS.map((t) => ({ ...t, eager_input_streaming: true })),
   { type: "web_search_20260209", name: "web_search", max_uses: 5 },
@@ -80,7 +87,9 @@ function sanitize(raw: unknown): Anthropic.Beta.BetaMessageParam[] | string {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
-  if (!Deno.env.get("ANTHROPIC_API_KEY")) {
+  const hasClaude = !!Deno.env.get("ANTHROPIC_API_KEY");
+  const backup = fallbackConfig();
+  if (!hasClaude && !backup) {
     return json({ error: "The Copartner is not switched on for this server yet (ANTHROPIC_API_KEY).", configured: false }, 503);
   }
   const user = await userFromRequest(req);
@@ -95,11 +104,31 @@ Deno.serve(async (req) => {
   if (takeErr) return json({ error: takeErr.message }, 500);
   if ((left as number) < 0) return json({ error: `Today's Copartner limit (${DAILY_LIMIT} requests) is reached — it resets at 00:00 UTC.`, limit: true }, 429);
 
-  const client = new Anthropic({ baseURL: Deno.env.get("ANTHROPIC_BASE_URL") || undefined });
   const enc = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
       const send = (o: unknown) => controller.enqueue(enc.encode(JSON.stringify(o) + "\n"));
+      let wrote = false;
+
+      const viaBackup = async (why: string) => {
+        if (wrote) send({ type: "reset" }); // drop Claude's partial text; the backup answers the whole turn
+        const r = await fallbackTurn(backup!, fallbackSystem(backup!), messages as never, COPARTNER_TOOLS as never, (t) => send({ type: "text", text: t }));
+        await db.rpc("copartner_record", { p_user: user.id, p_in: r.usage.input, p_out: r.usage.output, p_cache: 0 });
+        for (const b of r.content) if (b.type === "tool_use") send({ type: "tool", name: b.name });
+        send({ type: "done", content: r.content, stop_reason: r.stop_reason, remaining: left, provider: "backup", model: backup!.label, reason: why });
+      };
+
+      if (!hasClaude) {
+        try {
+          await viaBackup("primary model not configured");
+        } catch (e) {
+          send({ type: "error", error: `The backup model could not answer: ${(e as Error).message.slice(0, 300)}` });
+        }
+        controller.close();
+        return;
+      }
+
+      const client = new Anthropic({ baseURL: Deno.env.get("ANTHROPIC_BASE_URL") || undefined, maxRetries: backup ? 1 : 2 });
       try {
         const s = client.beta.messages.stream({
           model: MODEL,
@@ -113,19 +142,32 @@ Deno.serve(async (req) => {
           messages,
         });
         for await (const ev of s) {
-          if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") send({ type: "text", text: ev.delta.text });
+          if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
+            wrote = true;
+            send({ type: "text", text: ev.delta.text });
+          }
           else if (ev.type === "content_block_start" && ev.content_block.type === "tool_use") send({ type: "tool", name: ev.content_block.name });
           else if (ev.type === "content_block_start" && ev.content_block.type === "server_tool_use") send({ type: "search" });
         }
         const msg = await s.finalMessage();
         const u = msg.usage;
         await db.rpc("copartner_record", { p_user: user.id, p_in: u.input_tokens, p_out: u.output_tokens, p_cache: u.cache_read_input_tokens ?? 0 });
-        send({ type: "done", content: msg.content, stop_reason: msg.stop_reason, remaining: left });
+        send({ type: "done", content: msg.content, stop_reason: msg.stop_reason, remaining: left, provider: "claude", model: MODEL });
       } catch (e) {
         const status = e instanceof Anthropic.APIError ? e.status : undefined;
+        const message = (e as Error).message ?? "";
+        if (backup && claudeUnavailable(status, message)) {
+          try {
+            await viaBackup(`primary model unavailable${status ? ` (${status})` : ""}`);
+            return;
+          } catch (fe) {
+            send({ type: "error", error: `Both the Copartner and its backup are unavailable right now — try again shortly. (${(fe as Error).message.slice(0, 200)})` });
+            return;
+          }
+        }
         send({
           type: "error",
-          error: status === 429 ? "The model is busy right now — try again in a minute." : status === 401 ? "The Copartner's API key was rejected." : `Copartner error${status ? ` ${status}` : ""}: ${(e as Error).message.slice(0, 300)}`,
+          error: status === 429 ? "The model is busy right now — try again in a minute." : status === 401 ? "The Copartner's API key was rejected." : `Copartner error${status ? ` ${status}` : ""}: ${message.slice(0, 300)}`,
         });
       } finally {
         controller.close();

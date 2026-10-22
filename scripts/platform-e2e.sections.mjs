@@ -712,6 +712,19 @@ ${new Date(s1.head.signed_at).toISOString()}`;
           seen.push({ headers: req.headers, body, url: req.url });
           const last = body.messages?.[body.messages.length - 1];
           const answered = Array.isArray(last?.content) && last.content.some((b) => b.type === "tool_result");
+          const said = JSON.stringify(last?.content ?? "");
+          if (said.includes("FORCE_OVERLOAD")) {
+            res.writeHead(529, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }));
+          }
+          if (said.includes("FORCE_CREDIT")) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } }));
+          }
+          if (said.includes("FORCE_BADREQ")) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "messages: bad shape" } }));
+          }
           const start = { type: "message_start", message: { id: "msg_mock", type: "message", role: "assistant", model: body.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 12, output_tokens: 1, cache_read_input_tokens: 30000 } } };
           const text = (index, t) => [
             { type: "content_block_start", index, content_block: { type: "text", text: "" } },
@@ -769,10 +782,57 @@ ${new Date(s1.head.signed_at).toISOString()}`;
 
         const use = sql(`select requests || '|' || input_tokens || '|' || cache_read_tokens from copartner_usage where user_id = '${member.id}'`);
         ok(use === "2|24|60000", "usage is recorded per member per day (requests, input, cache reads)", use);
+
+        // backup model (OpenAI-compatible) when Claude is unavailable
+        const backupSeen = [];
+        const backupMock = createServer((req, res) => {
+          let raw = "";
+          req.on("data", (c) => (raw += c));
+          req.on("end", () => {
+            const body = JSON.parse(raw || "{}");
+            backupSeen.push({ auth: req.headers.authorization, body, url: req.url });
+            res.writeHead(200, { "Content-Type": "text/event-stream" });
+            const chunk = (o) => res.write(`data: ${JSON.stringify(o)}\n\n`);
+            chunk({ choices: [{ index: 0, delta: { role: "assistant", content: "Backup here — " } }] });
+            chunk({ choices: [{ index: 0, delta: { content: "opening Automations." } }] });
+            chunk({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: "call_9", type: "function", function: { name: "open_page", arguments: "{\"path\": \"/app/biz?tier=shop" } }] } }] });
+            chunk({ choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: "&tool=customer-feed\", \"label\": \"Automations\"}" } }] } }] });
+            chunk({ choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] });
+            chunk({ choices: [], usage: { prompt_tokens: 900, completion_tokens: 30 } });
+            res.write("data: [DONE]\n\n");
+            res.end();
+          });
+        });
+        await new Promise((r) => backupMock.listen(54397, "0.0.0.0", r));
+        try {
+          const ov = await call([{ role: "user", content: "FORCE_OVERLOAD please help" }]);
+          const evo = lines(ov.text);
+          const doneO = evo.find((e) => e.type === "done");
+          ok(doneO?.provider === "backup" && /529/.test(doneO.reason), "an overloaded Claude hands the turn to the backup model", doneO);
+          ok(evo.filter((e) => e.type === "text").map((e) => e.text).join("") === "Backup here — opening Automations.", "the backup's answer streams as it is written");
+          const btu = doneO?.content?.find((b) => b.type === "tool_use");
+          ok(btu?.name === "open_page" && btu.input.path === "/app/biz?tier=shop&tool=customer-feed" && /^[A-Za-z0-9_-]+$/.test(btu.id), "streamed tool calls are reassembled into a Claude-shaped tool_use block", btu);
+          const bb = backupSeen[0]?.body ?? {};
+          ok(backupSeen[0]?.auth === "Bearer dev-mock-fallback" && bb.model === "mock-flash" && bb.stream === true, "the backup is called with its own key and model");
+          ok(bb.messages?.[0]?.role === "system" && /backup model/i.test(bb.messages[0].content) && /expert_knowledge_bank/.test(bb.messages[0].content), "the backup gets the persona, the knowledge bank and a note that web search is off");
+          ok((bb.tools ?? []).length === 16 && bb.tools.every((t) => t.type === "function" && !JSON.stringify(t).includes('"additionalProperties":{')) && !bb.tools.some((t) => t.function.name === "web_search"), "all 16 Copartner tools are offered in a portable schema (no web search)");
+          ok((await call([{ role: "user", content: "FORCE_CREDIT what now" }]).then((r) => lines(r.text).find((e) => e.type === "done")))?.provider === "backup", "an exhausted Claude credit balance also falls back");
+          const bad = lines((await call([{ role: "user", content: "FORCE_BADREQ x" }])).text);
+          ok(bad.some((e) => e.type === "error") && backupSeen.length === 2, "a genuine request error is reported, not retried on the backup");
+          // a turn the backup answered goes back to Claude cleanly (its tool_result follows its tool_use)
+          const back = await call([{ role: "user", content: "FORCE_OVERLOAD please help" }, { role: "assistant", content: doneO.content }, { role: "user", content: [{ type: "tool_result", tool_use_id: btu.id, content: "{\"opened\":true}" }] }]);
+          const doneB = lines(back.text).find((e) => e.type === "done");
+          ok(doneB?.provider === "claude", "the next turn returns to Claude once it is available");
+          const conv = backupSeen.length;
+          ok(conv === 2, "no extra backup calls were made", conv);
+        } finally {
+          backupMock.close();
+        }
         sql(`update copartner_usage set requests = 150 where user_id = '${member.id}'`);
+        const before = seen.length;
         const capped = await call(ask);
         ok(capped.status === 429 && /limit/i.test(capped.text), "the daily limit is enforced before any model call", capped.status);
-        ok(seen.length === 2, "no model call was made for refused requests");
+        ok(seen.length === before, "no model call was made for the refused request", seen.length - before);
       } finally {
         mock.close();
       }

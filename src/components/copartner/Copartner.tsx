@@ -292,6 +292,11 @@ export default function Copartner() {
             {busy && cp.phase !== "writing" && (
               <p className="my-2 animate-pulse font-mono text-[10px] uppercase tracking-[0.14em] text-slate">{PHASE_TEXT[cp.phase]}</p>
             )}
+            {cp.backup && !busy && (
+              <p className="my-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+                ANSWERED BY THE BACKUP MODEL ({cp.backup.toUpperCase()}) — THE MAIN MODEL IS UNAVAILABLE RIGHT NOW · NO WEB SEARCH IN THIS MODE
+              </p>
+            )}
             {cp.notice && <p className="my-2 border-l-2 pl-2 text-[13px] text-slate" style={{ borderColor: accent }}>{cp.notice}</p>}
             {cp.error && <p className="my-2 border-l-2 border-[var(--oxblood)] pl-2 text-[13px] text-oxblood">{cp.error}</p>}
           </div>
