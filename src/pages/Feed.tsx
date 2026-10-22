@@ -22,9 +22,10 @@ import {
 } from "@/components/app/communityWrites";
 import TrustStrip from "@/components/TrustStrip";
 import WaxSeal from "@/components/WaxSeal";
-import GhostButton from "@/components/GhostButton";
 import { OssCreditForTool } from "@/components/oss/oss";
-import Spaces from "@/components/oss/Spaces";
+import SpacesHub from "@/components/social/SpacesHub";
+import CommonsStream from "@/components/social/CommonsStream";
+import { useSearchParams } from "react-router-dom";
 import { FeedForSale } from "@/components/business/BusinessSuite";
 import type { FeedPost, Lot, PersonaTier, Profile, TrustBadge } from "@/lib/fallback-data";
 
@@ -966,37 +967,6 @@ function WordReveal({ text, className = "" }: { text: string; className?: string
   );
 }
 
-const EARLIER_ENTRIES: FeedItem[] = [
-  {
-    id: "e-1",
-    authorHandle: "vuong-family",
-    authorName: "Hieu Vuong & the Vuong family",
-    authorTier: "farmer",
-    plate: "/plate-vuong-portrait.png",
-    time: "12 FEB · LẠC DƯƠNG",
-    topic: "HARVEST LOG",
-    type: "update",
-    title: "Last picking pass at 1,520 masl.",
-    body: "Cherry down to the lower blocks. Moisture readings logged twice daily — the drying beds decide the score now.",
-    lotCode: "24-031",
-    artifact: "harvest",
-    savedBy: "SAVED BY 14 ROASTERS",
-  },
-  {
-    id: "e-2",
-    authorHandle: "meridian-bar",
-    authorName: "The Meridian Bar",
-    authorTier: "shop",
-    plate: "/plate-shop-bar.png",
-    time: "09 FEB · DISTRICT 1",
-    topic: "QUESTION",
-    type: "question",
-    title: "Who answers a guest's question better than the ledger?",
-    body: "We put the QR card on the bar instead of training a script. A guest asked about the floor last night — the receipt answered. What do your guests ask?",
-    artifact: null,
-    savedBy: "SAVED BY 22 SHOPS",
-  },
-];
 
 export default function Feed() {
   const [tier] = usePersona();
@@ -1006,6 +976,13 @@ export default function Feed() {
   const lots = useLots();
   const badges = useTrustBadges();
 
+  const [params, setParams] = useSearchParams();
+  const tab: "commons" | "spaces" | "ledger" = params.get("space") || params.get("tab") === "spaces" ? "spaces" : params.get("tab") === "ledger" ? "ledger" : "commons";
+  const setTab = (t: "commons" | "spaces" | "ledger") => {
+    const next = new URLSearchParams();
+    if (t !== "commons") next.set("tab", t);
+    setParams(next);
+  };
   const [filter, setFilter] = useState<FilterKey>("all");
   const [localPosts, setLocalPosts] = useState<FeedItem[]>([]);
   /* follow graph persists per session; writes go to Supabase `follows` */
@@ -1013,8 +990,6 @@ export default function Feed() {
     () => new Set(readSessionJSON<string[]>("auctum:follows", ["toi-nguyen", "hana-choi"]))
   );
   const [drawerItem, setDrawerItem] = useState<FeedItem | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [earlier, setEarlier] = useState<FeedItem[]>([]);
   const [stamp, setStamp] = useState<{ note: string; ok: boolean } | null>(null);
   const [authorId, setAuthorId] = useState<string | null>(null);
 
@@ -1052,10 +1027,10 @@ export default function Feed() {
   const visibleFilters = FILTERS.filter((f) => !(tier === "consumer" && f.key === "farmers"));
 
   const allItems = useMemo(() => {
-    const items = [...localPosts, ...artifactPosts(profiles, lots), ...liveItems(posts, profiles), ...earlier];
+    const items = [...localPosts, ...artifactPosts(profiles, lots), ...liveItems(posts, profiles)];
     if (tier === "consumer") return items.filter((i) => i.authorTier !== "farmer");
     return items;
-  }, [localPosts, profiles, lots, posts, earlier, tier]);
+  }, [localPosts, profiles, lots, posts, tier]);
 
   const filtered = allItems.filter((i) => {
     switch (filter) {
@@ -1078,13 +1053,6 @@ export default function Feed() {
     }
   });
 
-  const loadEarlier = () => {
-    setLoadingMore(true);
-    setTimeout(() => {
-      setEarlier((prev) => (prev.length === 0 ? EARLIER_ENTRIES : prev));
-      setLoadingMore(false);
-    }, 700);
-  };
 
   return (
     <AppScaffold primitive="feed">
@@ -1104,13 +1072,30 @@ export default function Feed() {
           </p>
         </header>
 
-        {/* HumHub pattern — spaces per farm, roaster and circle */}
-        <div className="mt-10">
-          <Spaces tier={tier} accent={accent} />
+        {/* COMMONS (live posts from every public space) · SPACES (HumHub model) · LEDGER (receipted artifacts) */}
+        <div className="mt-8 flex gap-6 border-b border-[var(--hairline)]" role="tablist" aria-label="Feed sections">
+          {([["commons", "COMMONS"], ["spaces", "SPACES"], ["ledger", "LEDGER"]] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className="-mb-px border-b-2 pb-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors"
+              style={tab === k ? { borderColor: accent, color: accent } : { borderColor: "transparent", color: "var(--slate)" }}>{label}</button>
+          ))}
         </div>
 
-        {/* products members promoted — order or contact the seller from the post */}
-        <FeedForSale accent={accent} />
+        {tab === "commons" && (
+          <div className="mt-6">
+            <CommonsStream accent={accent} />
+            {/* products members promoted — order or contact the seller from the post */}
+            <FeedForSale accent={accent} />
+          </div>
+        )}
+
+        {tab === "spaces" && (
+          <div className="mt-6">
+            <SpacesHub accent={accent} />
+          </div>
+        )}
+
+        {tab === "ledger" && (<>
 
         {/* filter rail — sticky under the header, thumb-height horizontal scroll */}
         <div className="sticky top-16 z-30 -mx-4 mt-8 border-y border-[var(--hairline)] bg-[var(--parchment)] px-4 md:mx-0 md:px-0">
@@ -1221,16 +1206,9 @@ export default function Feed() {
               </motion.div>
             </AnimatePresence>
 
-            {/* S6 — load earlier entries */}
-            <div className="mt-6 border-t border-[var(--hairline)] pt-6 text-center">
-              <GhostButton
-                accent={accent}
-                onClick={loadEarlier}
-                className={loadingMore ? "opacity-60" : ""}
-              >
-                {loadingMore ? "READING THE LEDGER…" : "LOAD EARLIER ENTRIES"}
-              </GhostButton>
-            </div>
+            <p className="mt-6 border-t border-[var(--hairline)] pt-6 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-slate">
+              END OF THE LEDGER — NEW POSTS LIVE IN THE COMMONS AND SPACES.
+            </p>
 
             {/* the feed runs on an adopted community layer — quiet credit */}
             <OssCreditForTool toolSlug="follow-graph" className="mt-8" />
@@ -1242,6 +1220,7 @@ export default function Feed() {
             <FollowRail following={following} onToggle={toggleFollow} />
           </aside>
         </div>
+        </>)}
       </main>
 
       <ArtifactDrawer item={drawerItem} lots={lots} badges={badges} onClose={() => setDrawerItem(null)} />

@@ -177,7 +177,7 @@ The script runs 71 checks: server grading, key secrecy, idempotent completion, a
 
 ## 2d. Platform services
 
-Migrations `20261023000000_tenant_rls.sql` → `20261108000000_settings.sql` add tenancy, email, automations, referrals, the transparency log, commerce, POS, forms/ODK, farmOS, Learn offline, order cycles, spaces, CRM, LMS, Google reviews, the Copartner, the business suite and Settings. Apply them all in filename order (`supabase db push`). Each is idempotent and ends with `notify pgrst, 'reload schema'`.
+Migrations `20261023000000_tenant_rls.sql` → `20261109000000_social.sql` add tenancy, email, automations, referrals, the transparency log, commerce, POS, forms/ODK, farmOS, Learn offline, order cycles, spaces, CRM, LMS, Google reviews, the Copartner, the business suite, Settings and the social layer (Spaces, video, live, cupping groups). Apply them all in filename order (`supabase db push`). Each is idempotent and ends with `notify pgrst, 'reload schema'`.
 
 ### Edge Functions
 
@@ -191,10 +191,11 @@ Migrations `20261023000000_tenant_rls.sql` → `20261108000000_settings.sql` add
 | `copartner` | verified (signed-in members) | The Auctum Copartner (AI expert guide): streams Claude Opus 5.5 answers; tools run in the browser as the member; daily per-member limit | `ANTHROPIC_API_KEY`; optional `COPARTNER_MODEL` (default `claude-opus-5-5`), `COPARTNER_EFFORT` (default `medium`), `COPARTNER_DAILY_LIMIT` (default 150 requests/member/day) |
 | `review-widget` | `--no-verify-jwt` | Public review widget: iframe HTML, `&format=js`, `&format=json` | `SITE_URL` |
 | `pos-ingest` | `--no-verify-jwt` (POS link token as Bearer) | Imports till sales from a linked POS by SKU or barcode; resending a sale never double-counts | — |
+| `media` | verified (signed-in members) | Spaces video and live on Cloudflare Stream: one-time direct upload URLs, processing status, live inputs (keys only to the host), live status and replays, ending a broadcast | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_TOKEN` (or Settings → Platform keys). Never set `CLOUDFLARE_API_BASE` on a hosted project — it exists for the local mock |
 | `platform-check` | verified (platform admins only) | Reports which integration keys the functions use and where each comes from (function secret or Settings); never returns a value | — |
 
 ```bash
-supabase functions deploy email-worker google-reviews copartner platform-check create-checkout-session customer-portal
+supabase functions deploy email-worker google-reviews copartner platform-check create-checkout-session customer-portal media
 supabase functions deploy email-link tree-head odk review-widget pos-ingest stripe-webhook --no-verify-jwt
 supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=… EMAIL_FROM="Auctum <hello@your-domain>" \
   EMAIL_LINK_SECRET=$(openssl rand -hex 32) EMAIL_LINK_BASE=https://<project>.supabase.co/functions/v1 \
@@ -205,6 +206,14 @@ Until an email provider is set, `email-worker` answers 503 and leaves every mess
 Keep `TREE_HEAD_SIGNING_SEED` in a password manager as well: losing it means a new key id (old heads stay verifiable with the old public key, which `tree-head` GET publishes).
 
 The web build needs `VITE_GOOGLE_CLIENT_ID` (public OAuth client id) for the CONNECT GOOGLE button; register `https://<site>/app/biz` as its redirect URI.
+
+### Video and live (Cloudflare Stream)
+
+1. In the Cloudflare dashboard, subscribe to **Stream** (billed by minutes stored and delivered).
+2. Create an API token with the **Stream: Edit** permission for the account; copy the account id from the dashboard overview.
+3. Paste both in **Settings → Platform keys → Cloudflare Stream** (or `supabase secrets set CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_STREAM_TOKEN=…`).
+
+Members then upload videos up to 200 MB / 30 minutes straight to Stream (the token never reaches the browser) and go live from a space. Browser and phone broadcasts use WebRTC (WHIP): sub-second latency, but Cloudflare does not record them. Broadcasts from OBS or Larix over RTMPS are recorded and the replay replaces the live player. Playback uses Cloudflare's player, which picks HLS or WebRTC automatically. Until the keys are set, the VIDEO and LIVE buttons explain that video is not switched on; photos and text work regardless.
 
 ### Integration keys from the Settings page
 
@@ -269,7 +278,7 @@ npx supabase migration up --local
 npx supabase functions serve --env-file supabase/functions/.env   # EMAIL_PROVIDER=log for local
 SERVICE_ROLE_KEY=<service key> node scripts/platform-e2e.mjs http://127.0.0.1:54321 <anon key> supabase_db_<project> [section]
 ```
-Sections: `tenancy email referrals trillian commerce pos odk farmos learn cycles spaces crm lms reviews copartner business settings` — 382 checks. The `reviews` section starts a mock Google server on port 54399; for it, the local functions `.env` points `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` at `http://host.docker.internal:54399` with dummy client credentials. Never copy those lines to a hosted project.
+Sections: `tenancy email referrals trillian commerce pos odk farmos learn cycles spaces crm lms reviews copartner business settings social` — 461 checks. The `social` section starts a mock Cloudflare Stream API on port 54396; the local functions `.env` points `CLOUDFLARE_API_BASE` at `http://host.docker.internal:54396/client/v4` with dummy `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_STREAM_TOKEN`. The `reviews` section starts a mock Google server on port 54399; for it, the local functions `.env` points `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` at `http://host.docker.internal:54399` with dummy client credentials. Never copy those lines to a hosted project.
 
 ---
 

@@ -116,6 +116,9 @@ Vietnamese lessons are marked *machine translation — awaiting review*. For con
 
 ## 5. Community (Feed)
 
+- **Commons and Spaces:** post harvest photos, drying-bed videos or go **LIVE** from the field with your phone; everything you post lands in your own space and the Commons. Start a circle for your co-op (farmers-only if you like) with streams such as *Harvest updates* and *Processing*.
+- **Cupping tables on your lots:** when a certified cupper scores one of your lots you are notified and added to the table's space. After the table closes, choose **Accept** to show the panel result in your space, or **Decline** — nothing is posted until you decide.
+
 - Post harvest notes, drying-bed updates and protocol learnings.
 - **Spaces**: join your farm's space or a circle such as *Đắk Lắk Fine Robusta Circle*. The **Producer Knowledge Bank** space is **farmers-only** — buyers and consumers never see it. Add a photo to a post (up to 3 MB); comment and like; invite-only spaces need a link from their owner.
 - **Your co-op's channel:** a co-op can send you a link like `/app/learn?channel=ea-tam-coop` with only the tracks it wants you to take, and its announcement on top.

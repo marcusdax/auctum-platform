@@ -1017,4 +1017,203 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok((await rpc("admin_set_integration_key", { p_name: "RESEND_API_KEY", p_value: "" }, adminU.token)).json?.set === false && sql(`select count(*) from vault.secrets where name = 'app_RESEND_API_KEY'`) === "0", "clearing a key removes it from Vault");
     },
   },
+  {
+    name: "social",
+    async run({ http, rest, rpc, fn, sql, user, run, ok }) {
+      console.log("19. Spaces (HumHub model) — streams, rich posts, reactions, replies, follows, Commons, Stream video and live, cupping groups");
+      const { createServer } = await import("node:http");
+      const videos = new Map();
+      const inputs = new Map();
+      let liveOn = false;
+      const MOCK = "http://host.docker.internal:54396";
+      const mock = createServer((req, res) => {
+        let raw = "";
+        req.on("data", (c) => (raw += c));
+        req.on("end", () => {
+          res.setHeader("Content-Type", "application/json");
+          const send = (result, status = 200) => res.writeHead(status).end(JSON.stringify({ success: status < 400, errors: status < 400 ? [] : [{ message: "mock error" }], result }));
+          const life = req.url.match(/^\/([a-z0-9]+)\/lifecycle$/);
+          if (life) return res.end(JSON.stringify({ isInput: true, live: liveOn, videoUID: liveOn ? "rec1" : null }));
+          if (req.headers.authorization !== "Bearer mock-cf-token") return send(null, 401);
+          const path = req.url.replace(/^\/client\/v4\/accounts\/mock-acct\/stream/, "");
+          if (req.method === "POST" && path === "/direct_upload") {
+            const uid = `v${videos.size + 1}${run}`.replace(/[^a-z0-9]/g, "");
+            videos.set(uid, { body: JSON.parse(raw || "{}"), ready: false });
+            return send({ uid, uploadURL: `https://upload.videodelivery.net/${uid}` });
+          }
+          if (req.method === "POST" && path === "/live_inputs") {
+            const uid = `li${inputs.size + 1}${run}`.replace(/[^a-z0-9]/g, "");
+            inputs.set(uid, { enabled: true });
+            return send({ uid, rtmps: { url: "rtmps://live.cloudflare.com:443/live/", streamKey: `key-${uid}` },
+                          webRTC: { url: `${MOCK}/secret-${uid}/webRTC/publish` }, webRTCPlayback: { url: `${MOCK}/${uid}/webRTC/play` } });
+          }
+          const vid = path.match(/^\/([a-z0-9]+)$/);
+          if (vid && req.method === "GET" && videos.has(vid[1])) {
+            const v = videos.get(vid[1]);
+            return send({ uid: vid[1], readyToStream: v.ready, status: { state: v.ready ? "ready" : "inprogress" }, duration: v.ready ? 42.5 : -1,
+                          thumbnail: `${MOCK}/${vid[1]}/thumbnails/thumbnail.jpg`, preview: `${MOCK}/${vid[1]}/watch` });
+          }
+          if (vid && req.method === "DELETE") { videos.delete(vid[1]); return send(null); }
+          const recs = path.match(/^\/live_inputs\/([a-z0-9]+)\/videos$/);
+          if (recs) return send(liveOn ? [{ uid: "rec1", readyToStream: false, status: { state: "live-inprogress" } }] : [{ uid: "rec1", readyToStream: true, status: { state: "ready" } }]);
+          const put = path.match(/^\/live_inputs\/([a-z0-9]+)$/);
+          if (put && req.method === "PUT") { inputs.get(put[1]).enabled = false; liveOn = false; return send({ uid: put[1], enabled: false }); }
+          return send(null, 404);
+        });
+      });
+      await new Promise((r) => mock.listen(54396, "0.0.0.0", r));
+      try {
+        const owner = await user("spowner", "roaster");
+        const fan = await user("spfan", "consumer");
+        const other = await user("spother", "shop");
+        const call = (fnName, body, token) => rpc(fnName, body, token);
+
+        // home spaces
+        const home = (await call("home_space", {}, owner.token)).json;
+        ok(!!home?.id && (await call("home_space", {}, owner.token)).json?.id === home.id, "every member has one home space, created on first use");
+        ok((await rest(`spaces?id=eq.${home.id}`, { method: "PATCH", token: owner.token, body: { kind: "community", home_of: null } })).status < 300
+           && sql(`select kind || ':' || (home_of is not null) from spaces where id = '${home.id}'`) === "home:true", "a home space cannot be turned into something else");
+
+        // a community space with streams
+        const sp = (await rest("spaces", { method: "POST", token: owner.token, body: { slug: `brew-lab-${run}`, name: "Brew Lab", owner_profile_id: owner.id, persona_scope: "all", description: "Recipes" } })).json?.[0];
+        ok(sp?.kind === "community", "members create community spaces");
+        const st = (await rest("space_streams", { method: "POST", token: owner.token, body: { space_id: sp.id, name: "Pour Over Recipes" } })).json?.[0];
+        ok(st?.slug === "pour-over-recipes", "moderators add streams (topic channels); the slug is derived");
+        ok((await rest("space_streams", { method: "POST", token: fan.token, body: { space_id: sp.id, name: "Spam" } })).status >= 400, "members who are not moderators cannot");
+
+        // posting
+        ok((await rest("space_posts", { method: "POST", token: fan.token, body: { space_id: sp.id, author_label: "x", body: "hi" } })).status >= 400, "joining is required to post");
+        ok((await call("space_join", { p_space: sp.id }, fan.token)).json === "member", "anyone joins an open space");
+        const p1 = (await rest("space_posts", { method: "POST", token: owner.token, body: { space_id: sp.id, stream_id: st.id, author_label: "x", body: `Best #V60 ratio is 1:16 #Recipes @fan`, mentions: [fan.id] } })).json?.[0];
+        ok(p1?.kind === "text" && p1.tags.includes("v60") && p1.tags.includes("recipes"), "#topics are extracted from the text", p1?.tags);
+        ok(sql(`select count(*) from notifications where user_id = '${fan.id}' and kind = 'mention'`) === "1", "@mentions notify the member mentioned");
+        ok((await rest("space_posts", { method: "POST", token: owner.token, body: { space_id: sp.id, author_label: "x", body: "", images: [`${fan.id}/x.png`] } })).status >= 400, "photos must be the poster's own uploads");
+        const photo = (await rest("space_posts", { method: "POST", token: owner.token, body: { space_id: sp.id, author_label: "x", body: "", images: [`${owner.id}/a.jpg`, `${owner.id}/b.jpg`] } })).json?.[0];
+        ok(photo?.kind === "photo", "a post can be photos only (up to 10)");
+        ok((await rest("space_posts", { method: "POST", token: owner.token, body: { space_id: sp.id, author_label: "x", body: "" } })).status >= 400, "an empty post is refused");
+        ok((await rest("space_posts", { method: "POST", token: owner.token, body: { space_id: home.id, stream_id: st.id, author_label: "x", body: "wrong stream" } })).status >= 400, "a stream belongs to its own space");
+        ok((await rest(`space_posts?id=eq.${p1.id}`, { method: "PATCH", token: owner.token, body: { body: "Best #V60 ratio is 1:15", pinned_at: new Date().toISOString() } })).json?.[0]?.pinned_at === null
+           && sql(`select edited_at is not null from space_posts where id = '${p1.id}'`) === "t", "authors edit (marked edited) but cannot pin themselves");
+        ok((await call("space_pin", { p_post: p1.id, p_on: true }, fan.token)).status >= 400, "only moderators pin");
+        ok((await call("space_pin", { p_post: p1.id, p_on: true }, owner.token)).json === true, "the owner pins a post");
+
+        // reactions and replies
+        ok((await rest("space_likes", { method: "POST", token: fan.token, body: { post_id: p1.id, user_id: fan.id, reaction: "fire" } })).status === 201, "members react");
+        ok((await rest(`space_likes?post_id=eq.${p1.id}&user_id=eq.${fan.id}`, { method: "PATCH", token: fan.token, body: { reaction: "coffee" } })).json?.[0]?.reaction === "coffee", "… and change their reaction (one per member)");
+        ok((await rest("space_likes", { method: "POST", token: fan.token, body: { post_id: p1.id, user_id: fan.id, reaction: "angry" } })).status >= 400, "only the offered reactions");
+        const c1 = (await rest("space_comments", { method: "POST", token: fan.token, body: { post_id: p1.id, author_label: "x", body: "Trying it tomorrow" } })).json?.[0];
+        const r1 = await rest("space_comments", { method: "POST", token: owner.token, body: { post_id: p1.id, parent_id: c1.id, author_label: "x", body: "Tell us how it goes" } });
+        ok(r1.status === 201 && sql(`select count(*) from notifications where user_id = '${fan.id}' and kind = 'reply'`) === "1", "threaded replies notify the commenter");
+        ok((await rest("space_comments", { method: "POST", token: owner.token, body: { post_id: photo.id, parent_id: c1.id, author_label: "x", body: "cross" } })).status >= 400, "a reply stays under its own post");
+
+        // reading
+        const feed = (await call("space_feed", { p_space: sp.id }, fan.token)).json;
+        ok(feed?.[0]?.id === p1.id && feed[0].pinnedAt && feed[0].reactions.coffee === 1 && feed[0].myReaction === "coffee" && feed[0].commentCount === 2,
+           "the space stream lists pinned first with reaction counts, my reaction and comment counts", feed?.[0]);
+        ok((await call("space_feed", { p_space: sp.id, p_stream: st.id }, fan.token)).json?.length === 1, "a stream filters to its channel");
+        ok((await call("space_feed", { p_space: sp.id, p_tag: "v60" }, null)).json?.length === 1, "… and a #topic filters across the space (visitors read public spaces)");
+        const thread = (await call("space_comments_for", { p_post: p1.id }, null)).json;
+        ok(thread?.length === 2 && thread[1].parentId === c1.id, "comments come back threaded");
+        ok((await call("commons_feed", { p_mode: "latest" }, null)).json?.some((x) => x.id === p1.id), "Commons shows posts from public spaces to everyone");
+        ok((await call("commons_feed", { p_mode: "top" }, null)).json?.findIndex((x) => x.id === p1.id) >= 0, "the Top ranking includes engaged posts");
+        ok(((await call("trending_tags", {}, null)).json ?? []).some((t) => t.tag === "v60"), "trending #topics");
+
+        // unread and follows
+        const unread = async () => (await call("my_spaces", {}, fan.token)).json?.find((x) => x.id === sp.id)?.unread;
+        ok((await unread()) === 2, "posts by others since joining count as unread", await unread());
+        await call("space_mark_seen", { p_space: sp.id }, fan.token);
+        ok((await unread()) === 0, "opening the space clears them");
+        await rest("space_posts", { method: "POST", token: owner.token, body: { space_id: sp.id, author_label: "x", body: "New grinder settings" } });
+        ok((await unread()) === 1, "the next post shows as one unread");
+        await call("space_mark_seen", { p_space: sp.id }, fan.token);
+        ok((await rest("space_follows", { method: "POST", token: other.token, body: { space_id: sp.id } })).status === 201, "follow a space without joining");
+        ok((await call("commons_feed", { p_mode: "following" }, other.token)).json?.some((x) => x.space.id === sp.id), "followed spaces fill the Following stream");
+        ok(!(await call("discover_spaces", {}, other.token)).json?.some((x) => x.id === sp.id), "Discover leaves out spaces you already follow");
+        const ownerProfile = sql(`select profile_id from accounts where user_id = '${owner.id}'`);
+        const otherProfile = sql(`select profile_id from accounts where user_id = '${other.id}'`);
+        ok((await rest("follows", { method: "POST", token: other.token, body: { follower_id: otherProfile, followed_id: ownerProfile } })).status === 201, "follow a member");
+        ok((await rest("follows", { method: "POST", token: other.token, body: { follower_id: ownerProfile, followed_id: otherProfile } })).status >= 400, "… but never on someone else's behalf");
+        ok(sql(`select count(*) from notifications where user_id = '${owner.id}' and kind = 'follow'`) === "1", "a new follower is notified");
+        ok((await rest("feed_posts", { method: "POST", token: other.token, body: { author_id: ownerProfile, content: "impersonation", post_type: "story", persona_scope: "all" } })).status >= 400, "the main feed refuses posts in another member's name");
+        ok((await rest("feed_posts", { method: "POST", body: { author_id: null, content: "anon", post_type: "story", persona_scope: "all" } })).status >= 400, "… and anonymous posts");
+
+        // reports
+        ok((await call("space_report", { p_kind: "post", p_id: p1.id, p_reason: "spam link" }, other.token)).json === true
+           && sql(`select count(*) from notifications where user_id = '${owner.id}' and kind = 'report'`) === "1", "reports reach the space's moderators");
+
+        // video on Cloudflare Stream (mock)
+        const media = (body, token) => fn("media", { method: "POST", token, body });
+        ok((await media({ action: "config" }, fan.token)).json?.enabled === true, "the media function reports that video is switched on");
+        ok((await media({ action: "video_upload", spaceId: sp.id }, other.token)).status === 403, "only members get an upload URL");
+        const up = (await media({ action: "video_upload", spaceId: sp.id, name: "latte art" }, fan.token)).json;
+        ok(up?.uploadURL?.startsWith("https://upload.videodelivery.net/") && up.mediaId, "a member gets a one-time direct upload URL (the token never reaches the browser)", up);
+        ok((await rest(`space_media?id=eq.${up.mediaId}`, { token: owner.token })).json?.length === 0, "a video still processing is visible only to its owner");
+        ok((await media({ action: "video_status", mediaId: up.mediaId }, fan.token)).json?.status === "processing", "status: processing");
+        videos.get(up.uid).ready = true;
+        const ready = (await media({ action: "video_status", mediaId: up.mediaId }, fan.token)).json;
+        ok(ready?.status === "ready" && ready.playback_host === MOCK && Number(ready.duration_s) === 42.5, "status: ready, with duration, thumbnail and player host", ready);
+        ok((await rest("space_posts", { method: "POST", token: owner.token, body: { space_id: sp.id, author_label: "x", body: "steal", video_id: up.mediaId } })).status >= 400, "nobody else can post your video");
+        const vp = (await rest("space_posts", { method: "POST", token: fan.token, body: { space_id: sp.id, author_label: "x", body: "My first rosetta", video_id: up.mediaId } })).json?.[0];
+        ok(vp?.kind === "video", "a video post");
+        ok((await call("space_post_get", { p_post: vp.id }, null)).json?.video?.uid === up.uid, "visitors play it once ready");
+
+        // live
+        const lv = (await media({ action: "live_create", spaceId: sp.id, title: "Cupping table live" }, owner.token)).json;
+        ok(lv?.live?.status === "idle" && lv.whipUrl && lv.rtmps?.streamKey && lv.postId, "going live creates the input, the announcement post and the host's keys", lv);
+        ok(sql(`select count(*) from notifications where kind = 'live' and user_id = '${fan.id}'`) === "1" && sql(`select count(*) from notifications where kind = 'live' and user_id = '${other.id}'`) === "1",
+           "members and followers are told the space is going live");
+        ok((await rest("space_live_secrets", { token: owner.token })).json?.length !== 1 && (await rest(`space_lives?id=eq.${lv.live.id}&select=*`, { token: fan.token })).text.indexOf("key-") < 0, "broadcast keys are never readable from the database");
+        ok((await media({ action: "live_credentials", liveId: lv.live.id }, fan.token)).status === 403, "only the host can fetch the keys again");
+        liveOn = true;
+        ok((await media({ action: "live_status", liveId: lv.live.id }, fan.token)).json?.status === "live", "viewers see it go live");
+        ok((await call("discover_spaces", {}, null)).json?.[0]?.liveNow?.id === lv.live.id, "spaces that are live now lead Discover");
+        ok((await media({ action: "live_end", liveId: lv.live.id }, fan.token)).status === 403, "only the host ends it");
+        ok((await media({ action: "live_end", liveId: lv.live.id }, owner.token)).json?.status === "ended", "the host ends the broadcast");
+        ok((await media({ action: "live_status", liveId: lv.live.id }, fan.token)).json?.replay_uid === "rec1", "the recording becomes the replay");
+
+        // cupping groups
+        const cupper = await user("cupper", "roaster");
+        const cupper2 = await user("cupper2", "shop");
+        const plain = await user("plaincup", "roaster");
+        const farmer = await user("cupfarm", "farmer");
+        sql(`insert into edu_credentials (user_id, credential_type, expires_at) values ('${cupper.id}', 'CUPPER_TIER_2', now() + interval '300 days'), ('${cupper2.id}', 'CUPPER_TIER_1', now() + interval '300 days')`);
+        const farmProfile = sql(`select profile_id from accounts where user_id = '${farmer.id}'`);
+        const lot = sql(`insert into lots (owner_id, name, origin, process) values ('${farmProfile}', 'Lot ${run}', 'Da Lat', 'washed') returning id`).split("\n")[0];
+        ok((await call("cupping_group_create", { p_lot: lot, p_name: "Harvest panel" }, plain.token)).status >= 400, "only certified cuppers convene a cupping group");
+        const g = (await call("cupping_group_create", { p_lot: lot, p_name: `Harvest panel ${run}`, p_roaster: owner.id, p_max: 3 }, cupper.token)).json;
+        ok(g?.status === "open" && g.links.length === 2 && g.links.every((l) => l.status === "pending") && g.space?.slug, "a group is tied to the lot, with pending links to the farmer's and roaster's spaces", g);
+        ok(sql(`select count(*) from notifications where kind = 'cupping' and user_id in ('${farmer.id}', '${owner.id}')`) === "2", "the farmer and roaster are notified");
+        ok((await call("cupping_group_join", { p_group: g.id }, plain.token)).status >= 400, "scoring seats need a cupper credential");
+        ok((await call("cupping_group_join", { p_group: g.id }, cupper2.token)).json === "cupper", "a certified cupper takes a seat");
+        ok((await rest("space_posts", { method: "POST", token: cupper2.token, body: { space_id: g.space.id, author_label: "x", body: "Sample roast at Agtron 58" } })).status === 201, "the table talks in the group's own space");
+        const form = { fragrance: 8.25, flavor: 8, aftertaste: 7.75, acidity: 8, body: 7.5, balance: 7.75, uniformity: 10, clean_cup: 10, sweetness: 10, overall: 8, defects: 0 };
+        ok((await call("cupping_submit", { p_group: g.id, p_scores: form }, cupper2.token)).status >= 400, "no scores before the convener opens scoring");
+        ok((await call("cupping_group_start", { p_group: g.id }, cupper2.token)).status >= 400, "only the convener opens scoring");
+        await call("cupping_group_start", { p_group: g.id }, cupper.token);
+        ok((await call("cupping_submit", { p_group: g.id, p_scores: { ...form, flavor: 8.1 } }, cupper2.token)).status >= 400, "SCA ranges are enforced (quarter points)");
+        ok((await call("cupping_submit", { p_group: g.id, p_scores: form, p_descriptors: ["Jasmine", "stone fruit"] }, cupper2.token)).json?.total === 85.25, "a cupper submits a form; the total is computed");
+        await call("cupping_submit", { p_group: g.id, p_scores: { ...form, flavor: 8.5, overall: 8.5 }, p_descriptors: ["jasmine"] }, cupper.token);
+        ok(((await call("cupping_group_detail", { p_group: g.id }, cupper2.token)).json?.scores ?? null) === null, "blind: nobody sees others' scores until the table closes");
+        ok((await call("cupping_group_close", { p_group: g.id }, cupper2.token)).status >= 400, "only the convener closes the table");
+        const result = (await call("cupping_group_close", { p_group: g.id }, cupper.token)).json;
+        ok(result?.cuppers === 2 && Number(result.mean) === 85.75 && result.descriptors[0] === "jasmine", "closing computes the panel result", result);
+        ok(sql(`select count(*) from cupping_scores where lot_id = '${lot}'`) === "1", "the lot's public record gets one panel row");
+        const farmHome = (await call("home_space", {}, farmer.token)).json;
+        ok((await call("space_feed", { p_space: farmHome.id }, fan.token)).json?.length === 0, "nothing posts into the farmer's space before they accept");
+        const det = (await call("cupping_group_detail", { p_group: g.id }, farmer.token)).json;
+        const farmLink = det.links.find((l) => l.party === "farmer");
+        ok(farmLink?.canDecide === true && (await call("cupping_link_decide", { p_link: farmLink.id, p_accept: true }, owner.token)).status >= 400, "only the space owner decides the link");
+        ok((await call("cupping_link_decide", { p_link: farmLink.id, p_accept: true }, farmer.token)).json === "accepted", "the farmer accepts");
+        const farmPosts = (await call("space_feed", { p_space: farmHome.id }, fan.token)).json;
+        ok(farmPosts?.[0]?.kind === "cupping" && farmPosts[0].cupping?.result?.mean, "the panel result posts into the farmer's space", farmPosts?.[0]);
+        const roastLink = det.links.find((l) => l.party === "roaster");
+        await call("cupping_link_decide", { p_link: roastLink.id, p_accept: false }, owner.token);
+        ok((await call("space_feed", { p_space: home.id }, fan.token)).json?.every((x) => x.kind !== "cupping"), "a declined link posts nothing");
+        ok((await call("cupping_group_detail", { p_group: g.id }, null)).json?.result?.cuppers === 2, "anyone reads a closed table's result");
+        ok((await rest("space_posts", { method: "POST", token: cupper.token, body: { space_id: g.space.id, author_label: "x", body: "fake", cupping_group_id: g.id } })).status >= 400, "members cannot forge cupping result posts");
+      } finally {
+        mock.close();
+      }
+    },
+  },
 ];

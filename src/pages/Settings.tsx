@@ -530,6 +530,14 @@ const KEY_GROUPS: { title: string; note: string; keys: { name: string; label: st
     ],
   },
   {
+    title: "CLOUDFLARE STREAM (VIDEO AND LIVE)",
+    note: "Uploaded videos and live broadcasts in Spaces. Subscribe to Stream in your Cloudflare account, then create an API token with the Stream: Edit permission. The account id is on the dashboard's overview page.",
+    keys: [
+      { name: "CLOUDFLARE_ACCOUNT_ID", label: "Account id", secret: false },
+      { name: "CLOUDFLARE_STREAM_TOKEN", label: "API token (Stream: Edit)", secret: true },
+    ],
+  },
+  {
     title: "SITE",
     note: "The public address of the app (used for checkout returns and links in widgets).",
     keys: [{ name: "SITE_URL", label: "Site URL", secret: false, placeholder: "https://auctum.app" }],

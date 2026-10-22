@@ -137,6 +137,10 @@ Your desk (`/app/biz?tier=shop`) has **12 native tools**, plus two Inherited Lay
 - **Margin Dashboard:** full-screen COGS-to-price view per SKU.
 - **Procurement Ledger:** every purchase joined to its listing, with running totals and **CSV export**.
 
+## 7b. Community (Feed)
+
+Post new menu items, latte-art videos and events from your shop's space, follow your roasters' spaces, and go **LIVE** for a tasting. Followers and members are notified when you go live.
+
 ## 8. Learning (Learn)
 
 - **Track F — Buyer Literacy** (free, optional) gives bar staff the facts behind the story: reading a verification record, why cup scores are never rounded, retained samples, EUDR documentation.

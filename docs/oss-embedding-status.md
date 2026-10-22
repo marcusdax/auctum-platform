@@ -60,6 +60,22 @@ Test coverage: `node scripts/platform-e2e.mjs <api> <anon key> <db container> [s
 | **chatwoot/chatwoot** (MIT core, pattern) | Feed → For sale on the network; product cards; profiles | "Contact seller" from a post, product or profile becomes a lead in the seller's CRM with a notification | `business` |
 | CRM, email and automations for every persona | Buyers CRM (farmer), Customer Feed (roaster) | The shop's CRM, campaigns and automations now serve farmers (CRM + buyer updates, free, 500 emails a month) and roasters (CRM in Pro; campaigns and automations in Business); automations start on `first_order` and `order_shipped` | `business` |
 
+### Social layer (added 2026-10-22)
+
+HumHub is a PHP/Yii application (AGPL), so its model is rebuilt natively on Supabase rather than embedded: one login, one database, RLS everywhere, no AGPL code copied.
+
+| Project | Pattern taken | Where | e2e section |
+|---|---|---|---|
+| **humhub/humhub** | Spaces per member and community, streams (topic channels), follow vs join, pinned posts, mentions, topics, unread counts, moderation and reports | Feed → Spaces | `social` |
+| **bluesky-social/social-app** (MIT) | Thread layout, optimistic reactions, "new posts" pill, share sheet, clear end-of-feed marker | PostCard, Commons | `social` |
+| **mastodon/mastodon** (AGPL, pattern) + **misskey-dev/misskey** (AGPL, pattern) | #topic extraction and trending topics; emoji reactions with one reaction per member | Commons, PostCard | `social` |
+| **pixelfed/pixelfed** (AGPL, pattern) | Multi-photo posts, grid and swipeable lightbox, client-side compression | Composer, PostCard | `social` |
+| **owncast/owncast** (MIT, pattern) | Go-live flow from the space, live badge and "live now" rail, replay after the broadcast | GoLive, Spaces hub | `social` |
+| **Chocobozzz/PeerTube** (AGPL, evaluated) | Video hosting — replaced by Cloudflare Stream (transcoding, adaptive playback, WebRTC live) | `media` function | `social` |
+| **forem/forem** + **discourse/discourse** (patterns) | Engagement ranking with time decay (score / (age+2)^1.5), threaded replies, report-to-moderator | Commons TOP, replies, reports | `social` |
+
+Engagement design: reactions, mentions, follows, unread counts, live notifications and share links drive return visits; deliberately left out are streak pressure, fake scarcity, auto-playing endless video and notification bait. Email notifications stay opt-in, and the feed ends with "You're all caught up".
+
 ## 2. Still partial (🟡)
 
 | Project | Missing | Why / next step |
@@ -68,7 +84,7 @@ Test coverage: `node scripts/platform-e2e.mjs <api> <anon key> <db container> [s
 | Artisan | Live roast capture from hardware | Stays in Artisan desktop by design; import is complete |
 | Foodsoft | Payments recorded automatically from Stripe/bank | Payments are recorded by the coordinator today; a Stripe payment link per member balance is the next step |
 | Medusa | Stock reservations on draft orders | Draft orders do not hold inventory yet |
-| HumHub | Non-image file attachments | Images only (3 MB, JPEG/PNG/WebP) |
+| HumHub | Non-image file attachments (PDF, documents) | Photos (up to 10 per post) and Stream video today; a `space-files` bucket is the next step |
 | Mercur / Spree | Online card checkout | Orders are paid by invoice offline today; Stripe Connect checkout (each seller's own Stripe account, Auctum's 1–1.5 % fee) is the next step |
 
 ## 3. Evaluated, not embedded (❌)
@@ -101,6 +117,7 @@ Nothing below can be done from code: each needs your accounts, keys or a decisio
 | 8 | **Name QC managers**: insert their user ids into `edu_staff_roles` | Assessor desk, lesson media, course authoring |
 | 9 | **Anthropic API key** for the Copartner: create one in the Claude Console (set a monthly spend limit there), then `supabase secrets set ANTHROPIC_API_KEY=…` | The AI expert guide on every page. Optional backup when Claude credit runs out: a free Gemini API key from Google AI Studio → `supabase secrets set FALLBACK_AI_API_KEY=…` (read the Gemini free-tier data and EU/UK terms in Ops Manual §2d first) |
 | 10 | **Legal review** of the Vietnamese pass-through attestation text and the certificate wording | Production use of Track D attestations |
+| 11 | **Cloudflare Stream**: subscribe in the Cloudflare dashboard, create an API token with Stream: Edit, paste it and the account id in Settings → Platform keys | Video uploads and live broadcasts in Spaces |
 
 ## 5. Remaining engineering (I can build these)
 
