@@ -12,6 +12,7 @@ import { EASE, seededInt, sharePctForScore } from "@/components/proof/utils";
 import { fetchCuppingScores, fetchLots, fetchProfileByHandle, fetchReviews, fetchTrustBadges } from "@/lib/supabase";
 import { followProfile, readSessionJSON, writeSessionJSON } from "@/components/app/communityWrites";
 import type { CuppingScore, Lot, Profile, Review, TrustBadge } from "@/lib/fallback-data";
+import { ProducerShopfront } from "@/components/oss/CycleOps";
 
 /* ---------------- featured plate / narrative config per handle ---------------- */
 
@@ -440,6 +441,9 @@ export default function ProfilePage() {
           </div>
         </div>
       </section>
+
+      {/* S3b — shopfront: listings + open buying cycles (Open Food Network enterprise page) */}
+      <ProducerShopfront sellerId={profile.id} />
 
       {/* S4 — reviews & cupping scores */}
       <section className="border-b border-[var(--hairline)]" aria-label="Reviews and cupping scores">

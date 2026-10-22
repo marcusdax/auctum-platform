@@ -414,4 +414,50 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok(g1?.score !== undefined && g2?.duplicate === true, "replaying a queued offline submission is harmless (graded once)");
     },
   },
+  {
+    name: "cycles",
+    async run({ rest, rpc, sql, user, run, ok }) {
+      console.log("11. Open Food Network / Foodsoft — cycle commits, pro-rata, fees, draft orders, member account");
+      const coord = await user("coord", "roaster", "roaster_pro");
+      const m1 = await user("member1", "roaster");
+      const m2 = await user("member2", "roaster");
+      const seller = sql("select id from profiles limit 1");
+      const listing = sql(`insert into listings (seller_id, listing_type, title, price_per_kg, quantity_kg, min_commit_kg, status) values ('${seller}', 'group_buy', 'Cycle lot ${run}', 10, 100, 5, 'open') returning id`).split("\n")[0];
+      const cyc = await rest("order_cycles", { method: "POST", token: coord.token, body: { name: `Nov ${run}`, coordinator_label: "Co-op", listing_ids: [listing], opens_at: new Date(Date.now() - 3600e3).toISOString(), closes_at: new Date(Date.now() + 86400e3).toISOString(), status: "open", fee_pct: 5, fee_flat_usd: 2 } });
+      ok(cyc.status === 201, "the coordinator opens a cycle with a 5 % + $2 fee", cyc.text);
+      const cid = cyc.json[0].id;
+      ok((await rpc("cycle_commit", { p_cycle: cid, p_listing: listing, p_kg: 80 })).status >= 400, "anonymous visitors cannot commit to a cycle");
+      ok((await rpc("cycle_commit", { p_cycle: cid, p_listing: listing, p_kg: 2 }, m1.token)).status >= 400, "commitments under the listing minimum are refused");
+      await rpc("cycle_commit", { p_cycle: cid, p_listing: listing, p_kg: 50 }, m1.token);
+      const c1 = (await rpc("cycle_commit", { p_cycle: cid, p_listing: listing, p_kg: 80 }, m1.token)).json;
+      ok(c1?.committedKg == 80, "a second commit replaces the member's first (one line per member)", c1);
+      const c2 = (await rpc("cycle_commit", { p_cycle: cid, p_listing: listing, p_kg: 40 }, m2.token)).json;
+      ok(c2?.committedKg == 120 && c2.availableKg == 100, "commitments aggregate across members (120 of 100 kg — over-subscribed)");
+      ok((await rpc("cycle_finalize", { p_cycle: cid }, m1.token)).status >= 400, "only the coordinator finalizes");
+      ok((await rpc("cycle_finalize", { p_cycle: cid }, coord.token)).status >= 400, "a cycle still taking commitments cannot be finalized");
+      await rest(`order_cycles?id=eq.${cid}`, { method: "PATCH", token: coord.token, body: { status: "closed" } });
+      ok((await rpc("cycle_commit", { p_cycle: cid, p_listing: listing, p_kg: 10 }, m2.token)).status >= 400, "a closed cycle takes no more commitments");
+      ok((await rpc("cycle_withdraw", { p_cycle: cid, p_listing: listing }, m2.token)).status >= 400, "… and commitments are final once it closes");
+      const fin = (await rpc("cycle_finalize", { p_cycle: cid }, coord.token)).json;
+      ok(fin?.draftOrders === 2 && fin.proRata === 2, "finalize writes one draft order per member and flags the pro-rata cut", fin);
+      const alloc = sql(`select string_agg(allocated_kg::text, ',' order by quantity_kg desc) from group_buy_commits where cycle_id = '${cid}'`);
+      ok(alloc === "66.7,33.3", "100 kg is split pro-rata 80:40 → 66.7 + 33.3 kg (never more than available)", alloc);
+      const acct = (await rpc("my_cycle_account", {}, m1.token)).json;
+      const mine = acct?.cycles?.find((c) => c.cycleId === cid);
+      // 66.7 kg × $10 = 667.00; fee 5 % = 33.35 + 2.00
+      ok(mine && Number(mine.balanceUsd) === 702.35 && mine.lines.length === 2, "the member's account shows goods + fee = $702.35", mine);
+      ok((await rest(`cycle_ledger?cycle_id=eq.${cid}`, { token: m1.token })).json?.length === 2, "a member reads only their own ledger lines");
+      ok((await rest(`cycle_ledger?cycle_id=eq.${cid}`, { token: coord.token })).json?.length === 4, "the coordinator reads the whole cycle");
+      ok((await rpc("cycle_record_payment", { p_cycle: cid, p_member: m1.id, p_amount: 800 }, coord.token)).status >= 400, "overpayments are refused");
+      const pay = (await rpc("cycle_record_payment", { p_cycle: cid, p_member: m1.id, p_amount: 702.35 }, coord.token)).json;
+      ok(pay && Number(pay.balance) === 0, "a full payment settles the member to zero");
+      const order = mine.commits[0].orderId;
+      ok((await rpc("confirm_draft_order", { p_order: order }, m2.token)).status >= 400, "another member cannot confirm someone's draft order");
+      const conf = await rpc("confirm_draft_order", { p_order: order }, m1.token);
+      ok(conf.json === "placed", "the member confirms their draft order → placed", conf.text);
+      ok((await rpc("cycle_finalize", { p_cycle: cid }, coord.token)).json?.duplicate === true, "finalizing twice is harmless");
+      const shop = (await rpc("producer_shopfront", { p_seller: seller })).json;
+      ok(shop?.listings?.some((l) => l.id === listing), "the producer shopfront lists the seller's listings publicly");
+    },
+  },
 ];

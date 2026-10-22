@@ -497,9 +497,15 @@ function CommitModal({
     setPhase("busy");
     let local = false;
     try {
-      const { error } = await supabase
-        .from("group_buy_commits")
-        .insert({ listing_id: gb.id, buyer_id: null, quantity_kg: qty });
+      // signed in + an open order cycle carries this listing → a member commitment (charged on finalize)
+      const { data: auth } = await supabase.auth.getUser();
+      const now = new Date().toISOString();
+      const { data: open } = auth.user
+        ? await supabase.from("order_cycles").select("id").contains("listing_ids", [gb.id]).in("status", ["upcoming", "open"]).lte("opens_at", now).gte("closes_at", now).limit(1)
+        : { data: null };
+      const { error } = open?.length
+        ? await supabase.rpc("cycle_commit", { p_cycle: open[0].id, p_listing: gb.id, p_kg: qty })
+        : await supabase.from("group_buy_commits").insert({ listing_id: gb.id, buyer_id: null, quantity_kg: qty });
       if (error) local = true;
     } catch {
       local = true;
@@ -1168,8 +1174,8 @@ export default function Market() {
   const [tab, setTab] = useState<TabKey>(
     typeof window !== "undefined" && window.location.hash === "#brave-few"
       ? "brave"
-      : typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "rfq"
-        ? "rfq"
+      : typeof window !== "undefined" && TABS.some(([k]) => k === new URLSearchParams(window.location.search).get("tab"))
+        ? (new URLSearchParams(window.location.search).get("tab") as TabKey)
         : tier === "farmer"
         ? "cherry"
         : "lots",

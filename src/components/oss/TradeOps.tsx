@@ -35,6 +35,7 @@ import { Btn, Cap, Err, In, Lbl, ModeNote, Receipt, Sel, Table, fmtDate, fmtUsd 
 import { MOISTURE_BAND } from "@/lib/education/policy";
 import { checkGate, storedLocale, type ReadinessAction } from "@/lib/education/api";
 import { CustomerGroups } from "@/components/oss/Commerce";
+import { CycleCommitBox } from "@/components/oss/CycleOps";
 import { useAuth } from "@/lib/auth";
 
 const ROASTER = "var(--c-roaster)";
@@ -67,7 +68,7 @@ const FALLBACK_LISTINGS: ListingLite[] = [
   { id: "5413a392-2611-49ac-a215-917d38fc5486", title: "Cherry Bulk Buy · Đắk Lắk Harvest Pool", listing_type: "cherry_bulk", price_per_kg: 3.2, quantity_kg: 4000, min_commit_kg: 4000 },
 ];
 
-function useLiveList<T>(table: string, cols: string, fallback: T[]): T[] {
+function useLiveList<T>(table: string, cols: string, fallback: T[], reloadKey = 0): T[] {
   const [rows, setRows] = useState<T[]>(fallback);
   useEffect(() => {
     let cancelled = false;
@@ -82,7 +83,7 @@ function useLiveList<T>(table: string, cols: string, fallback: T[]): T[] {
     return () => {
       cancelled = true;
     };
-  }, [table, cols]);
+  }, [table, cols, reloadKey]);
   return rows;
 }
 
@@ -553,17 +554,22 @@ interface Commit {
   buyer_id: string | null;
   quantity_kg: number;
   created_at: string;
+  cycle_id?: string | null;
+  member_id?: string | null;
+  allocated_kg?: number | null;
 }
 
 export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
   const cycles = useTable<OrderCycle>("order_cycles", SEED_ORDER_CYCLES, { column: "opens_at" });
   const ledger = useTable<CycleLedgerEntry>("cycle_ledger", SEED_CYCLE_LEDGER, { column: "created_at" });
   const listings = useLiveList<ListingLite>("listings", "id,title,listing_type,price_per_kg,quantity_kg,min_commit_kg", FALLBACK_LISTINGS);
-  const commits = useLiveList<Commit>("group_buy_commits", "id,listing_id,buyer_id,quantity_kg,created_at", []);
+  const [tick, setTick] = useState(0);
+  const commits = useLiveList<Commit>("group_buy_commits", "id,listing_id,buyer_id,quantity_kg,created_at,cycle_id,member_id,allocated_kg", [], tick);
+  const { user } = useAuth();
   const profiles = useLiveList<{ id: string; display_name: string }>("profiles", "id,display_name", []);
   const [sel, setSel] = useState<string>(SEED_ORDER_CYCLES[0].id);
   const [pay, setPay] = useState({ member: "", amount: "" });
-  const [nf, setNf] = useState({ name: "", opens: "", closes: "", listing: FALLBACK_LISTINGS[2].id });
+  const [nf, setNf] = useState({ name: "", opens: "", closes: "", listing: FALLBACK_LISTINGS[2].id, feePct: "", feeFlat: "" });
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const now = new Date().toISOString();
@@ -572,7 +578,10 @@ export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
   // the window, not a flag, decides openness (OFN): upcoming/open follow the clock
   const effective = (c: OrderCycle): OrderCycle["status"] => (c.status === "closed" || c.status === "finalized" ? c.status : now < c.opens_at ? "upcoming" : now <= c.closes_at ? "open" : "closed");
 
-  const cycleCommits = (c: OrderCycle) => commits.filter((x) => c.listing_ids.includes(x.listing_id) && x.created_at >= c.opens_at && x.created_at <= c.closes_at);
+  // a commitment made through cycle_commit names its cycle; legacy card commits count by window
+  const cycleCommits = (c: OrderCycle) => commits.filter((x) => (x.cycle_id ? x.cycle_id === c.id : c.listing_ids.includes(x.listing_id) && x.created_at >= c.opens_at && x.created_at <= c.closes_at));
+  // the server owns settlement when the cycle is a live row this account coordinates
+  const serverOwned = (c: OrderCycle) => cycles.mode === "LIVE" && !!user && c.account_id === user.id;
   const entries = ledger.rows.filter((l) => l.cycle_id === cyc?.id);
   const balances = useMemo(() => {
     const m = new Map<string, number>();
@@ -591,6 +600,15 @@ export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
     if (st === "open") {
       await cycles.update(cyc.id, { status: "closed" });
       return setMsg("CYCLE CLOSED EARLY — NO FURTHER COMMITMENTS");
+    }
+    if (st === "closed" && serverOwned(cyc)) {
+      if (cyc.status !== "closed") await cycles.update(cyc.id, { status: "closed" });
+      const { data, error } = await supabase.rpc("cycle_finalize", { p_cycle: cyc.id });
+      if (error) return setErr(error.message.toUpperCase());
+      const r = data as { members: number; draftOrders: number; chargedUsd: number; proRata: number };
+      await Promise.all([cycles.reload(), ledger.reload()]);
+      setTick((n) => n + 1);
+      return setMsg(`FINALIZED — ${r.members} MEMBERS CHARGED ${fmtUsd(Number(r.chargedUsd))} · ${r.draftOrders} DRAFT ORDERS${r.proRata ? ` · ${r.proRata} CUT PRO-RATA (OVER-SUBSCRIBED)` : ""}`);
     }
     if (st === "closed") {
       // Foodsoft settlement: each member is charged for their committed kg
@@ -613,6 +631,14 @@ export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
     if (!cyc || !pay.member || !(amt > 0)) return setErr("MEMBER AND A POSITIVE AMOUNT ARE REQUIRED.");
     const owed = balances.find((b) => b.member === pay.member)?.bal ?? 0;
     if (amt > owed + 0.005) return setErr(`MEMBER OWES ${fmtUsd(owed)} — OVERPAYMENTS ARE NOT LEDGERED.`);
+    const memberId = entries.find((x) => x.member_label === pay.member && x.member_id)?.member_id;
+    if (serverOwned(cyc) && memberId) {
+      const { error } = await supabase.rpc("cycle_record_payment", { p_cycle: cyc.id, p_member: memberId, p_amount: amt });
+      if (error) return setErr(error.message.toUpperCase());
+      await ledger.reload();
+      setPay({ member: "", amount: "" });
+      return setMsg(`PAYMENT ${fmtUsd(amt)} FROM ${pay.member.toUpperCase()} LEDGERED`);
+    }
     await ledger.insert({ cycle_id: cyc.id, member_label: pay.member, kind: "payment", amount_usd: -amt, memo: "Payment received", created_at: new Date().toISOString() });
     setPay({ member: "", amount: "" });
     setMsg(`PAYMENT ${fmtUsd(amt)} FROM ${pay.member.toUpperCase()} LEDGERED`);
@@ -623,9 +649,9 @@ export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
     setErr(null);
     if (!nf.name.trim() || !nf.opens || !nf.closes) return setErr("NAME, OPEN AND CLOSE DATES ARE REQUIRED.");
     if (nf.closes <= nf.opens) return setErr("THE WINDOW MUST CLOSE AFTER IT OPENS.");
-    const row = await cycles.insert({ name: nf.name.trim(), coordinator_label: "Meridian Roast Works", listing_ids: [nf.listing], opens_at: new Date(nf.opens).toISOString(), closes_at: new Date(`${nf.closes}T23:59:00`).toISOString(), status: "upcoming", created_at: new Date().toISOString() });
+    const row = await cycles.insert({ name: nf.name.trim(), coordinator_label: "Meridian Roast Works", listing_ids: [nf.listing], opens_at: new Date(nf.opens).toISOString(), closes_at: new Date(`${nf.closes}T23:59:00`).toISOString(), status: "upcoming", created_at: new Date().toISOString(), fee_pct: Number(nf.feePct) || 0, fee_flat_usd: Number(nf.feeFlat) || 0 });
     setSel(row.id);
-    setNf({ ...nf, name: "", opens: "", closes: "" });
+    setNf({ ...nf, name: "", opens: "", closes: "", feePct: "", feeFlat: "" });
   };
 
   return (
@@ -679,7 +705,17 @@ export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
                   return [l?.title ?? id.slice(0, 8), l?.price_per_kg != null ? fmtUsd(Number(l.price_per_kg)) : "—", `${kg} / ${l?.min_commit_kg ?? l?.quantity_kg ?? "—"} KG`];
                 })}
               />
-              <Cap className="mt-2">COMMITMENTS ARE MADE ON THE MARKET'S GROUP-BUY CARDS AND COUNT HERE WHEN THEY FALL INSIDE THE WINDOW.</Cap>
+              <Cap className="mt-2">
+                {Number(cyc.fee_pct ?? 0) || Number(cyc.fee_flat_usd ?? 0) ? `CYCLE FEE ${cyc.fee_pct ?? 0}% + ${fmtUsd(Number(cyc.fee_flat_usd ?? 0))} PER MEMBER · ` : ""}OVER-SUBSCRIBED LISTINGS ARE ALLOCATED PRO-RATA ON FINALIZE.
+              </Cap>
+              {effective(cyc) === "open" && cycles.mode === "LIVE" && (
+                <CycleCommitBox
+                  cycleId={cyc.id}
+                  accent={accent}
+                  listings={cyc.listing_ids.map((id) => ({ id, title: listings.find((x) => x.id === id)?.title ?? id.slice(0, 8), min_commit_kg: listings.find((x) => x.id === id)?.min_commit_kg }))}
+                  onDone={() => setTick((n) => n + 1)}
+                />
+              )}
             </div>
             <div>
               <Cap>SHARED LEDGER — MEMBER BALANCES</Cap>
@@ -709,8 +745,10 @@ export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
       )}
       <Receipt msg={msg} accent={accent} />
       <Err msg={err} />
-      <form onSubmit={create} className="mt-4 grid gap-2 sm:grid-cols-5">
+      <form onSubmit={create} className="mt-4 grid gap-2 sm:grid-cols-7">
         <In placeholder="Cycle name" value={nf.name} onChange={(e) => setNf({ ...nf, name: e.target.value })} />
+        <In type="number" step="0.5" min={0} max={20} placeholder="Fee %" aria-label="Fee percent" value={nf.feePct} onChange={(e) => setNf({ ...nf, feePct: e.target.value })} />
+        <In type="number" step="0.5" min={0} placeholder="Fee $" aria-label="Flat fee per member" value={nf.feeFlat} onChange={(e) => setNf({ ...nf, feeFlat: e.target.value })} />
         <In type="date" aria-label="Opens" value={nf.opens} onChange={(e) => setNf({ ...nf, opens: e.target.value })} />
         <In type="date" aria-label="Closes" value={nf.closes} onChange={(e) => setNf({ ...nf, closes: e.target.value })} />
         <Sel value={nf.listing} onChange={(e) => setNf({ ...nf, listing: e.target.value })}>

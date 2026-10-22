@@ -9,6 +9,7 @@ import { FarmLogs, OdkForm, PlotGeo } from "@/components/oss/FarmerOps";
 import { ArtisanImport, RecipeDiff } from "@/components/oss/RoastProfiles";
 import { INTAKE_LOTS, OrderCycles, PriceLists, QualityInspectionPanel, RfqBoard } from "@/components/oss/TradeOps";
 import { GreenInventory } from "@/components/oss/Commerce";
+import { MyCycleAccount } from "@/components/oss/CycleOps";
 import { PosRegister, PosShift } from "@/components/oss/PosOps";
 import { Automations, Campaigns, Crm } from "@/components/oss/ShopMarketing";
 import { PunchCards, Referrals } from "@/components/oss/ShopLoyalty";
@@ -47,7 +48,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
   "lot-verify": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["BADGE LEDGER", base], ["INTAKE QC", <QualityInspectionPanel key="q" />], ["GREEN INVENTORY", <GreenInventory key="g" lots={INTAKE_LOTS} />]]} />,
   "order-pipeline": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PIPELINE", base], ["RFQ", <RfqBoard key="r" />]]} />,
   "menu-builder": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["PRICE LISTS", <PriceLists key="p" />]]} />,
-  "cooperative-purchase": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["GROUP BUYS", base], ["ORDER CYCLES", <OrderCycles key="c" accent={accent} />]]} />,
+  "cooperative-purchase": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["GROUP BUYS", base], ["ORDER CYCLES", <OrderCycles key="c" accent={accent} />], ["MY ACCOUNT", <MyCycleAccount key="m" accent={accent} />]]} />,
 
   /* SHOP */
   "menu-engineering": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["MATRIX", base], ["RECIPE COSTING", <RecipeCosting key="r" />]]} />,

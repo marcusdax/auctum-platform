@@ -224,13 +224,13 @@ export const SEED_SPACE_POSTS: SpacePost[] = [
 ];
 
 /* ---------- Open Food Network / Foodsoft — order cycles + shared ledger ---------- */
-export interface OrderCycle { id: string; name: string; coordinator_label: string; listing_ids: string[]; opens_at: string; closes_at: string; status: "upcoming" | "open" | "closed" | "finalized"; created_at: string }
+export interface OrderCycle { id: string; name: string; coordinator_label: string; listing_ids: string[]; opens_at: string; closes_at: string; status: "upcoming" | "open" | "closed" | "finalized"; created_at: string; fee_pct?: number; fee_flat_usd?: number; account_id?: string | null }
 export const SEED_ORDER_CYCLES: OrderCycle[] = [
   { id: sid(18, 1), name: "Nov green-coffee window", coordinator_label: "Meridian Roast Works", listing_ids: [LISTING.LIBERICA_GB, LISTING.ROBUSTA], opens_at: "2026-10-15T00:00:00Z", closes_at: "2026-11-05T23:59:00Z", status: "open", created_at: "2026-10-10T10:00:00Z" },
   { id: sid(18, 2), name: "Dec cherry pool — Đắk Lắk", coordinator_label: "Tôi Nguyễn", listing_ids: [LISTING.CHERRY], opens_at: "2026-11-10T00:00:00Z", closes_at: "2026-12-20T23:59:00Z", status: "upcoming", created_at: "2026-10-10T10:00:00Z" },
   { id: sid(18, 3), name: "Oct Java Arabica split", coordinator_label: "Kilo Coffee Roasters", listing_ids: [LISTING.JAVA], opens_at: "2026-09-20T00:00:00Z", closes_at: "2026-10-10T23:59:00Z", status: "finalized", created_at: "2026-09-15T10:00:00Z" },
 ];
-export interface CycleLedgerEntry { id: string; cycle_id: string; member_label: string; kind: "charge" | "payment" | "adjustment"; amount_usd: number; memo: string; created_at: string }
+export interface CycleLedgerEntry { id: string; cycle_id: string; member_label: string; member_id?: string | null; kind: "charge" | "payment" | "adjustment"; amount_usd: number; memo: string; created_at: string }
 export const SEED_CYCLE_LEDGER: CycleLedgerEntry[] = [
   { id: sid(19, 1), cycle_id: sid(18, 3), member_label: "Kilo Coffee Roasters", kind: "charge", amount_usd: 1056.0, memo: "60 kg × $17.60", created_at: "2026-10-11T10:00:00Z" },
   { id: sid(19, 2), cycle_id: sid(18, 3), member_label: "Meridian Roast Works", kind: "charge", amount_usd: 1056.0, memo: "60 kg × $17.60", created_at: "2026-10-11T10:00:00Z" },
