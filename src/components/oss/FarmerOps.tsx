@@ -10,11 +10,13 @@
  *  PlotGeo   (farmOS + TerraTrac geodata): export plots as GeoJSON; import a
  *            GeoJSON Point or Polygon (centroid + area in ha) as a new plot.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { SUPABASE_URL, supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
+import { BUILT_IN_FORMS, HARVEST_FORM, type FormDefinition } from "@/lib/forms";
+import { toXForm } from "@/lib/xform";
 import { useTable } from "@/lib/store";
-import { runForm, surveyCsv, type SurveyRow, type Values } from "@/lib/xlsform";
-import { CONSTANTS, MOISTURE_BAND } from "@/lib/education/policy";
+import { choicesCsv, repeatsOf, runForm, surveyCsv, type SurveyRow, type Values } from "@/lib/xlsform";
 import { outboxFlush, outboxRead, outboxWrite, useOnline } from "@/lib/offline";
 import { downloadText } from "@/lib/zip";
 import { hash8 } from "@/components/primitives/biztools";
@@ -56,33 +58,11 @@ function usePlots() {
 }
 
 /* ================================================================== */
-/* ODK-style form                                                       */
+/* ODK-style forms (getodk/collect) — library, question types, repeats   */
 /* ================================================================== */
 
-export const HARVEST_SURVEY: SurveyRow[] = [
-  { type: "select_one", name: "plot", label: "Plot", required: true, choices: [] },
-  { type: "date", name: "harvest_date", label: "Harvest date", required: true, constraint: ". <= ${today_iso}", constraint_message: "Harvest date cannot be in the future." },
-  {
-    type: "select_one",
-    name: "stage",
-    label: "What are you weighing?",
-    required: true,
-    choices: [
-      { value: "cherry", label: "Fresh cherry" },
-      { value: "parchment", label: "Wet parchment" },
-      { value: "dried", label: "Dried green / dry parchment" },
-    ],
-  },
-  { type: "decimal", name: "weight_kg", label: "Weight (kg)", required: true, constraint: ". > 0 and . <= 5000", constraint_message: "Weight must be between 0 and 5,000 kg per entry." },
-  { type: "decimal", name: "brix", label: "Cherry Brix (°Bx)", relevant: "${stage} = 'cherry'", constraint: ". >= 5 and . <= 35", constraint_message: "Brix outside 5–35 — re-check the refractometer.", hint: "Ripe red cherry usually reads 18–26." },
-  { type: "decimal", name: "ph", label: "Ferment pH", relevant: "${stage} != 'dried'", constraint: ". >= 2.5 and . <= 7.5", constraint_message: "pH outside 2.5–7.5 — re-calibrate the probe." },
-  { type: "decimal", name: "temp_c", label: "Ferment / bed temperature (°C)", constraint: ". >= -5 and . <= 60", constraint_message: "Temperature outside −5–60 °C." },
-  // the Exhibit A band and the floor come from the education policy module — one edit changes form, QC and training
-  { type: "decimal", name: "moisture_pct", label: "Moisture (%)", relevant: "${stage} != 'cherry'", required: true, constraint: `if(\${stage} = 'dried', . >= ${MOISTURE_BAND.min} and . <= ${MOISTURE_BAND.max}, . >= ${MOISTURE_BAND.min} and . <= 60)`, constraint_message: `Dried coffee must read ${MOISTURE_BAND.min}–${MOISTURE_BAND.max}% before bagging (Revenue Share Exhibit A).` },
-  { type: "calculate", name: "green_lb", label: "Green-equivalent lb", relevant: "${stage} = 'dried'", calculation: "round(${weight_kg} * 2.20462, 1)" },
-  { type: "calculate", name: "floor_usd", label: `Floor value @ $${CONSTANTS.floorPerLb}/lb`, relevant: "${stage} = 'dried'", calculation: `round(\${green_lb} * ${CONSTANTS.floorPerLb}, 2)` },
-  { type: "text", name: "note", label: "Note", constraint: "string-length(.) <= 280", constraint_message: "Keep notes to 280 characters." },
-];
+/** Kept for callers of the previous export: the built-in harvest survey. */
+export const HARVEST_SURVEY: SurveyRow[] = HARVEST_FORM.survey;
 
 interface QueuedHarvest {
   plot_id: string;
@@ -98,7 +78,18 @@ interface QueuedHarvest {
   queued_at: string;
 }
 
+/** A finalized submission waiting to sync (idempotent on its instance id). */
+interface QueuedSubmission {
+  instance: string;
+  form_id: string;
+  version: number;
+  data: Record<string, unknown>;
+  photos: { field: string; dataUrl: string }[];
+  queued_at: string;
+}
+
 const OUTBOX = "odk-harvest";
+const SUB_OUTBOX = "odk-submissions";
 
 async function sendHarvest(h: QueuedHarvest): Promise<boolean> {
   try {
@@ -121,29 +112,152 @@ async function sendHarvest(h: QueuedHarvest): Promise<boolean> {
   }
 }
 
+/** Shrink a photo to ≤ 1280 px JPEG so it fits field data plans and the 5 MB bucket limit. */
+async function shrinkPhoto(file: File): Promise<string> {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.8);
+}
+
+async function uploadPhoto(userId: string, instance: string, field: string, dataUrl: string): Promise<string | null> {
+  const blob = await (await fetch(dataUrl)).blob();
+  const path = `${userId}/${instance.replace(/[^\w-]/g, "")}/${field}.jpg`;
+  const { error } = await supabase.storage.from("field-photos").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+  return error ? null : path;
+}
+
+async function sendSubmission(userId: string, s: QueuedSubmission): Promise<boolean> {
+  const data = { ...s.data };
+  for (const p of s.photos) {
+    const path = await uploadPhoto(userId, s.instance, p.field, p.dataUrl);
+    if (!path) return false;
+    data[p.field] = path;
+  }
+  const { error } = await supabase.rpc("submit_form", { p_form_id: s.form_id, p_version: s.version, p_instance: s.instance, p_data: data, p_media: s.photos.map((p) => ({ field: p.field })) });
+  return !error;
+}
+
+function useFormLibrary(live: boolean): FormDefinition[] {
+  const [forms, setForms] = useState<FormDefinition[]>(BUILT_IN_FORMS);
+  useEffect(() => {
+    if (!live) return;
+    void supabase
+      .from("form_definitions")
+      .select("form_id,version,title,survey,account_id")
+      .eq("published", true)
+      .then(({ data }) => {
+        if (!data?.length) return;
+        const best = new Map<string, FormDefinition & { mine: boolean }>();
+        for (const f of data as (FormDefinition & { account_id: string | null })[]) {
+          const mine = !!f.account_id;
+          const cur = best.get(f.form_id);
+          if (!cur || (mine && !cur.mine) || (mine === cur.mine && f.version > cur.version)) best.set(f.form_id, { ...f, mine });
+        }
+        setForms([...best.values()]);
+      });
+  }, [live]);
+  return forms;
+}
+
+function ConnectCollect() {
+  const [url, setUrl] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const make = async () => {
+    setErr(null);
+    const { data, error } = await supabase.rpc("create_odk_token", { p_label: "ODK Collect" });
+    if (error) return setErr(error.message.toUpperCase());
+    setUrl(`${SUPABASE_URL}/functions/v1/odk/${(data as { token: string }).token}`);
+  };
+  return (
+    <div className="mt-4 border border-[var(--hairline)] p-3">
+      <Cap>CONNECT ODK COLLECT (ANDROID) — THE SAME FORMS, SUBMITTED STRAIGHT INTO YOUR LEDGER</Cap>
+      {url ? (
+        <div className="mt-2 space-y-1">
+          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">IN COLLECT: SETTINGS → PROJECT → SERVER → URL (SHOWN ONCE — STORE IT ON THE PHONE NOW):</p>
+          <p className="select-all break-all border border-[var(--hairline)] bg-[var(--parchment-deep)] p-2 font-mono text-[11px] text-ink">{url}</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">THEN "DOWNLOAD FORM" — HARVEST AND FERMENTATION APPEAR. FINALIZED FORMS SEND THEMSELVES WHEN THE PHONE HAS SIGNAL.</p>
+        </div>
+      ) : (
+        <div className="mt-2">
+          <Btn accent={FARMER} onClick={() => void make()}>
+            CREATE A DEVICE LINK
+          </Btn>
+        </div>
+      )}
+      <Err msg={err} />
+    </div>
+  );
+}
+
 export function OdkForm() {
   const { plots } = usePlots();
   const online = useOnline();
+  const { user } = useAuth();
+  const live = !!user;
+  const forms = useFormLibrary(live);
+  const [formId, setFormId] = useState("harvest");
+  const def = forms.find((f) => f.form_id === formId) ?? forms[0];
   const today = new Date().toISOString().slice(0, 10);
-  const [input, setInput] = useState<Values>({ harvest_date: today, stage: "cherry" });
-  const [queue, setQueue] = useState<QueuedHarvest[]>(() => outboxRead<QueuedHarvest>(OUTBOX));
+  const blank = (): Values => ({ harvest_date: today, started: today, stage: "cherry" });
+  const [input, setInput] = useState<Values>(blank);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [queue, setQueue] = useState<number>(() => outboxRead<QueuedHarvest>(OUTBOX).length + outboxRead<QueuedSubmission>(SUB_OUTBOX).length);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
+  const [gpsBusy, setGpsBusy] = useState<string | null>(null);
 
-  const survey = useMemo(() => HARVEST_SURVEY.map((r) => (r.name === "plot" ? { ...r, choices: plots.map((p) => ({ value: p.id, label: `${p.name}${p.variety ? ` · ${p.variety}` : ""}` })) } : r)), [plots]);
+  const survey = useMemo(
+    () => def.survey.map((r) => (r.name === "plot" ? { ...r, choices: plots.map((p) => ({ value: p.id, label: `${p.name}${p.variety ? ` · ${p.variety}` : ""}` })) } : r)),
+    [def, plots]
+  );
   const form = useMemo(() => runForm(survey, { ...input, today_iso: today }), [survey, input, today]);
 
   const flush = useCallback(async () => {
-    const r = await outboxFlush<QueuedHarvest>(OUTBOX, sendHarvest);
-    setQueue(outboxRead<QueuedHarvest>(OUTBOX));
-    if (r.sent) setMsg(`${r.sent} QUEUED SUBMISSION${r.sent === 1 ? "" : "S"} SYNCED${r.left ? ` · ${r.left} STILL WAITING` : ""}`);
-  }, []);
+    const a = await outboxFlush<QueuedHarvest>(OUTBOX, sendHarvest);
+    const b = user ? await outboxFlush<QueuedSubmission>(SUB_OUTBOX, (s) => sendSubmission(user.id, s)) : { sent: 0, left: outboxRead(SUB_OUTBOX).length };
+    setQueue(a.left + b.left);
+    const sent = a.sent + b.sent;
+    if (sent) setMsg(`${sent} QUEUED SUBMISSION${sent === 1 ? "" : "S"} SYNCED${a.left + b.left ? ` · ${a.left + b.left} STILL WAITING` : ""}`);
+  }, [user]);
 
   // ODK Collect behaviour: finalized forms auto-send when connectivity returns
   useEffect(() => {
-    if (online && outboxRead(OUTBOX).length) void flush();
+    if (online && (outboxRead(OUTBOX).length || outboxRead(SUB_OUTBOX).length)) void flush();
   }, [online, flush]);
+
+  const set = (k: string, val: string) => setInput((i) => ({ ...i, [k]: val }));
+
+  const captureGps = (key: string) => {
+    if (!("geolocation" in navigator)) return setErr("THIS DEVICE HAS NO GPS / LOCATION ACCESS.");
+    setGpsBusy(key);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        set(key, `${p.coords.latitude.toFixed(6)} ${p.coords.longitude.toFixed(6)} ${Math.round(p.coords.altitude ?? 0)} ${Math.round(p.coords.accuracy)}`);
+        setGpsBusy(null);
+      },
+      () => {
+        setErr("LOCATION REFUSED OR UNAVAILABLE — TYPE \"LAT LON\" BY HAND IF YOU HAVE THEM.");
+        setGpsBusy(null);
+      },
+      { enableHighAccuracy: true, timeout: 20000 }
+    );
+  };
+
+  const onPhoto = async (key: string, file: File | undefined) => {
+    if (!file) return;
+    try {
+      const url = await shrinkPhoto(file);
+      setPhotos((p) => ({ ...p, [key]: url }));
+      set(key, file.name);
+    } catch {
+      setErr("COULD NOT READ THAT IMAGE.");
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,6 +266,30 @@ export function OdkForm() {
     setMsg(null);
     if (!form.valid) return setErr("FIX THE HIGHLIGHTED FIELDS — THE FORM WILL NOT FINALIZE WITH ERRORS.");
     const v = form.values;
+    if (live) {
+      // the whole instance (repeats as arrays) goes to form_submissions; the server derives harvest/fermentation rows
+      const reps = repeatsOf(survey, v);
+      const data: Record<string, unknown> = {};
+      for (const r of survey) if (!["begin_repeat", "end_repeat"].includes(r.type) && !reps[r.name]) data[r.name] = v[r.name] ?? "";
+      for (const [g, rows] of Object.entries(reps)) {
+        data[g] = rows;
+        const inner = survey.slice(survey.findIndex((r) => r.name === g) + 1, survey.findIndex((r) => r.type === "end_repeat" && survey.indexOf(r) > survey.findIndex((x) => x.name === g)));
+        for (const r of inner) delete data[r.name];
+      }
+      const item: QueuedSubmission = { instance: `uuid:${crypto.randomUUID()}`, form_id: def.form_id, version: def.version, data, photos: Object.entries(photos).map(([field, dataUrl]) => ({ field, dataUrl })), queued_at: new Date().toISOString() };
+      const ok = online ? await sendSubmission(user!.id, item) : false;
+      if (!ok) {
+        outboxWrite(SUB_OUTBOX, [...outboxRead<QueuedSubmission>(SUB_OUTBOX), item]);
+        setQueue((n) => n + 1);
+        setMsg(`FINALIZED OFFLINE — QUEUED ON THIS DEVICE (${item.instance.slice(5, 13)}) · SENDS WHEN ONLINE`);
+      } else setMsg(`SUBMITTED — ${def.title.toUpperCase()} V${def.version} · ${item.instance.slice(5, 13)}`);
+      setInput({ ...blank(), plot: v.plot ?? "" });
+      setPhotos({});
+      setTouched(false);
+      return;
+    }
+    // signed-out demo: the harvest form writes a harvest log directly (as before)
+    if (def.form_id !== "harvest") return setErr("SIGN IN TO SUBMIT THIS FORM — DEMO MODE ONLY KEEPS HARVESTS.");
     const n = (k: string) => (v[k] === "" || v[k] === undefined ? null : Number(v[k]));
     const plot = plots.find((p) => p.id === v.plot);
     const payload = {
@@ -168,81 +306,184 @@ export function OdkForm() {
     const item: QueuedHarvest = { ...payload, hash: await sha256Hex(JSON.stringify(payload)), queued_at: new Date().toISOString() };
     const ok = online ? await sendHarvest(item) : false;
     if (!ok) {
-      const q = [...outboxRead<QueuedHarvest>(OUTBOX), item];
-      outboxWrite(OUTBOX, q);
-      setQueue(q);
+      outboxWrite(OUTBOX, [...outboxRead<QueuedHarvest>(OUTBOX), item]);
+      setQueue((q) => q + 1);
       setMsg(`FINALIZED OFFLINE — QUEUED ON THIS DEVICE (${hash8(item.hash)}) · SENDS WHEN ONLINE`);
-    } else {
-      setMsg(`SUBMITTED TO THE LEDGER — ${hash8(item.hash)}`);
-    }
-    setInput({ harvest_date: v.harvest_date, stage: v.stage, plot: v.plot });
+    } else setMsg(`SUBMITTED TO THE LEDGER — ${hash8(item.hash)}`);
+    setInput({ ...blank(), plot: v.plot ?? "" });
     setTouched(false);
   };
 
-  const set = (k: string, val: string) => setInput((i) => ({ ...i, [k]: val }));
+  const fieldInput = (f: (typeof form.fields)[number]) => {
+    const { row, value, key } = f;
+    if (row.type === "select_one")
+      return (
+        <Sel value={value} onChange={(e) => set(key, e.target.value)}>
+          <option value="">— choose —</option>
+          {row.choices?.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </Sel>
+      );
+    if (row.type === "select_multiple") {
+      const picked = new Set(value.split(/\s+/).filter(Boolean));
+      return (
+        <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1">
+          {row.choices?.map((c) => (
+            <label key={c.value} className="flex items-center gap-1 font-mono text-[11px] text-ink">
+              <input
+                type="checkbox"
+                checked={picked.has(c.value)}
+                onChange={(e) => {
+                  const n = new Set(picked);
+                  if (e.target.checked) n.add(c.value);
+                  else n.delete(c.value);
+                  set(key, [...n].join(" "));
+                }}
+              />
+              {c.label}
+            </label>
+          ))}
+        </div>
+      );
+    }
+    if (row.type === "geopoint")
+      return (
+        <span className="flex gap-2">
+          <In value={value} onChange={(e) => set(key, e.target.value)} placeholder="lat lon" />
+          <Btn accent={FARMER} onClick={() => captureGps(key)} disabled={gpsBusy === key}>
+            {gpsBusy === key ? "LOCATING…" : "USE GPS"}
+          </Btn>
+        </span>
+      );
+    if (row.type === "image")
+      return (
+        <span className="flex items-center gap-2">
+          <input type="file" accept="image/*" capture="environment" onChange={(e) => void onPhoto(key, e.target.files?.[0])} className="font-mono text-[10px]" />
+          {photos[key] && <img src={photos[key]} alt="" className="h-10 w-10 object-cover" />}
+        </span>
+      );
+    if (row.type === "text") return <Area rows={2} value={value} onChange={(e) => set(key, e.target.value)} />;
+    return <In type={row.type === "date" ? "date" : "number"} step={row.type === "decimal" ? "any" : undefined} value={value} onChange={(e) => set(key, e.target.value)} />;
+  };
+
+  // group repeat instances for display
+  const blocks: ReactNode[] = [];
+  const shown = form.fields.filter((f) => f.relevant && f.row.type !== "end_repeat");
+  for (let i = 0; i < shown.length; i++) {
+    const f = shown[i];
+    if (f.row.type === "begin_repeat") {
+      const g = f.row.name;
+      const count = Number(f.value);
+      const inner = shown.filter((x) => x.group === g);
+      blocks.push(
+        <fieldset key={`rep-${g}`} className="border border-dashed border-[var(--hairline)] p-3 sm:col-span-2">
+          <legend className="px-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">{f.row.label} · {count}</legend>
+          {Array.from({ length: count }, (_, n) => (
+            <div key={n} className="mb-2 grid gap-2 border-b border-[var(--hairline)] pb-2 sm:grid-cols-3">
+              {inner.filter((x) => x.instance === n).map((x) => (
+                <div key={x.key}>
+                  <Lbl label={`${x.row.label}${x.row.required ? " *" : ""}`}>{fieldInput(x)}</Lbl>
+                  {touched && x.error && <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-oxblood">{x.error}</p>}
+                </div>
+              ))}
+              <div className="flex items-end">
+                <Btn
+                  accent="var(--oxblood)"
+                  onClick={() =>
+                    setInput((iv) => {
+                      // drop instance n and shift the later ones down
+                      const next: Values = {};
+                      for (const [k2, val] of Object.entries(iv)) {
+                        const m = k2.match(new RegExp(`^${g}\\[(\\d+)\\]\\.(.+)$`));
+                        if (!m) next[k2] = val;
+                        else if (Number(m[1]) < n) next[k2] = val;
+                        else if (Number(m[1]) > n) next[`${g}[${Number(m[1]) - 1}].${m[2]}`] = val;
+                      }
+                      next[`${g}#count`] = String(count - 1);
+                      return next;
+                    })
+                  }
+                >
+                  REMOVE
+                </Btn>
+              </div>
+            </div>
+          ))}
+          <Btn accent={FARMER} onClick={() => set(`${g}#count`, String(count + 1))}>
+            ADD ANOTHER
+          </Btn>
+        </fieldset>
+      );
+      continue;
+    }
+    if (f.group) continue;
+    const showErr = touched && f.error;
+    if (f.row.type === "calculate") {
+      blocks.push(
+        <div key={f.key} className="border border-dashed border-[var(--hairline)] p-2">
+          <Cap>{f.row.label} (CALCULATED)</Cap>
+          <p className="mt-1 font-mono text-sm text-ink">{f.value || "—"}</p>
+        </div>
+      );
+      continue;
+    }
+    blocks.push(
+      <div key={f.key} className={f.row.type === "text" || f.row.type === "select_multiple" ? "sm:col-span-2" : undefined}>
+        <Lbl label={`${f.row.label}${f.row.required ? " *" : ""}`}>{fieldInput(f)}</Lbl>
+        {f.row.hint && !showErr && <p className="mt-0.5 font-mono text-[9px] text-slate">{f.row.hint}</p>}
+        {showErr && <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-oxblood">{f.error}</p>}
+      </div>
+    );
+  }
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Cap>XLSFORM-DEFINED FIELD FORM — RELEVANCE · CONSTRAINTS · CALCULATIONS</Cap>
+        <span className="flex items-center gap-2">
+          <Cap>FORM</Cap>
+          <Sel value={def.form_id} onChange={(e) => { setFormId(e.target.value); setInput(blank()); setPhotos({}); setTouched(false); }} className="w-auto">
+            {forms.map((f) => (
+              <option key={f.form_id} value={f.form_id}>
+                {f.title} · v{f.version}
+              </option>
+            ))}
+          </Sel>
+        </span>
         <span className="font-mono text-[9px] uppercase tracking-[0.14em]" style={{ color: online ? "var(--status-verified)" : "var(--status-review)" }}>
-          {online ? "ONLINE" : "OFFLINE — SUBMISSIONS QUEUE ON DEVICE"} · {queue.length} IN OUTBOX
+          {online ? "ONLINE" : "OFFLINE — SUBMISSIONS QUEUE ON DEVICE"} · {queue} IN OUTBOX
         </span>
       </div>
       <form onSubmit={submit} className="mt-3 grid gap-3 border border-[var(--hairline)] p-4 sm:grid-cols-2">
-        {form.fields
-          .filter((f) => f.relevant)
-          .map(({ row, value, error }) => {
-            const showErr = touched && error;
-            if (row.type === "calculate")
-              return (
-                <div key={row.name} className="border border-dashed border-[var(--hairline)] p-2">
-                  <Cap>{row.label} (CALCULATED)</Cap>
-                  <p className="mt-1 font-mono text-sm text-ink">{value || "—"}</p>
-                </div>
-              );
-            return (
-              <div key={row.name} className={row.type === "text" ? "sm:col-span-2" : undefined}>
-                <Lbl label={`${row.label}${row.required ? " *" : ""}`}>
-                  {row.type === "select_one" ? (
-                    <Sel value={value} onChange={(e) => set(row.name, e.target.value)}>
-                      <option value="">— choose —</option>
-                      {row.choices?.map((c) => (
-                        <option key={c.value} value={c.value}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </Sel>
-                  ) : row.type === "text" ? (
-                    <Area rows={2} value={value} onChange={(e) => set(row.name, e.target.value)} />
-                  ) : (
-                    <In type={row.type === "date" ? "date" : "number"} step={row.type === "decimal" ? "any" : undefined} value={value} onChange={(e) => set(row.name, e.target.value)} />
-                  )}
-                </Lbl>
-                {row.hint && !showErr && <p className="mt-0.5 font-mono text-[9px] text-slate">{row.hint}</p>}
-                {showErr && <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-oxblood">{error}</p>}
-              </div>
-            );
-          })}
+        {blocks}
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <Btn type="submit" accent={FARMER} solid>
             FINALIZE & SEND
           </Btn>
-          {queue.length > 0 && (
+          {queue > 0 && (
             <Btn accent={FARMER} onClick={() => void flush()} disabled={!online}>
-              SEND OUTBOX ({queue.length})
+              SEND OUTBOX ({queue})
             </Btn>
           )}
-          <Btn accent={FARMER} onClick={() => downloadText("harvest-form-survey.csv", surveyCsv(HARVEST_SURVEY), "text/csv")}>
-            DOWNLOAD XLSFORM SURVEY SHEET
+          <Btn accent={FARMER} onClick={() => downloadText(`${def.form_id}-v${def.version}-survey.csv`, surveyCsv(def.survey), "text/csv")}>
+            XLSFORM SURVEY CSV
+          </Btn>
+          <Btn accent={FARMER} onClick={() => downloadText(`${def.form_id}-v${def.version}-choices.csv`, choicesCsv(survey), "text/csv")}>
+            CHOICES CSV
+          </Btn>
+          <Btn accent={FARMER} onClick={() => downloadText(`${def.form_id}.xml`, toXForm(def.form_id, def.version, def.title, survey), "text/xml")}>
+            ODK XFORM (.XML)
           </Btn>
         </div>
       </form>
       <Receipt msg={msg} accent={FARMER} />
       <Err msg={err} />
       {plots.length === 0 && <Cap className="mt-2">NO PLOTS LOADED — CONNECT ONCE TO CACHE YOUR PLOT LIST.</Cap>}
+      {live && <ConnectCollect />}
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — ODK COLLECT XLSFORM SEMANTICS + FINALIZE / AUTO-SEND OUTBOX (APACHE-2.0) · REIMPLEMENTED FOR THE BROWSER
+        PATTERN — ODK COLLECT XLSFORM + XFORM / OPENROSA (APACHE-2.0) · GPS · PHOTO · MULTI-SELECT · REPEATS · FINALIZE / AUTO-SEND
       </p>
     </div>
   );

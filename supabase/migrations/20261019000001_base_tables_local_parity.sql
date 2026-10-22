@@ -66,7 +66,7 @@ begin
       process text,
       harvest_date date,
       altitude_m integer,
-      quantity_kg integer,
+      quantity_kg numeric,
       story text,
       created_at timestamptz not null default now()
     );
@@ -143,9 +143,9 @@ begin
       acidity numeric,
       body numeric,
       balance numeric,
-      uniformity integer,
-      clean_cup integer,
-      sweetness integer,
+      uniformity numeric,
+      clean_cup numeric,
+      sweetness numeric,
       overall numeric,
       total_score numeric,
       notes text,
@@ -247,8 +247,8 @@ begin
       title text,
       description text,
       price_per_kg numeric,
-      quantity_kg integer,
-      min_commit_kg integer,
+      quantity_kg numeric,
+      min_commit_kg numeric,
       deadline timestamptz,
       qr_code text,
       status text,
@@ -276,7 +276,7 @@ begin
       id uuid primary key default gen_random_uuid(),
       buyer_id text,
       listing_id uuid,
-      quantity_kg integer,
+      quantity_kg numeric,
       unit_price numeric,
       status text,
       handoff_log jsonb,
@@ -414,7 +414,7 @@ begin
       plot_id uuid,
       owner_id uuid,
       harvest_date date,
-      weight_kg integer,
+      weight_kg numeric,
       moisture_pct numeric,
       brix numeric,
       ph numeric,
@@ -524,7 +524,7 @@ begin
       id uuid primary key default gen_random_uuid(),
       recipe_id uuid,
       version integer,
-      charge_temp_c integer,
+      charge_temp_c numeric,
       drop_temp_c numeric,
       duration_s integer,
       curve jsonb,
@@ -665,7 +665,7 @@ begin
       id uuid primary key default gen_random_uuid(),
       from_profile_id uuid,
       to_profile_id uuid,
-      amount_usd integer,
+      amount_usd numeric,
       rail text,
       created_at timestamptz not null default now()
     );
@@ -769,7 +769,7 @@ begin
       id uuid primary key default gen_random_uuid(),
       listing_id uuid,
       buyer_id uuid,
-      quantity_kg integer,
+      quantity_kg numeric,
       created_at timestamptz not null default now()
     );
     alter table public.group_buy_commits enable row level security;

@@ -151,7 +151,7 @@ test("credential states — stale is a content version, drift is probation then 
 test("moisture is the Exhibit A band, 10.5–12.5 %, and the forms read it from policy", () => {
   assert.deepEqual([MOISTURE_BAND.min, MOISTURE_BAND.max], [10.5, 12.5]);
   assert.ok(moistureInBand(10.5) && moistureInBand(12.5) && !moistureInBand(10.4) && !moistureInBand(12.6));
-  for (const f of ["src/components/oss/FarmerOps.tsx", "src/components/oss/TradeOps.tsx"]) {
+  for (const f of ["src/lib/forms.ts", "src/components/oss/TradeOps.tsx"]) {
     const src = readFileSync(join(root, f), "utf8");
     assert.ok(src.includes("MOISTURE_BAND"), `${f} does not read the band from policy`);
     assert.ok(!/\b9\s*[–-]\s*12(\.5)?\s*%/.test(src) && !/moisture:\s*\[9/.test(src), `${f} still hardcodes 9–12`);

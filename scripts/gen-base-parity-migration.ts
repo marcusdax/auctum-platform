@@ -54,6 +54,11 @@ const OVERRIDE: Record<string, string> = {
   "integrations.personas": "jsonb",
   "integrations.tool_slugs": "jsonb",
   "license_records.expires_at": "date",
+  // whole numbers in every public row, but quantities/money/temperatures/scores are not integers by nature
+  "lots.quantity_kg": "numeric", "listings.quantity_kg": "numeric", "listings.min_commit_kg": "numeric",
+  "orders.quantity_kg": "numeric", "harvest_logs.weight_kg": "numeric", "group_buy_commits.quantity_kg": "numeric",
+  "tips.amount_usd": "numeric", "recipe_versions.charge_temp_c": "numeric",
+  "cupping_scores.uniformity": "numeric", "cupping_scores.clean_cup": "numeric", "cupping_scores.sweetness": "numeric",
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

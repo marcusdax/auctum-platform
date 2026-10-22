@@ -301,4 +301,63 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok(/closed shift/.test(sqlErr(`update pos_shifts set counted_cash = 0 where account_id = '${shop.id}'`) ?? ""), "a closed shift's Z-report cannot be edited");
     },
   },
+  {
+    name: "odk",
+    async run({ http, rest, rpc, sql, user, run, ok }) {
+      console.log("8–9. ODK Collect — forms library, web + device submissions, photos; farmOS fermentation series");
+      const API = process.argv[2];
+      const farmer = await user("odkfarmer", "farmer");
+      const forms = (await rest("form_definitions?select=form_id,version&account_id=is.null&order=form_id")).json;
+      ok(forms?.some((f) => f.form_id === "harvest" && f.version === 2) && forms.some((f) => f.form_id === "fermentation"), "the shared form library is published (harvest v2, fermentation v1)", forms);
+      const plot = sql("select id from plots limit 1");
+      const inst = `uuid:${randomUUID()}`;
+      const data = { plot, harvest_date: "2026-10-20", stage: "dried", weight_kg: "120", moisture_pct: "11.4", defects: "insect broken", gps: "11.94 108.44 1480 6", pickers: [{ picker_name: "Lan", picker_kg: "60" }, { picker_name: "Minh", picker_kg: "60" }], pickers_kg: "120", note: "" };
+      const s1 = (await rpc("submit_form", { p_form_id: "harvest", p_version: 2, p_instance: inst, p_data: data }, farmer.token)).json;
+      ok(s1?.harvestLogId && s1.duplicate === false, "a web submission is stored and writes a harvest log", s1);
+      ok((await rpc("submit_form", { p_form_id: "harvest", p_version: 2, p_instance: inst, p_data: data }, farmer.token)).json?.duplicate === true, "re-sent from an outbox, it is not duplicated");
+      const note = sql(`select note from harvest_logs where id = '${s1.harvestLogId}'`);
+      ok(/defects=insect broken/.test(note) && /gps=11\.94/.test(note) && /pickers=120kg/.test(note), "multi-select, GPS and the pickers repeat reach the harvest log", note);
+      ok((await rpc("submit_form", { p_form_id: "harvest", p_version: 9, p_instance: `uuid:${randomUUID()}`, p_data: data }, farmer.token)).status >= 400, "an unknown form version is refused");
+
+      const tok = (await rpc("create_odk_token", { p_label: "Lan's phone" }, farmer.token)).json?.token;
+      ok(/^[0-9a-f]{48}$/.test(tok ?? ""), "a device token is issued once (only its hash is stored)");
+      ok(sql(`select count(*) from odk_tokens where token_sha256 = encode(extensions.digest('${tok}', 'sha256'), 'hex')`) === "1", "… stored as SHA-256");
+      const base = `${API}/functions/v1/odk/${tok}`;
+      const list = await fetch(`${base}/formList`);
+      const listXml = await list.text();
+      ok(list.headers.get("x-openrosa-version") === "1.0" && /<formID>harvest<\/formID>/.test(listXml) && /<hash>md5:[0-9a-f]{32}<\/hash>/.test(listXml), "OpenRosa form list for ODK Collect");
+      const xf = await (await fetch(`${base}/forms/harvest.xml`)).text();
+      ok(/<data id="harvest" version="2">/.test(xf) && /jr:template=""/.test(xf) && /type="geopoint"/.test(xf) && /<upload ref="\/data\/photo" mediatype="image\/\*">/.test(xf) && /<select ref="\/data\/defects">/.test(xf), "the XForm carries GPS, photo, multi-select and the repeat");
+      ok(/calculate="sum\(\/data\/pickers\/picker_kg\)"/.test(xf) && new RegExp(`<value>${plot}</value>`).test(xf), "expressions become XPath; the plot list is filled from the account's plots");
+      ok((await fetch(`${API}/functions/v1/odk/${"0".repeat(48)}/formList`)).status === 401, "an unknown device token is refused");
+      ok((await fetch(`${base}/submission`, { method: "HEAD" })).status === 204, "OpenRosa pre-flight");
+
+      const devInst = `uuid:${randomUUID()}`;
+      const xml = `<?xml version='1.0' ?><data id="harvest" version="2" xmlns:jr="http://openrosa.org/javarosa"><plot>${plot}</plot><harvest_date>2026-10-21</harvest_date><stage>cherry</stage><weight_kg>310</weight_kg><brix>22</brix><ph>4.6</ph><temp_c>24</temp_c><moisture_pct/><defects/><gps>11.95 108.45 1490 4</gps><photo>scale.jpg</photo><pickers><picker_name>Hoa</picker_name><picker_kg>150</picker_kg></pickers><pickers><picker_name>Tuan</picker_name><picker_kg>160</picker_kg></pickers><pickers_kg>310</pickers_kg><green_lb/><floor_usd/><note>from Collect</note><meta><instanceID>${devInst}</instanceID></meta></data>`;
+      const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
+      const post = () => {
+        const fd = new FormData();
+        fd.append("xml_submission_file", new Blob([xml], { type: "text/xml" }), "submission.xml");
+        fd.append("scale.jpg", new Blob([jpeg], { type: "image/jpeg" }), "scale.jpg");
+        return fetch(`${base}/submission`, { method: "POST", body: fd, headers: { "X-OpenRosa-Version": "1.0" } });
+      };
+      const r1 = await post();
+      ok(r1.status === 201 && /submit_success/.test(await r1.text()), "ODK Collect posts a finalized form (multipart with a photo)");
+      ok((await post()).status === 202, "Collect retrying the same instance is acknowledged, not duplicated");
+      const sub = sql(`select data->>'photo' || '|' || jsonb_array_length(data->'pickers') || '|' || source || '|' || (harvest_log_id is not null) from form_submissions where instance_id = '${devInst}'`);
+      ok(sub === `${farmer.id}/uuid${devInst.slice(5).replace(/[^\w-]/g, "")}/scale.jpg|2|odk_collect|true`, "repeats arrive as arrays, the photo is stored under the account's folder, a harvest log is written", sub);
+      ok(sql(`select count(*) from storage.objects where bucket_id = 'field-photos' and name like '${farmer.id}/%'`) === "1", "the photo is in the private field-photos bucket");
+      const other = await user("odkother", "farmer");
+      ok((await rest(`form_submissions?instance_id=eq.${devInst}`, { token: other.token })).json?.length === 0, "another account cannot read the submission");
+      await rpc("revoke_odk_token", { p_id: sql(`select id from odk_tokens where account_id = '${farmer.id}'`) }, farmer.token);
+      ok((await fetch(`${base}/formList`)).status === 401, "a revoked token stops working at once");
+
+      const fInst = `uuid:${randomUUID()}`;
+      const ferm = { plot, started: "2026-10-18", method: "cold_front", readings: [{ hour: "0", temp: "18.5", reading_ph: "5.6", reading_brix: "21" }, { hour: "36", temp: "14.2", reading_ph: "4.4", reading_brix: "12.5" }], reading_count: "2" };
+      const fs = (await rpc("submit_form", { p_form_id: "fermentation", p_version: 1, p_instance: fInst, p_data: ferm }, farmer.token)).json;
+      ok(!!fs?.submissionId, "fermentation series submitted");
+      ok(sql(`select string_agg(hour || ':' || temp_c || ':' || ph, ',' order by hour) from fermentation_readings where submission_id = '${fs.submissionId}'`) === "0:18.50:5.60,36:14.20:4.40", "readings stored as a time series (farmOS)");
+      ok(sql(`select count(*) from transparency_log l join farm_logs f on f.id = l.ref_id where f.notes = 'form submission ${fInst}'`) === "1", "… recorded as a hashed farm log in the transparency log");
+    },
+  },
 ];

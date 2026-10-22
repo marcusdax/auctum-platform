@@ -6,10 +6,19 @@
  * Expressions use XPath-flavoured XLSForm syntax:
  *   .            current field value          ${field}   another field
  *   = != < <= > >=   and  or  not()            + - * div mod
- *   'text' literals, numbers, if(cond, a, b), round(x, n), string-length(x)
+ *   'text' literals, numbers, if(cond, a, b), round(x, n), string-length(x),
+ *   selected(${multi}, 'v'), count-selected(${multi}), sum(${repeated}), count(${repeated})
+ *
+ * Question types include select_multiple (space-separated values), geopoint
+ * ("lat lon altitude accuracy"), image (a stored file path) and repeat groups
+ * (begin_repeat … end_repeat). Inside a repeat, ${x} means the current
+ * instance's x; outside it, ${x} is every instance's value (for sum / count).
+ * Repeat instances are stored flat as `group[i].name`, with `group#count`.
  */
 
-export type FieldType = "date" | "decimal" | "integer" | "text" | "select_one" | "calculate" | "note";
+export type FieldType =
+  | "date" | "decimal" | "integer" | "text" | "select_one" | "select_multiple" | "calculate" | "note"
+  | "geopoint" | "image" | "begin_repeat" | "end_repeat";
 
 export interface SurveyRow {
   type: FieldType;
@@ -165,6 +174,14 @@ export function evaluate(expr: string, values: Values, self?: string): V {
           return String(args[0] ?? "").length;
         case "number":
           return num(args[0]);
+        case "selected":
+          return String(args[0] ?? "").split(/\s+/).includes(String(args[1] ?? ""));
+        case "count-selected":
+          return String(args[0] ?? "").split(/\s+/).filter(Boolean).length;
+        case "sum":
+          return String(args[0] ?? "").split(/\s+/).filter(Boolean).reduce((a, x) => a + (Number(x) || 0), 0);
+        case "count":
+          return String(args[0] ?? "").split(/\s+/).filter(Boolean).length;
         default:
           throw new Error(`unsupported function ${k.v}()`);
       }
@@ -248,47 +265,118 @@ export interface FieldState {
   relevant: boolean;
   value: string;
   error: string | null;
+  /** Storage key: the name, or `group[i].name` inside a repeat. */
+  key: string;
+  /** For rows inside a repeat: the group name and instance index. */
+  group?: string;
+  instance?: number;
 }
 
-/** Recompute calculations, relevance and validation for the whole form. */
+/** Validate one value of a given type; null = fine. */
+function typeError(row: SurveyRow, value: string): string | null {
+  if (value === "") return null;
+  if ((row.type === "decimal" || row.type === "integer") && Number.isNaN(Number(value))) return "Must be a number.";
+  if (row.type === "integer" && !Number.isInteger(Number(value))) return "Must be a whole number.";
+  if (row.type === "geopoint") {
+    const [lat, lon] = value.trim().split(/\s+/).map(Number);
+    if (!(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) return "Not a GPS position (latitude longitude).";
+  }
+  if ((row.type === "select_one" || row.type === "select_multiple") && row.choices?.length) {
+    const allowed = new Set(row.choices.map((c) => c.value));
+    const picked = row.type === "select_one" ? [value] : value.split(/\s+/).filter(Boolean);
+    if (picked.some((v) => !allowed.has(v))) return "Not one of the choices.";
+  }
+  return null;
+}
+
+function evalRow(row: SurveyRow, scope: Values, key: string, values: Values): { relevant: boolean; value: string; error: string | null } {
+  let relevant = true;
+  if (row.relevant) {
+    try {
+      relevant = truthy(evaluate(row.relevant, scope, row.name));
+    } catch {
+      relevant = false;
+    }
+  }
+  if (!relevant) {
+    scope[row.name] = "";
+    values[key] = "";
+  }
+  if (row.type === "calculate" && row.calculation && relevant) {
+    try {
+      const v = evaluate(row.calculation, scope, row.name);
+      const s = typeof v === "number" ? (Number.isFinite(v) ? String(Math.round(v * 100) / 100) : "") : String(v);
+      scope[row.name] = s;
+      values[key] = s;
+    } catch {
+      scope[row.name] = "";
+      values[key] = "";
+    }
+  }
+  const value = values[key] ?? "";
+  let error: string | null = null;
+  if (relevant && row.type !== "calculate" && row.type !== "note") {
+    if (row.required && value.trim() === "") error = "Required.";
+    else error = typeError(row, value);
+    if (!error && value !== "" && row.constraint) {
+      try {
+        if (!truthy(evaluate(row.constraint, scope, row.name))) error = row.constraint_message ?? "Value not allowed.";
+      } catch (e) {
+        error = `Form error: ${(e as Error).message}`;
+      }
+    }
+  }
+  return { relevant, value, error };
+}
+
+/** Recompute calculations, relevance and validation for the whole form (repeats included). */
 export function runForm(survey: SurveyRow[], input: Values): { fields: FieldState[]; values: Values; valid: boolean } {
   const values: Values = { ...input };
   const fields: FieldState[] = [];
-  for (const row of survey) {
-    let relevant = true;
-    if (row.relevant) {
-      try {
-        relevant = truthy(evaluate(row.relevant, values, row.name));
-      } catch {
-        relevant = false;
-      }
-    }
-    if (!relevant) values[row.name] = "";
-    if (row.type === "calculate" && row.calculation && relevant) {
-      try {
-        const v = evaluate(row.calculation, values, row.name);
-        values[row.name] = typeof v === "number" ? (Number.isFinite(v) ? String(Math.round(v * 100) / 100) : "") : String(v);
-      } catch {
-        values[row.name] = "";
-      }
-    }
-    const value = values[row.name] ?? "";
-    let error: string | null = null;
-    if (relevant && row.type !== "calculate" && row.type !== "note") {
-      if (row.required && value.trim() === "") error = "Required.";
-      else if (value !== "" && (row.type === "decimal" || row.type === "integer") && Number.isNaN(Number(value))) error = "Must be a number.";
-      else if (value !== "" && row.type === "integer" && !Number.isInteger(Number(value))) error = "Must be a whole number.";
-      else if (value !== "" && row.constraint) {
-        try {
-          if (!truthy(evaluate(row.constraint, values, row.name))) error = row.constraint_message ?? "Value not allowed.";
-        } catch (e) {
-          error = `Form error: ${(e as Error).message}`;
+  for (let i = 0; i < survey.length; i++) {
+    const row = survey[i];
+    if (row.type === "end_repeat") continue;
+    if (row.type === "begin_repeat") {
+      const end = survey.findIndex((r, k) => k > i && r.type === "end_repeat");
+      const inner = survey.slice(i + 1, end < 0 ? survey.length : end);
+      const count = Math.max(0, Math.min(50, Number(values[`${row.name}#count`] ?? 1) || 0));
+      values[`${row.name}#count`] = String(count);
+      const columns: Record<string, string[]> = {};
+      for (let n = 0; n < count; n++) {
+        const scope: Values = { ...values };
+        for (const r of inner) scope[r.name] = values[`${row.name}[${n}].${r.name}`] ?? "";
+        for (const r of inner) {
+          const key = `${row.name}[${n}].${r.name}`;
+          const st = evalRow(r, scope, key, values);
+          scope[r.name] = values[key] ?? "";
+          fields.push({ row: r, ...st, key, group: row.name, instance: n });
+          (columns[r.name] ??= []).push(values[key] ?? "");
         }
       }
+      // outside the repeat, a repeated field reads as all its instances (for sum() / count())
+      for (const r of inner) values[r.name] = (columns[r.name] ?? []).filter((v) => v !== "").join(" ");
+      fields.push({ row, relevant: true, value: String(count), error: null, key: `${row.name}#count` });
+      i = end < 0 ? survey.length : end;
+      continue;
     }
-    fields.push({ row, relevant, value, error });
+    const st = evalRow(row, values, row.name, values);
+    fields.push({ row, ...st, key: row.name });
   }
   return { fields, values, valid: fields.every((f) => !f.error) };
+}
+
+/** Repeat instances of a finished form as arrays of objects: { pickers: [{name, kg}, …] }. */
+export function repeatsOf(survey: SurveyRow[], values: Values): Record<string, Values[]> {
+  const out: Record<string, Values[]> = {};
+  for (let i = 0; i < survey.length; i++) {
+    if (survey[i].type !== "begin_repeat") continue;
+    const g = survey[i].name;
+    const end = survey.findIndex((r, k) => k > i && r.type === "end_repeat");
+    const inner = survey.slice(i + 1, end < 0 ? survey.length : end);
+    const n = Number(values[`${g}#count`] ?? 0);
+    out[g] = Array.from({ length: n }, (_, k) => Object.fromEntries(inner.map((r) => [r.name, values[`${g}[${k}].${r.name}`] ?? ""])));
+  }
+  return out;
 }
 
 /** Export the survey sheet as CSV (paste into an XLSForm workbook's `survey` tab). */
@@ -298,6 +386,15 @@ export function surveyCsv(survey: SurveyRow[]): string {
     const s = v === undefined ? "" : v === true ? "yes" : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const rows = survey.map((r) => cols.map((c) => (c === "type" && r.type === "select_one" ? `select_one ${r.name}_list` : esc(r[c]))).join(","));
+  const typeOf = (r: SurveyRow) =>
+    r.type === "select_one" || r.type === "select_multiple" ? `${r.type} ${r.name}_list` : r.type === "begin_repeat" ? "begin repeat" : r.type === "end_repeat" ? "end repeat" : r.type;
+  const rows = survey.map((r) => cols.map((c) => (c === "type" ? typeOf(r) : esc(r[c]))).join(","));
   return [cols.join(","), ...rows].join("\n");
+}
+
+/** The XLSForm `choices` sheet as CSV. */
+export function choicesCsv(survey: SurveyRow[]): string {
+  const esc = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+  const rows = survey.flatMap((r) => (r.choices ?? []).map((c) => [`${r.name}_list`, esc(c.value), esc(c.label)].join(",")));
+  return ["list_name,name,label", ...rows].join("\n");
 }

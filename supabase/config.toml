@@ -425,3 +425,7 @@ verify_jwt = false
 # Anyone may read the signing key and latest head (GET); POST checks its caller itself.
 [functions.tree-head]
 verify_jwt = false
+
+# ODK Collect phones authenticate with a device token in the URL path, not a Supabase JWT.
+[functions.odk]
+verify_jwt = false
