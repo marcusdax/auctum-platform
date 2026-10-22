@@ -142,10 +142,18 @@ function toMbox(c: Campaign, recipients: Subscriber[]): string {
 /* ================================================================== */
 
 /** Ask the worker to deliver what is queued now (the scheduler also runs it every minute). */
-async function pokeWorker(): Promise<{ sent: number; failed: number; provider: string } | null> {
+type WorkerResult = { sent: number; failed: number; provider: string } | { notConfigured: true } | null;
+
+/** null = unreachable (the scheduler retries); notConfigured = no email provider on the server yet (mail stays queued). */
+async function pokeWorker(): Promise<WorkerResult> {
   const { data, error } = await supabase.functions.invoke("email-worker", { body: {} });
-  return error ? null : (data as { sent: number; failed: number; provider: string });
+  if (!error) return data as { sent: number; failed: number; provider: string };
+  const status = (error as { context?: Response }).context?.status;
+  return status === 503 ? { notConfigured: true } : null;
 }
+
+const NOT_CONFIGURED = "EMAIL IS NOT SET UP ON THIS SERVER YET — MESSAGES STAY QUEUED AND GO OUT ONCE IT IS";
+const sentOf = (w: WorkerResult) => (w && "sent" in w ? w : null);
 
 const rpcError = (e: { message?: string } | null) => (e?.message ?? "UNREACHABLE").toUpperCase();
 
@@ -215,7 +223,8 @@ export function Campaigns() {
       // the database queued the confirmation email; deliver it now
       const r = await pokeWorker();
       await queue.reload();
-      setMsg(`${email.toUpperCase()} ADDED — CONFIRMATION EMAIL ${r ? `SENT (${r.provider.toUpperCase()})` : "QUEUED"} · UNCONFIRMED UNTIL THEY CLICK IT`);
+      const ok = sentOf(r);
+      setMsg(`${email.toUpperCase()} ADDED — CONFIRMATION EMAIL ${ok ? `SENT (${ok.provider.toUpperCase()})` : "QUEUED"} · UNCONFIRMED UNTIL THEY CLICK IT${r && "notConfigured" in r ? ` · ${NOT_CONFIGURED}` : ""}`);
     } else setMsg(`${email.toUpperCase()} ADDED — UNCONFIRMED UNTIL THEY OPT IN (DEMO: NO EMAIL LEAVES THIS DEVICE)`);
   };
 
@@ -266,7 +275,8 @@ export function Campaigns() {
       }
       const w = await pokeWorker();
       await Promise.all([camps.reload(), dels.reload(), queue.reload()]);
-      return setMsg(`${res.queued} QUEUED · ${w ? `${w.sent} SENT VIA ${w.provider.toUpperCase()}${w.failed ? ` · ${w.failed} RETRYING` : ""}` : "THE WORKER WILL DELIVER WITHIN A MINUTE"}`);
+      const ok = sentOf(w);
+      return setMsg(`${res.queued} QUEUED · ${ok ? `${ok.sent} SENT VIA ${ok.provider.toUpperCase()}${ok.failed ? ` · ${ok.failed} RETRYING` : ""}` : w ? NOT_CONFIGURED : "THE WORKER WILL DELIVER WITHIN A MINUTE"}`);
     }
     const c = { ...editing, subject: cf.subject, body: cf.body, segment: cf.segment };
     for (const s of recipients) {
@@ -563,7 +573,8 @@ export function Automations() {
     const r = data as { runsAdvanced: number; emailsQueued: number; lapsedEntered: number };
     const w = r.emailsQueued ? await pokeWorker() : null;
     await Promise.all([runs.reload(), loadPoints()]);
-    setTickMsg(`${r.runsAdvanced} RUNS ADVANCED · ${r.emailsQueued} EMAILS QUEUED${w ? ` · ${w.sent} SENT` : ""} · ${r.lapsedEntered} NEW WIN-BACK ENTRIES`);
+    const ok = sentOf(w);
+    setTickMsg(`${r.runsAdvanced} RUNS ADVANCED · ${r.emailsQueued} EMAILS QUEUED${ok ? ` · ${ok.sent} SENT` : w ? ` · ${NOT_CONFIGURED}` : ""} · ${r.lapsedEntered} NEW WIN-BACK ENTRIES`);
   };
 
   const auto = autos.rows.find((a) => a.id === sel) ?? autos.rows[0];

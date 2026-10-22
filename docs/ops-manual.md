@@ -197,6 +197,8 @@ supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=… EMAIL_FROM="Auctum
   EMAIL_LINK_SECRET=$(openssl rand -hex 32) EMAIL_LINK_BASE=https://<project>.supabase.co/functions/v1 \
   TREE_HEAD_SIGNING_SEED=$(openssl rand -hex 32) GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=…
 ```
+Until an email provider is set, `email-worker` answers 503 and leaves every message queued (nothing is marked sent); the shop sees "email is not set up on this server yet". `EMAIL_PROVIDER=log` (local development only) marks mail sent without delivering it.
+
 Keep `TREE_HEAD_SIGNING_SEED` in a password manager as well: losing it means a new key id (old heads stay verifiable with the old public key, which `tree-head` GET publishes).
 
 The web build needs `VITE_GOOGLE_CLIENT_ID` (public OAuth client id) for the CONNECT GOOGLE button; register `https://<site>/app/biz` as its redirect URI.

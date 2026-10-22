@@ -4,12 +4,14 @@
 
 export type Provider = "resend" | "postmark" | "log";
 
-export function provider(): Provider {
+/** The configured provider, or null when none is: "log" only when chosen explicitly (EMAIL_PROVIDER=log). */
+export function provider(): Provider | null {
   const p = (Deno.env.get("EMAIL_PROVIDER") ?? "").toLowerCase();
   if (p === "resend" && Deno.env.get("RESEND_API_KEY")) return "resend";
   if (p === "postmark" && Deno.env.get("POSTMARK_SERVER_TOKEN")) return "postmark";
+  if (p === "log") return "log";
   if (!p && Deno.env.get("RESEND_API_KEY")) return "resend";
-  return "log";
+  return null;
 }
 
 /** Public base URL of the functions (links in emails must be reachable from an inbox). */
@@ -119,5 +121,6 @@ export async function deliver(q: QueueRow, body: { html: string; text: string; u
     if (!r.ok || j.ErrorCode) throw new Error(`postmark ${r.status}: ${j.Message ?? JSON.stringify(j)}`);
     return { provider: p, id: j.MessageID };
   }
-  return { provider: "log", id: `log-${crypto.randomUUID()}` };
+  if (p === "log") return { provider: "log", id: `log-${crypto.randomUUID()}` };
+  throw new Error("no email provider configured");
 }

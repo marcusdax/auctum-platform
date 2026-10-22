@@ -21,6 +21,11 @@ Deno.serve(async (req) => {
   const role = roleOf(req);
   if (role !== "service_role" && role !== "authenticated") return json({ error: "forbidden" }, 403);
 
+  // no provider configured: leave the queue untouched rather than mark mail "sent" that never left
+  if (!provider()) {
+    return json({ error: "email is not configured on this server yet (EMAIL_PROVIDER + RESEND_API_KEY or POSTMARK_SERVER_TOKEN) — messages stay queued", configured: false }, 503);
+  }
+
   const db = admin();
   const { data: rows, error } = await db.rpc("email_claim_batch", { p_limit: 50 });
   if (error) return json({ error: error.message }, 500);
