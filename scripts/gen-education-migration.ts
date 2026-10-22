@@ -672,7 +672,7 @@ language sql stable security definer set search_path = public as $$
           'id', m.id, 'code', m.code, 'sourceRef', m.source_ref,
           'title', coalesce((public.edu_t(p_locale, m.title_key)).value, m.title_en),
           'lessons', (select coalesce(jsonb_agg(jsonb_build_object(
-              'id', l.id, 'estMinutes', l.est_minutes, 'contentVersion', l.content_version, 'sourceRef', l.source_ref,
+              'id', l.id, 'estMinutes', l.est_minutes, 'contentVersion', l.content_version, 'sourceRef', l.source_ref, 'media', l.media_manifest_json,
               'title', public.edu_render(lc.title), 'bodyMd', public.edu_render(lc.body_md),
               'locale', lc.locale, 'localeResolvedFrom', case when lc.locale = p_locale then null else lc.locale end,
               'translationStatus', lc.translation_status, 'legalReviewRequired', lc.legal_review_required,

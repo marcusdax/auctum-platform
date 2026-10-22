@@ -47,6 +47,30 @@ export async function savePack(key: string, pack: unknown): Promise<boolean> {
   }
 }
 
+/** Cache lesson media (audio, images) with a pack so it plays without a connection. Returns bytes cached. */
+export async function cacheMedia(urls: string[]): Promise<{ cached: number; bytes: number; failed: number }> {
+  if (!hasCaches() || !urls.length) return { cached: 0, bytes: 0, failed: 0 };
+  const c = await caches.open(LEARN_CACHE);
+  let cached = 0, bytes = 0, failed = 0;
+  for (const u of [...new Set(urls)]) {
+    try {
+      if (await c.match(u)) {
+        cached++;
+        continue;
+      }
+      const r = await fetch(u, { mode: "cors" });
+      if (!r.ok) throw new Error(String(r.status));
+      const blob = await r.clone().blob();
+      await c.put(u, r);
+      cached++;
+      bytes += blob.size;
+    } catch {
+      failed++;
+    }
+  }
+  return { cached, bytes, failed };
+}
+
 export async function loadPack<T>(key: string): Promise<T | null> {
   if (!hasCaches()) return null;
   try {

@@ -30,6 +30,8 @@ export interface ViewLesson {
   localeResolvedFrom: string | null;
   translationStatus: string;
   legalReviewRequired: boolean;
+  /** Lesson media manifest (audio/images on Supabase Storage; "tts" = device voice). */
+  media?: { kind: string; url?: string; bytes: number; locale?: string }[];
 }
 export interface ViewAssessment { id: string; kind: 'knowledge_check' | 'scenario' | 'practical' | 'calibration'; title: string; policyRef: string | null; itemCount: number; recurring: boolean }
 export interface ViewModule { id: string; code: string; title: string; sourceRef: string; lessons: ViewLesson[]; assessments: ViewAssessment[] }
@@ -182,13 +184,16 @@ export function useEducation(locale: LocaleCode, signedIn: boolean) {
     };
   }, [locale, signedIn, tick]);
 
-  // flush queued completions whenever we are online, signed in and the API is live
+  // flush queued completions and offline answers whenever we are online, signed in and the API is live
   useEffect(() => {
-    if (!online || !signedIn || mode !== 'live' || queuedCompletions().length === 0) return;
-    void outboxFlush<QueuedCompletion>(OUTBOX, sendCompletion).then((r) => {
-      setQueued(r.left);
-      if (r.sent) refresh();
-    });
+    if (!online || !signedIn || mode !== 'live') return;
+    if (queuedCompletions().length) {
+      void outboxFlush<QueuedCompletion>(OUTBOX, sendCompletion).then((r) => {
+        setQueued(r.left);
+        if (r.sent) refresh();
+      });
+    }
+    if (queuedAnswers()) void flushOfflineAnswers().then((n) => n && refresh());
   }, [online, signedIn, mode, refresh]);
 
   const catalog = useMemo(() => liveCatalog ?? bundledCatalog(locale), [liveCatalog, locale]);
@@ -231,6 +236,83 @@ export function useEducation(locale: LocaleCode, signedIn: boolean) {
   }, [refresh]);
 
   return { mode, online, catalog, readiness: shownReadiness, queued, refresh, completeLesson, startAttempt, submitAttempt, signAttestation };
+}
+
+/* ---------------------------------------------------------------- offline assessments */
+
+// An attempt is started online (items arrive without the key); answers made offline queue
+// here and are graded by the server when the device reconnects.
+const ATTEMPTS = "auctum:edu-attempts";
+const ANSWERS = "edu-answers";
+interface QueuedAnswers { attemptId: string; assessmentId: string; responses: Record<string, string>; key: string; at: string }
+
+export function savedAttempts(): Record<string, Attempt> {
+  try {
+    return JSON.parse(localStorage.getItem(ATTEMPTS) ?? "{}") as Record<string, Attempt>;
+  } catch {
+    return {};
+  }
+}
+function writeAttempts(v: Record<string, Attempt>) {
+  try {
+    localStorage.setItem(ATTEMPTS, JSON.stringify(v));
+  } catch {
+    /* storage blocked */
+  }
+}
+
+export async function saveAttemptForOffline(assessmentId: string, locale: LocaleCode): Promise<{ attempt?: Attempt; error?: string }> {
+  const { data, error } = await supabase.rpc('edu_start_attempt', { p_assessment: assessmentId, p_locale: locale });
+  if (error) return { error: errorText(error) };
+  writeAttempts({ ...savedAttempts(), [assessmentId]: data as Attempt });
+  return { attempt: data as Attempt };
+}
+
+export function queueOfflineAnswers(assessmentId: string, attempt: Attempt, responses: Record<string, string>) {
+  outboxWrite(ANSWERS, [...outboxRead<QueuedAnswers>(ANSWERS), { attemptId: attempt.attemptId, assessmentId, responses, key: crypto.randomUUID(), at: new Date().toISOString() }]);
+  const a = savedAttempts();
+  delete a[assessmentId];
+  writeAttempts(a);
+}
+
+/** Drop a saved attempt once it has been graded online. */
+export function forgetAttempt(assessmentId: string) {
+  const a = savedAttempts();
+  if (!(assessmentId in a)) return;
+  delete a[assessmentId];
+  writeAttempts(a);
+}
+
+export const queuedAnswers = () => outboxRead<QueuedAnswers>(ANSWERS).length;
+
+/** Grade queued offline answers now (the server is idempotent on the attempt). */
+export async function flushOfflineAnswers(): Promise<number> {
+  const r = await outboxFlush<QueuedAnswers>(ANSWERS, async (q) => {
+    const { error } = await supabase.rpc('edu_submit_attempt', { p_attempt: q.attemptId, p_responses: q.responses, p_key: q.key });
+    return !error;
+  });
+  return r.sent;
+}
+
+/* ---------------------------------------------------------------- co-op channels */
+
+export interface Channel { id: string; slug: string; name: string; announcement_md: string; locale: string; course_ids: string[]; published: boolean; account_id: string }
+
+export async function myChannels(): Promise<Channel[]> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return [];
+  const { data } = await supabase.from('edu_channels').select('*').eq('account_id', u.user.id).order('updated_at', { ascending: false });
+  return (data as Channel[] | null) ?? [];
+}
+
+export async function saveChannel(c: { slug: string; name: string; announcement: string; locale: string; courseIds: string[]; published: boolean }): Promise<{ channel?: Channel; error?: string }> {
+  const { data, error } = await supabase.rpc('edu_save_channel', { p_slug: c.slug, p_name: c.name, p_announcement: c.announcement, p_locale: c.locale, p_courses: c.courseIds, p_published: c.published });
+  return error ? { error: errorText(error) } : { channel: data as Channel };
+}
+
+export async function loadChannel(slug: string): Promise<Channel | null> {
+  const { data } = await supabase.from('edu_channels').select('*').eq('slug', slug.toLowerCase()).maybeSingle();
+  return (data as Channel | null) ?? null;
 }
 
 /* ---------------------------------------------------------------- assessor + QC desk */

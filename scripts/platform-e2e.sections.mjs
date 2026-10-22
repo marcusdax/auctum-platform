@@ -371,4 +371,47 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok(bad.status >= 400, "anything but a closed Polygon is refused as a boundary");
     },
   },
+  {
+    name: "learn",
+    async run({ http, rest, rpc, sql, user, run, ok }) {
+      console.log("10. Kolibri — lesson media, Track D weight ceiling, co-op channels, offline attempts");
+      const qc = await user("qcmgr", "roaster");
+      const learner = await user("learner", "farmer");
+      sql(`insert into edu_staff_roles (user_id, role) values ('${qc.id}', 'qc_manager')`);
+      const lessonOf = (track) => sql(`select l.id from edu_lessons l join edu_modules m on m.id = l.module_id join edu_courses c on c.id = m.course_id where c.track = '${track}' order by m.ordinal, l.ordinal limit 1`);
+      const d = lessonOf("D"), a = lessonOf("A");
+      const media = (lesson, bytes, token = qc.token, kind = "audio") => rpc("edu_add_lesson_media", { p_lesson: lesson, p_kind: kind, p_url: `https://cdn.test/${run}-${bytes}.mp3`, p_bytes: bytes, p_locale: "vi" }, token);
+      ok((await media(d, 1000, learner.token)).status >= 400, "learners cannot attach lesson media");
+      ok((await media(d, 1000, qc.token, "video")).status >= 400, "video is refused (audio or image only)");
+      const m1 = await media(d, 1_000_000);
+      ok(m1.status === 200, "a QC manager attaches 1 MB of audio to a Track D lesson", m1.text);
+      const m2 = await media(d, 700_000);
+      ok(m2.status >= 400 && /1\.5 MB/.test(m2.text), "Track D refuses media past 1.5 MB per lesson");
+      ok((await media(a, 3_000_000)).status === 200, "other tracks have no per-lesson ceiling");
+      const cat = (await rpc("edu_catalog", { p_locale: "vi" }, learner.token)).json;
+      const lesson = cat.courses.flatMap((c) => c.modules).flatMap((m) => m.lessons).find((l) => l.id === d);
+      ok(lesson?.media?.some((x) => x.url?.includes(`${run}-1000000`)), "the catalog hands the media manifest to clients (offline packs cache it)");
+      sql(`update edu_lessons set media_manifest_json = (select coalesce(jsonb_agg(e), '[]') from jsonb_array_elements(media_manifest_json) e where coalesce(e->>'url','') not like '%${run}%') where id in ('${d}', '${a}')`);
+
+      const courses = sql("select string_agg(id::text, ',' order by track) from edu_courses where track in ('D', 'A')").split(",");
+      const slug = `coop-${run}`;
+      const ch = await rpc("edu_save_channel", { p_slug: slug, p_name: "Ea Tam co-op", p_announcement: "Harvest starts **1 Nov**.", p_locale: "vi", p_courses: courses, p_published: true }, learner.token);
+      ok(ch.status === 200 && ch.json.slug === slug, "a co-op publishes a channel", ch.text);
+      const pub = await rest(`edu_channels?slug=eq.${slug}`);
+      ok(pub.json?.length === 1 && pub.json[0].course_ids.length === 2, "anyone with the link reads it");
+      ok((await rpc("edu_save_channel", { p_slug: slug, p_name: "Hijack", p_announcement: "", p_locale: "vi", p_courses: courses, p_published: true }, qc.token)).status >= 400, "another account cannot take over the channel name");
+      ok((await rpc("edu_save_channel", { p_slug: `x-${run}`, p_name: "Bad", p_announcement: "<script>x</script>", p_locale: "vi", p_courses: courses, p_published: true }, learner.token)).status >= 400, "HTML in the announcement is refused");
+      await rpc("edu_save_channel", { p_slug: slug, p_name: "Ea Tam co-op", p_announcement: "", p_locale: "vi", p_courses: courses, p_published: false }, learner.token);
+      ok((await rest(`edu_channels?slug=eq.${slug}`)).json?.length === 0, "an unpublished channel is hidden from the public");
+      ok((await rest(`edu_channels?slug=eq.${slug}`, { token: learner.token })).json?.length === 1, "… but its owner still sees it");
+
+      const asmt = sql("select a.id from edu_assessments a where a.kind = 'knowledge_check' order by a.id limit 1");
+      const att = (await rpc("edu_start_attempt", { p_assessment: asmt, p_locale: "vi" }, learner.token)).json;
+      ok(att?.items?.length > 0 && !JSON.stringify(att).includes("correct"), "an attempt saved for offline carries items but never the key");
+      const key = randomUUID();
+      const g1 = (await rpc("edu_submit_attempt", { p_attempt: att.attemptId, p_responses: {}, p_key: key }, learner.token)).json;
+      const g2 = (await rpc("edu_submit_attempt", { p_attempt: att.attemptId, p_responses: {}, p_key: key }, learner.token)).json;
+      ok(g1?.score !== undefined && g2?.duplicate === true, "replaying a queued offline submission is harmless (graded once)");
+    },
+  },
 ];

@@ -4,6 +4,8 @@
  *  OfflinePacks (learningequality/kolibri): download a track as a content
  *    pack into the Cache API; the service worker serves the app shell offline;
  *    lessons read from the pack when the network is gone.
+ *  Channels (learningequality/kolibri): a co-op curates an ordered set of
+ *    tracks with an announcement and shares one link (/app/learn?channel=).
  *  Certificates (frappe/lms): when the server issues a credential (graded
  *    server-side, src/lib/education), a certificate whose SHA-256 hash is
  *    stored becomes a leaf in the transparency log; anyone can verify a
@@ -13,9 +15,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useTable, insertRow } from "@/lib/store";
 import { SEED_CERTIFICATES, type Certificate } from "@/lib/oss-seeds";
 import { canonicalJson, toHex } from "@/lib/merkle";
-import { listPacks, removePack, savePack, useOnline } from "@/lib/offline";
+import { cacheMedia, listPacks, removePack, savePack, useOnline } from "@/lib/offline";
 import { downloadText } from "@/lib/zip";
-import type { ViewCourse } from "@/lib/education/api";
+import { myChannels, saveChannel, storedLocale, type Channel, type ViewCourse } from "@/lib/education/api";
+import { useAuth } from "@/lib/auth";
 import { Btn, Cap, Err, In, ModeNote, Receipt, Table, fmtDate } from "@/components/oss/kit";
 
 const NAME_KEY = "auctum:learner-name";
@@ -74,8 +77,11 @@ export function OfflinePacks({ tracks, accent }: { tracks: ViewCourse[]; accent:
     setErr(null);
     setMsg(null);
     const ok = await savePack(`track-${t.track}`, { ...t, saved_at: new Date().toISOString() });
+    // lesson audio and images (Kolibri content channels carry media, not just text)
+    const urls = t.modules.flatMap((m) => m.lessons).flatMap((l) => (l.media ?? []).filter((x) => x.url && x.kind !== "tts").map((x) => x.url!));
+    const media = await cacheMedia(urls);
     await refresh();
-    if (ok) setMsg(`TRACK ${t.track} SAVED FOR OFFLINE — ${lessonCount(t)} LESSONS`);
+    if (ok) setMsg(`TRACK ${t.track} SAVED FOR OFFLINE — ${lessonCount(t)} LESSONS${urls.length ? ` · ${media.cached}/${urls.length} MEDIA FILES (${Math.round(media.bytes / 1024)} KB)` : ""}${media.failed ? ` · ${media.failed} MEDIA FAILED — RETRY ON BETTER SIGNAL` : ""}`);
     else setErr("THIS BROWSER BLOCKS OFFLINE STORAGE (PRIVATE MODE?) — LESSONS NEED A CONNECTION.");
   };
 
@@ -125,6 +131,86 @@ export function OfflinePacks({ tracks, accent }: { tracks: ViewCourse[]; accent:
       <Err msg={err} />
       <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">PATTERN — KOLIBRI CONTENT PACKS + OFFLINE SHELL (MIT)</p>
     </section>
+  );
+}
+
+/** Co-op content channels — curate tracks, write an announcement, share a link. */
+export function Channels({ tracks, accent }: { tracks: ViewCourse[]; accent: string }) {
+  const { user } = useAuth();
+  const [mine, setMine] = useState<Channel[]>([]);
+  const [slug, setSlug] = useState("");
+  const [name, setName] = useState("");
+  const [text, setText] = useState("");
+  const [pick, setPick] = useState<string[]>([]);
+  const [published, setPublished] = useState(true);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const refresh = useCallback(() => void myChannels().then(setMine), []);
+  useEffect(() => {
+    if (user) refresh();
+  }, [user, refresh]);
+  if (!user) return <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">SIGN IN TO CURATE A CHANNEL FOR YOUR CO-OP OR CAFE STAFF.</p>;
+
+  const toggle = (id: string) => setPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const edit = (c: Channel) => {
+    setSlug(c.slug);
+    setName(c.name);
+    setText(c.announcement_md);
+    setPick(c.course_ids);
+    setPublished(c.published);
+  };
+  const link = (s: string) => `${location.origin}/app/learn?channel=${s}`;
+  const save = async () => {
+    setErr(null);
+    const r = await saveChannel({ slug: slug.trim().toLowerCase(), name, announcement: text, locale: storedLocale() ?? "vi", courseIds: pick, published });
+    if (r.error) return setErr(r.error);
+    setMsg(`CHANNEL SAVED — SHARE ${link(r.channel!.slug)}`);
+    refresh();
+  };
+
+  return (
+    <div>
+      <Cap>NEW OR EDIT CHANNEL</Cap>
+      <div className="mt-2 grid gap-2 md:grid-cols-2">
+        <In value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="link name, e.g. ea-tam-coop" aria-label="Channel link name" />
+        <In value={name} onChange={(e) => setName(e.target.value)} placeholder="Channel title" aria-label="Channel title" />
+      </div>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="Announcement (markdown, no HTML) — e.g. harvest starts 1 Nov; finish Track D before weigh day." className="mt-2 w-full border border-[var(--hairline)] bg-transparent p-2 font-mono text-xs" aria-label="Announcement" />
+      <div className="mt-2 flex flex-wrap gap-2">
+        {tracks.map((t) => {
+          const n = pick.indexOf(t.id);
+          return (
+            <button key={t.id} type="button" onClick={() => toggle(t.id)} className="border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ borderColor: n >= 0 ? accent : "var(--hairline)", color: n >= 0 ? "var(--ink)" : "var(--slate)" }}>
+              {n >= 0 ? `${n + 1}. ` : ""}TRACK {t.track} · {t.title}
+            </button>
+          );
+        })}
+      </div>
+      <label className="mt-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+        <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} /> PUBLISHED (ANYONE WITH THE LINK)
+      </label>
+      <div className="mt-2">
+        <Btn accent={accent} solid disabled={!pick.length || slug.trim().length < 3 || name.trim().length < 3} onClick={() => void save()}>
+          SAVE CHANNEL
+        </Btn>
+      </div>
+      <Receipt msg={msg} accent={accent} />
+      <Err msg={err} />
+      {mine.length > 0 && (
+        <div className="mt-4">
+          <Table
+            head={["CHANNEL", "TRACKS", "STATE", "LINK", ""]}
+            rows={mine.map((c) => [
+              c.name,
+              c.course_ids.map((id) => tracks.find((t) => t.id === id)?.track ?? "?").join(" → "),
+              c.published ? "PUBLISHED" : "DRAFT",
+              <a key="l" href={link(c.slug)} className="underline">?channel={c.slug}</a>,
+              <button key="e" type="button" onClick={() => edit(c)} className="font-mono text-[10px] uppercase underline">EDIT</button>,
+            ])}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 

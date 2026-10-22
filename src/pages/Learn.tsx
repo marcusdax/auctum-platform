@@ -9,6 +9,7 @@
  * audio-primary.
  *
  * Query params: ?tier=<persona>  ?module=<A5>  ?first=1 (farmer welcome)
+ *               ?channel=<slug> (a co-op's curated channel — Kolibri pattern)
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -18,12 +19,18 @@ import { OssCreditForTool } from "@/components/oss/oss";
 import { Certificates, OfflinePacks, issueCertificate } from "@/components/oss/LearnOps";
 import { Btn, Err, In, Receipt, Sel } from "@/components/oss/kit";
 import { useAuth } from "@/lib/auth";
-import { speak } from "@/lib/offline";
+import { speak, useOnline } from "@/lib/offline";
 import { SafeMarkdown } from "@/lib/education/markdown";
 import { CONSTANTS, GATED_ACTIONS, parseHundredths, sharePctForScore } from "@/lib/education/policy";
 import { LOCALES, localeSpec, matchLocale, t, type LocaleCode } from "@/lib/education/i18n";
 import {
+  forgetAttempt,
   grantOverride,
+  loadChannel,
+  queueOfflineAnswers,
+  saveAttemptForOffline,
+  savedAttempts,
+  type Channel,
   recordCalibration,
   recordPractical,
   storeLocale,
@@ -405,6 +412,13 @@ function LessonView({
       </div>
 
       <SafeMarkdown source={lesson.bodyMd} className="mt-4 text-base leading-relaxed text-ink" />
+      {(lesson.media ?? []).filter((m) => m.url).map((m) =>
+        m.kind === "audio" ? (
+          <audio key={m.url} controls preload="none" src={m.url} className="mt-3 w-full" aria-label={`${lesson.title} — audio`} />
+        ) : (
+          <img key={m.url} src={m.url} alt="" loading="lazy" className="mt-3 max-h-80 border border-[var(--hairline)]" />
+        ),
+      )}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {done ? (
@@ -441,11 +455,14 @@ function AssessmentPanel({
   accent: string;
   onCredential: (c: GradeResult["credential"], score: string) => void;
 }) {
-  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  // an attempt saved for offline survives reloads (items only — the key never leaves the server)
+  const [attempt, setAttempt] = useState<Attempt | null>(() => savedAttempts()[assessment.id] ?? null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [result, setResult] = useState<GradeResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
   const location = useLocation();
   const kind = t(locale, `kind.${assessment.kind}`);
   const sittable = assessment.kind === "knowledge_check" || assessment.kind === "scenario";
@@ -478,12 +495,31 @@ function AssessmentPanel({
     setResult(null);
   };
 
+  const saveOffline = async () => {
+    setErr(null);
+    setBusy(true);
+    const r = await saveAttemptForOffline(assessment.id, locale);
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    setAttempt(r.attempt!);
+    setAnswers({});
+    setNote("SAVED ON THIS DEVICE — ANSWER ANY TIME, EVEN WITHOUT SIGNAL. GRADED BY THE SERVER WHEN YOU RECONNECT.");
+  };
+
   const submit = async () => {
     if (!attempt) return;
+    if (!online) {
+      queueOfflineAnswers(assessment.id, attempt, answers);
+      setAttempt(null);
+      setNote("ANSWERS QUEUED — THE SERVER GRADES THEM WHEN THIS DEVICE IS BACK ONLINE.");
+      return;
+    }
     setBusy(true);
     const r = await edu.submitAttempt(attempt.attemptId, answers);
     setBusy(false);
     if (r.error) return setErr(r.error);
+    forgetAttempt(assessment.id);
+    setNote(null);
     setResult(r.result!);
     setAttempt(null);
     if (r.result!.credential?.event) onCredential(r.result!.credential, r.result!.score);
@@ -543,7 +579,7 @@ function AssessmentPanel({
             </fieldset>
           ))}
           <Btn accent={accent} solid disabled={busy || attempt.items.some((i) => !answers[i.id])} onClick={() => void submit()}>
-            {t(locale, "ui.submit")}
+            {online ? t(locale, "ui.submit") : `${t(locale, "ui.submit")} · OFFLINE — QUEUE`}
           </Btn>
         </div>
       ) : (
@@ -555,12 +591,18 @@ function AssessmentPanel({
           ) : edu.mode !== "live" ? (
             <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">{t(locale, "ui.pending_migration")}</p>
           ) : (
-            <Btn accent={accent} disabled={busy} onClick={() => void start()}>
-              {result || passed ? t(locale, "ui.retry") : t(locale, "ui.start_assessment")}
-            </Btn>
+            <div className="flex flex-wrap gap-2">
+              <Btn accent={accent} disabled={busy || !online} onClick={() => void start()}>
+                {result || passed ? t(locale, "ui.retry") : t(locale, "ui.start_assessment")}
+              </Btn>
+              <Btn accent={accent} disabled={busy || !online} onClick={() => void saveOffline()}>
+                SAVE TO SIT OFFLINE
+              </Btn>
+            </div>
           )}
         </div>
       )}
+      <Receipt msg={note} accent={accent} />
       <Err msg={err} />
     </div>
   );
@@ -751,6 +793,14 @@ export default function Learn() {
   const [openTrack, setOpenTrack] = useState<string | null>(RECOMMENDED[tier] ?? "A");
   const [certTick, setCertTick] = useState(0);
   const [banner, setBanner] = useState<string | null>(null);
+  const channelSlug = params.get("channel");
+  const [channel, setChannel] = useState<Channel | null | "missing">(null);
+  useEffect(() => {
+    if (!channelSlug) return setChannel(null);
+    void loadChannel(channelSlug).then((c) => setChannel(c ?? "missing"));
+  }, [channelSlug]);
+  const channelCourses = channel && channel !== "missing" ? channel.course_ids.map((id) => edu.catalog.find((c) => c.id === id)).filter((c): c is ViewCourse => !!c) : null;
+  const tracks = channelCourses?.length ? channelCourses : edu.catalog;
 
   const moduleCode = params.get("module");
   const openModule = (() => {
@@ -817,13 +867,28 @@ export default function Learn() {
             <button type="button" onClick={() => setBanner(null)} className="ml-3 text-slate hover:text-ink" aria-label="Dismiss">×</button>
           </p>
         )}
+        {channel === "missing" && (
+          <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ color: "var(--status-review)" }}>
+            CHANNEL “{channelSlug}” NOT FOUND OR NOT PUBLISHED — SHOWING THE FULL SCHOOL.
+          </p>
+        )}
+        {channel && channel !== "missing" && (
+          <section className="mt-6 border p-4 md:p-5" style={{ borderColor: accent }}>
+            <p className="kicker" style={{ color: accent }}>CHANNEL — {channel.name.toUpperCase()}</p>
+            {channel.announcement_md && <SafeMarkdown source={channel.announcement_md} className="mt-2 text-base leading-relaxed text-ink" />}
+            <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+              {tracks.length} TRACKS CURATED BY THIS CO-OP · SAVE THEM FOR OFFLINE BELOW ·{" "}
+              <Link to="/app/learn" className="underline">FULL SCHOOL →</Link>
+            </p>
+          </section>
+        )}
         <ReadinessPanel r={r} locale={locale} edu={edu} signedIn={!!user} accent={accent} onGoTo={goTo} />
       </header>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-3">
           <p className="caption">{t(locale, "ui.tracks").toUpperCase()}</p>
-          {edu.catalog.map((c) => (
+          {tracks.map((c) => (
             <TrackBlock
               key={c.id}
               course={c}
@@ -862,7 +927,7 @@ export default function Learn() {
       {user && edu.mode === "live" && <AssessorDesk catalog={edu.catalog} r={r} accent={accent} />}
 
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
-        <OfflinePacks tracks={edu.catalog} accent={accent} />
+        <OfflinePacks tracks={tracks} accent={accent} />
         <Certificates key={certTick} accent={accent} />
       </div>
 

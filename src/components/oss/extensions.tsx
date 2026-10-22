@@ -13,7 +13,7 @@ import { PosRegister, PosShift } from "@/components/oss/PosOps";
 import { Automations, Campaigns, Crm } from "@/components/oss/ShopMarketing";
 import { PunchCards, Referrals } from "@/components/oss/ShopLoyalty";
 import { GoogleImport, Inventory, QrBatch, RecipeCosting } from "@/components/oss/ShopOps";
-import { OfflinePacks } from "@/components/oss/LearnOps";
+import { Channels, OfflinePacks } from "@/components/oss/LearnOps";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
@@ -26,10 +26,10 @@ function Gated({ feature, title, accent, children }: { feature: string; title: s
   return can(feature) ? <>{children}</> : <Paywall feature={feature} tier="shop" title={title} accent={accent} />;
 }
 
-function LearnPacks({ accent }: { accent: string }) {
+function LearnPacks({ accent, channels }: { accent: string; channels?: boolean }) {
   const { user } = useAuth();
   const { catalog } = useEducation(storedLocale() ?? "vi", !!user);
-  return <OfflinePacks tracks={catalog} accent={accent} />;
+  return channels ? <Channels tracks={catalog} accent={accent} /> : <OfflinePacks tracks={catalog} accent={accent} />;
 }
 
 export const TOOL_EXTENSIONS: Record<string, Ext> = {
@@ -38,7 +38,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
     <ToolTabs accent={accent} tabs={[["QUICK CAPTURE", base], ["ODK FORM", <OdkForm key="o" />], ["FARM RECORDS", <FarmLogs key="f" />]]} />
   ),
   "plot-map": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PLOTS & SCORES", base], ["GEOJSON", <PlotGeo key="g" />]]} />,
-  "learn-catalog": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["OFFLINE PACKS", <LearnPacks key="p" accent={accent} />]]} />,
+  "learn-catalog": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["OFFLINE PACKS", <LearnPacks key="p" accent={accent} />], ["CHANNELS", <LearnPacks key="c" accent={accent} channels />]]} />,
 
   /* ROASTER */
   "recipe-versioning": ({ accent, base }) => (

@@ -27,6 +27,11 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  // lesson audio/images saved with an offline pack live on Supabase Storage (another origin)
+  if (url.pathname.includes("/storage/v1/object/public/lesson-media/")) {
+    event.respondWith(caches.open(LEARN).then((c) => c.match(req.url).then((hit) => hit || fetch(req))));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   if (url.pathname.startsWith("/offline/learn/")) {
