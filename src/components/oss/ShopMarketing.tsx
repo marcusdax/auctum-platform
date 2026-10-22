@@ -41,6 +41,7 @@ import {
   type Subscriber,
 } from "@/lib/oss-seeds";
 import { downloadText } from "@/lib/zip";
+import { CrmContactExtras, CrmDueTasks, CrmFieldDefs } from "@/components/oss/CrmOps";
 import { Area, Btn, Cap, Err, In, Lbl, ModeNote, Receipt, Sel, Table, daysSince, fmtDate, fmtUsd } from "@/components/oss/kit";
 
 const SHOP = "var(--c-shop)";
@@ -842,8 +843,11 @@ export function Crm() {
   const [err, setErr] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
 
+  const { user } = useAuth();
   const rotting = (c: CrmContact) => daysSince(c.last_activity_at, now) > STAGE_ROTTING_DAYS[c.stage];
-  const mine = contacts.rows.filter((c) => c.shop_id === SHOP_ID);
+  // signed in on a live database: the account's own contacts (RLS); otherwise the demo shop
+  const server = contacts.mode === "LIVE" && !!user;
+  const mine = server ? contacts.rows.filter((c) => c.account_id === user!.id) : contacts.rows.filter((c) => c.shop_id === SHOP_ID);
   const cur = mine.find((c) => c.id === open) ?? null;
 
   const move = async (c: CrmContact, dir: -1 | 1) => {
@@ -884,6 +888,7 @@ export function Crm() {
         <Cap>CUSTOMER PIPELINE — {mine.length} CONTACTS · {mine.filter(rotting).length} ROTTING</Cap>
         <ModeNote mode={contacts.mode} table="crm_contacts" />
       </div>
+      {server && <CrmDueTasks names={Object.fromEntries(mine.map((c) => [c.id, c.name]))} onOpen={setOpen} />}
       <div className="mt-3 grid gap-2 md:grid-cols-4">
         {STAGES.map(([stage, label], si) => (
           <section key={stage} className="min-h-[140px] border border-[var(--hairline)] p-2">
@@ -950,8 +955,10 @@ export function Crm() {
               LOG ACTIVITY
             </Btn>
           </div>
+          {server && <CrmContactExtras contactId={cur.id} attribs={cur.attribs ?? {}} onChanged={() => void Promise.all([contacts.reload(), acts.reload()])} />}
         </div>
       )}
+      {server && <CrmFieldDefs />}
 
       <form onSubmit={add} className="mt-4 grid gap-3 border border-[var(--hairline)] p-4 sm:grid-cols-4">
         <Lbl label="NAME">

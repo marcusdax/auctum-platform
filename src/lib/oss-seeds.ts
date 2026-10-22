@@ -155,7 +155,7 @@ export const SEED_SCORE_RULES: ScoreRule[] = [
 
 /* ---------- Twenty / Krayin — CRM ---------- */
 export type CrmStage = "first_visit" | "regular" | "advocate" | "wholesale_lead";
-export interface CrmContact { id: string; shop_id: string; name: string; phone: string | null; email: string | null; stage: CrmStage; last_activity_at: string; created_at: string }
+export interface CrmContact { id: string; shop_id: string; name: string; phone: string | null; email: string | null; stage: CrmStage; last_activity_at: string; created_at: string; attribs?: Record<string, unknown>; company?: string | null; account_id?: string | null }
 const cc = (n: number, name: string, phone: string | null, email: string | null, stage: CrmStage, last: string): CrmContact => ({ id: sid(9, n), shop_id: SHOP_ID, name, phone, email, stage, last_activity_at: last, created_at: "2026-08-01T10:00:00Z" });
 export const SEED_CRM_CONTACTS: CrmContact[] = [
   cc(1, "Amara Okafor", "+44 7700 900111", "amara@example.com", "advocate", "2026-10-18T09:10:00Z"),

@@ -513,4 +513,60 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       if (fspace) ok((await rest(`spaces?id=eq.${fspace}`, { token: trade.token })).json?.length === 0 && (await rest(`spaces?id=eq.${fspace}`, { token: farmer.token })).json?.length === 1, "farmer-only spaces are invisible to everyone but farmers");
     },
   },
+  {
+    name: "crm",
+    async run({ rest, rpc, sql, user, run, ok }) {
+      console.log("13. Twenty / Krayin — custom fields, tasks + reminders, wholesale quotes, purchase history");
+      const shop = await user("crmshop", "shop", "shop_business");
+      const other = await user("crmother", "shop", "shop_business");
+      const pro = await user("crmpro", "shop", "shop_pro");
+      const def = (body, token = shop.token) => rest("crm_field_defs", { method: "POST", token, body });
+      ok((await def({ key: "beans", label: "Beans per week (kg)", field_type: "number" }, pro.token)).status >= 400, "custom fields need the CRM plan");
+      ok((await def({ key: "beans", label: "Beans per week (kg)", field_type: "number" })).status === 201, "the shop defines a number field");
+      ok((await def({ key: "grind", label: "Grind", field_type: "select", options: ["espresso", "filter"] })).status === 201, "… and a select field");
+      ok((await def({ key: "Bad Key", label: "x", field_type: "text" })).status >= 400, "field keys are slugs");
+      const contact = (attribs) => rest("crm_contacts", { method: "POST", token: shop.token, body: { shop_id: randomUUID(), name: "Hanoi Hotel Group", phone: "+84 912 345 678", email: `buyer-${run}@hotel.test`, stage: "wholesale_lead", last_activity_at: new Date().toISOString(), attribs } });
+      ok((await contact({ beans: "lots" })).status >= 400, "a number field refuses text");
+      ok((await contact({ grind: "turkish" })).status >= 400, "a select field refuses values outside its options");
+      ok((await contact({ colour: "red" })).status >= 400, "undefined fields are refused");
+      const c = await contact({ beans: 12, grind: "espresso" });
+      ok(c.status === 201, "valid custom fields are stored on the contact", c.text);
+      const cid = c.json[0].id;
+
+      const due = new Date(Date.now() - 60e3).toISOString();
+      ok((await rest("crm_tasks", { method: "POST", token: other.token, body: { contact_id: cid, title: "x", due_at: due } })).status >= 400, "another shop cannot add tasks to my contact");
+      const task = await rest("crm_tasks", { method: "POST", token: shop.token, body: { contact_id: cid, title: "Call about December volumes", due_at: due, remind_at: due } });
+      ok(task.status === 201, "a task with a due date and reminder", task.text);
+      const swept = Number(sql("select public.crm_reminder_sweep()"));
+      ok(swept >= 1, "the reminder sweep fires due reminders", swept);
+      const n = (await rest("notifications?kind=eq.task", { token: shop.token })).json;
+      ok(n?.some((x) => x.title.includes("December volumes")), "the reminder lands in the shop's notifications");
+      ok(sql("select public.crm_reminder_sweep()") === "0" || !sql(`select count(*) from crm_tasks where id = '${task.json[0].id}' and reminded_at is null`).startsWith("1"), "a reminder fires once");
+      ok(sql("select count(*) from cron.job where jobname = 'crm_reminders'") === "1", "the sweep is scheduled every 5 minutes");
+
+      const esp = sql("select id from menu_items where sku = 'ESP-014' limit 1");
+      const pl = (await rest("price_lists", { method: "POST", token: shop.token, body: { owner_id: shop.id, name: "Hotel wholesale", customer_group: "hotels", discount_pct: 15, min_kg: 10, active: true } })).json?.[0];
+      ok(!!pl?.id, "the shop has its own price list");
+      const lines = [{ menu_item_id: esp, qty: 20 }, { name: "Delivery", unit_price: 12, qty: 1 }];
+      ok((await rpc("crm_quote", { p_contact: cid, p_lines: lines, p_price_list: pl.id }, other.token)).status >= 400, "another shop cannot quote my contact");
+      ok((await rpc("crm_quote", { p_contact: cid, p_lines: [{ menu_item_id: esp, qty: 2 }], p_price_list: pl.id }, shop.token)).status >= 400, "a price list's minimum quantity is enforced");
+      const qt = await rpc("crm_quote", { p_contact: cid, p_lines: [{ ...lines[0], unit_price: 0.01 }, lines[1]], p_price_list: pl.id, p_notes: "Net 14" }, shop.token);
+      const price = Number(sql(`select price from menu_items where id = '${esp}'`));
+      const sub = Math.round((20 * price + 12) * 100) / 100;
+      ok(qt.status === 200 && Number(qt.json.subtotal) === sub && Number(qt.json.total) === Math.round((sub - Math.round(sub * 15) / 100) * 100) / 100, "the server prices the quote from the menu and the price list (client prices ignored)", qt.json);
+      ok((await rest(`crm_quotes?id=eq.${qt.json.id}`, { method: "PATCH", token: shop.token, body: { total: 1 } })).status >= 400, "a quote's prices cannot be edited");
+      const sent = await rpc("crm_send_quote", { p_quote: qt.json.id }, shop.token);
+      ok(sent.json?.queued === true && sql(`select count(*) from email_queue where to_email = 'buyer-${run}@hotel.test' and kind = 'notification'`) === "1", "sending queues a transactional email to the contact");
+      ok((await rest(`crm_quotes?id=eq.${qt.json.id}`, { token: shop.token })).json?.[0]?.status === "sent", "… and marks the quote sent");
+      ok((await rest(`crm_activities?contact_id=eq.${cid}`, { token: shop.token })).json?.length >= 2, "drafting and sending are logged on the timeline");
+      ok((await rest(`crm_quotes?id=eq.${qt.json.id}`, { method: "PATCH", token: shop.token, body: { status: "accepted" } })).status < 300, "the shop marks it accepted");
+
+      await rpc("pos_open_shift", { p_float: 50 }, shop.token);
+      await rpc("pos_charge", { p_key: randomUUID(), p_lines: [{ menu_item_id: esp, qty: 2 }], p_tender: "card", p_cash: null, p_phone: "0912345678" }, shop.token);
+      await rpc("pos_charge", { p_key: randomUUID(), p_lines: [{ menu_item_id: esp, qty: 1 }], p_tender: "card", p_cash: null, p_phone: "+84912345678" }, shop.token);
+      const h = (await rpc("crm_purchase_history", { p_contact: cid }, shop.token)).json;
+      ok(h?.visits === 2 && h.favorites?.[0]?.qty == 3, "purchase history matches POS tickets by phone across formats (+84 / 0…)", h);
+      ok((await rpc("crm_purchase_history", { p_contact: cid }, other.token)).status >= 400, "… and is private to the shop");
+    },
+  },
 ];
