@@ -433,3 +433,7 @@ verify_jwt = false
 # Embedded on shop websites (no session); public data only.
 [functions.review-widget]
 verify_jwt = false
+
+# External POS systems authenticate with a per-link token (hashed in pos_links), not a Supabase JWT.
+[functions.pos-ingest]
+verify_jwt = false

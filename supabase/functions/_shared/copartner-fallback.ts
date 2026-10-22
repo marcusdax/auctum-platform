@@ -12,6 +12,7 @@
 // Claude's (text + tool_use blocks), so the browser and later Claude turns need no changes.
 // Claude-only blocks (thinking, web search results, fallback markers) are left out of the
 // converted request; the stored history keeps them for Claude.
+import { setting } from "./settings.ts";
 
 type Block = Record<string, unknown> & { type: string };
 type Msg = { role: "user" | "assistant"; content: string | Block[] };
@@ -26,15 +27,15 @@ const PRESETS: Record<string, { baseUrl: string; model: string; label: string; f
 };
 
 export function fallbackConfig() {
-  const key = Deno.env.get("FALLBACK_AI_API_KEY");
+  const key = setting("FALLBACK_AI_API_KEY");
   if (!key) return null;
-  const provider = (Deno.env.get("FALLBACK_AI_PROVIDER") ?? "gemini").toLowerCase();
+  const provider = (setting("FALLBACK_AI_PROVIDER") ?? "gemini").toLowerCase();
   const preset = PRESETS[provider];
   const baseUrl = (Deno.env.get("FALLBACK_AI_BASE_URL") ?? preset?.baseUrl ?? "").replace(/\/$/, "");
   if (!baseUrl) return null;
   return {
     key, baseUrl, provider,
-    model: Deno.env.get("FALLBACK_AI_MODEL") ?? preset?.model ?? "",
+    model: setting("FALLBACK_AI_MODEL") ?? preset?.model ?? "",
     label: preset?.label ?? provider,
     fullKnowledge: (Deno.env.get("FALLBACK_AI_FULL_KNOWLEDGE") ?? String(preset?.fullKnowledge ?? true)) !== "false",
     maxTokens: Number(Deno.env.get("FALLBACK_AI_MAX_TOKENS") ?? 16000),

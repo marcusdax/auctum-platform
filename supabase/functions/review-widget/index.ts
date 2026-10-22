@@ -7,6 +7,7 @@
 // Public, cached 5 minutes. Data comes from public.review_widget (average, count by source, latest).
 // Imported Google reviews are labelled "Google"; the widget emits no AggregateRating markup.
 import { admin } from "../_shared/billing.ts";
+import { loadSettings, setting } from "../_shared/settings.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -27,6 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Georgia,serif
 }
 
 Deno.serve(async (req) => {
+  await loadSettings();
   const url = new URL(req.url);
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...head("text/plain"), "Access-Control-Allow-Methods": "GET, OPTIONS" } });
   if (req.method !== "GET") return new Response("GET only", { status: 405 });
@@ -46,6 +48,6 @@ Deno.serve(async (req) => {
   if (error) return new Response("unavailable", { status: 502, headers: head("text/plain") });
   const w = data as Widget;
   if (format === "json") return new Response(JSON.stringify(w), { headers: head("application/json") });
-  const site = (Deno.env.get("SITE_URL") ?? "http://localhost:8088").split(",")[0].trim().replace(/\/$/, "");
+  const site = (setting("SITE_URL") ?? "http://localhost:8088").split(",")[0].trim().replace(/\/$/, "");
   return new Response(html(w, `${site}/app/feed`), { headers: { ...head("text/html; charset=utf-8"), "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors *" } });
 });

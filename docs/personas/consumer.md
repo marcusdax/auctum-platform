@@ -58,3 +58,7 @@ Every farm, roaster and shop has a public page at `/p/<handle>` — their lots, 
 - F3, EUDR documentation
 
 Choose your language at the top of the Learn page.
+
+## Settings
+
+Open **Settings** from your account page (or `/app/settings`). There you can upload your photo and logo, edit your name and bio, add a phone number (shown publicly only if you tick the box), set your timezone and currency, and link your website and social pages. You can also choose where notifications go, set a reply-to address for customer emails, save the payment instructions printed on your invoices, and change your password or email, sign out other devices or download your data.

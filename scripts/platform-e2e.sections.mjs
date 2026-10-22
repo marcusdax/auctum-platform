@@ -945,4 +945,76 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok(!sqlErr(`insert into email_queue (account_id, kind, to_email, subject, body, status) select '${roasterBiz.id}', 'campaign', 'p' || g || '@cap.test', 's', 'b', 'sent' from generate_series(1, 501) g`), "paid plans are not capped");
     },
   },
+  {
+    name: "settings",
+    async run({ http, rest, rpc, fn, sql, sqlErr, user, run, ok }) {
+      console.log("18. Settings — profile and contact, locks, uploads, reply-to, invoices, POS links, platform keys in Vault");
+      const shop = await user("setshop", "shop", "shop_pro");
+      const roaster = await user("setroaster", "roaster");
+      const buyer = await user("setbuyer", "consumer");
+      const patchAcct = (u, body) => rest(`accounts?user_id=eq.${u.id}`, { method: "PATCH", token: u.token, body });
+      const prof = sql(`select profile_id from accounts where user_id = '${roaster.id}'`);
+
+      // locks
+      ok((await patchAcct(roaster, { persona_tier: "farmer" })).status >= 400, "a member cannot change their persona (it scopes free features)");
+      ok((await rest(`profiles?id=eq.${prof}`, { method: "PATCH", token: roaster.token, body: { reputation_score: 5 } })).status >= 400, "… or their reputation score");
+      ok((await rest(`profiles?id=eq.${prof}`, { method: "PATCH", token: roaster.token, body: { bio: "Small-batch roaster", website: "https://roaster.test" } })).status < 300, "profile details, website included, are theirs to edit");
+      ok((await rest(`profiles?id=eq.${prof}`, { method: "PATCH", token: roaster.token, body: { website: "javascript:alert(1)" } })).status >= 400, "a website must be an http(s) address");
+      ok((await rest(`profiles?id=eq.${prof}`, { method: "PATCH", token: buyer.token, body: { bio: "hijack" } })).json?.length === 0, "nobody edits someone else's profile");
+
+      // phone privacy
+      await patchAcct(roaster, { phone: "+84 912 000 111", show_phone: false });
+      ok(sql(`select coalesce(phone_public, 'null') from profiles where id = '${prof}'`) === "null", "a phone stays private by default");
+      await patchAcct(roaster, { show_phone: true });
+      ok(sql(`select phone_public from profiles where id = '${prof}'`) === "+84 912 000 111", "… and appears on the public page only when chosen");
+      ok((await patchAcct(roaster, { phone: "call me maybe" })).status >= 400, "phone numbers are validated");
+
+      // uploads: own folder only
+      const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="), (c) => c.charCodeAt(0));
+      const up = (path) => fetch(`${process.argv[2]}/storage/v1/object/avatars/${path}`, { method: "POST", headers: { apikey: process.argv[3], Authorization: `Bearer ${roaster.token}`, "Content-Type": "image/png" }, body: png });
+      ok((await up(`${roaster.id}/photo-${run}.png`)).status === 200, "a member uploads their photo or logo to their own folder");
+      ok((await up(`${shop.id}/photo-${run}.png`)).status >= 400, "… but never into someone else's");
+
+      // reply-to and invoice instructions
+      ok((await patchAcct(shop, { reply_to_email: "not-an-email" })).status >= 400, "reply-to must be an email address");
+      await patchAcct(shop, { reply_to_email: `orders-${run}@shop.test`, invoice_payment_instructions: "Vietcombank 0123 · quote the invoice number" });
+      const p = (await rest("products", { method: "POST", token: shop.token, body: { kind: "merch", name: "Mug", price: 8, unit: "each", status: "published" } })).json?.[0];
+      const o = (await rpc("place_order", { p_lines: [{ product_id: p.id, qty: 1 }] }, buyer.token)).json;
+      ok(sql(`select reply_to from email_queue where to_email = '${buyer.email}' order by created_at desc limit 1`) === `orders-${run}@shop.test`, "customer emails carry the seller's reply-to address");
+      const inv = (await rpc("issue_invoice", { p_order: o.id }, shop.token)).json;
+      ok(inv?.notes === "Vietcombank 0123 · quote the invoice number", "invoices print the seller's saved payment instructions", inv?.notes);
+
+      // POS links
+      ok((await rpc("create_pos_link", { p_provider: "square" }, roaster.token)).status >= 400, "POS linking needs Shop Pro");
+      const link = (await rpc("create_pos_link", { p_provider: "kiotviet", p_label: "Counter" }, shop.token)).json;
+      ok(/^[0-9a-f]{48}$/.test(link?.token ?? ""), "a shop creates a POS link and sees its token once");
+      ok(sql(`select count(*) from pos_links where token_hash = '${link.token}'`) === "0", "only the token's hash is stored");
+      const ingest = (token, sales) => http("/functions/v1/pos-ingest", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: { sales } });
+      ok((await ingest("0".repeat(48), [])).status === 401, "an unknown token is refused");
+      const sales = [{ external_id: `ks-${run}-1`, sku: "ESP-014", qty: 2, unit_price: 3.5, sold_at: new Date().toISOString() }, { external_id: `ks-${run}-2`, sku: "NO-SUCH-SKU", qty: 1, unit_price: 1 }];
+      const r1 = await ingest(link.token, sales);
+      ok(r1.status === 200 && r1.json.imported === 1 && r1.json.skipped.length === 1 && /SKU/.test(r1.json.skipped[0].reason), "sales import by SKU; unknown SKUs are reported, not guessed", r1.json);
+      ok((await ingest(link.token, sales)).json?.duplicates === 1, "resending the same sale never double-counts");
+      ok(sql(`select count(*) from pos_sales where account_id = '${shop.id}' and ticket = 'ext:kiotviet:ks-${run}-1'`) === "1", "imported sales belong to the shop");
+      await rpc("revoke_pos_link", { p_link: link.id }, shop.token);
+      ok((await ingest(link.token, sales)).status === 401, "a revoked link stops working");
+
+      // platform keys
+      ok((await rpc("admin_integration_status", {}, shop.token)).status >= 400, "members cannot see platform keys");
+      ok((await rpc("admin_set_integration_key", { p_name: "RESEND_API_KEY", p_value: "re_x" }, shop.token)).status >= 400, "… or set them");
+      ok((await rpc("platform_integration_keys", {}, shop.token)).status >= 400, "the raw values are for server functions only");
+      const adminU = await user("platformadmin", "roaster");
+      sql(`insert into platform_admins (user_id) values ('${adminU.id}')`);
+      ok((await rpc("admin_set_integration_key", { p_name: "NOT_A_KEY", p_value: "x" }, adminU.token)).status >= 400, "only known settings can be stored");
+      const secret = `re_test_${run}_9f3k`;
+      ok((await rpc("admin_set_integration_key", { p_name: "RESEND_API_KEY", p_value: secret }, adminU.token)).json?.set === true, "an admin saves a key");
+      const st = (await rpc("admin_integration_status", {}, adminU.token)).json;
+      ok(st?.RESEND_API_KEY?.set === true && st.RESEND_API_KEY.last4 === "9f3k" && !JSON.stringify(st).includes(secret), "status shows set and the last 4 characters — never the key", st?.RESEND_API_KEY);
+      ok(sql(`select count(*) from vault.secrets where name = 'app_RESEND_API_KEY'`) === "1" && !sql(`select secret from vault.secrets where name = 'app_RESEND_API_KEY'`).includes(secret), "it is stored encrypted in Vault");
+      ok((await fn("platform-check", { method: "GET", token: shop.token })).status === 403, "only platform admins can check integrations");
+      const chk = (await fn("platform-check", { method: "GET", token: adminU.token })).json;
+      ok(chk?.keys?.RESEND_API_KEY === "settings" && chk.keys.ANTHROPIC_API_KEY === "function secret" && !JSON.stringify(chk).includes(secret), "server functions use the Settings value (a function secret still wins)", chk?.keys);
+      ok((await rpc("admin_set_integration_key", { p_name: "RESEND_API_KEY", p_value: "" }, adminU.token)).json?.set === false && sql(`select count(*) from vault.secrets where name = 'app_RESEND_API_KEY'`) === "0", "clearing a key removes it from Vault");
+    },
+  },
 ];

@@ -20,10 +20,10 @@ import { admin, corsHeaders, json, userFromRequest } from "../_shared/billing.ts
 import { EXPERT_KNOWLEDGE, PLATFORM_KNOWLEDGE } from "../_shared/copartner-knowledge.ts";
 import { COPARTNER_TOOLS } from "../_shared/copartner-tools.ts";
 import { claudeUnavailable, fallbackConfig, fallbackTurn, type FallbackConfig } from "../_shared/copartner-fallback.ts";
+import { loadSettings, setting } from "../_shared/settings.ts";
 
 const MODEL = Deno.env.get("COPARTNER_MODEL") ?? "claude-opus-5-5";
 const EFFORT = (Deno.env.get("COPARTNER_EFFORT") ?? "medium") as "low" | "medium" | "high" | "xhigh" | "max";
-const DAILY_LIMIT = Number(Deno.env.get("COPARTNER_DAILY_LIMIT") ?? 150);
 const MAX_HISTORY_CHARS = 1_500_000;
 
 const PERSONA = `You are the Auctum Copartner — the expert guide and working partner built into Auctum, the coffee platform where farmers, roasters and distillers, shops and bars, and coffee drinkers trade and learn on verified evidence.
@@ -87,7 +87,9 @@ function sanitize(raw: unknown): Anthropic.Beta.BetaMessageParam[] | string {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
-  const hasClaude = !!Deno.env.get("ANTHROPIC_API_KEY");
+  await loadSettings();
+  const DAILY_LIMIT = Number(setting("COPARTNER_DAILY_LIMIT") ?? 150) || 150;
+  const hasClaude = !!setting("ANTHROPIC_API_KEY");
   const backup = fallbackConfig();
   if (!hasClaude && !backup) {
     return json({ error: "The Copartner is not switched on for this server yet (ANTHROPIC_API_KEY).", configured: false }, 503);
@@ -128,7 +130,7 @@ Deno.serve(async (req) => {
         return;
       }
 
-      const client = new Anthropic({ baseURL: Deno.env.get("ANTHROPIC_BASE_URL") || undefined, maxRetries: backup ? 1 : 2 });
+      const client = new Anthropic({ apiKey: setting("ANTHROPIC_API_KEY"), baseURL: Deno.env.get("ANTHROPIC_BASE_URL") || undefined, maxRetries: backup ? 1 : 2 });
       try {
         const s = client.beta.messages.stream({
           model: MODEL,

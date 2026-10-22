@@ -135,3 +135,7 @@ Your profile at `/p/<your-handle>` shows your lots, badges, cupping scores and r
 | Form won't finalize | Look for red messages under fields — usually a missing moisture reading or a value out of range. |
 | Outbox not emptying | Check the header says **ONLINE**, then press **Send outbox**. |
 | No audio | Your browser has no speech engine; read the text shown under the play button. |
+
+## Settings
+
+Open **Settings** from your account page (or `/app/settings`). There you can upload your photo and logo, edit your name and bio, add a phone number (shown publicly only if you tick the box), set your timezone and currency, and link your website and social pages. You can also choose where notifications go, set a reply-to address for customer emails, save the payment instructions printed on your invoices, and change your password or email, sign out other devices or download your data.

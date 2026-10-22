@@ -13,6 +13,7 @@
 // so a local test can point at a mock; leave them unset in production.
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { admin, corsHeaders, json, userFromRequest } from "../_shared/billing.ts";
+import { loadSettings, setting } from "../_shared/settings.ts";
 
 const TOKEN_URL = Deno.env.get("GOOGLE_OAUTH_TOKEN_URL") ?? "https://oauth2.googleapis.com/token";
 const API = (Deno.env.get("GOOGLE_BUSINESS_API_BASE") ?? "https://mybusiness.googleapis.com").replace(/\/$/, "");
@@ -22,8 +23,8 @@ const LOCATION = /^accounts\/[0-9]+\/locations\/[0-9]+$/;
 type Db = ReturnType<typeof admin>;
 
 function configured() {
-  const id = Deno.env.get("GOOGLE_CLIENT_ID");
-  const secret = Deno.env.get("GOOGLE_CLIENT_SECRET");
+  const id = setting("GOOGLE_CLIENT_ID");
+  const secret = setting("GOOGLE_CLIENT_SECRET");
   return id && secret ? { id, secret } : null;
 }
 
@@ -74,6 +75,7 @@ async function syncAccount(db: Db, accountId: string): Promise<Record<string, un
 }
 
 Deno.serve(async (req) => {
+  await loadSettings();
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const body = (await req.json().catch(() => ({}))) as { action?: string; code?: string; redirectUri?: string; location?: string };

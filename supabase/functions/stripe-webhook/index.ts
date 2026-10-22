@@ -3,6 +3,7 @@
 // Deployed with verify_jwt = false (Stripe signs requests; we verify the signature instead).
 import Stripe from "npm:stripe@17.7.0";
 import { admin, json } from "../_shared/billing.ts";
+import { loadSettings, setting } from "../_shared/settings.ts";
 
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
 // Signature verification needs no API key; a placeholder keeps the SDK happy when billing is off.
@@ -67,8 +68,9 @@ async function syncSubscription(sub: Stripe.Subscription) {
 }
 
 Deno.serve(async (req) => {
+  await loadSettings();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+  const secret = setting("STRIPE_WEBHOOK_SECRET");
   const signature = req.headers.get("Stripe-Signature");
   if (!secret || !signature) return json({ error: "webhook_not_configured_or_unsigned" }, 400);
 

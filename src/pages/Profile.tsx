@@ -14,6 +14,7 @@ import { followProfile, readSessionJSON, writeSessionJSON } from "@/components/a
 import type { CuppingScore, Lot, Profile, Review, TrustBadge } from "@/lib/fallback-data";
 import { ProducerShopfront } from "@/components/oss/CycleOps";
 import { SellerProducts } from "@/components/business/BusinessSuite";
+import ProfileLinks from "@/components/ProfileLinks";
 
 /* ---------------- featured plate / narrative config per handle ---------------- */
 
@@ -325,6 +326,7 @@ export default function ProfilePage() {
               <WordReveal text={`${profile.display_name}.`} />
             </h1>
             <p className="deck mt-4 max-w-2xl text-xl md:text-2xl">{featured.deck || profile.bio}</p>
+            <ProfileLinks profileId={profile.id} />
 
             {/* TrustStrip directly beneath the name block */}
             <div className="mt-8 border border-[var(--hairline)]">

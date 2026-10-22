@@ -1,16 +1,17 @@
 // Email delivery helpers (Deno) — listmonk-style sending for the email-worker and
 // email-link functions. Providers: Resend, Postmark, or "log" (development: nothing
 // leaves the machine, the rendered message is stored on the queue row).
+import { setting } from "./settings.ts";
 
 export type Provider = "resend" | "postmark" | "log";
 
 /** The configured provider, or null when none is: "log" only when chosen explicitly (EMAIL_PROVIDER=log). */
 export function provider(): Provider | null {
-  const p = (Deno.env.get("EMAIL_PROVIDER") ?? "").toLowerCase();
-  if (p === "resend" && Deno.env.get("RESEND_API_KEY")) return "resend";
-  if (p === "postmark" && Deno.env.get("POSTMARK_SERVER_TOKEN")) return "postmark";
+  const p = (setting("EMAIL_PROVIDER") ?? "").toLowerCase();
+  if (p === "resend" && setting("RESEND_API_KEY")) return "resend";
+  if (p === "postmark" && setting("POSTMARK_SERVER_TOKEN")) return "postmark";
   if (p === "log") return "log";
-  if (!p && Deno.env.get("RESEND_API_KEY")) return "resend";
+  if (!p && setting("RESEND_API_KEY")) return "resend";
   return null;
 }
 
@@ -62,6 +63,7 @@ export interface QueueRow {
   from_name: string;
   subject: string;
   body: string;
+  reply_to?: string | null;
 }
 
 /** Plain-text body → HTML with tracked links, confirm button, open pixel and unsubscribe footer. */
@@ -93,7 +95,7 @@ export async function compose(q: QueueRow): Promise<{ html: string; text: string
 /** Send one message. Returns the provider's message id, or throws with its error. */
 export async function deliver(q: QueueRow, body: { html: string; text: string; unsubscribe: string }): Promise<{ provider: Provider; id: string }> {
   const p = provider();
-  const fromAddr = Deno.env.get("EMAIL_FROM") ?? "mail@auctum.local";
+  const fromAddr = setting("EMAIL_FROM") ?? "mail@auctum.local";
   const from = `${q.from_name.replace(/[<>"]/g, "")} via Auctum <${fromAddr}>`;
   const to = q.to_name ? `${q.to_name.replace(/[<>"]/g, "")} <${q.to_email}>` : q.to_email;
   const headers: Record<string, string> = q.kind === "optin" || q.kind === "receipt" || q.kind === "notification" ? {} : { "List-Unsubscribe": `<${body.unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
@@ -101,8 +103,8 @@ export async function deliver(q: QueueRow, body: { html: string; text: string; u
   if (p === "resend") {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [to], subject: q.subject, html: body.html, text: body.text, headers }),
+      headers: { Authorization: `Bearer ${setting("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [to], subject: q.subject, html: body.html, text: body.text, headers, ...(q.reply_to ? { reply_to: q.reply_to } : {}) }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`resend ${r.status}: ${j.message ?? JSON.stringify(j)}`);
@@ -111,9 +113,9 @@ export async function deliver(q: QueueRow, body: { html: string; text: string; u
   if (p === "postmark") {
     const r = await fetch("https://api.postmarkapp.com/email", {
       method: "POST",
-      headers: { "X-Postmark-Server-Token": Deno.env.get("POSTMARK_SERVER_TOKEN")!, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "X-Postmark-Server-Token": setting("POSTMARK_SERVER_TOKEN")!, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
-        From: from, To: to, Subject: q.subject, HtmlBody: body.html, TextBody: body.text, MessageStream: "outbound",
+        From: from, To: to, Subject: q.subject, HtmlBody: body.html, TextBody: body.text, MessageStream: "outbound", ...(q.reply_to ? { ReplyTo: q.reply_to } : {}),
         Headers: Object.entries(headers).map(([Name, Value]) => ({ Name, Value })),
       }),
     });

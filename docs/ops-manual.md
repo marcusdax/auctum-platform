@@ -177,7 +177,7 @@ The script runs 71 checks: server grading, key secrecy, idempotent completion, a
 
 ## 2d. Platform services
 
-Migrations `20261023000000_tenant_rls.sql` → `20261105000000_google_reviews.sql` add tenancy, email, automations, referrals, the transparency log, commerce, POS, forms/ODK, farmOS, Learn offline, order cycles, spaces, CRM, LMS and Google reviews. Apply them all in filename order (`supabase db push`). Each is idempotent and ends with `notify pgrst, 'reload schema'`.
+Migrations `20261023000000_tenant_rls.sql` → `20261108000000_settings.sql` add tenancy, email, automations, referrals, the transparency log, commerce, POS, forms/ODK, farmOS, Learn offline, order cycles, spaces, CRM, LMS, Google reviews, the Copartner, the business suite and Settings. Apply them all in filename order (`supabase db push`). Each is idempotent and ends with `notify pgrst, 'reload schema'`.
 
 ### Edge Functions
 
@@ -190,10 +190,12 @@ Migrations `20261023000000_tenant_rls.sql` → `20261105000000_google_reviews.sq
 | `google-reviews` | verified | OAuth connect, sync now, disconnect; `sync_all` for the scheduler (service key only) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (never set `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` in production — they exist for the local mock) |
 | `copartner` | verified (signed-in members) | The Auctum Copartner (AI expert guide): streams Claude Opus 5.5 answers; tools run in the browser as the member; daily per-member limit | `ANTHROPIC_API_KEY`; optional `COPARTNER_MODEL` (default `claude-opus-5-5`), `COPARTNER_EFFORT` (default `medium`), `COPARTNER_DAILY_LIMIT` (default 150 requests/member/day) |
 | `review-widget` | `--no-verify-jwt` | Public review widget: iframe HTML, `&format=js`, `&format=json` | `SITE_URL` |
+| `pos-ingest` | `--no-verify-jwt` (POS link token as Bearer) | Imports till sales from a linked POS by SKU or barcode; resending a sale never double-counts | — |
+| `platform-check` | verified (platform admins only) | Reports which integration keys the functions use and where each comes from (function secret or Settings); never returns a value | — |
 
 ```bash
-supabase functions deploy email-worker google-reviews copartner
-supabase functions deploy email-link tree-head odk review-widget --no-verify-jwt
+supabase functions deploy email-worker google-reviews copartner platform-check create-checkout-session customer-portal
+supabase functions deploy email-link tree-head odk review-widget pos-ingest stripe-webhook --no-verify-jwt
 supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=… EMAIL_FROM="Auctum <hello@your-domain>" \
   EMAIL_LINK_SECRET=$(openssl rand -hex 32) EMAIL_LINK_BASE=https://<project>.supabase.co/functions/v1 \
   TREE_HEAD_SIGNING_SEED=$(openssl rand -hex 32) GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=…
@@ -203,6 +205,16 @@ Until an email provider is set, `email-worker` answers 503 and leaves every mess
 Keep `TREE_HEAD_SIGNING_SEED` in a password manager as well: losing it means a new key id (old heads stay verifiable with the old public key, which `tree-head` GET publishes).
 
 The web build needs `VITE_GOOGLE_CLIENT_ID` (public OAuth client id) for the CONNECT GOOGLE button; register `https://<site>/app/biz` as its redirect URI.
+
+### Integration keys from the Settings page
+
+Platform admins can paste the AI, email, Stripe, Google and site keys in **Settings → Platform keys** (`/app/settings?section=platform`) instead of running `supabase secrets set`.
+
+- Each key is stored encrypted in Vault as `app_<NAME>`. The page shows only whether it is set and its last 4 characters; clearing a field deletes it.
+- Functions read a key from their own secret first, then from Settings (`_shared/settings.ts`, cached for 60 seconds). A function secret always wins, so remove it if you want the Settings value to apply.
+- When the page opens it calls `platform-check`, which shows each key's source and whether the Copartner, email, Stripe and Google reviews are ready.
+- Make someone a platform admin with `insert into platform_admins (user_id) values ('<uuid>');`. The migration seeds the owner account.
+- Members manage their own settings on the same page: photo and logo, contact details (phone public only when chosen), website and social links, notification email, a reply-to address for customer emails, payment instructions printed on invoices, POS links, and password, email, sessions and data export.
 
 ### The Copartner (AI expert guide)
 
@@ -234,11 +246,12 @@ Check with `select jobname, schedule, active from cron.job;` and failures with `
 
 ### Storage buckets
 
-Created by the migrations: `field-photos` (private, ODK photos), `lesson-media` (public, QC managers write), `space-images` (public, one folder per uploader).
+Created by the migrations: `field-photos` (private, ODK photos), `lesson-media` (public, QC managers write), `space-images` (public, one folder per uploader), `product-images` (public, one folder per seller), `avatars` (public, member photos and logos, one folder per member).
 
 ### Roles you assign
 
 - **QC managers**: `insert into edu_staff_roles (user_id, role) values ('<uuid>', 'qc_manager');` — assessor desk, lesson media, course authoring.
+- **Platform admins**: `insert into platform_admins (user_id) values ('<uuid>');` — integration keys in Settings and `platform-check`.
 - Space owners, cohort mentors and order-cycle coordinators are whoever creates the space / cohort / cycle.
 
 ### Privacy defaults
@@ -256,7 +269,7 @@ npx supabase migration up --local
 npx supabase functions serve --env-file supabase/functions/.env   # EMAIL_PROVIDER=log for local
 SERVICE_ROLE_KEY=<service key> node scripts/platform-e2e.mjs http://127.0.0.1:54321 <anon key> supabase_db_<project> [section]
 ```
-Sections: `tenancy email referrals trillian commerce pos odk farmos learn cycles spaces crm lms reviews` — 275 checks. The `reviews` section starts a mock Google server on port 54399; for it, the local functions `.env` points `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` at `http://host.docker.internal:54399` with dummy client credentials. Never copy those lines to a hosted project.
+Sections: `tenancy email referrals trillian commerce pos odk farmos learn cycles spaces crm lms reviews copartner business settings` — 382 checks. The `reviews` section starts a mock Google server on port 54399; for it, the local functions `.env` points `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` at `http://host.docker.internal:54399` with dummy client credentials. Never copy those lines to a hosted project.
 
 ---
 

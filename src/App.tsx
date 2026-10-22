@@ -17,6 +17,7 @@ import Learn from "@/pages/Learn";
 import Stack from "@/pages/Stack";
 import Account from "@/pages/Account";
 import Copartner from "@/components/copartner/Copartner";
+import Settings from "@/pages/Settings";
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -72,6 +73,8 @@ export default function App() {
         <Route path="/app/biz" element={<Biz />} />
         <Route path="/app/market" element={<Market />} />
         <Route path="/app/learn" element={<Learn />} />
+        <Route path="/app/settings" element={<Settings />} />
+        <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
         <Route path="/p/:handle" element={<Profile />} />
         <Route path="/scan/:lot" element={<Scan />} />
         <Route path="*" element={<Stub name="Page not found." />} />

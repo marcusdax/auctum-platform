@@ -1,6 +1,7 @@
 // Shared helpers for the billing Edge Functions (Deno).
 import Stripe from "npm:stripe@17.7.0";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
+import { setting } from "./settings.ts";
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +15,7 @@ export function json(body: unknown, status = 200): Response {
 
 /** Stripe client, or null when the operator has not configured billing yet. */
 export function stripeOrNull(): Stripe | null {
-  const key = Deno.env.get("STRIPE_SECRET_KEY");
+  const key = setting("STRIPE_SECRET_KEY");
   if (!key) return null;
   return new Stripe(key, { apiVersion: "2025-02-24.acacia", httpClient: Stripe.createFetchHttpClient() });
 }
@@ -38,7 +39,7 @@ export async function userFromRequest(req: Request) {
 
 /** Only redirect back to origins the operator allows (SITE_URL, comma-separated). */
 export function allowedOrigin(requested: string | null): string {
-  const allow = (Deno.env.get("SITE_URL") ?? "http://localhost:8088").split(",").map((s) => s.trim().replace(/\/$/, ""));
+  const allow = (setting("SITE_URL") ?? "http://localhost:8088").split(",").map((s) => s.trim().replace(/\/$/, ""));
   const r = (requested ?? "").replace(/\/$/, "");
   return allow.includes(r) ? r : allow[0];
 }

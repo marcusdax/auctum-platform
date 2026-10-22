@@ -229,6 +229,9 @@ function MemberPanel() {
           <Link to={`/app/biz?tier=${persona}`} className={btn} style={{ borderColor: tier.color, color: tier.color }}>
             OPEN MY DESK →
           </Link>
+          <Link to={`/app/settings?tier=${persona}`} className={btn} style={{ borderColor: "var(--ink)", color: "var(--ink)" }}>
+            SETTINGS
+          </Link>
           {current && (
             <button type="button" onClick={() => void go("customer-portal")} disabled={busy !== null} className={btn} style={{ borderColor: "var(--ink)", color: "var(--ink)" }}>
               {busy === "customer-portal" ? "OPENING…" : "MANAGE BILLING"}

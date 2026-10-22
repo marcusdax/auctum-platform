@@ -4,6 +4,7 @@
 // Idempotent: rows are claimed with SKIP LOCKED; a failed send retries 3 times.
 import { admin, corsHeaders, json } from "../_shared/billing.ts";
 import { compose, deliver, provider } from "../_shared/email.ts";
+import { loadSettings } from "../_shared/settings.ts";
 
 function roleOf(req: Request): string | null {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -16,6 +17,7 @@ function roleOf(req: Request): string | null {
 }
 
 Deno.serve(async (req) => {
+  await loadSettings();
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   // the gateway has verified the JWT; only signed-in members and the scheduler may run the worker
   const role = roleOf(req);

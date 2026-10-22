@@ -6,6 +6,7 @@
 - App: `/app/feed` (community, Spaces, notifications) · `/app/biz?tier=<farmer|roaster|shop>` the persona's desk · `/app/market` (tabs `?tab=lots|group|cherry|foundry|brave|rfq`) · `/app/learn` (`?module=<code>` opens a module, `?channel=<slug>` a co-op channel, `?tier=` sets the persona).
 - A tool: `/app/biz?tier=<persona>&tool=<slug>` opens it in its drawer; add `&tab=<tab slug>` for a sub-tab. A tab slug is the tab label in lower case with every run of non-letters/digits turned into one hyphen ("GOOGLE SYNC & WIDGET" → `google-sync-widget`).
 - Feed spaces: `/app/feed?space=<slug>`; an invite link adds `&invite=<code>`.
+- Settings: `/app/settings?section=<profile|contact|website|email|paid|plan|pos|copartner|security|platform>` — photo and logo, names and bio, phone (public only if chosen), timezone and currency, website and social links with embed snippets (review widget, shop link), notification email and reply-to for customer emails, payment instructions printed on invoices, plan and billing, POS linking (token + `pos-ingest` endpoint, Shop Pro), Copartner usage, password / email / sessions / data export, and for platform admins the AI, email, Stripe and Google keys (stored in Vault, write-only).
 
 ## Plans and what they unlock
 

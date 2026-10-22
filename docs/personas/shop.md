@@ -154,3 +154,9 @@ Your desk (`/app/biz?tier=shop`) has **12 native tools**, plus two Inherited Lay
 | Campaign won't send | Check the segment has confirmed subscribers and no **unresolved merge tags**. |
 | Menu matrix shows 0 units | No till sales in the last 28 days for that item — ring sales through **Register**. |
 | "Apply cost to menu" greyed out | The menu couldn't be loaded from the server; reconnect and reopen the tool. |
+
+## Settings
+
+Open **Settings** from your account page (or `/app/settings`). There you can upload your photo and logo, edit your name and bio, add a phone number (shown publicly only if you tick the box), set your timezone and currency, and link your website and social pages. You can also choose where notifications go, set a reply-to address for customer emails, save the payment instructions printed on your invoices, and change your password or email, sign out other devices or download your data.
+
+Shop Pro accounts can link a till under **Settings → POS**: create a link, copy the token (shown once) into your POS or integration, and sales are imported by SKU or barcode. Revoke the link to stop it.

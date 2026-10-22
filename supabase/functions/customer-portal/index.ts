@@ -1,7 +1,9 @@
 // POST { origin? } -> { url } — Stripe Customer Portal (change plan, payment method, cancel, invoices).
 import { admin, allowedOrigin, corsHeaders, json, stripeOrNull, userFromRequest } from "../_shared/billing.ts";
+import { loadSettings } from "../_shared/settings.ts";
 
 Deno.serve(async (req) => {
+  await loadSettings();
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
