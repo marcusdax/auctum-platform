@@ -470,8 +470,17 @@ export default function Biz() {
   };
 
   // deep link: /app/biz?tier=roaster&tool=lot-verify&tab=intake-qc opens that tool (and sub-tab)
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const deepTool = params.get("tool");
+  // Google OAuth returns to the bare /app/biz redirect URI: route it into the review tool's sync tab
+  useEffect(() => {
+    if (params.get("state") !== "google-reviews" || !params.get("code") || deepTool) return;
+    const next = new URLSearchParams(params);
+    next.set("tier", "shop");
+    next.set("tool", "review-aggregation");
+    next.set("tab", "google-sync-widget");
+    setParams(next, { replace: true });
+  }, [params, deepTool, setParams]);
   useEffect(() => {
     if (!deepTool) return;
     const t = nativeTools.find((x) => x.slug === deepTool);

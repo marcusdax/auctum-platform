@@ -429,3 +429,7 @@ verify_jwt = false
 # ODK Collect phones authenticate with a device token in the URL path, not a Supabase JWT.
 [functions.odk]
 verify_jwt = false
+
+# Embedded on shop websites (no session); public data only.
+[functions.review-widget]
+verify_jwt = false

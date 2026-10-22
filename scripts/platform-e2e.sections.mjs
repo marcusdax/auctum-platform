@@ -624,4 +624,69 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok((await rest(`edu_cohorts?id=eq.${coh.json[0].id}`, { token: stranger.token })).json?.length === 0, "outsiders cannot see the cohort");
     },
   },
+  {
+    name: "reviews",
+    async run({ http, rpc, rest, fn, sql, user, run, ok }) {
+      console.log("15. Google reviews — OAuth connect, scheduled pull (deduped), embeddable widget");
+      const { createServer } = await import("node:http");
+      let page2 = 0;
+      const mock = createServer((req, res) => {
+        let raw = "";
+        req.on("data", (c) => (raw += c));
+        req.on("end", () => {
+          res.setHeader("Content-Type", "application/json");
+          if (req.url === "/token") {
+            const p = new URLSearchParams(raw);
+            if (p.get("grant_type") === "authorization_code" && p.get("code") !== "good-code") return res.writeHead(400).end(JSON.stringify({ error: "invalid_grant" }));
+            return res.end(JSON.stringify({ access_token: "mock-access", refresh_token: p.get("grant_type") === "authorization_code" ? "mock-refresh" : undefined, scope: "https://www.googleapis.com/auth/business.manage" }));
+          }
+          if (req.headers.authorization !== "Bearer mock-access") return res.writeHead(401).end("{}");
+          if (req.url.includes("pageToken=p2")) {
+            page2++;
+            return res.end(JSON.stringify({ reviews: [{ reviewId: `g3-${run}`, reviewer: { displayName: "Minh" }, starRating: "FOUR", comment: "Good pour-over", createTime: "2026-10-10T09:00:00Z" }] }));
+          }
+          return res.end(JSON.stringify({ nextPageToken: "p2", reviews: [
+            { reviewId: `g1-${run}`, reviewer: { displayName: "Anna" }, starRating: "FIVE", comment: "Best flat white in town", createTime: "2026-10-01T09:00:00Z" },
+            { reviewId: `g2-${run}`, reviewer: { displayName: "Bao" }, starRating: "THREE", comment: "", createTime: "2026-10-05T09:00:00Z" },
+          ] }));
+        });
+      });
+      await new Promise((r) => mock.listen(54399, "0.0.0.0", r));
+      try {
+        const shop = await user("gshop", "shop", "shop_pro");
+        const free = await user("gfree", "shop");
+        const profile = sql(`insert into profiles (display_name, persona_tier, business_name) values ('G Shop', 'shop', 'Ledger Cafe ${run}') returning id`).split("\n")[0];
+        sql(`update accounts set profile_id = '${profile}' where user_id = '${shop.id}'`);
+        const call = (body, token = shop.token) => fn("google-reviews", { method: "POST", token, body });
+        ok((await call({ action: "sync" }, free.token)).status === 403, "Google sync needs the review-aggregation plan");
+        ok((await call({ action: "connect", code: "good-code", redirectUri: "http://localhost:8088/cb", location: "not-a-location" })).status === 400, "the location must be a Business Profile location name");
+        ok((await call({ action: "connect", code: "bad-code", redirectUri: "http://localhost:8088/cb", location: "accounts/1/locations/2" })).status === 400, "a bad OAuth code is refused");
+        const c = await call({ action: "connect", code: "good-code", redirectUri: "http://localhost:8088/cb", location: "accounts/1/locations/2" });
+        ok(c.status === 200 && c.json.imported === 3 && c.json.fetched === 3, "connecting stores the token and pulls every page of reviews", c.json);
+        ok((await rest("google_tokens", { token: shop.token })).json?.length !== 1, "the refresh token is never readable by the shop");
+        const conn = (await rest("google_connections", { token: shop.token })).json?.[0];
+        ok(conn?.status === "connected" && conn.reviews_imported === 3, "the shop sees its connection status and count");
+        ok((await rest(`google_connections?account_id=eq.${shop.id}`, { method: "PATCH", token: shop.token, body: { reviews_imported: 999 } })).status >= 400, "status counters are written only by the sync");
+        const all = await fn("google-reviews", { method: "POST", token: process.env.SERVICE_ROLE_KEY ?? "", body: { action: "sync_all" } });
+        const again = all.status === 200 ? all.json.results.find((r) => r.account === shop.id) : (await call({ action: "sync" })).json;
+        ok(again?.duplicates === 3 && again.imported === 0, "a later pull dedupes on Google's review id", again);
+        ok((await fn("google-reviews", { method: "POST", token: shop.token, body: { action: "sync_all" } })).status === 403, "only the scheduler may sync every account");
+        ok(sql(`select count(*) from reviews where target_profile_id = '${profile}' and source = 'google'`) === "3", "reviews are stored once, labelled Google");
+        ok(sql(`select body from reviews where target_profile_id = '${profile}' and rating = 5`).includes("— Anna (Google)"), "the author is credited and the source shown");
+
+        const w = await http(`/functions/v1/review-widget?profile=${profile}&format=json`);
+        ok(w.status === 200 && w.json.count === 3 && Number(w.json.average) === 4 && w.json.bySource.google === 3, "the widget JSON summarises rating and sources", w.json);
+        const h = await http(`/functions/v1/review-widget?profile=${profile}`);
+        ok(h.status === 200 && h.text.includes("Ledger Cafe") && h.text.includes("FROM GOOGLE") && !/AggregateRating/.test(h.text), "the iframe HTML renders without AggregateRating markup");
+        const evil = sql(`insert into reviews (reviewer_id, target_profile_id, rating, body, source) values ('${profile}', '${profile}', 1, '<script>alert(1)</script>', 'auctum') returning id`);
+        ok(!!evil && !(await http(`/functions/v1/review-widget?profile=${profile}`)).text.includes("<script>alert"), "review text is escaped in the widget");
+        const js = await http(`/functions/v1/review-widget?profile=${profile}&format=js`);
+        ok(js.status === 200 && js.text.includes("iframe"), "a one-line script embeds the widget");
+        ok((await http("/functions/v1/review-widget?profile=nope")).status === 400, "a bad profile id is refused");
+        ok((await call({ action: "disconnect" })).json?.disconnected === true && sql(`select count(*) from google_tokens where account_id = '${shop.id}'`) === "0", "disconnect forgets the token");
+      } finally {
+        mock.close();
+      }
+    },
+  },
 ];

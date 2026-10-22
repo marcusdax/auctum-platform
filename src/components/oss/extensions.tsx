@@ -14,6 +14,7 @@ import { PosRegister, PosShift } from "@/components/oss/PosOps";
 import { Automations, Campaigns, Crm } from "@/components/oss/ShopMarketing";
 import { PunchCards, Referrals } from "@/components/oss/ShopLoyalty";
 import { GoogleImport, Inventory, QrBatch, RecipeCosting } from "@/components/oss/ShopOps";
+import { GoogleSync } from "@/components/oss/GoogleSync";
 import { Channels, OfflinePacks } from "@/components/oss/LearnOps";
 import { Cohorts } from "@/components/oss/LearnCohorts";
 import { useAuth } from "@/lib/auth";
@@ -71,5 +72,5 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
   ),
   "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", <PosRegister key="r" demo={base} />], ["INVENTORY", <Inventory key="i" />], ["SHIFT & Z-REPORT", <PosShift key="s" />]]} />,
   "qr-generator": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SHEET", base], ["PRINT BATCH", <QrBatch key="b" />]]} />,
-  "review-aggregation": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["ROLLUP", base], ["GOOGLE IMPORT", <GoogleImport key="g" />]]} />,
+  "review-aggregation": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["ROLLUP", base], ["GOOGLE IMPORT", <GoogleImport key="g" />], ["GOOGLE SYNC & WIDGET", <GoogleSync key="s" />]]} />,
 };
