@@ -118,6 +118,14 @@ Your desk (`/app/biz?tier=shop`) has **12 native tools**, plus two Inherited Lay
 
 - **Rollup:** average, platform vs. Google counts, distribution, and **AggregateRating JSON-LD**. The markup counts **only first-party reviews** — Google's rules forbid re-marking up Google reviews.
 - **Google Import:** choose your Google Business Profile export (the API's reviews JSON, or a CSV with `review_id,author,rating,text,date`), **Preview**, then **Import n new**. Already-imported reviews (same Google id) are skipped.
+- **Google Sync & Widget:** enter your location name (`accounts/…/locations/…`, from Business Profile settings), press **Connect Google** and approve. New reviews then arrive every 6 hours (**Pull now** for an immediate pull; untick **Automatic** to stop). Below it, copy the **script** or **iframe** line into your own website to show your reviews; it never adds AggregateRating markup.
+
+## 6b. CRM (Shop Business)
+
+- **Custom fields:** open **Custom fields** under the pipeline and add the fields your wholesale customers need (number, date, select, yes/no, text). The database refuses values that don't fit.
+- **Tasks:** on a contact, add a follow-up with a due time and a reminder. Reminders arrive in **Feed → Notifications** (and by email if you turned email on). Open tasks, overdue first, sit above the pipeline.
+- **Quotes:** pick menu items and quantities, choose one of your price lists, **Draft quote**. The server prices it (your list's minimum applies), then **Email** sends it to the contact and logs it on the timeline. Mark it **Accepted** or **Declined** when they answer.
+- **Purchase history:** every register ticket that carries the contact's phone (any format, +84 or 0…) is listed with visits, spend and usual order.
 
 ## 7. Money
 

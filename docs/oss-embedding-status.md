@@ -1,127 +1,99 @@
 # Open-source embedding status
 
-An honest audit of every GitHub project the platform draws on: what is **fully embedded**, what is **partially embedded**, and **exactly what it takes** to embed the rest seamlessly into the persona tools.
-
-**How to read the status**
+An honest audit of every GitHub project the platform draws on: what works end to end, inside which persona tool, and what is still missing.
 
 | Status | Meaning |
 |---|---|
-| ✅ **Complete** | The capability the platform needs from this project works end to end inside the named tool. |
-| 🟡 **Partial** | The core pattern works, but named capabilities of the project are missing. |
-| ⚪ **Pattern only** | A UX/data pattern was borrowed; the project's functionality itself is not present. |
+| ✅ **Complete** | The capability the platform needs from this project works end to end inside the named tool, enforced by the database, covered by `scripts/platform-e2e.mjs`. |
+| 🟡 **Partial** | The core works; a named capability is still missing (listed). |
 | ❌ **Not embedded** | Evaluated and documented; not built. |
 
-Ground rule: AGPL/GPL projects are reimplemented natively (no code copied); MIT/Apache/ISC libraries may be used as dependencies.
+Ground rule: AGPL/GPL projects are reimplemented natively (no code copied); MIT/Apache/ISC libraries may be used as dependencies. Everything below runs inside the existing persona tools — no new tool slugs.
+
+Test coverage: `node scripts/platform-e2e.mjs <api> <anon key> <db container> [section]` — 15 sections, **275 checks**, all passing on the local stack (2026-10-21).
 
 ---
 
-## 1. Fully embedded (✅)
+## 1. Complete (✅)
 
-| # | Project | Licence | Where (persona → tool → tab) | What works end to end |
-|---|---|---|---|---|
-| 1 | **nayuki/QR-Code-generator** + **qrcode** (npm) | MIT | Shop → QR Generator → Sheet / Print Batch | Real QR encoding, ECC L/M/Q/H, vector SVG, PNG, print sheet, ZIP batch + manifest CSV |
-| 2 | **gcoro/react-qrcode-logo** (pattern) | MIT | Shop → QR Generator → Print Batch | Centre seal overlay with forced ECC H |
-| 3 | **zubair-trabzada/ai-restaurant-claude** (Kasavana–Smith) | MIT | Shop → Menu Engineering → Matrix | Quadrants from real 28-day POS units, units-weighted CM, per-group thresholds, inline re-pricing |
-| 4 | **restaurant-menu-engineering** (plate costing) | — | Shop → Menu Engineering → Recipe Costing | Recipe cards → cost per unit → food-cost % → written back to the menu |
-| 5 | **TallyUp / munch-stamp** (café punch cards) | — | Shop → Loyalty → Punch Cards | Phone identity, one-time nonce QR (120 s), replay-proof, reward rollover |
-| 6 | **Brewtarget** (recipe lineage/diff) | GPL-3.0 | Roaster → Recipe Versioning → Diff | Field diff, curve overlay, ΔBT per minute, parent-hash check |
-| 7 | **api-platform/schema-generator** (schema.org) | MIT | Shop → Schema Export / Review Aggregation; `/p/:handle`, `/scan/:lot` | Typed CafeOrCoffeeShop / LocalBusiness / Product / AggregateRating JSON-LD (first-party ratings only) |
-| 8 | **openfoodfacts** (scan-to-story) | AGPL-3.0 | Consumer → `/scan/:lot` | No-login scan page, live lot resolution, badges with evidence, cost autopsy, scan counter, tip the farmer |
-| 9 | **supabase/auth** | MIT | Everyone → `/account` | Sign-up with persona, sign-in, password reset, session, account + public profile created on sign-up |
-| 10 | **vercel/nextjs-subscription-payments** (schema + webhook sync) | MIT | Roaster & Shop → paywall, `/account`, `/pricing` | Plans, Stripe customers/subscriptions mirror, signed + idempotent webhook, entitlements in SQL, tool and sub-tab gating — *goes live once Stripe keys are set (§4)* |
-| 11 | **stripe-samples/checkout-single-subscription** | MIT | `/account`, Paywall | Stripe Checkout for subscriptions + Customer Portal for change/cancel — *needs Stripe keys (§4)* |
+### Foundation
 
----
+| Project | Where (persona → tool → tab) | What works end to end | e2e section |
+|---|---|---|---|
+| nayuki/QR-Code-generator + `qrcode` (MIT), react-qrcode-logo (pattern) | Shop → QR Generator | Real QR encoding, ECC L–H, SVG/PNG, print sheet, ZIP batch, centre seal | — |
+| ai-restaurant-claude, restaurant-menu-engineering | Shop → Menu Engineering | Kasavana–Smith matrix from POS units; recipe costing written back to the menu | — |
+| TallyUp / munch-stamp | Shop → Loyalty → Punch Cards | Phone identity, one-time nonce QR, replay-proof, reward rollover | — |
+| Brewtarget | Roaster → Recipe Versioning → Diff | Field diff, curve overlay, ΔBT/min, parent-hash check | — |
+| api-platform/schema-generator | Shop → Schema Export; `/p/:handle`, `/scan/:lot` | Typed JSON-LD, AggregateRating from first-party reviews only | — |
+| openfoodfacts (scan-to-story) | Consumer → `/scan/:lot` | No-login scan page, badges with evidence, cost autopsy, tip the farmer | — |
+| supabase/auth, nextjs-subscription-payments, checkout-single-subscription | `/account`, `/pricing`, paywall | Accounts, plans, Stripe mirror, entitlements in SQL; **every business table owner-scoped by RLS with plan checks in the database** | `tenancy` |
 
-## 2. Partially embedded (🟡) — what works, what's missing, what to do
+### Previously partial — now complete
 
-### Farmer
+| Project | Where | What works end to end | e2e section |
+|---|---|---|---|
+| **knadh/listmonk** | Shop → Customer Feed → Email Campaigns | Double opt-in with signed confirm links; campaigns rendered in SQL, sent by `email-worker` (Resend / Postmark / log); open pixel and signed click redirects; one-click unsubscribe (RFC 8058); scheduled sends; delivery log | `email` |
+| **mautic/mautic** | Shop → Automations | Runs created by real events (sign-up, visit, lapse); waits scheduled; `automation_tick` every 5 min; points persisted; "run due steps now" | `email` |
+| **amicalhq/refref** | Shop → Loyalty → Referrals | `?ref=` captured on the home and scan pages; claim on sign-up or first POS sale (phone matched on the national number); fraud guards | `referrals` |
+| **google/trillian** | Trust → Transparency log | Append-only log fed by triggers (badges, certificates, roast versions, farm logs); `tree-head` signs Ed25519 heads; optional witness (webhook / GitHub); browser verifies signatures and proofs | `trillian` |
+| **artisan-roaster-scope/artisan** | Roaster → Recipe Versioning → Artisan Import | `.alog` parsing, SHA-256 version hashes chained and logged; drag-and-drop and folder import | `trillian` |
+| **medusajs/medusa** | Roaster → Menu Builder → Price Lists; Market | Customer groups; the database prices every order (`price_order`); best list at checkout; draft orders from cycles | `commerce`, `cycles` |
+| **frappe/erpnext** | Roaster → Lot Verification, Order Pipeline | Supplier portal quotes with ledger-counted badges; `award_rfq` creates the purchase order; green-bean inventory fed by accepted inspections | `commerce` |
+| **opensourcepos + odoo** | Shop → POS Integration → Register / Inventory / Shift | Server-priced tickets, cash/card tenders, receipts (print + email), barcode input, voids, refunds, Z-report, idempotent offline charges | `pos` |
+| **getodk/collect** | Farmer → Harvest Log → ODK Form | Forms library with versions; select_multiple, GPS, photo, repeats; offline outbox; **real ODK Collect devices** via the OpenRosa `odk` function (device tokens) | `odk` |
+| **farmOS** | Farmer → Plot Map → GeoJSON; Farm Records; `/scan/:lot` | Polygon boundaries stored and drawn; fermentation series from the form; logs hashed into the transparency log; farmOS JSON:API export | `odk`, `farmos` |
+| **learningequality/kolibri** | Learn; Learning Catalog → Offline Packs / Channels | Packs cache lesson audio/images (Track D ≤ 1.5 MB per lesson); offline assessments (attempt saved, answers queued, graded on reconnect, idempotent); co-op channels at `/app/learn?channel=` | `learn` |
+| **openfoodfoundation/openfoodnetwork** | Roaster → Cooperative Purchase → Order Cycles; Market; `/p/:handle` | Member commitments tied to a cycle and window; cycle fees (% + flat); producer shopfront on the seller profile | `cycles` |
+| **foodcoops/foodsoft** | Cooperative Purchase → Order Cycles / My Account | Pro-rata allocation to 0.1 kg when over-subscribed; charges + fees on finalize; payments without overpayment; member account across cycles; draft orders to confirm | `cycles` |
+| **humhub/humhub** | Feed → Spaces | Memberships on accounts with owner/moderator/member roles; scope-enforced streams; comments, likes, images; moderation with reasons; invite links; notifications in-app + opt-in email | `spaces` |
+| **twentyhq/twenty + krayin/laravel-crm** | Shop → CRM | Custom fields validated by the database; tasks with reminders (cron sweep → notifications); wholesale quotes priced by the server from the shop's price lists and emailed; purchase history from POS by phone | `crm` |
+| **frappe/lms** | Learn → Certificates / Cohorts; QC authoring desk | Certificates issued by the database with the credential, on the account's certificate name, hash reproducible in the browser; public verification by hash; lesson authoring with content versions (material edits re-certify); mentor cohorts (no drift data) | `lms` |
+| **GoogleReviewWidget** | Shop → Review Aggregation → Google Sync & Widget | OAuth connect (refresh token server-side), paginated pull every 6 h, deduped on Google's review id; embeddable iframe / script / JSON widget | `reviews` |
 
-| Project | Tool → tab | Works today | Missing | To embed fully |
-|---|---|---|---|---|
-| **getodk/collect** (Apache-2.0) | Harvest Log → ODK Form | XLSForm engine: relevant, constraint, required, calculate, if/round/string-length; durable outbox; auto-send on reconnect; survey CSV export | `select_multiple`, repeat groups, GPS/photo/barcode questions, form versioning, multi-form library; interop with real ODK Collect / ODK Central | (1) Add question types `geopoint` (Geolocation API), `image` (camera → Supabase Storage), `select_multiple`, `begin repeat`. (2) A `forms` table so collectors pick from versioned forms. (3) Optional: accept ODK Central submissions via an Edge Function so Android ODK Collect devices post straight into `harvest_logs`. |
-| **farmOS** (GPL-2.0) | Harvest Log → Farm Records; Plot Map → GeoJSON | Input/observation/activity/maintenance logs with status; plots from GeoJSON Point/Polygon (centroid + ha); GeoJSON export | Polygons not stored (only centroid/area); fermentation logs as time series; logs not hash-anchored; no farmOS server sync; geodata not shown on roaster lot pages | (1) Add `plots.boundary jsonb` and keep the polygon; render it on Plot Map and on `/scan/:lot`. (2) A `fermentation` log type with readings `{t, temp, pH, brix}[]`. (3) Hash each log row and add it as a transparency-log leaf. (4) Optional: two-way sync with a farmOS instance via its JSON:API. |
-| **learningequality/kolibri** (MIT) | Learning Catalog → Offline Packs; Learn page | Service-worker shell; per-track packs in the Cache API; offline device TTS in each lesson's language; **lesson completion queued on the device with client-generated keys and synced idempotently** | Packs hold text only (no audio/video files); assessments need a connection (graded on the server by design); no per-co-op content channels | (1) Store lesson media in Supabase Storage and add file URLs to packs (the SW caches them). (2) A `content_channels` table so a co-op publishes its own track set. |
+## 2. Still partial (🟡)
 
-### Roaster / Distiller
-
-| Project | Tool → tab | Works today | Missing | To embed fully |
-|---|---|---|---|---|
-| **artisan-roaster-scope/artisan** (AGPL-3.0) | Recipe Versioning → Artisan Import | `.alog` parsing (Python literal/JSON), milestones, DTR, loss, RoR, chained version with measured curve | Live roast capture from roaster hardware; roast logs not in the transparency log; version hash is a demo FNV hash, not SHA-256 | (1) Switch recipe version hashes to SHA-256 and add each version as a transparency-log leaf (processing evidence for the Process badge). (2) Live capture stays in Artisan (desktop); add **watch-folder upload**: drag many `.alog` files at once. |
-| **frappe/erpnext** (GPL-3.0) | Lot Verification → Intake QC; Order Pipeline → RFQ | QC against acceptance criteria; RFQ → quotes → value-ranked award, unverified suppliers blocked | Green-bean batch inventory ledger; supplier portal (suppliers enter their own quotes); purchase order generated from the award | (1) `green_inventory` (lot, batch, kg in/out) fed by accepted inspections and orders. (2) Supplier-side quote form for signed-in farmers/exporters (RLS: supplier writes own quote). (3) On **Award**, create an `orders` row in the Pipeline automatically. |
-| **medusajs/medusa** (MIT core) | Menu Builder → Price Lists | Customer-group price lists with minimums; best list wins | Price lists not applied at checkout in Market; no cart, draft orders or reservations | (1) Store a buyer's customer group on `accounts`. (2) Apply the best price list in Market **Place order** and on order rows. (3) Cart + draft orders for group-buy commitments. |
-| **openfoodfoundation/openfoodnetwork** (AGPL-3.0) | Cooperative Purchase → Order Cycles; Market → Group Buys | Clock-driven cycle states; live commits counted inside the window; finalize to ledger | Per-producer shopfronts; distributor fees; commitments linked to a cycle explicitly (today: by time window) | (1) Add `cycle_id` to `group_buy_commits` and choose the cycle when committing. (2) A fee line per cycle (coordinator/distributor). (3) Producer shopfront page listing a farm's open cycles. |
-| **foodcoops/foodsoft** (AGPL-3.0) | Order Cycles → Shared ledger | Charges posted on finalize, payments, balances, overpayment guard | Pro-rata allocation when under/over-subscribed; member balances across cycles; payment rails | (1) Allocation step before finalize (scale each commit to available kg). (2) A member account view summing all cycles. (3) Record payments from Stripe/bank transfer. |
-| **google/trillian** (Apache-2.0) | Trust → Transparency log | RFC 6962 tree, inclusion and consistency proofs verified in the browser, tree heads, tamper demo | Signed tree heads; heads stored outside the operator's DB (witness); append-only enforced in Postgres | (1) An Edge Function that signs each tree head (Ed25519 key in Supabase secrets) and publishes it. (2) Mirror signed heads to a public place (e.g. a GitHub repo or a witness). (3) Revoke UPDATE/DELETE on `trust_badges`, `certificates`, `tree_heads` (Ops Manual §6). |
-
-### Shop / Bar
-
-| Project | Tool → tab | Works today | Missing | To embed fully |
-|---|---|---|---|---|
-| **opensourcepos** (MIT) + **odoo** (LGPL) | POS Integration → Register / Inventory | Tickets, tax, charge → orders + per-item sales lines + retail stock moves; on-hand, reorder points | Receipt printing/email; barcode scanning; refunds/voids; tender types (cash/card); shift close; offline POS | (1) Receipt view (print CSS + email via the SMTP relay). (2) Barcode input via camera (BarcodeDetector API) mapped to SKUs. (3) Void/refund writes a negative sale + stock move. (4) Shift Z-report. (5) Route charges through the offline outbox. |
-| **knadh/listmonk** (AGPL-3.0) | Customer Feed → Email Campaigns *(Shop Business)* | Subscribers with JSON attributes, double-opt-in status, RFM segments, merge tags, preview, delivery log, `.mbox` export | **Actual sending**; confirmation email with link; open/click tracking; scheduled sends; one-click unsubscribe | (1) Edge Function `send-campaign` using an email API (Resend/Postmark/SES). (2) Opt-in email with a signed confirm link → Edge Function sets `confirmed`. (3) Tracking pixel + link redirects writing `opened_at` / `clicked_at`. (4) `send_at` executed by a scheduled function (pg_cron). (5) Unsubscribe link endpoint. |
-| **mautic/mautic** (GPL-3.0) | Customer Feed → Automations *(Shop Business)* | Trigger → send/wait/condition/points builder; point rules; dry-run over contacts | **Execution**: nothing runs on real events; waits not scheduled; points not persisted | (1) `automation_runs` table (contact, automation, step, due_at). (2) DB triggers on `pos_sales`, `subscribers`, `reviews` create runs for matching triggers. (3) A pg_cron job (every 5 min) advances due runs, sends via the email function, persists points. |
-| **twentyhq/twenty** (AGPL-3.0) + **krayin/laravel-crm** (MIT) | Customer Feed → CRM *(Shop Business)* | Stage pipeline, rotting windows, activity timeline, duplicate guard | Custom fields; tasks with due dates/assignees; quotes & win probability (wholesale leads); link to POS/loyalty history | (1) `crm_contacts.attribs jsonb` with editable fields. (2) Tasks with `due_at` + reminders. (3) Quotes for wholesale leads (reuse Price Lists). (4) Show the contact's purchases (match phone/email to loyalty/POS). |
-| **amicalhq/refref** (AGPL-3.0) | Loyalty → Referrals | Codes, share links, attribution, reward on first purchase (stamp), fraud guards | The share link's `?ref=` is **not captured** — attribution is entered by staff | (1) Read `?ref=` on `/scan/:lot` and the home page, store it (localStorage + cookie). (2) On sign-up or first POS sale with that phone/email, create the `referral_events` row automatically. |
-| **GoogleReviewWidget** (MIT, stale) | Review Aggregation → Google Import | Real GBP export import (API JSON/CSV), dedupe on Google id, displayed but excluded from AggregateRating | Scheduled pull from Google; embeddable review widget | (1) OAuth-connected Google Business Profile + scheduled Edge Function import. (2) A small `<script>` widget endpoint rendering first-party reviews + JSON-LD for the shop's own website. |
-
-### Learn / Feed (all personas)
-
-| Project | Where | Works today | Missing | To embed fully |
-|---|---|---|---|---|
-| **frappe/lms** (AGPL-3.0) | Learn → Certificates | A certificate (SHA-256 identified, verifiable by hash, downloadable, logged as a transparency leaf) is recorded each time the **server** issues a credential; course structure, enrolment, progress, server-graded attempts and credentials are native (`edu_*` tables) | Course authoring UI; cohorts; certificate name still taken from the device | (1) Put the signed-in account's name and `user_id` on certificates. (2) An authoring screen that writes `curriculum.ts`-shaped rows and bumps `content_version`. (3) Cohorts with a mentor. |
-| **humhub/humhub** (AGPL-3.0) | Feed → Spaces | Spaces, membership, public/trade/farmer-only visibility, posting | Membership tied to real accounts (today: persona labels); comments, likes, files; notifications; moderation; invites | (1) `space_members.user_id` + RLS from `auth.uid()`. (2) Comments/likes tables. (3) Images via Supabase Storage. (4) Notifications (in-app + email via the relay). (5) Owner moderation. |
-
----
+| Project | Missing | Why / next step |
+|---|---|---|
+| farmOS | Two-way sync with a running farmOS server (export only today) | Needs a farmOS instance and OAuth client; a `farmos-sync` function would push logs via JSON:API |
+| Artisan | Live roast capture from hardware | Stays in Artisan desktop by design; import is complete |
+| Foodsoft | Payments recorded automatically from Stripe/bank | Payments are recorded by the coordinator today; a Stripe payment link per member balance is the next step |
+| Medusa | Stock reservations on draft orders | Draft orders do not hold inventory yet |
+| HumHub | Non-image file attachments | Images only (3 MB, JPEG/PNG/WebP) |
 
 ## 3. Evaluated, not embedded (❌)
 
 | Project | Why not (now) | When it would make sense |
 |---|---|---|
-| **stripe/sync-engine** (Apache-2.0) | Our webhook already mirrors the objects the paywall needs | If you need invoices, payment methods, refunds etc. queryable in Postgres |
-| **getlago/lago** (AGPL), **meteroid** (AGPL), **flexprice** (AGPL), **openmeter** (Apache) | Usage-based/metered billing engines; Auctum's plans are flat monthly | When billing the 1.0–1.5% marketplace take or usage-based supply-side plans |
-| **killbill/killbill** (Apache) | Self-hosted billing platform — heavy ops for flat plans | Enterprise invoicing, multiple gateways |
-| **polarsource/polar** (Apache) | Merchant-of-record alternative to Stripe | If you want Polar to handle global sales tax/VAT for you |
-| **better-auth**, **logto**, **ory/kratos** | Supabase Auth already provides identity and is wired into RLS | Only if you leave Supabase |
-| **juspay/hyperswitch** | Payment orchestration across processors | Multi-processor routing at scale |
-| **moodle** | Heavier than needed; Kolibri pattern fits offline producers better | Institutional course catalogues |
+| stripe/sync-engine | The webhook mirrors what the paywall needs | Invoices, refunds etc. queryable in Postgres |
+| lago, meteroid, flexprice, openmeter | Metered billing; plans are flat | Billing the marketplace take |
+| killbill | Heavy ops for flat plans | Enterprise invoicing |
+| polar | Merchant-of-record alternative | Global sales tax handled for you |
+| better-auth, logto, ory/kratos | Supabase Auth is wired into RLS | Only if you leave Supabase |
+| hyperswitch | Multi-processor routing | At scale |
+| moodle | Heavier than needed | Institutional catalogues |
 
 ---
 
-## 4. What you need to do
+## 4. What only you can do
 
-### A. Things only you can do (accounts, keys, decisions)
+Nothing below can be done from code: each needs your accounts, keys or a decision. Exact commands are in the [Ops Manual §2d](ops-manual.md#2d-platform-services).
 
 | # | Action | Unlocks |
 |---|---|---|
-| 1 | **Apply the migrations** to your Supabase project, in order: `20261019000000_base_profiles_local_parity.sql` (no-op on yours), `20261020_oss_patterns.sql`, `20261021000000_auth_billing.sql` | All 27 OSS tables go LIVE; accounts, plans, entitlements |
-| 2 | **Create a Stripe account** (test mode first). Create 4 recurring prices — Roaster Pro $49, Roaster Business $149, Shop Pro $49, Shop Business $149 — each with **price metadata `plan_code`** = `roaster_pro` / `roaster_business` / `shop_pro` / `shop_business` | Checkout knows what to sell |
-| 3 | **Set Edge Function secrets**: `supabase secrets set STRIPE_SECRET_KEY=… STRIPE_WEBHOOK_SECRET=… SITE_URL=https://your-site` | Checkout, portal, webhook |
-| 4 | **Deploy the functions**: `supabase functions deploy create-checkout-session customer-portal` and `supabase functions deploy stripe-webhook --no-verify-jwt` | Same |
-| 5 | **Add the webhook endpoint** in Stripe → `https://<project>.supabase.co/functions/v1/stripe-webhook` with events `checkout.session.completed`, `customer.subscription.created/updated/deleted`, `price.created/updated` | Subscriptions sync; price ids fill in automatically |
-| 6 | **Enable the Customer Portal** in Stripe (plan switching between Pro/Business, cancellation) | Manage billing |
-| 7 | **Auth settings** in Supabase: site URL + redirect URLs (`/account`), email confirmation on/off, SMTP for auth emails | Sign-up emails |
-| 8 | **Pick an email provider** (Resend, Postmark, SES) and give its API key as a function secret | Real campaign sending, opt-in emails, automations |
-| 9 | **Google Business Profile API** access (optional) | Scheduled review import |
+| 1 | **Apply all migrations** in `supabase/migrations/` to the hosted project, in filename order (`supabase db push`) — 20 files up to `20261105000000_google_reviews.sql` | Every feature above goes LIVE on the hosted project (today it runs on the local stack) |
+| 2 | **Stripe**: 4 recurring prices with `plan_code` metadata, the webhook endpoint, Customer Portal, `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Paid plans |
+| 3 | **Email provider**: a Resend or Postmark account, a verified sending domain (SPF/DKIM), then `EMAIL_PROVIDER`, `RESEND_API_KEY` or `POSTMARK_SERVER_TOKEN`, `EMAIL_FROM`, `EMAIL_LINK_SECRET`, `EMAIL_LINK_BASE` | Real opt-in, campaign, receipt, quote and notification email |
+| 4 | **Google Cloud**: an OAuth web client with the Business Profile API enabled (Google approval for `business.manage` is required), `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` as function secrets, `VITE_GOOGLE_CLIENT_ID` in the web build, redirect URI `https://<site>/app/biz` | Scheduled Google review pull |
+| 5 | **Transparency-log signing key**: `TREE_HEAD_SIGNING_SEED` (64 hex) and optionally a witness (`TREE_HEAD_WITNESS_URL` or `GITHUB_WITNESS_REPO` + `GITHUB_TOKEN`) | Production-signed tree heads (without it heads are marked `dev-`) |
+| 6 | **Supabase settings**: site URL + redirect URLs, auth SMTP, enable `pg_cron` and `pg_net`, store the Vault secrets (`email_worker_url/key`, `tree_head_url/key`, `google_sync_url/key`) and run the three `schedule_*()` functions once | Every scheduled job |
+| 7 | **Deploy the Edge Functions** (`supabase functions deploy …`, with `--no-verify-jwt` for `stripe-webhook`, `email-link`, `tree-head`, `odk`, `review-widget`) | Everything server-side |
+| 8 | **Name QC managers**: insert their user ids into `edu_staff_roles` | Assessor desk, lesson media, course authoring |
+| 9 | **Legal review** of the Vietnamese pass-through attestation text and the certificate wording | Production use of Track D attestations |
 
-### B. Engineering work, in recommended order (I can build these)
+## 5. Remaining engineering (I can build these)
 
-| Priority | Work | Repos completed | Persona tools improved |
-|---|---|---|---|
-| 1 | **Tenant RLS**: owner columns + `has_feature()`-based policies on business tables (server-side paywall, not just UI) | Stripe/Supabase pattern | All paid roaster & shop tools |
-| 2 | **Email sending + tracking + opt-in + unsubscribe** (Edge Functions) | listmonk | Shop → Email Campaigns |
-| 3 | **Automation executor** (pg_cron + runs table + event triggers) | Mautic | Shop → Automations |
-| 4 | **Referral `?ref=` capture + auto-attribution** | refref | Shop → Referrals |
-| 5 | **Signed tree heads + append-only enforcement + roast/farm-log leaves** | Trillian, Artisan, farmOS | Trust; Roaster → Recipe Versioning; Farmer → Farm Records |
-| 6 | **Price lists at checkout + award → order + green inventory** | Medusa, ERPNext | Roaster → Menu Builder, Order Pipeline, Lot Verification |
-| 7 | **POS receipts, barcode, voids, shift close, offline charges** | OSPOS / Odoo | Shop → POS Integration |
-| 8 | **ODK question types (GPS, photo, multi-select, repeats) + forms library** | ODK Collect | Farmer → Harvest Log |
-| 9 | **Plot polygons + fermentation series + lot-page map** | farmOS | Farmer → Plot Map / Farm Records; Consumer → Scan |
-| 10 | **Offline media packs + offline quiz outbox + co-op channels** | Kolibri | Farmer → Learn |
-| 11 | **Cycle-linked commits, allocation, fees, member accounts** | OFN, Foodsoft | Roaster → Cooperative Purchase; Market |
-| 12 | **Spaces on real accounts: comments, likes, files, notifications** | HumHub | Feed (all) |
-| 13 | **CRM custom fields, tasks, quotes, purchase history** | Twenty, Krayin | Shop → CRM |
-| 14 | **Certificates on accounts + course authoring** | Frappe LMS | Learn (all) |
-| 15 | **Scheduled Google review pull + embeddable widget** | GoogleReviewWidget | Shop → Review Aggregation |
-
-Each item is self-contained: a migration, Edge Function(s) where needed, and the UI inside the existing tool tab — no new tool slugs.
+| Item | What | Where |
+|---|---|---|
+| Gate surfaces | Retained samples (pull signature, cabinet log, destruction witness) → `SAMPLE_CUSTODY`; Tier 2 disposition → `EXCEPTION_ADJUDICATOR` (money-adjacent, blocks); document-intake OCR acceptance → `DOC_OPERATOR`; collector partner status → `COLLECTOR_PASSTHROUGH_ATTESTED` | The Learn sidebar marks these "GATE DEFINED · SURFACE NOT BUILT YET" |
+| farmOS sync | `farmos-sync` push function | Farmer → Farm Records |
+| Foodsoft payments | Stripe payment link per member balance | Cooperative Purchase → My Account |

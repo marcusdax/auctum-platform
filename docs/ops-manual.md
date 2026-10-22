@@ -175,6 +175,80 @@ The script runs 71 checks: server grading, key secrecy, idempotent completion, a
 
 ---
 
+## 2d. Platform services
+
+Migrations `20261023000000_tenant_rls.sql` → `20261105000000_google_reviews.sql` add tenancy, email, automations, referrals, the transparency log, commerce, POS, forms/ODK, farmOS, Learn offline, order cycles, spaces, CRM, LMS and Google reviews. Apply them all in filename order (`supabase db push`). Each is idempotent and ends with `notify pgrst, 'reload schema'`.
+
+### Edge Functions
+
+| Function | JWT | What it does | Secrets |
+|---|---|---|---|
+| `email-worker` | verified (service key or signed-in owner) | Claims queued email (opt-in, campaign, automation, receipt, notification), renders, sends | `EMAIL_PROVIDER` (`resend` \| `postmark` \| `log`), `RESEND_API_KEY` or `POSTMARK_SERVER_TOKEN`, `EMAIL_FROM`, `EMAIL_LINK_SECRET`, `EMAIL_LINK_BASE` |
+| `email-link` | `--no-verify-jwt` | Signed confirm / unsubscribe (RFC 8058 POST) / open pixel / click redirect | `EMAIL_LINK_SECRET` |
+| `tree-head` | `--no-verify-jwt` (POST checks caller) | Signs RFC 6962 tree heads (Ed25519), optional witness | `TREE_HEAD_SIGNING_SEED`, optional `TREE_HEAD_WITNESS_URL`, `GITHUB_WITNESS_REPO`, `GITHUB_TOKEN` |
+| `odk` | `--no-verify-jwt` (device token in path) | OpenRosa formList / form XML / submission for ODK Collect | — |
+| `google-reviews` | verified | OAuth connect, sync now, disconnect; `sync_all` for the scheduler (service key only) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (never set `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` in production — they exist for the local mock) |
+| `review-widget` | `--no-verify-jwt` | Public review widget: iframe HTML, `&format=js`, `&format=json` | `SITE_URL` |
+
+```bash
+supabase functions deploy email-worker google-reviews
+supabase functions deploy email-link tree-head odk review-widget --no-verify-jwt
+supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=… EMAIL_FROM="Auctum <hello@your-domain>" \
+  EMAIL_LINK_SECRET=$(openssl rand -hex 32) EMAIL_LINK_BASE=https://<project>.supabase.co/functions/v1 \
+  TREE_HEAD_SIGNING_SEED=$(openssl rand -hex 32) GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=…
+```
+Keep `TREE_HEAD_SIGNING_SEED` in a password manager as well: losing it means a new key id (old heads stay verifiable with the old public key, which `tree-head` GET publishes).
+
+The web build needs `VITE_GOOGLE_CLIENT_ID` (public OAuth client id) for the CONNECT GOOGLE button; register `https://<site>/app/biz` as its redirect URI.
+
+### Scheduled jobs (pg_cron)
+
+Created by the migrations (no secrets): `automation_tick` (every 5 min), `crm_reminders` (every 5 min), `edu_scan_credentials` (02:00 daily).
+
+Calling Edge Functions needs `pg_net` and two Vault secrets each. Store them once, then run the schedule helper:
+
+```sql
+select vault.create_secret('https://<project>.supabase.co/functions/v1/email-worker', 'email_worker_url');
+select vault.create_secret('<service role key>', 'email_worker_key');
+select vault.create_secret('https://<project>.supabase.co/functions/v1/tree-head', 'tree_head_url');
+select vault.create_secret('<service role key>', 'tree_head_key');
+select vault.create_secret('https://<project>.supabase.co/functions/v1/google-reviews', 'google_sync_url');
+select vault.create_secret('<service role key>', 'google_sync_key');
+
+select public.schedule_email_worker();        -- every minute
+select public.schedule_tree_head_signer();    -- hourly
+select public.schedule_google_review_sync();  -- every 6 hours
+```
+Check with `select jobname, schedule, active from cron.job;` and failures with `select * from cron.job_run_details order by start_time desc limit 20;`.
+
+### Storage buckets
+
+Created by the migrations: `field-photos` (private, ODK photos), `lesson-media` (public, QC managers write), `space-images` (public, one folder per uploader).
+
+### Roles you assign
+
+- **QC managers**: `insert into edu_staff_roles (user_id, role) values ('<uuid>', 'qc_manager');` — assessor desk, lesson media, course authoring.
+- Space owners, cohort mentors and order-cycle coordinators are whoever creates the space / cohort / cycle.
+
+### Privacy defaults
+
+- Notification email is **off** until a member turns it on (Feed → Notifications).
+- Certificates are listed only to their holder; anyone verifies one by hash.
+- Mentors see cohort progress, never calibration drift.
+- Google refresh tokens live in `google_tokens`, which has no client policies (service role only).
+
+### Local end-to-end testing (all services)
+
+```bash
+npx supabase start -x studio,imgproxy,vector,logflare,realtime,postgres-meta,supavisor
+npx supabase migration up --local
+npx supabase functions serve --env-file supabase/functions/.env   # EMAIL_PROVIDER=log for local
+SERVICE_ROLE_KEY=<service key> node scripts/platform-e2e.mjs http://127.0.0.1:54321 <anon key> supabase_db_<project> [section]
+```
+Sections: `tenancy email referrals trillian commerce pos odk farmos learn cycles spaces crm lms reviews` — 275 checks. The `reviews` section starts a mock Google server on port 54399; for it, the local functions `.env` points `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` at `http://host.docker.internal:54399` with dummy client credentials. Never copy those lines to a hosted project.
+
+---
+
 ## 3. Build and deploy
 
 ### Docker (any host with Docker)

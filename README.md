@@ -267,7 +267,9 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 ## Status and known limits
 
 - Runs on **seeded demonstration data** (The Ledger Café, Meridian Roast Works, four seeded farms).
-- Accounts and the paywall exist, but the demo business tables still accept anonymous writes (needed for the public demo). The paywall is enforced in the UI and in the billing functions; **move business tables to owner-scoped RLS with `has_feature()` before onboarding real tenants** ([Ops Manual §6](docs/ops-manual.md#6-security)).
+- Business tables are owner-scoped by RLS with plan checks in the database (`tenant_can`); sample rows stay readable and read-only. The hosted project needs migrations up to `20261105000000_google_reviews.sql` applied before this applies there ([Ops Manual §2d](docs/ops-manual.md#2d-platform-services)).
 - Checkout is live only after Stripe keys and Edge Functions are configured ([Ops Manual §2b](docs/ops-manual.md#2b-accounts-and-billing)).
-- Email campaigns export an `.mbox` outbox; no SMTP relay is wired.
+- Email (opt-in, campaigns, automations, receipts, quotes, notifications) is sent by the `email-worker` function once an email provider key is set; until then it runs with the `log` provider.
+- Google review sync needs a Google OAuth client approved for the Business Profile API.
+- What every embedded project does today and what is left: [docs/oss-embedding-status.md](docs/oss-embedding-status.md). Platform checks: `scripts/platform-e2e.mjs` (275).
 - Service workers do not register in some embedded browsers; use Chrome, Edge, Firefox or Safari.

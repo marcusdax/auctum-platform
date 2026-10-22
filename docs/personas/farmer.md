@@ -111,7 +111,9 @@ Vietnamese lessons are marked *machine translation — awaiting review*. For con
 ## 5. Community (Feed)
 
 - Post harvest notes, drying-bed updates and protocol learnings.
-- **Spaces**: join your farm's space or a circle such as *Đắk Lắk Fine Robusta Circle*. The **Producer Knowledge Bank** space is **farmers-only** — buyers and consumers never see it.
+- **Spaces**: join your farm's space or a circle such as *Đắk Lắk Fine Robusta Circle*. The **Producer Knowledge Bank** space is **farmers-only** — buyers and consumers never see it. Add a photo to a post (up to 3 MB); comment and like; invite-only spaces need a link from their owner.
+- **Your co-op's channel:** a co-op can send you a link like `/app/learn?channel=ea-tam-coop` with only the tracks it wants you to take, and its announcement on top.
+- **Learning without signal:** save a track for offline (lesson audio and pictures are saved too), and press **Save to sit offline** on a quiz while you still have signal. Answer it later in the field; it is graded when the phone reconnects.
 
 ## 6. Your public profile (Trust)
 

@@ -97,7 +97,9 @@ The **Pipeline** tab tracks orders through *placed → paid → sealed → shipp
 
 ## 5. Community and learning
 
-- **Feed → Spaces:** post roast releases and cupping results in your roaster space; join producer circles (trade spaces are hidden from consumers).
+- **Feed → Spaces:** post roast releases and cupping results in your roaster space; join producer circles (trade spaces are hidden from consumers). Start your own space (public, trade or farmers-only; open or invite-only), share an **Invite link**, make a member a moderator, and hide off-topic posts with a reason. Comments and likes reach the author under **Notifications**.
+- **Cooperative Purchase → Order Cycles:** create a cycle with its window and fee (% and/or flat per member). Members commit inside the window (one line each; a new commit replaces the old). After it closes, **Finalize & settle**: over-subscribed lots are split pro-rata, each member is charged goods plus fee, and each gets a **draft order** to confirm under **My Account**. Record payments as they arrive (overpayments are refused).
+- **Learn → Cohorts:** mentor a group through a track: create a cohort, share the 8-character code, follow lessons, assessments and credential state (never drift).
 - **Learn:** Track A (*Cupper Certification*, A1–A8) earns **CUPPER_TIER_2**. Its knowledge checks and scenarios are graded on the server. A2 (aroma identification), A3 (lexicon) and A4 (consistency) are practicals recorded by a Q-Grader holding **CUPPER_TIER_1** in the **Assessor desk** on the Learn page. Track B (*Retained Sample Custody*) earns **SAMPLE_CUSTODY**, and Track C (*Exception Handling*) earns **EXCEPTION_ADJUDICATOR**.
 - **Drift:** QC managers record calibration sessions. A mean variance beyond ±3 points puts a cupper on **probation** (the gate warns), and three consecutive breaches **lapse** the credential (the gate blocks). An in-band session reinstates it. Only you and the QC manager can see your drift data.
 
