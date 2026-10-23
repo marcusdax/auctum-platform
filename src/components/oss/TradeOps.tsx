@@ -751,7 +751,7 @@ export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
         <In type="number" step="0.5" min={0} placeholder="Fee $" aria-label="Flat fee per member" value={nf.feeFlat} onChange={(e) => setNf({ ...nf, feeFlat: e.target.value })} />
         <In type="date" aria-label="Opens" value={nf.opens} onChange={(e) => setNf({ ...nf, opens: e.target.value })} />
         <In type="date" aria-label="Closes" value={nf.closes} onChange={(e) => setNf({ ...nf, closes: e.target.value })} />
-        <Sel value={nf.listing} onChange={(e) => setNf({ ...nf, listing: e.target.value })}>
+        <Sel aria-label="Listing the cycle buys" value={nf.listing} onChange={(e) => setNf({ ...nf, listing: e.target.value })}>
           {listings.map((l) => (
             <option key={l.id} value={l.id}>
               {l.title}

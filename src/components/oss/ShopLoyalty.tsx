@@ -150,7 +150,7 @@ export function PunchCards() {
             <p className="font-mono text-[10px] text-slate">
               {card.phone} · {card.rewards_issued} REWARDS ISSUED
             </p>
-            <div className="mt-3 grid grid-cols-9 gap-1" aria-label={`${card.stamps} of ${card.reward_threshold} stamps`}>
+            <div className="mt-3 grid grid-cols-9 gap-1" role="img" aria-label={`${card.stamps} of ${card.reward_threshold} stamps`}>
               {Array.from({ length: card.reward_threshold }, (_, i) => (
                 <span key={i} className="flex aspect-square items-center justify-center border font-mono text-[10px]" style={{ borderColor: SHOP, background: i < card.stamps ? SHOP : "transparent", color: i < card.stamps ? "var(--parchment)" : SHOP }}>
                   {i < card.stamps ? "◆" : i + 1}

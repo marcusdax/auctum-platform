@@ -35,8 +35,8 @@ function WordReveal({ text, className = "" }: { text: string; className?: string
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, amount: 0.8 }}
-      aria-label={text}
     >
+      <span className="sr-only">{text}</span>
       {text.split(" ").map((w, i) => (
         <motion.span key={i} variants={word} className="inline-block will-change-transform" aria-hidden="true">
           {w}
@@ -184,16 +184,16 @@ function Specimen({ spec }: { spec: (typeof SPECIMENS)[number] }) {
   const [step, setStep] = useState(-1);
   return (
     <div className="border border-[var(--hairline-dark)]">
-      <button
-        type="button"
-        className={`block w-full text-left ${spec.dimExceptFlag ? "[&_button]:opacity-40 [&_button:has([aria-label*='flagged'])]:opacity-100" : ""}`}
-        onClick={() => setStep((s) => (s + 1) % (spec.explainers.length + 1))}
-        aria-label={`${spec.caption} — activate to read the remedy`}
-      >
+      <div className={`block w-full text-left ${spec.dimExceptFlag ? "[&_button]:grayscale [&_button:has([aria-label*='flagged'])]:grayscale-0" : ""}`}>
         <TrustStrip badges={spec.badges} subjectId="LOT 24-017" dark />
-      </button>
+      </div>
       <div className="border-t border-[var(--hairline-dark)] px-3 py-3">
         <p className="caption !text-[var(--sage)]">{spec.caption}</p>
+        <button type="button" onClick={() => setStep((s) => (s + 1) % (spec.explainers.length + 1))}
+          className="mt-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment underline"
+          aria-label={`${spec.caption} — read the remedy`}>
+          {step < 0 ? "READ THE REMEDY →" : step >= spec.explainers.length - 1 ? "START AGAIN ↺" : "NEXT STEP →"}
+        </button>
         {step >= 0 && (
           <motion.p
             key={step}
@@ -228,7 +228,7 @@ function StripAnatomy({ demoBadges }: { demoBadges: TrustBadge[] }) {
         </div>
 
         {/* callouts */}
-        <dl className="mx-auto mt-20 grid max-w-4xl gap-x-8 gap-y-4 border-t border-[var(--hairline-dark)] pt-8 sm:grid-cols-2">
+        <ul className="mx-auto mt-20 grid max-w-4xl gap-x-8 gap-y-4 border-t border-[var(--hairline-dark)] pt-8 sm:grid-cols-2">
           {[
             { color: "var(--status-verified)", label: "GREEN CHECK — VERIFIED" },
             { color: "var(--status-review)", label: "AMBER CLOCK — IN REVIEW" },
@@ -239,21 +239,21 @@ function StripAnatomy({ demoBadges }: { demoBadges: TrustBadge[] }) {
             },
             { color: "var(--parchment)", label: "EVERY GLYPH OPENS EVIDENCE — THE STRIP IS NEVER DECORATIVE" },
           ].map((c) => (
-            <div key={c.label} className="flex items-start gap-3">
+            <li key={c.label} className="flex items-start gap-3">
               <span className="mt-1.5 h-2 w-2 shrink-0" style={{ backgroundColor: c.color }} aria-hidden="true" />
               <div>
-                <dt className="font-mono text-[10px] md:text-[11px] font-medium uppercase tracking-[0.14em] text-parchment">
+                <p className="font-mono text-[10px] md:text-[11px] font-medium uppercase tracking-[0.14em] text-parchment">
                   {c.label}
-                </dt>
+                </p>
                 {c.sub && (
-                  <dd className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--status-flagged)]">
+                  <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--status-flagged)]">
                     {c.sub}
-                  </dd>
+                  </p>
                 )}
               </div>
-            </div>
+            </li>
           ))}
-        </dl>
+        </ul>
 
         {/* three state specimens */}
         <div className="mt-16 grid gap-6 lg:grid-cols-3">

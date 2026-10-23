@@ -13,6 +13,9 @@ const tabSlug = (label) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").repla
 const registry = read("supabase/migrations/20261019000001_base_tables_local_parity.sql") + read("supabase/migrations/20261107000000_business_suite.sql");
 const tools = [...registry.matchAll(/\((?:'[0-9a-f-]{36}'|gen_random_uuid\(\)), '([a-z-]+)', '([^']+)', 'biz', '(farmer|roaster|shop)', (?:\d+, )?'([^']*)'\)/g)]
   .map(([, slug, name, persona, description]) => ({ slug, name, persona, description }));
+// the app's registry is the source of truth for names (what members see on cards and drawers)
+const appNames = Object.fromEntries([...read("src/components/primitives/data.ts").matchAll(/\{ slug: "([a-z-]+)", name: "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+for (const t of tools) t.name = appNames[t.slug] ?? t.name;
 
 // sub-tabs per tool from TOOL_EXTENSIONS
 const ext = read("src/components/oss/extensions.tsx");

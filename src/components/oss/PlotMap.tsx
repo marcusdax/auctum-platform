@@ -5,7 +5,7 @@
  * Also: farmOS JSON:API export for plots and logs.
  */
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { isRowId, supabase } from "@/lib/supabase";
 
 export interface MapPlot {
   id: string;
@@ -67,6 +67,7 @@ export function LotPlots({ lotId }: { lotId: string }) {
   const [plots, setPlots] = useState<MapPlot[]>([]);
   useEffect(() => {
     let alive = true;
+    if (!isRowId(lotId)) return; // a demo lot has no stored plots
     void (async () => {
       const { data: lot } = await supabase.from("lots").select("owner_id").eq("id", lotId).maybeSingle();
       if (!lot?.owner_id) return;

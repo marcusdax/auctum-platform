@@ -246,6 +246,7 @@ function FarmerBlocks() {
             <div
               className="absolute inset-y-0 w-0.5 bg-[var(--oxblood)]"
               style={{ left: `${(3.0 / 5.7) * 100}%` }}
+              role="img"
               aria-label="Floor line"
             />
           </div>
@@ -521,7 +522,7 @@ export default function Biz() {
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
                 {entitlements.mode === "member" ? (currentPlanName ? `PLAN — ${currentPlanName.toUpperCase()}` : tier === "farmer" ? PLAN.farmer : "NO PLAN YET") : PLAN[tier]}
                 {tier !== "farmer" && (
-                  <Link to="/account" className="ml-2 text-oxblood">
+                  <Link to="/account" className="ml-2 text-oxblood underline">
                     · {entitlements.mode === "demo" ? "SIGN IN" : "MANAGE"} →
                   </Link>
                 )}
@@ -618,7 +619,7 @@ export default function Biz() {
       <Drawer
         open={openTool !== null}
         onClose={() => setOpenTool(null)}
-        kicker={`TOOL — ${openTool?.slug ?? ""}`}
+        kicker={`TOOL — ${openTool?.name ?? ""}`}
         accent={TIER_COLOR[tier]}
       >
         {openTool &&
@@ -635,7 +636,7 @@ export default function Biz() {
       <Drawer
         open={readOnlyTool !== null}
         onClose={() => setReadOnlyTool(null)}
-        kicker={`INHERITED — ${readOnlyTool?.slug ?? ""}`}
+        kicker={`INHERITED — ${readOnlyTool?.name ?? ""}`}
         accent={readOnlyTool ? TIER_COLOR[readOnlyTool.ownerTier] : undefined}
       >
         {readOnlyTool && <ToolDrawerBody tool={readOnlyTool} readOnly />}
@@ -645,7 +646,7 @@ export default function Biz() {
       <FullCanvas
         open={marginOpen}
         onClose={() => setMarginOpen(false)}
-        kicker="TOOL — MARGIN-DASHBOARD"
+        kicker="TOOL — MARGIN DASHBOARD"
         accent={TIER_COLOR[tier]}
       >
         <MarginDashboardLive

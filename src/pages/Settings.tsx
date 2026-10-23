@@ -223,7 +223,7 @@ function WebsiteSection({ accent, profile, reload }: { accent: string; profile: 
           <div key={k}>
             <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{k}</p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 overflow-x-auto whitespace-nowrap border border-[var(--hairline)] px-2 py-1 font-mono text-[11px] text-ink">{v}</code>
+              <code tabIndex={0} className="flex-1 overflow-x-auto whitespace-nowrap border border-[var(--hairline)] px-2 py-1 font-mono text-[11px] text-ink">{v}</code>
               <button type="button" className="font-mono text-[10px] uppercase underline" style={{ color: accent }} onClick={() => void navigator.clipboard.writeText(v)}>COPY</button>
             </div>
           </div>
@@ -372,7 +372,7 @@ function PosSection({ accent }: { accent: string }) {
       </div>
       <div className="mt-4">
         <Cap>ENDPOINT FOR YOUR POS OR INTEGRATOR</Cap>
-        <pre className="mt-1 overflow-x-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[11px] leading-relaxed text-ink">{example}</pre>
+        <pre tabIndex={0} className="mt-1 overflow-x-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[11px] leading-relaxed text-ink">{example}</pre>
         <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">UP TO 500 SALES PER REQUEST · QTY IS A WHOLE NUMBER · SKU OR BARCODE MUST MATCH A MENU ITEM · REPLY LISTS ANY SKIPPED LINES</p>
       </div>
     </Section>

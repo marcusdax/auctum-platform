@@ -912,7 +912,7 @@ const ReviewAggregationTool: FC = () => {
         </button>
       </div>
 
-      <pre className="mt-3 max-h-56 overflow-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[10px] leading-relaxed text-ink">
+      <pre tabIndex={0} className="mt-3 max-h-56 overflow-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[10px] leading-relaxed text-ink">
         {jsonLd}
       </pre>
       <ShopPattern slug="review-aggregation" />
@@ -1666,7 +1666,7 @@ const SchemaExportTool: FC = () => {
           DOWNLOAD .JSON ↓
         </button>
       </div>
-      <pre className="mt-3 max-h-[420px] overflow-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[10px] leading-relaxed text-ink">
+      <pre tabIndex={0} className="mt-3 max-h-[420px] overflow-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[10px] leading-relaxed text-ink">
         {json}
       </pre>
       <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
@@ -1740,7 +1740,7 @@ const ProcurementLedgerTool: FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="caption">PURCHASE BOOK — {visible.length} OF {orders.length} ORDERS</p>
         <div className="flex items-center gap-2">
-          <SelectInput value={filter} onChange={(e) => setFilter(e.target.value)} className="!w-auto">
+          <SelectInput aria-label="Filter by status" value={filter} onChange={(e) => setFilter(e.target.value)} className="!w-auto">
             <option value="all">ALL STATUSES</option>
             {statuses.map((s) => (
               <option key={s} value={s}>

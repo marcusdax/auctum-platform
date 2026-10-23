@@ -348,12 +348,14 @@ function RoasterToday({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, delay: 0.2 + i * 0.06, ease: EASE }}
                 >
+                  {/* the strip's glyphs are buttons of their own, so it sits beside the row button, not inside it */}
+                  <TrustStrip badges={badgesFor(o.lotCode)} subjectId={o.id} />
                   <button
                     type="button"
                     onClick={() => setSelected(o)}
+                    aria-label={`Open order ${o.id} — ${o.party}, ${o.stage}`}
                     className="block w-full text-left transition-colors hover:bg-[var(--parchment-deep)]"
                   >
-                    <TrustStrip badges={badgesFor(o.lotCode)} subjectId={o.id} />
                     <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3">
                       <span className="font-mono text-xs text-slate">{o.id}</span>
                       <span className="font-display text-lg text-ink">
@@ -601,7 +603,7 @@ function ShopToday({
 
         {/* main — margin dashboard */}
         <Block title="MARGIN DASHBOARD" className="xl:col-span-6" delay={0.2}>
-          <div className="overflow-x-auto border border-[var(--hairline)]">
+          <div tabIndex={0} className="overflow-x-auto border border-[var(--hairline)]">
             <table className="w-full min-w-[560px] border-collapse">
               <thead>
                 <tr className="border-b border-[var(--hairline)]">

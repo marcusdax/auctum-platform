@@ -26,7 +26,7 @@ interface StackChapterProps {
 function PersonaDots({ personas }: { personas: Persona[] }) {
   const unique = Array.from(new Set(personas));
   return (
-    <span className="flex items-center gap-1.5" aria-label={`Serves: ${unique.join(", ")}`}>
+    <span className="flex items-center gap-1.5" role="img" aria-label={`Serves: ${unique.join(", ")}`}>
       {unique.map((p) => (
         <span
           key={p}

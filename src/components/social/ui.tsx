@@ -20,7 +20,7 @@ export function Avatar({ who, size = 36 }: { who: Pick<MemberCard, "name" | "ava
       {who?.persona && (
         <span className="absolute -bottom-0.5 -right-0.5 rounded-full border-2 border-[var(--parchment)]"
           style={{ width: Math.max(8, size * 0.3), height: Math.max(8, size * 0.3), background: PERSONA_DOT[who.persona] ?? "var(--slate)" }}
-          title={who.persona} aria-label={who.persona} />
+          title={who.persona} role="img" aria-label={who.persona} />
       )}
     </span>
   );
@@ -69,7 +69,7 @@ export function PhotoGrid({ paths }: { paths: string[] }) {
         {shown.map((p, i) => (
           <button key={p} type="button" onClick={() => setOpen(i)} className={`relative block overflow-hidden bg-[var(--hairline)] ${shown.length === 3 && i === 0 ? "row-span-2" : ""}`}
             style={{ aspectRatio: shown.length === 1 ? "4 / 3" : "1 / 1" }} aria-label={`Open photo ${i + 1} of ${paths.length}`}>
-            <img src={imageUrl(p)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
+            <img src={imageUrl(p)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]" onError={(e) => { (e.currentTarget.closest("button") as HTMLElement | null)?.style.setProperty("display", "none"); }} />
             {i === 3 && paths.length > 4 && (
               <span className="absolute inset-0 flex items-center justify-center bg-black/50 font-mono text-lg text-white">+{paths.length - 4}</span>
             )}

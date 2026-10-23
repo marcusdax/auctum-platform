@@ -915,7 +915,7 @@ const SeoPagesTool: FC = () => {
                   <span className="text-right font-mono text-[11px] text-ink">{en.metaDescription}</span>
                 </div>
               </div>
-              <pre className="mt-2 max-h-[240px] overflow-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[10px] leading-relaxed text-ink">
+              <pre tabIndex={0} className="mt-2 max-h-[240px] overflow-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[10px] leading-relaxed text-ink">
                 {json}
               </pre>
               <div className="mt-3 flex flex-wrap gap-3">

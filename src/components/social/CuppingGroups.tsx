@@ -242,7 +242,7 @@ export function NewCuppingGroup({ accent, onCreated }: { accent: string; onCreat
   return (
     <form onSubmit={submit} className="space-y-3 border border-[var(--hairline)] p-3 md:p-4">
       <Cap>NEW CUPPING TABLE</Cap>
-      <select required value={f.lot} onChange={(e) => setF({ ...f, lot: e.target.value, name: f.name || `${lots.find((l) => l.id === e.target.value)?.name ?? ""} panel` })} className={field}>
+      <select required aria-label="Lot (batch) to cup" value={f.lot} onChange={(e) => setF({ ...f, lot: e.target.value, name: f.name || `${lots.find((l) => l.id === e.target.value)?.name ?? ""} panel` })} className={field}>
         <option value="">Choose the lot (batch)…</option>
         {lots.map((l) => <option key={l.id} value={l.id}>{l.name}{l.origin ? ` · ${l.origin}` : ""}</option>)}
       </select>

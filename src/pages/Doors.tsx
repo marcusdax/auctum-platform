@@ -32,8 +32,8 @@ function WordReveal({ text, className = "" }: { text: string; className?: string
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, amount: 0.8 }}
-      aria-label={text}
     >
+      <span className="sr-only">{text}</span>
       {text.split(" ").map((w, i) => (
         <motion.span key={i} variants={word} className="inline-block will-change-transform" aria-hidden="true">
           {w}

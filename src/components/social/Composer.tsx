@@ -12,12 +12,12 @@ import { Err } from "@/components/oss/kit";
 
 type Lot = { id: string; name: string; origin: string | null };
 
-export default function Composer({ spaceId, streams = [], defaultStream = null, accent, placeholder, onPosted }: {
-  spaceId: string; streams?: StreamRef[]; defaultStream?: string | null; accent: string; placeholder?: string; onPosted: (postId: string) => void;
+export default function Composer({ spaceId, streams = [], defaultStream = null, accent, placeholder, initialText = "", onPosted }: {
+  spaceId: string; streams?: StreamRef[]; defaultStream?: string | null; accent: string; placeholder?: string; initialText?: string; onPosted: (postId: string) => void;
 }) {
   const { user } = useAuth();
-  const [text, setText] = useState("");
-  const [focus, setFocus] = useState(false);
+  const [text, setText] = useState(initialText);
+  const [focus, setFocus] = useState(!!initialText);
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(0);
   const [video, setVideo] = useState<{ id: string; name: string } | null>(null);

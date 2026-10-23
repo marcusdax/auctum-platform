@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { isRowId, supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { Btn, Cap, Err, In, Receipt, Table, fmtDate, fmtUsd } from "@/components/oss/kit";
 
@@ -150,7 +150,7 @@ interface Shopfront {
 export function ProducerShopfront({ sellerId, accent = "var(--c-roaster)" }: { sellerId: string | null | undefined; accent?: string }) {
   const [s, setS] = useState<Shopfront | null>(null);
   useEffect(() => {
-    if (!sellerId) return;
+    if (!isRowId(sellerId)) return;
     void supabase.rpc("producer_shopfront", { p_seller: sellerId }).then(({ data }) => setS((data as Shopfront) ?? null));
   }, [sellerId]);
   if (!s || (!s.listings.length && !s.openCycles.length)) return null;

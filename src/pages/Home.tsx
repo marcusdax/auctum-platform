@@ -36,8 +36,8 @@ function WordReveal({ text, className = "" }: { text: string; className?: string
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, amount: 0.8 }}
-      aria-label={text}
     >
+      <span className="sr-only">{text}</span>
       {text.split(" ").map((w, i) => (
         <motion.span key={i} variants={word} className="inline-block will-change-transform" aria-hidden="true">
           {w}
@@ -86,7 +86,7 @@ function Hero() {
           <h1 className="statement text-[52px] leading-[1.02] text-ink md:text-[84px] lg:text-[104px]">
             <WordReveal text="Value is co-created, not extracted." />
           </h1>
-          <p className="mt-8 font-mono text-sm md:text-base text-slate" aria-label={phonetic}>
+          <p className="mt-8 font-mono text-sm md:text-base text-slate" role="note" aria-label={phonetic}>
             <span aria-hidden="true">{phonetic.slice(0, typed)}</span>
             <span className="animate-caret-blink text-oxblood" aria-hidden="true">
               ▌

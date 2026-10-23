@@ -478,7 +478,7 @@ const CUPPING_BARS: [string, number][] = [
 function CuppingSparkline() {
   return (
     <div className="mt-4">
-      <div className="flex items-end gap-1.5" aria-label="SCA attribute scores, ten bars">
+      <div className="flex items-end gap-1.5" role="img" aria-label="SCA attribute scores, ten bars">
         {CUPPING_BARS.map(([k, v]) => (
           <div key={k} className="flex flex-col items-center gap-1">
             <span className="font-mono text-[8px] text-slate">{v.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}</span>
@@ -950,8 +950,9 @@ function WordReveal({ text, className = "" }: { text: string; className?: string
   const words = text.split(" ");
   return (
     <span className={className}>
+      <span className="sr-only">{text}</span>
       {words.map((w, i) => (
-        <span key={i} className="inline-block overflow-hidden align-bottom">
+        <span key={i} className="inline-block overflow-hidden align-bottom" aria-hidden="true">
           <motion.span
             className="inline-block"
             initial={{ y: 24, opacity: 0 }}
@@ -959,7 +960,7 @@ function WordReveal({ text, className = "" }: { text: string; className?: string
             transition={{ duration: 0.7, delay: i * 0.06, ease: EASE }}
           >
             {w}
-            {i < words.length - 1 ? " " : ""}
+            {i < words.length - 1 ? "\u00A0" : ""}
           </motion.span>
         </span>
       ))}

@@ -25,6 +25,11 @@ export default function CommonsStream({ accent }: { accent: string }) {
   const [fresh, setFresh] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
+  // /app/feed?mention=<handle> (from a profile) starts a post addressed to that member
+  const mention = (() => {
+    const m = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("mention");
+    return m && /^[\p{L}\p{N} ._'-]{2,64}$/u.test(m) ? `@${m} ` : "";
+  })();
 
   useEffect(() => { if (user) void homeSpace().then(setHome).catch(() => setHome(null)); }, [user]);
   useEffect(() => { void trendingTags().then(setTags).catch(() => setTags([])); }, []);
@@ -68,7 +73,7 @@ export default function CommonsStream({ accent }: { accent: string }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,680px)_280px] lg:justify-between">
       <div>
-        {home && <Composer spaceId={home.id} accent={accent} placeholder="What's happening at your farm, roastery or bar?" onPosted={() => { setMode("latest"); void load(true); }} />}
+        {home && <Composer spaceId={home.id} accent={accent} initialText={mention} placeholder="What's happening at your farm, roastery or bar?" onPosted={() => { setMode("latest"); void load(true); }} />}
         <div className="sticky top-14 z-20 -mx-4 mt-4 flex items-center gap-1 overflow-x-auto border-y border-[var(--hairline)] bg-[var(--parchment)] px-4 py-2 md:mx-0 md:px-0" role="tablist" aria-label="Sort the Commons">
           {MODES.filter(([m]) => m !== "following" || user).map(([m, label]) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className="shrink-0 rounded-full px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]"

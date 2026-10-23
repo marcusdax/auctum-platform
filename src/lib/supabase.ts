@@ -239,6 +239,11 @@ const LIVE_BADGE_TYPE: Record<string, TrustBadge["badge_type"]> = {
 };
 
 /** trust_badges (drives TrustStrip + HashChainBlock) */
+/** True for a database row id. Demo records ("lot-002", "p-001") are bundled, never queried. */
+export function isRowId(id: string | null | undefined): id is string {
+  return !!id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+}
+
 export async function fetchTrustBadges(lotId?: string): Promise<TrustBadge[]> {
   if (!lotId) {
     // bundled story badges + live badges, live rows mapped from entity_id
@@ -250,6 +255,7 @@ export async function fetchTrustBadges(lotId?: string): Promise<TrustBadge[]> {
       return FALLBACK_TRUST_BADGES;
     }
   }
+  if (!isRowId(lotId)) return FALLBACK_TRUST_BADGES.filter((b) => b.lot_id === lotId);
   try {
     const { data, error } = await supabase
       .from("trust_badges")
@@ -296,6 +302,7 @@ const mapCupping = (r: LiveCuppingRow): CuppingScore => ({
 
 /** cupping_scores — live rows carry total_score; mapped to the CuppingScore shape */
 export async function fetchCuppingScores(lotId?: string): Promise<CuppingScore[]> {
+  if (lotId && !isRowId(lotId)) return FALLBACK_CUPPING_SCORES.filter((s) => s.lot_id === lotId);
   try {
     let q = supabase.from("cupping_scores").select("id,lot_id,panelist_id,total_score,notes,created_at");
     if (lotId) q = q.eq("lot_id", lotId);

@@ -35,7 +35,7 @@ const PILLAR_BY_PRIMITIVE: Record<string, string> = {
 
 export function PillarWatermark({ primitive }: { primitive: keyof typeof PILLAR_BY_PRIMITIVE }) {
   return (
-    <span className="pointer-events-none fixed bottom-4 right-4 z-40 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--slate)] opacity-60">
+    <span className="pointer-events-none fixed bottom-4 right-4 z-40 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--slate)]">
       {PILLAR_BY_PRIMITIVE[primitive]}
     </span>
   );

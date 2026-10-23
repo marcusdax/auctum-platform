@@ -35,7 +35,7 @@ export default function ReceiptLotCard({ lot, badges, onOpenLedger, className = 
       onMouseLeave={() => setHover(false)}
     >
       {/* sage header strip */}
-      <header className="flex h-8 items-center justify-between bg-[var(--sage)] px-3">
+      <header className="flex h-8 items-center justify-between bg-[var(--slate)] px-3">
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
           LOT — {lot.name} — {lot.region}
         </span>

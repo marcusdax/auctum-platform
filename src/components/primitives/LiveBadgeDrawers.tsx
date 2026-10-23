@@ -94,6 +94,8 @@ export default function LiveBadgeDrawers({ entityId }: { entityId?: string }) {
 
   useEffect(() => {
     let cancelled = false;
+    // demo lot codes ("lot-002") are not row ids: keep the bundled badges
+    if (entityId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entityId)) return;
     (async () => {
       try {
         let q = supabase

@@ -101,7 +101,7 @@ export function Err({ msg }: { msg: string | null }) {
 
 export function Table({ head, rows, empty = "NO ROWS YET." }: { head: string[]; rows: ReactNode[][]; empty?: string }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Table: ${head.join(", ")}`}>
       <table className="w-full min-w-[520px] border-collapse">
         <thead>
           <tr className="border-y border-[var(--hairline)]">
@@ -138,14 +138,17 @@ export function Table({ head, rows, empty = "NO ROWS YET." }: { head: string[]; 
 const inputCls =
   "w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-slate focus:outline-none focus:border-[var(--ink)]";
 
+// every field gets an accessible name: an explicit aria-label, else its placeholder or title
+const named = (p: { "aria-label"?: string; placeholder?: string; title?: string; name?: string }) => p["aria-label"] ?? p.placeholder ?? p.title ?? p.name;
 export function In(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`${inputCls} ${props.className ?? ""}`} />;
+  return <input {...props} aria-label={named(props)} className={`${inputCls} ${props.className ?? ""}`} />;
 }
-export function Sel(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={`${inputCls} ${props.className ?? ""}`} />;
+export function Sel(props: React.SelectHTMLAttributes<HTMLSelectElement> & { placeholder?: string }) {
+  const { placeholder, ...rest } = props;
+  return <select {...rest} aria-label={named(props) ?? placeholder} className={`${inputCls} ${props.className ?? ""}`} />;
 }
 export function Area(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...props} className={`${inputCls} min-h-[96px] ${props.className ?? ""}`} />;
+  return <textarea {...props} aria-label={named(props)} className={`${inputCls} min-h-[96px] ${props.className ?? ""}`} />;
 }
 export function Lbl({ label, children }: { label: string; children: ReactNode }) {
   return (

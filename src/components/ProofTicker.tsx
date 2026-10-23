@@ -28,6 +28,7 @@ function ProofTicker({ items = DEFAULT_ITEMS, dark = false, className = "" }: Pr
           ? "border-[var(--hairline-dark)] bg-[var(--navy)] text-parchment"
           : "border-[var(--hairline)] bg-[var(--parchment-deep)] text-ink"
       } ${className}`}
+      role="marquee"
       aria-label={line}
     >
       <div className="flex w-max animate-marquee whitespace-nowrap">

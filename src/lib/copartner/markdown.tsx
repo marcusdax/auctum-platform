@@ -60,7 +60,7 @@ export function CopartnerMarkdown({ source, className = "" }: { source: string; 
       i++;
       while (i < lines.length && !/^\s*```/.test(lines[i])) body.push(lines[i++]);
       i++;
-      out.push(<pre key={key} className="overflow-x-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[12px] leading-relaxed"><code>{body.join("\n")}</code></pre>);
+      out.push(<pre tabIndex={0} key={key} className="overflow-x-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[12px] leading-relaxed"><code>{body.join("\n")}</code></pre>);
       continue;
     }
     // heading
@@ -85,7 +85,7 @@ export function CopartnerMarkdown({ source, className = "" }: { source: string; 
       const rows: string[][] = [];
       while (i < lines.length && isTableRow(lines[i])) rows.push(cells(lines[i++]));
       out.push(
-        <div key={key} className="overflow-x-auto">
+        <div tabIndex={0} key={key} className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[13px]">
             <thead>
               <tr>{head.map((c, ci) => <th key={ci} className="border-b border-[var(--hairline)] px-2 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-slate">{inline(c, `${key}h${ci}`)}</th>)}</tr>

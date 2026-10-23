@@ -66,10 +66,26 @@ const MODE_COLOR: Record<string, string> = {
   signed_out: "var(--slate)",
 };
 
+function SurfaceLink({ action, surface, accent }: { action: string; surface: string | null | undefined; accent: string }) {
+  const link = useSurfaceLink(action);
+  return link ? (
+    <Link to={link} className="mt-1 inline-block font-mono text-[9px] uppercase tracking-[0.12em] underline" style={{ color: accent }}>{surface} →</Link>
+  ) : (
+    <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{surface} (ROASTER ACCOUNTS)</p>
+  );
+}
+
 /** Where a gated action lives in the platform today (spec §11). */
 const SURFACE_LINK: Record<string, string> = {
   "cupping.independent_standard_check": "/app/biz?tier=roaster&tool=lot-verify&tab=intake-qc",
 };
+// the surfaces above are roaster tools: link them for roasters and visitors; other members see where it is enforced
+function useSurfaceLink(action: string): string | null {
+  const { user, entitlements } = useAuth();
+  const link = SURFACE_LINK[action];
+  if (!link) return null;
+  return !user || entitlements.persona === "roaster" ? link : null;
+}
 
 const plain = (md: string) => md.replace(/[*`]/g, "").replace(/\s+/g, " ").trim();
 const fmtDate = (iso: string | null, locale: LocaleCode) =>
@@ -169,7 +185,7 @@ function ReadinessPanel({
 
 function ActionRow({ a, locale, onGoTo }: { a: ReadinessAction; locale: LocaleCode; onGoTo: (code: string) => void }) {
   const color = MODE_COLOR[a.mode] ?? "var(--slate)";
-  const where = SURFACE_LINK[a.action];
+  const where = useSurfaceLink(a.action);
   return (
     <li className="border-l-2 py-1 pl-3" style={{ borderColor: color }}>
       <p className="text-sm leading-relaxed text-ink">{a.sentence}</p>
@@ -180,6 +196,7 @@ function ActionRow({ a, locale, onGoTo }: { a: ReadinessAction; locale: LocaleCo
             {t(locale, "ui.go_to", { module: a.remedy.module })} →
           </button>
         )}
+        {!where && SURFACE_LINK[a.action] && <span className="text-slate">ENFORCED AT {a.surface?.toUpperCase()} (ROASTER ACCOUNTS)</span>}
         {where && (
           <Link to={where} className="text-slate underline">
             ENFORCED AT {a.surface?.toUpperCase()} →
@@ -717,7 +734,7 @@ function AssessorDesk({ catalog, r, accent }: { catalog: ViewCourse[]; r: Readin
         <div className="mt-4 border-t border-[var(--hairline)] pt-3">
           <p className="caption">RECORD A PRACTICAL</p>
           <div className="mt-2 flex flex-wrap items-end gap-2">
-            <Sel value={pick} onChange={(e) => setPick(e.target.value)} className="max-w-xs">
+            <Sel aria-label="Practical to record" value={pick} onChange={(e) => setPick(e.target.value)} className="max-w-xs">
               {practicals.map((p) => <option key={p.a.id} value={p.a.id}>{p.code} — {p.a.title}</option>)}
             </Sel>
             {chosen?.code === "A2" && (
@@ -747,7 +764,7 @@ function AssessorDesk({ catalog, r, accent }: { catalog: ViewCourse[]; r: Readin
           <div className="mt-4 border-t border-[var(--hairline)] pt-3">
             <p className="caption">CALIBRATION SESSION</p>
             <div className="mt-2 flex flex-wrap items-start gap-2">
-              <Sel value={cal.kind} onChange={(e) => setCal({ ...cal, kind: e.target.value as "cupping" | "documents" })} className="max-w-[180px]">
+              <Sel aria-label="Calibration kind" value={cal.kind} onChange={(e) => setCal({ ...cal, kind: e.target.value as "cupping" | "documents" })} className="max-w-[180px]">
                 <option value="cupping">Cupping — drift</option>
                 <option value="documents">Documents — Track E agreement</option>
               </Sel>
@@ -764,11 +781,11 @@ function AssessorDesk({ catalog, r, accent }: { catalog: ViewCourse[]; r: Readin
           <div className="mt-4 border-t border-[var(--hairline)] pt-3">
             <p className="caption">OVERRIDE A BLOCK — REASON REQUIRED, AUDITED, ≤ 72 H</p>
             <div className="mt-2 flex flex-wrap items-end gap-2">
-              <Sel value={ov.action} onChange={(e) => setOv({ ...ov, action: e.target.value })} className="max-w-xs">
+              <Sel aria-label="Gated action to override" value={ov.action} onChange={(e) => setOv({ ...ov, action: e.target.value })} className="max-w-xs">
                 {GATED_ACTIONS.map((g) => <option key={g.action} value={g.action}>{g.label}</option>)}
               </Sel>
               <In value={ov.reason} onChange={(e) => setOv({ ...ov, reason: e.target.value })} placeholder="reason (10+ characters)" className="min-w-[240px] flex-1" />
-              <In value={ov.hours} onChange={(e) => setOv({ ...ov, hours: e.target.value })} className="w-20" />
+              <In aria-label="Override hours" title="Hours the override lasts" value={ov.hours} onChange={(e) => setOv({ ...ov, hours: e.target.value })} className="w-20" />
               <Btn accent="var(--oxblood)" disabled={!subject.trim() || ov.reason.trim().length < 10} onClick={() => void override()}>GRANT</Btn>
             </div>
           </div>
@@ -913,9 +930,7 @@ export default function Learn() {
                   {g.requiresCredential} · {g.moneyAdjacent ? "BLOCKS WHEN LAPSED" : "WARNS"}
                 </p>
                 {SURFACE_LINK[g.action] ? (
-                  <Link to={SURFACE_LINK[g.action]} className="mt-1 inline-block font-mono text-[9px] uppercase tracking-[0.12em] underline" style={{ color: accent }}>
-                    {g.surface} →
-                  </Link>
+                  <SurfaceLink action={g.action} surface={g.surface} accent={accent} />
                 ) : (
                   <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">GATE DEFINED · SURFACE NOT BUILT YET</p>
                 )}

@@ -35,7 +35,7 @@ export default function RepoCard({ integration }: { integration: Integration }) 
       className="flex flex-col rounded-[2px] border border-[var(--hairline)] bg-[var(--parchment)]"
     >
       {/* sage header strip */}
-      <div className="flex items-center justify-between gap-3 bg-[var(--sage)] px-4 py-2">
+      <div className="flex items-center justify-between gap-3 bg-[var(--slate)] px-4 py-2">
         <p className="font-mono text-[10px] md:text-[11px] font-medium uppercase tracking-[0.14em] text-ink">
           № {String(i.rank).padStart(2, "0")} — {i.repo}
         </p>

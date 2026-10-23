@@ -225,7 +225,7 @@ export function ArtisanImport() {
         DROP A DAY'S .ALOG FILES HERE — CHAINED IN FILE-NAME ORDER
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Sel value={recipeId} onChange={(e) => setRecipeId(e.target.value)} className="max-w-[300px]">
+        <Sel aria-label="Recipe to import into" value={recipeId} onChange={(e) => setRecipeId(e.target.value)} className="max-w-[300px]">
           {recipes.map((r) => (
             <option key={r.id} value={r.id}>
               {r.name}
@@ -345,7 +345,7 @@ export function RecipeDiff() {
     <div>
       <Cap>COMPARE ANY TWO VERSIONS — WHAT CHANGED, AND WHERE ON THE CURVE</Cap>
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
-        <Sel value={recipeId} onChange={(e) => setRecipeId(e.target.value)}>
+        <Sel aria-label="Recipe to compare" value={recipeId} onChange={(e) => setRecipeId(e.target.value)}>
           {recipes.map((r) => (
             <option key={r.id} value={r.id}>
               {r.name}

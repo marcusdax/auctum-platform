@@ -94,6 +94,7 @@ export function fallbackChainRows(): ChainRow[] {
 
 /** Fetch a lot's trust_badges ordered by created_at; graceful fallback. */
 export async function fetchChainRows(entityId?: string): Promise<{ rows: ChainRow[]; source: "LIVE" | "FALLBACK" }> {
+  if (entityId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entityId)) return { rows: fallbackChainRows(), source: "FALLBACK" };
   try {
     let q = supabase
       .from("trust_badges")

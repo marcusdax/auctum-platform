@@ -105,7 +105,7 @@ function LadderSection() {
           <WordReveal text="The better the cup, the larger the share." />
         </h2>
 
-        <div className="mt-12 overflow-x-auto">
+        <div className="mt-12 overflow-x-auto" tabIndex={0} role="region" aria-label="Plan comparison (scrolls sideways)">
           <div className="min-w-[640px]">
             <div className="grid grid-cols-4 gap-4 border-b border-[var(--ink)] pb-3">
               {["CUP SCORE", "TIER", "SHARE OF NET PROCEEDS", "SETTLEMENT"].map((h) => (

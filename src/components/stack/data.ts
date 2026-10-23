@@ -308,9 +308,10 @@ export async function fetchIntegrations(): Promise<Integration[]> {
     const { data, error } = await supabase
       .from("integrations")
       .select("*")
-      .order("rank", { ascending: true });
+      .order("stars", { ascending: false });
     if (error || !data || data.length === 0) return FALLBACK_INTEGRATIONS;
-    return data as Integration[];
+    // the live table has no rank column: rank is the order by stars
+    return (data as Omit<Integration, "rank">[]).map((r, i) => ({ ...r, rank: (r as Partial<Integration>).rank ?? i + 1 }) as Integration);
   } catch {
     return FALLBACK_INTEGRATIONS;
   }

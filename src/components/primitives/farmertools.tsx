@@ -157,6 +157,7 @@ function PriceBenchmarkTool() {
                     <div
                       className="absolute inset-y-0 w-0.5 bg-[var(--oxblood)]"
                       style={{ left: pct(FLOOR) }}
+                      role="img"
                       aria-label="Floor $3.00/lb"
                     />
                     <div
@@ -167,7 +168,8 @@ function PriceBenchmarkTool() {
                       <div
                         className="absolute -top-0.5 h-5 w-0.5"
                         style={{ left: pct(realized), backgroundColor: GREEN }}
-                        aria-label={`Your realized $${realized.toFixed(2)}/lb`}
+                        role="img"
+                      aria-label={`Your realized $${realized.toFixed(2)}/lb`}
                       />
                     )}
                   </div>

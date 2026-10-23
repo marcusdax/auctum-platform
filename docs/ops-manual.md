@@ -422,7 +422,22 @@ Open-source licensing: AGPL/GPL projects are reimplemented as patterns only; do 
    - `/app/biz?tier=farmer|roaster|shop` → every tool and sub-tab opens, no console errors
    - `/scan/26-007` → shows LOT 26-007 (not a demo lot)
    - `/p/no-such-party` → "No party on the ledger"
-6. Commit, push, tag the release.
+6. **UI audit is clean** (`scripts/ui-audit.mjs`, below): no dead links, unwired buttons, broken deep links, crashing tabs, failing API calls or serious accessibility problems.
+7. `npm test` passes — it includes `scripts/links.test.ts`, which checks every deep link written as text (Copartner knowledge, the free assistant's page buttons, docs and source strings) against the real routes, tools, tool tabs, market tabs and Settings sections.
+8. Commit, push, tag the release.
+
+### UI audit
+
+The crawler opens every page, tool, sub-tab, market tab and Settings section as a visitor and as each persona, clicks every tab, and reports dead links, missing anchors, unwired buttons, deep links that open the wrong tool or tab, 404 or blank pages, crashes, failed API calls, broken external links and serious/critical WCAG 2 A/AA problems (axe-core). It drives the installed Chrome through `playwright-core` (no browser download).
+
+```bash
+# a build served against the LOCAL Supabase stack, plus local test logins {persona: {email, password}}
+node scripts/ui-audit.mjs http://127.0.0.1:5181 audit-logins.json ./audit          # desktop
+AUDIT_MOBILE=1 AUDIT_PERSONAS=farmer,consumer node scripts/ui-audit.mjs http://127.0.0.1:5181 audit-logins.json ./audit-mobile
+```
+It writes `ui-audit.md` / `ui-audit.json` and exits 1 when anything is found. Options: `AUDIT_MAX_PAGES` (per pass, default 260), `AUDIT_CONCURRENCY` (default 4), `AUDIT_A11Y=0` to skip accessibility, `AUDIT_BROWSER=msedge`. Test logins are local-stack accounts only — never hosted.
+
+Accessibility rules the design follows (the audit enforces them): text colours are the AA tokens in `src/index.css` (`--slate`, `--sage`, `--c-farmer`, `--c-roaster`, `--status-*`), with lighter variants inside navy `bg-[var(--c-trust)]` panels; every field has a label or `aria-label` (`In`/`Sel`/`Area` fall back to the placeholder); scrollable tables and code blocks take keyboard focus; animated headings keep their text for screen readers (`sr-only`); a control never sits inside another control.
 
 ---
 

@@ -165,7 +165,7 @@ export function GoogleSync() {
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center gap-2">
                   <span className="w-12 text-slate">{k}</span>
-                  <code className="flex-1 overflow-x-auto whitespace-nowrap border border-[var(--hairline)] px-2 py-1 text-ink">{v}</code>
+                  <code tabIndex={0} className="flex-1 overflow-x-auto whitespace-nowrap border border-[var(--hairline)] px-2 py-1 text-ink">{v}</code>
                   <button type="button" onClick={() => void copy(v)} className="uppercase underline" style={{ color: SHOP }}>COPY</button>
                 </div>
               ))}

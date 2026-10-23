@@ -14,7 +14,7 @@ import {
   usePersona,
 } from "@/components/primitives/data";
 import type { GroupBuy, MarketLot } from "@/components/primitives/data";
-import type { Lot } from "@/lib/fallback-data";
+import type { Lot, PersonaTier } from "@/lib/fallback-data";
 import ReceiptLotCard from "@/components/ReceiptLotCard";
 import TrustStrip from "@/components/TrustStrip";
 import HashChainBlock from "@/components/HashChainBlock";
@@ -407,7 +407,7 @@ function GroupBuysTab({
 
 /* ---------------- Cherry bulk tab (S4) ---------------- */
 
-function CherryBulkTab({ rows, lots }: { rows: import("@/components/primitives/data").CherryRow[]; lots: MarketLot[] }) {
+function CherryBulkTab({ rows, lots, tier }: { rows: import("@/components/primitives/data").CherryRow[]; lots: MarketLot[]; tier: PersonaTier }) {
   const green = "var(--c-farmer)";
   return (
     <div>
@@ -435,16 +435,24 @@ function CherryBulkTab({ rows, lots }: { rows: import("@/components/primitives/d
               <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-slate md:flex-1">
                 BUYING CHERRY ·{" "}
                 <span
-                  className={r.cutoffSoon ? "animate-pulse font-semibold" : ""}
+                  className={r.cutoffSoon ? "font-semibold underline decoration-2 underline-offset-2" : ""}
                   style={{ color: r.cutoffSoon ? "var(--status-review)" : undefined }}
                 >
                   {r.brixMin}° BRIX MIN
                 </span>{" "}
                 · ${r.pricePerKg.toFixed(2)}/KG · {r.window}
               </p>
-              <GhostButton accent={green} className="!px-4 !py-2">
-                OFFER CHERRY
-              </GhostButton>
+              {/* farmers sell into the intake (a cherry listing, pre-filled); buyers post what they need */}
+              {tier === "farmer" ? (
+                <GhostButton accent={green} className="!px-4 !py-2"
+                  to={`/app/biz?tier=farmer&tool=farm-products&kind=cherry&name=${encodeURIComponent(`Cherry for ${r.name} (${r.brixMin}° Brix+)`)}`}>
+                  OFFER CHERRY
+                </GhostButton>
+              ) : (
+                <GhostButton accent={green} className="!px-4 !py-2" to={`/app/market?tier=${tier}&tab=rfq`}>
+                  REQUEST CHERRY
+                </GhostButton>
+              )}
             </li>
           );
         })}
@@ -821,7 +829,7 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
           </button>
         </div>
         {/* gate rail */}
-        <div className="flex overflow-x-auto border-t border-[var(--hairline)]">
+        <div tabIndex={0} className="flex overflow-x-auto border-t border-[var(--hairline)]">
           {GATES.map((g, i) => (
             <button
               key={g}
@@ -1225,11 +1233,13 @@ export default function Market() {
         </div>
 
         {/* mode tabs — sticky */}
-        <nav className="sticky top-0 z-30 mt-8 flex overflow-x-auto border-b border-[var(--hairline)] bg-[var(--parchment)]">
+        <nav role="tablist" aria-label="Market sections" className="sticky top-0 z-30 mt-8 flex overflow-x-auto border-b border-[var(--hairline)] bg-[var(--parchment)]">
           {TABS.map(([key, label]) => (
             <button
               key={key}
               type="button"
+              role="tab"
+              aria-selected={tab === key}
               onClick={() => setTab(key)}
               className="whitespace-nowrap border-b-2 px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] transition-colors"
               style={{
@@ -1260,7 +1270,7 @@ export default function Market() {
             <OrderCycles accent={accent} />
           </section>
         )}
-        {tab === "cherry" && <CherryBulkTab rows={market.cherry} lots={market.lots} />}
+        {tab === "cherry" && <CherryBulkTab rows={market.cherry} lots={market.lots} tier={tier} />}
         {tab === "foundry" && <FoundryEntry accent={accent} onOpen={() => setFoundryOpen(true)} />}
         {tab === "brave" && <BraveFewTab lots={market.lots} onOpenLot={setOpenLot} />}
         {tab === "rfq" && <SupplierRfqs accent={accent} />}

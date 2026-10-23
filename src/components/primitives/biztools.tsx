@@ -755,7 +755,7 @@ export function RecipeVersioningTool({ accent }: { accent: string }) {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="caption">RECIPES — VERSIONED, HASH-CHAINED</p>
-        <SelectInput value={selRecipe} onChange={(e) => { setSelRecipe(e.target.value); setSelVersion(null); }} className="max-w-[260px]">
+        <SelectInput aria-label="Recipe" value={selRecipe} onChange={(e) => { setSelRecipe(e.target.value); setSelVersion(null); }} className="max-w-[260px]">
           {recipes.map((r) => (
             <option key={r.id} value={r.id}>
               {r.name}
@@ -1082,7 +1082,7 @@ export function MarginDashboardLive({
   return (
     <div className="mx-auto max-w-[1100px]">
       <p className="caption">MARGIN PER SKU — COMPUTED FROM LIVE LISTINGS + ORDERS</p>
-      <div className="mt-4 overflow-x-auto border border-[var(--hairline)]">
+      <div tabIndex={0} className="mt-4 overflow-x-auto border border-[var(--hairline)]">
         <table className="w-full min-w-[720px] border-collapse">
           <thead className="border-b border-[var(--hairline)] bg-[var(--parchment-deep)]">
             <tr>

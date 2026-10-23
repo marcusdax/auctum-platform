@@ -366,6 +366,7 @@ export default function TransparencyLog() {
         <Cap>2 · PROVE THE LOG ONLY GREW — CONSISTENCY BETWEEN A RECORDED HEAD AND NOW</Cap>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <select
+            aria-label="Recorded tree head to check against"
             value={consFor}
             onChange={(e) => {
               setConsFor(e.target.value);

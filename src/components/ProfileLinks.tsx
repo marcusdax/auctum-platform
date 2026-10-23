@@ -3,7 +3,7 @@
  * Only fields the member filled in are shown; the phone only when they chose to make it public.
  */
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, isRowId } from "@/lib/supabase";
 
 interface Links { logo_url: string | null; avatar_url: string | null; website: string | null; instagram: string | null; facebook: string | null; tiktok: string | null; whatsapp: string | null; phone_public: string | null }
 
@@ -12,7 +12,7 @@ const handle = (v: string) => v.replace(/^@/, "").replace(/^https?:\/\/(www\.)?[
 export default function ProfileLinks({ profileId }: { profileId: string | null | undefined }) {
   const [l, setL] = useState<Links | null>(null);
   useEffect(() => {
-    if (!profileId) return;
+    if (!isRowId(profileId)) return;
     void supabase.from("profiles").select("logo_url,avatar_url,website,instagram,facebook,tiktok,whatsapp,phone_public").eq("id", profileId).maybeSingle().then(({ data }) => setL((data as Links | null) ?? null));
   }, [profileId]);
   if (!l) return null;

@@ -477,7 +477,7 @@ export function Campaigns() {
                     ))}
                   </Sel>
                 </div>
-                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap bg-[var(--parchment-deep)] p-3 font-mono text-[11px] text-ink">{rendered?.text}</pre>
+                <pre tabIndex={0} className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap bg-[var(--parchment-deep)] p-3 font-mono text-[11px] text-ink">{rendered?.text}</pre>
                 {rendered && rendered.unknown.length > 0 && <Err msg={`UNRESOLVED TAGS FOR THIS SUBSCRIBER: ${rendered.unknown.join(" ")}`} />}
               </div>
               {live && editing && editing.status !== "sent" && (

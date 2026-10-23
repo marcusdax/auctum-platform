@@ -170,7 +170,7 @@ export function RecipeCosting() {
           <form onSubmit={addLine} className="mt-3 grid gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]">
             <In placeholder="Ingredient" value={lf.ingredient} onChange={(e) => setLf({ ...lf, ingredient: e.target.value })} />
             <In type="number" step="any" min="0" placeholder="Qty" value={lf.qty} onChange={(e) => setLf({ ...lf, qty: e.target.value })} />
-            <Sel value={lf.unit} onChange={(e) => setLf({ ...lf, unit: e.target.value })}>
+            <Sel aria-label="Unit" value={lf.unit} onChange={(e) => setLf({ ...lf, unit: e.target.value })}>
               {["g", "ml", "ea", "kg", "l"].map((u) => (
                 <option key={u}>{u}</option>
               ))}

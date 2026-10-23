@@ -446,7 +446,7 @@ export function OdkForm() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2">
           <Cap>FORM</Cap>
-          <Sel value={def.form_id} onChange={(e) => { setFormId(e.target.value); setInput(blank()); setPhotos({}); setTouched(false); }} className="w-auto">
+          <Sel aria-label="Form" value={def.form_id} onChange={(e) => { setFormId(e.target.value); setInput(blank()); setPhotos({}); setTouched(false); }} className="w-auto">
             {forms.map((f) => (
               <option key={f.form_id} value={f.form_id}>
                 {f.title} · v{f.version}

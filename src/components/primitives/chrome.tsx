@@ -103,7 +103,8 @@ export function WordReveal({ text, className = "" }: { text: string; className?:
     return () => cancelAnimationFrame(t);
   }, []);
   return (
-    <span className={className} aria-label={text}>
+    <span className={className}>
+      <span className="sr-only">{text}</span>
       {text.split(" ").map((w, i) => (
         <span key={i} className="inline-block overflow-hidden align-bottom" aria-hidden="true">
           <span

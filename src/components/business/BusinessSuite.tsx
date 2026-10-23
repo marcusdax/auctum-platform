@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { isRowId, supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { downloadText } from "@/lib/zip";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
@@ -71,7 +71,7 @@ function useLots(persona: Persona) {
   useEffect(() => {
     void (async () => {
       const { data: u } = await supabase.auth.getUser();
-      const { data: acct } = await supabase.from("accounts").select("profile_id").eq("user_id", u.user?.id ?? "").maybeSingle();
+      const { data: acct } = u.user ? await supabase.from("accounts").select("profile_id").eq("user_id", u.user.id).maybeSingle() : { data: null };
       let q = supabase.from("lots").select("id,name").limit(200);
       if (persona === "farmer" && acct?.profile_id) q = q.eq("owner_id", acct.profile_id);
       const [{ data: ls }, { data: bs }] = await Promise.all([q, supabase.from("trust_badges").select("entity_id").eq("entity_type", "lot").eq("status", "verified")]);
@@ -87,7 +87,13 @@ const blank = (persona: Persona) => ({ id: "", kind: KINDS[persona][0][0], name:
 export function ProductsManager({ persona, accent }: { persona: Persona; accent: string }) {
   const { user } = useAuth();
   const [rows, setRows] = useState<Product[]>([]);
-  const [f, setF] = useState(blank(persona));
+  // ?kind=cherry&name=… (from Market → Cherry Bulk → Offer cherry) starts a pre-filled listing
+  const [f, setF] = useState(() => {
+    const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+    const kind = q?.get("kind");
+    const b = blank(persona);
+    return kind && KINDS[persona].some(([k]) => k === kind) ? { ...b, kind, name: (q?.get("name") ?? "").slice(0, 120), unit: "kg" } : b;
+  });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -597,7 +603,7 @@ export function FeedForSale({ accent }: { accent: string }) {
 export function SellerProducts({ profileId, accent }: { profileId: string | null | undefined; accent: string }) {
   const [rows, setRows] = useState<Product[]>([]);
   useEffect(() => {
-    if (!profileId) return;
+    if (!isRowId(profileId)) return;
     void supabase.from("products").select("*").eq("seller_profile_id", profileId).eq("status", "published").order("created_at", { ascending: false }).then(({ data }) => setRows((data as Product[]) ?? []));
   }, [profileId]);
   if (!rows.length) return null;
