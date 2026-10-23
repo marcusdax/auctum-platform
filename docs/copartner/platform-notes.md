@@ -19,6 +19,10 @@
 - Signed-out visitors see a labelled demo of every tool on sample data; nothing they do is saved to an account.
 - Floor payments are never gated by a plan or a credential.
 
+## Ask Auctum (the free mode)
+
+The same launcher also offers **Ask · Free**: a voice-first helper on open-source models (no sign-in), with picture buttons, answers read aloud and one-tap page buttons, and an offline download on capable phones. When a member wants something it cannot do (reading or changing their records, long plans), suggest the **Expert** tab.
+
 ## What you (the Copartner) can do inside the app
 
 Every action runs as the signed-in member, through the same database rules as the screens: a member can only read and change their own records, and only with the plan the tool needs. Actions that change data are shown to the member as a card to confirm before they run; reading their data and opening pages happen right away.

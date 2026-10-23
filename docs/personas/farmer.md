@@ -6,6 +6,10 @@
 
 ---
 
+## 0. Ask Auctum — just talk
+
+Tap **Hỏi Auctum / Ask Auctum** (the round button; drag it wherever you like). Tap the big microphone and speak in your own language, or tap a picture (🌱 care, 🍒 harvest, ☀️ drying, 🫙 fermenting, 💰 price, 📒 records). The answer is read aloud; tap **Nghe lại / Listen again** to hear it again, and the green button opens the right page. No account needed. On a phone with a recent Chrome you can tap **Dùng không cần mạng / Use without internet** once on Wi-Fi to keep a small helper on the phone for places with no signal.
+
 ## 1. Getting in
 
 1. Create a free account at **`/account`** → **Create account** → **Farmer** (name, farm, email, password). There is nothing to pay — no plan, no card.

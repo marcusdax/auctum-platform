@@ -550,7 +550,9 @@ function PlatformSection({ accent }: { accent: string }) {
   const [vals, setVals] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [health, setHealth] = useState<{ calls: number; errors: number; byProvider: Record<string, number>; medianFirstTextMs: number | null; medianTotalMs: number | null; inputTokens: number; cacheReadTokens: number; outputTokens: number; lastError: string | null } | null>(null);
   const load = useCallback(async () => {
+    void supabase.rpc("copartner_health").then(({ data }) => setHealth(data as typeof health));
     const { data, error } = await supabase.rpc("admin_integration_status");
     if (error) return setErr(errText(error).toUpperCase());
     setStatus(data as KeyStatus);
@@ -581,6 +583,17 @@ function PlatformSection({ accent }: { accent: string }) {
               <p className="font-mono text-[11px] font-semibold uppercase" style={{ color: v === "ready" ? "var(--status-verified)" : v === "off" ? "var(--slate)" : "var(--status-review)" }}>{v}</p>
             </div>
           ))}
+        </div>
+      )}
+      {health && health.calls > 0 && (
+        <div className="mb-5 border border-[var(--hairline)] p-3">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">COPARTNER — LAST 7 DAYS</p>
+          <p className="mt-1 font-mono text-[11px] text-ink">
+            {health.calls} CALLS · {Object.entries(health.byProvider).map(([k, v]) => `${k.toUpperCase()} ${v}`).join(" · ")} · {health.errors} ERRORS
+            {health.medianFirstTextMs ? ` · FIRST WORDS ${(health.medianFirstTextMs / 1000).toFixed(1)} S` : ""}{health.medianTotalMs ? ` · FULL ANSWER ${(health.medianTotalMs / 1000).toFixed(1)} S` : ""}
+          </p>
+          <p className="font-mono text-[10px] text-slate">TOKENS IN {health.inputTokens.toLocaleString()} · FROM CACHE {health.cacheReadTokens.toLocaleString()} · OUT {health.outputTokens.toLocaleString()}</p>
+          {health.lastError && <p className="mt-1 font-mono text-[10px] text-oxblood">LAST ERROR: {health.lastError}</p>}
         </div>
       )}
       {KEY_GROUPS.map((g) => (

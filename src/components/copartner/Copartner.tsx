@@ -8,6 +8,11 @@
  * Long answers get room: the panel widens on its own once an answer runs long, every long answer
  * can open in a full-page reader (copy / download as Markdown), and the composer takes up to
  * 20,000 characters.
+ *
+ * Two modes: SIMPLE ("Ask Auctum": free open-source models, voice first, no sign-in — the default
+ * for farmers, consumers and visitors) and EXPERT (Claude, signed-in members; DEEP uses Opus for
+ * long deliverables). The launcher can be dragged anywhere and snaps to the nearest side; on wide
+ * screens the panel can be dragged by its header.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -17,9 +22,102 @@ import { TIER_COLOR } from "@/components/primitives/data";
 import type { PersonaTier } from "@/lib/fallback-data";
 import { CopartnerMarkdown } from "@/lib/copartner/markdown";
 import { useCopartner, userText, type Phase, type ToolState } from "@/lib/copartner/useCopartner";
+import SimpleAssistant from "@/components/copartner/SimpleAssistant";
 
 const LONG = 1400;
 const OPEN_KEY = "auctum:copartner:open";
+const POS_KEY = "auctum:copartner:pos";
+const MODE_KEY = "auctum:copartner:mode";
+
+type Side = "left" | "right";
+interface Pos { side: Side; bottom: number }
+
+function readJSON<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function writeJSON(key: string, v: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    /* position is a convenience */
+  }
+}
+
+/** A launcher you can drag anywhere; it snaps to the nearest side and remembers where it was left. */
+function useDraggable(minBottom: number, onTap: () => void) {
+  const [pos, setPos] = useState<Pos>(() => readJSON<Pos>(POS_KEY, { side: "right", bottom: minBottom }));
+  const [live, setLive] = useState<{ x: number; y: number } | null>(null);
+  const start = useRef<{ x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
+  const clampBottom = useCallback((b: number) => Math.max(minBottom, Math.min(b, window.innerHeight - 72)), [minBottom]);
+  useEffect(() => {
+    const fit = () => setPos((p) => ({ ...p, bottom: clampBottom(p.bottom) }));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [clampBottom]);
+  const handlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      start.current = { x: e.clientX, y: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      const s0 = start.current;
+      if (!s0) return;
+      if (!s0.moved && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) < 6) return;
+      s0.moved = true;
+      setLive({ x: e.clientX - s0.ox, y: e.clientY - s0.oy });
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+      const s0 = start.current;
+      start.current = null;
+      if (!s0) return;
+      if (!s0.moved) return onTap();
+      const r = e.currentTarget.getBoundingClientRect();
+      const next: Pos = { side: e.clientX < window.innerWidth / 2 ? "left" : "right", bottom: clampBottom(window.innerHeight - r.bottom) };
+      setPos(next);
+      writeJSON(POS_KEY, next);
+      setLive(null);
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+      // keyboard users can move it too: arrows change side and height
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const next = { ...pos, side: (e.key === "ArrowLeft" ? "left" : "right") as Side }; setPos(next); writeJSON(POS_KEY, next); e.preventDefault(); }
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") { const next = { ...pos, bottom: clampBottom(pos.bottom + (e.key === "ArrowUp" ? 48 : -48)) }; setPos(next); writeJSON(POS_KEY, next); e.preventDefault(); }
+    },
+  };
+  const style: React.CSSProperties = live
+    ? { left: live.x, top: live.y, transition: "none", touchAction: "none" }
+    : { [pos.side]: 16, bottom: pos.bottom, touchAction: "none" };
+  return { pos, style, handlers, dragging: !!live };
+}
+
+/** On wide screens the open panel can be dragged by its header. */
+function usePanelDrag() {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const start = useRef<{ ox: number; oy: number } | null>(null);
+  return {
+    at,
+    reset: () => setAt(null),
+    handlers: {
+      onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+        if (window.innerWidth < 768 || (e.target as HTMLElement).closest("button,select,a,input,textarea")) return;
+        const panel = (e.currentTarget.closest("section") as HTMLElement).getBoundingClientRect();
+        start.current = { ox: e.clientX - panel.left, oy: e.clientY - panel.top };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      },
+      onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+        if (!start.current) return;
+        setAt({ x: Math.max(8, Math.min(e.clientX - start.current.ox, window.innerWidth - 200)), y: Math.max(8, Math.min(e.clientY - start.current.oy, window.innerHeight - 120)) });
+      },
+      onPointerUp: () => { start.current = null; },
+    },
+  };
+}
 
 const STARTERS: Record<PersonaTier | "guest", string[]> = {
   farmer: [
@@ -157,7 +255,19 @@ export default function Copartner() {
   const [reader, setReader] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const go = useCallback((path: string) => navigate(path), [navigate]);
-  const cp = useCopartner(user?.id ?? null, go);
+  const [deep, setDeep] = useState(false);
+  const cp = useCopartner(user?.id ?? null, go, { persona: tierParam ?? "roaster", deep });
+  // simple (free, voice) is the default for farmers, consumers and visitors; trade members get the expert
+  const [mode, setMode] = useState<"simple" | "expert">(() => readJSON<"simple" | "expert" | null>(MODE_KEY, null) ?? (user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple"));
+  const chooseMode = (m: "simple" | "expert") => { setMode(m); writeJSON(MODE_KEY, m); };
+  // until the member picks a mode, follow who they are (sign-in loads after the first render)
+  useEffect(() => {
+    if (readJSON<string | null>(MODE_KEY, null)) return;
+    setMode(user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple");
+  }, [user, tierParam]);
+  const onAppPage = location.pathname.startsWith("/app");
+  const drag = useDraggable(onAppPage && window.innerWidth < 768 ? 76 : 20, () => setOpen(true));
+  const panel = usePanelDrag();
 
   useEffect(() => {
     try {
@@ -183,22 +293,22 @@ export default function Copartner() {
     setInput("");
   };
   const busy = cp.phase !== "idle";
-  const onApp = location.pathname.startsWith("/app");
+  const panelSide = drag.pos.side === "left" ? "md:left-6" : "md:right-6";
 
   return (
     <>
       {!open && (
         <button
           type="button"
-          onClick={() => setOpen(true)}
-          className={`fixed right-4 z-[75] flex items-center gap-2 border bg-[var(--parchment)] px-3.5 py-2.5 shadow-[0_8px_30px_rgb(23_35_29/0.18)] transition-transform hover:-translate-y-0.5 md:bottom-6 md:right-6 ${onApp ? "bottom-[76px]" : "bottom-5"}`}
-          style={{ borderColor: accent }}
-          aria-label="Open the Auctum Copartner"
+          {...drag.handlers}
+          className={`fixed z-[75] flex cursor-grab select-none items-center gap-2 rounded-full border bg-[var(--parchment)] px-3.5 py-2.5 shadow-[0_8px_30px_rgb(23_35_29/0.18)] active:cursor-grabbing ${drag.dragging ? "scale-105 shadow-[0_14px_40px_rgb(23_35_29/0.28)]" : "transition-all duration-200"}`}
+          style={{ borderColor: accent, ...drag.style }}
+          aria-label="Open the Auctum Copartner (drag to move; arrow keys move it too)"
         >
           <Seal color={accent} />
           <span className="text-left">
-            <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>COPARTNER</span>
-            <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-slate sm:block">EXPERT GUIDE · SEED TO CUP</span>
+            <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>{mode === "simple" ? "ASK AUCTUM" : "COPARTNER"}</span>
+            <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-slate sm:block">{mode === "simple" ? "FREE · TAP TO TALK" : "EXPERT GUIDE · SEED TO CUP"}</span>
           </span>
         </button>
       )}
@@ -207,10 +317,24 @@ export default function Copartner() {
         <section
           aria-label="Auctum Copartner"
           className={`fixed z-[75] flex flex-col border border-[var(--hairline)] bg-[var(--parchment)] shadow-[0_18px_60px_rgb(23_35_29/0.25)] inset-0 md:inset-auto ${
-            wide ? "md:bottom-6 md:right-6 md:h-[88vh] md:w-[min(1040px,calc(100vw-120px))]" : "md:bottom-6 md:right-6 md:h-[min(720px,82vh)] md:w-[440px]"
+            panel.at ? "" : `md:bottom-6 ${panelSide}`} ${wide && mode === "expert" ? "md:h-[88vh] md:w-[min(1040px,calc(100vw-120px))]" : "md:h-[min(720px,86vh)] md:w-[440px]"
           }`}
+          style={panel.at ? { left: panel.at.x, top: panel.at.y } : undefined}
         >
-          <header className="flex items-start justify-between gap-2 border-b border-[var(--hairline)] px-4 py-3">
+          <div className="flex items-center gap-1 border-b border-[var(--hairline)] px-2 pt-2 md:cursor-move" role="tablist" aria-label="Assistant mode" {...panel.handlers}>
+            {([["simple", "ASK · FREE"], ["expert", "EXPERT"]] as const).map(([m, label]) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => chooseMode(m)}
+                className="-mb-px border-b-2 px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em]"
+                style={mode === m ? { borderColor: accent, color: accent } : { borderColor: "transparent", color: "var(--slate)" }}>{label}</button>
+            ))}
+            <button type="button" className="ml-auto px-2 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate underline" onClick={() => { setOpen(false); panel.reset(); }} aria-label="Close">CLOSE ×</button>
+          </div>
+          {mode === "simple" ? (
+            <div className="min-h-0 flex-1">
+              <SimpleAssistant persona={tierParam ?? (user ? "roaster" : "farmer")} accent={accent} onOpen={(p) => { navigate(p); if (window.innerWidth < 768) setOpen(false); }} onExpert={() => chooseMode("expert")} />
+            </div>
+          ) : (<>
+          <header className="flex cursor-default items-start justify-between gap-2 border-b border-[var(--hairline)] px-4 py-3 md:cursor-move" {...panel.handlers}>
             <div className="flex items-center gap-2.5">
               <Seal color={accent} size={26} />
               <div>
@@ -219,9 +343,9 @@ export default function Copartner() {
               </div>
             </div>
             <div className="flex shrink-0 gap-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+              <button type="button" className="underline" onClick={() => setDeep((d) => !d)} aria-pressed={deep} title="Deep: the most capable model, for long plans and documents (slower)" style={deep ? { color: accent } : undefined}>{deep ? "DEEP ✓" : "DEEP"}</button>
               <button type="button" className="hidden underline md:inline" onClick={() => setWide((w) => !w)} aria-pressed={wide}>{wide ? "COMPACT" : "EXPAND"}</button>
               {cp.history.length > 0 && <button type="button" className="underline" onClick={cp.reset}>NEW</button>}
-              <button type="button" className="underline" onClick={() => setOpen(false)} aria-label="Close the Copartner">CLOSE ×</button>
             </div>
           </header>
 
@@ -338,6 +462,7 @@ export default function Copartner() {
               </div>
             </form>
           )}
+          </>)}
         </section>
       )}
       {reader && <Reader text={reader} onClose={() => setReader(null)} accent={accent} />}

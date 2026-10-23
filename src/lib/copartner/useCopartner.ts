@@ -5,6 +5,10 @@
  * exactly as returned, thinking blocks included). Each send streams one model turn from the
  * copartner Edge Function; tool calls in that turn run here — read-only ones at once, changes
  * after the member confirms — and all results go back together in a single user message.
+ *
+ * The server retrieves knowledge for each new question and sends it back first; it is stored in
+ * the same spot (just before the member's text) so every later request starts with exactly the
+ * same bytes and the conversation stays cached.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -34,11 +38,22 @@ function contextBlock(c: PageContext): Anthropic.Beta.BetaTextBlockParam {
 export function userText(m: Msg): string | null {
   if (m.role !== "user") return null;
   if (typeof m.content === "string") return m.content;
-  const texts = m.content.filter((b) => b.type === "text" && !b.text.startsWith("<auctum_context>")).map((b) => (b as { text: string }).text);
+  const texts = m.content.filter((b) => b.type === "text" && !b.text.startsWith("<auctum_context>") && !b.text.startsWith("<knowledge")).map((b) => (b as { text: string }).text);
   return texts.length ? texts.join("\n") : null;
 }
 
-export function useCopartner(userId: string | null, navigate: (path: string) => void) {
+/** Put retrieved knowledge just before the member's text in the newest user turn (mirrors the server). */
+function attachKnowledge(messages: Msg[], text: string): Msg[] {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== "user") return messages;
+  const content = typeof last.content === "string" ? [{ type: "text" as const, text: last.content }] : [...last.content];
+  let at = content.length - 1;
+  while (at > 0 && content[at].type !== "text") at--;
+  content.splice(at, 0, { type: "text", text });
+  return [...messages.slice(0, -1), { role: "user", content }];
+}
+
+export function useCopartner(userId: string | null, navigate: (path: string) => void, opts: { persona: string; deep: boolean }) {
   const [history, setHistory] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -74,7 +89,10 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
     }
   }, [history, tools, userId, phase]);
 
-  const streamTurn = useCallback(async (messages: Msg[]): Promise<{ content: Block[]; stop_reason: string | null } | null> => {
+  const optsRef = useRef(opts);
+  optsRef.current = opts;
+
+  const streamTurn = useCallback(async (messages: Msg[]): Promise<{ content: Block[]; stop_reason: string | null; knowledge: string | null } | null> => {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (!token) {
@@ -87,7 +105,7 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
     const res = await fetch(`${SUPABASE_URL}/functions/v1/copartner`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({ messages, persona: optsRef.current.persona, deep: optsRef.current.deep }),
       signal: abort.current.signal,
     }).catch((e: Error) => (e.name === "AbortError" ? null : Promise.reject(e)));
     if (!res) return null;
@@ -100,7 +118,8 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
     const dec = new TextDecoder();
     let buf = "";
     let text = "";
-    let final: { content: Block[]; stop_reason: string | null } | null = null;
+    let final: { content: Block[]; stop_reason: string | null; knowledge: string | null } | null = null;
+    let knowledge: string | null = null;
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
@@ -111,7 +130,8 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
         buf = buf.slice(nl + 1);
         if (!line) continue;
         const ev = JSON.parse(line) as { type: string; text?: string; name?: string; content?: Block[]; stop_reason?: string; remaining?: number; error?: string; provider?: string; model?: string };
-        if (ev.type === "reset") {
+        if (ev.type === "knowledge") knowledge = ev.text ?? null;
+        else if (ev.type === "reset") {
           text = "";
           setDraft("");
         } else if (ev.type === "text") {
@@ -121,7 +141,7 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
         } else if (ev.type === "tool") setPhase("tool");
         else if (ev.type === "search") setPhase("searching");
         else if (ev.type === "done") {
-          final = { content: ev.content ?? [], stop_reason: ev.stop_reason ?? null };
+          final = { content: ev.content ?? [], stop_reason: ev.stop_reason ?? null, knowledge };
           if (typeof ev.remaining === "number") setRemaining(ev.remaining);
           setBackup(ev.provider === "backup" ? (ev.model ?? "backup model") : null);
         } else if (ev.type === "error") setError(ev.error ?? "The Copartner ran into a problem.");
@@ -139,6 +159,7 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
       const out = await streamTurn(messages);
       setDraft("");
       if (!out) break;
+      if (out.knowledge) messages = attachKnowledge(messages, out.knowledge);
       const assistant: Msg = { role: "assistant", content: out.content as Msg["content"] };
       messages = [...messages, assistant];
       setHistory(messages);

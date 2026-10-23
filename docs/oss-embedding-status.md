@@ -76,6 +76,19 @@ HumHub is a PHP/Yii application (AGPL), so its model is rebuilt natively on Supa
 
 Engagement design: reactions, mentions, follows, unread counts, live notifications and share links drive return visits; deliberately left out are streak pressure, fake scarcity, auto-playing endless video and notification bait. Email notifications stay opt-in, and the feed ends with "You're all caught up".
 
+### Assistant (added 2026-10-23)
+
+| Project | Used for | Where |
+|---|---|---|
+| **mlc-ai/web-llm** (Apache-2.0) | On-device offline assistant (Gemma 3 1B / Qwen3 1.7B over WebGPU, in a Web Worker) | Ask · Free → Use without internet |
+| **openai/whisper** via Workers AI (MIT weights) | Voice questions in Vietnamese and 90+ languages | `/api/transcribe` |
+| **google/gemma** 4 and **aisingapore/sea-lion** v4 via Workers AI (open weights) | Free, keyless answers; SEA-LION for Southeast Asian languages | `/api/assist` |
+| **lucaong/minisearch** (MIT, pattern) | BM25 retrieval, re-implemented in ~80 lines shared by the Edge Function and the Worker | `_shared/knowledge-search.ts` |
+| **assistant-ui/assistant-ui** + **CopilotKit/CopilotKit** (MIT, patterns) | Streaming states, confirm-before-act tool cards, floating draggable launcher | Copartner panel |
+| **open-webui/open-webui** (pattern) | Mode switch between a local/open model and a hosted expert model | Ask · Free / Expert tabs |
+
+Evaluated, not embedded: vercel/ai (the Anthropic SDK already streams what we need), lobehub and open-webui as whole apps (separate servers), whisper.cpp / sherpa-onnx in the browser (larger downloads than Workers AI Whisper for the same result), Piper TTS (the phone's built-in voices already speak Vietnamese).
+
 ## 2. Still partial (🟡)
 
 | Project | Missing | Why / next step |

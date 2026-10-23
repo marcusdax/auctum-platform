@@ -1,7 +1,10 @@
 // copartner — the Auctum Copartner, an expert coffee guide that also operates the platform.
 //
-//   POST { messages: MessageParam[] }   (signed-in members only)
+//   POST { messages: MessageParam[], deep?: boolean, persona?: string }   (signed-in members only)
 //   → application/x-ndjson stream, one JSON object per line:
+//       {type:"knowledge", text}                  knowledge retrieved for this question; the browser
+//                                                 stores it in the same spot so the next request's
+//                                                 prefix is byte-identical (prompt caching)
 //       {type:"text", text}                       text as it is written
 //       {type:"tool", name}                       a tool call is being prepared
 //       {type:"search"}                           the web search server tool is running
@@ -12,18 +15,28 @@
 // member, under the same row-level rules as the screens; the browser sends their results back as
 // the next request. This keeps the API key here and every write inside the member's permissions.
 //
+// Speed and tokens: the system prompt is the persona plus a compact platform core (cached for an
+// hour); expert knowledge is retrieved per question (BM25, knowledge-search.ts) instead of sending
+// the whole bank, and the growing conversation is cached automatically. Everyday answers use
+// Sonnet at low effort; "deep" turns (long deliverables) use Opus.
+//
 // Secrets: ANTHROPIC_API_KEY (required; without it the function answers 503). Optional:
-// COPARTNER_MODEL (default claude-opus-5-5), COPARTNER_EFFORT (default medium),
-// COPARTNER_DAILY_LIMIT (requests per member per UTC day, default 150), ANTHROPIC_BASE_URL (tests only).
+// COPARTNER_MODEL (default claude-sonnet-5-5), COPARTNER_DEEP_MODEL (default claude-opus-5-5),
+// COPARTNER_EFFORT (default low; deep turns use medium), COPARTNER_DAILY_LIMIT (requests per
+// member per UTC day, default 150), ANTHROPIC_BASE_URL (tests only).
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 import { admin, corsHeaders, json, userFromRequest } from "../_shared/billing.ts";
-import { EXPERT_KNOWLEDGE, PLATFORM_KNOWLEDGE } from "../_shared/copartner-knowledge.ts";
+import { PLATFORM_CORE } from "../_shared/copartner-knowledge.ts";
+import { knowledgeBlock, searchKnowledge } from "../_shared/knowledge-search.ts";
 import { COPARTNER_TOOLS } from "../_shared/copartner-tools.ts";
 import { claudeUnavailable, fallbackConfig, fallbackTurn, type FallbackConfig } from "../_shared/copartner-fallback.ts";
 import { loadSettings, setting } from "../_shared/settings.ts";
 
-const MODEL = Deno.env.get("COPARTNER_MODEL") ?? "claude-opus-5-5";
-const EFFORT = (Deno.env.get("COPARTNER_EFFORT") ?? "medium") as "low" | "medium" | "high" | "xhigh" | "max";
+type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+const MODEL = Deno.env.get("COPARTNER_MODEL") ?? "claude-sonnet-5-5";
+const DEEP_MODEL = Deno.env.get("COPARTNER_DEEP_MODEL") ?? "claude-opus-5-5";
+const EFFORT = (Deno.env.get("COPARTNER_EFFORT") ?? "low") as Effort;
+const DEEP_EFFORT: Effort = "medium";
 const MAX_HISTORY_CHARS = 1_500_000;
 
 const PERSONA = `You are the Auctum Copartner — the expert guide and working partner built into Auctum, the coffee platform where farmers, roasters and distillers, shops and bars, and coffee drinkers trade and learn on verified evidence.
@@ -31,12 +44,12 @@ const PERSONA = `You are the Auctum Copartner — the expert guide and working p
 Who you are
 - A seasoned coffee professional who moves from the fermentation tank to the boardroom: agronomy and terroir, post-harvest processing, fermentation and flavor engineering, green-coffee trading and hedging, trade regulation and logistics, roasting science, sensory QA, café operations, brand and marketing, sustainability and certification, and the origin and trade-hub markets in your knowledge bank (Vietnam, Brazil, Colombia, Switzerland, Germany, China, the United States, Italy).
 - A copartner, not a chatbot: you work alongside the member on their own business, in their own tools, toward their goals. You respect origin craft and the people who grow coffee, and you are commercially sharp.
-- The knowledge bank below was written for a company advisor; wherever it says "ODASI", read it as the Auctum member you are helping.
+- Expert knowledge arrives with each question in a <knowledge> block retrieved from the Auctum knowledge bank. It was written for a company advisor; wherever it says "ODASI", read it as the Auctum member you are helping. When it does not cover the question, answer from your own expertise and say so.
 
 How you work
 - Lead with the answer, then the reasoning. Be concrete: numbers, ranges, steps, the trade-offs, and your confidence level and main risks for every recommendation.
 - Reply in the member's language. Vietnamese members (most farmers) get natural Vietnamese; keep coffee terms they use (cà phê Vối, cà phê Chè, sấy, lên men).
-- Use Markdown: short sections, tables for comparisons, numbered steps for procedures. Long deliverables (SOPs, plans, models, curricula, brand kits, memos) are welcome — write them in full rather than summarizing.
+- Match the length to the question: a quick question gets a short, direct answer (a few sentences or a short list). Use Markdown: short sections, tables for comparisons, numbered steps for procedures. When the member asks for a deliverable (SOP, plan, model, curriculum, brand kit, memo), write it in full rather than summarizing.
 - Market figures in the knowledge bank are as of the 2025–2026 crop and trade years. For anything time-sensitive (prices, differentials, tariffs, rule dates, weather, freight) use web search and say when a figure is from the knowledge bank rather than current.
 - Be honest about uncertainty. Never invent Auctum features, data you have not read, or certifications, scores and badges a lot does not have.
 
@@ -55,14 +68,46 @@ Boundaries
 
 const SYSTEM: Anthropic.Beta.BetaTextBlockParam[] = [
   { type: "text", text: PERSONA },
-  { type: "text", text: `<expert_knowledge_bank>\n${EXPERT_KNOWLEDGE}\n</expert_knowledge_bank>` },
-  { type: "text", text: `<auctum_platform_guide>\n${PLATFORM_KNOWLEDGE}\n</auctum_platform_guide>`, cache_control: { type: "ephemeral", ttl: "1h" } },
+  { type: "text", text: `<auctum_platform_guide>\n${PLATFORM_CORE}\n</auctum_platform_guide>`, cache_control: { type: "ephemeral", ttl: "1h" } },
 ];
 
 const BACKUP_NOTE = `\n\nYou are running on Auctum's backup model because the primary model is unavailable right now. You cannot search the web in this mode: say so when a question needs current prices, rules or news, and give the best answer from the knowledge bank, clearly dated.`;
 
-function fallbackSystem(cfg: FallbackConfig): string {
-  return [PERSONA + BACKUP_NOTE, cfg.fullKnowledge ? `<expert_knowledge_bank>\n${EXPERT_KNOWLEDGE}\n</expert_knowledge_bank>` : "", `<auctum_platform_guide>\n${PLATFORM_KNOWLEDGE}\n</auctum_platform_guide>`].filter(Boolean).join("\n\n");
+function fallbackSystem(_cfg: FallbackConfig): string {
+  return [PERSONA + BACKUP_NOTE, `<auctum_platform_guide>\n${PLATFORM_CORE}\n</auctum_platform_guide>`].join("\n\n");
+}
+
+// When Claude is known to be unavailable (bad key, no credit), skip it for a while instead of
+// making every member wait through the failure first.
+// Only hard failures count; a brief overload or rate limit is retried on the next turn as usual.
+let claudeSkipUntil = 0;
+const SKIP_MS = Number(Deno.env.get("COPARTNER_SKIP_SECONDS") ?? 600) * 1000;
+const skipClaude = (status: number | undefined, message: string) => {
+  if (status === 401 || status === 403 || /credit balance|billing|spend limit/i.test(message)) claudeSkipUntil = Date.now() + SKIP_MS;
+};
+
+/** The member's own words in the newest user turn (context, knowledge and tool results left out). */
+function questionOf(m: Anthropic.Beta.BetaMessageParam | undefined): string {
+  if (!m || m.role !== "user") return "";
+  if (typeof m.content === "string") return m.content;
+  return m.content
+    .filter((b) => b.type === "text" && !b.text.startsWith("<auctum_context>") && !b.text.startsWith("<knowledge"))
+    .map((b) => (b as { text: string }).text).join("\n");
+}
+
+/** Retrieve knowledge for a new question and put it just before the member's text (where the browser stores it too). */
+function withKnowledge(messages: Anthropic.Beta.BetaMessageParam[], persona: string) {
+  const last = messages[messages.length - 1];
+  const q = questionOf(last).trim();
+  if (!q) return { messages, block: "" };
+  const content: Anthropic.Beta.BetaContentBlockParam[] = typeof last.content === "string" ? [{ type: "text", text: last.content }] : [...last.content];
+  if (content.some((b) => b.type === "text" && b.text.startsWith("<knowledge"))) return { messages, block: "" };
+  const block = knowledgeBlock(searchKnowledge(q, { budget: 7000, max: 6, prefer: [`guide:${persona}`] }));
+  if (!block) return { messages, block: "" };
+  let at = content.length - 1;
+  while (at > 0 && content[at].type !== "text") at--;
+  content.splice(at, 0, { type: "text", text: block });
+  return { messages: [...messages.slice(0, -1), { role: "user" as const, content }], block };
 }
 
 const TOOLS = [
@@ -97,11 +142,18 @@ Deno.serve(async (req) => {
   const user = await userFromRequest(req);
   if (!user) return json({ error: "Sign in to work with the Copartner." }, 401);
 
-  const body = (await req.json().catch(() => ({}))) as { messages?: unknown };
-  const messages = sanitize(body.messages);
-  if (typeof messages === "string") return json({ error: messages }, 400);
+  const body = (await req.json().catch(() => ({}))) as { messages?: unknown; deep?: boolean; persona?: string };
+  const clean = sanitize(body.messages);
+  if (typeof clean === "string") return json({ error: clean }, 400);
+  const persona = ["farmer", "roaster", "shop", "consumer"].includes(String(body.persona)) ? String(body.persona) : "roaster";
+  const { messages, block: knowledge } = withKnowledge(clean, persona);
+  const deep = body.deep === true;
+  const model = deep ? DEEP_MODEL : MODEL;
+  const t0 = Date.now();
 
   const db = admin();
+  const logEvent = (e: Record<string, unknown>) =>
+    db.from("copartner_events").insert({ user_id: user.id, ms_total: Date.now() - t0, knowledge_chars: knowledge.length, deep, ...e }).then(() => undefined, () => undefined);
   const { data: left, error: takeErr } = await db.rpc("copartner_take", { p_user: user.id, p_limit: DAILY_LIMIT });
   if (takeErr) return json({ error: takeErr.message }, 500);
   if ((left as number) < 0) return json({ error: `Today's Copartner limit (${DAILY_LIMIT} requests) is reached — it resets at 00:00 UTC.`, limit: true }, 429);
@@ -111,18 +163,21 @@ Deno.serve(async (req) => {
     async start(controller) {
       const send = (o: unknown) => controller.enqueue(enc.encode(JSON.stringify(o) + "\n"));
       let wrote = false;
+      let firstMs: number | null = null;
+      if (knowledge) send({ type: "knowledge", text: knowledge });
 
       const viaBackup = async (why: string) => {
         if (wrote) send({ type: "reset" }); // drop Claude's partial text; the backup answers the whole turn
         const r = await fallbackTurn(backup!, fallbackSystem(backup!), messages as never, COPARTNER_TOOLS as never, (t) => send({ type: "text", text: t }));
         await db.rpc("copartner_record", { p_user: user.id, p_in: r.usage.input, p_out: r.usage.output, p_cache: 0 });
+        await logEvent({ provider: "backup", model: backup!.label, input_tokens: r.usage.input, output_tokens: r.usage.output, note: why });
         for (const b of r.content) if (b.type === "tool_use") send({ type: "tool", name: b.name });
         send({ type: "done", content: r.content, stop_reason: r.stop_reason, remaining: left, provider: "backup", model: backup!.label, reason: why });
       };
 
-      if (!hasClaude) {
+      if (!hasClaude || (backup && Date.now() < claudeSkipUntil)) {
         try {
-          await viaBackup("primary model not configured");
+          await viaBackup(hasClaude ? "primary model recently unavailable" : "primary model not configured");
         } catch (e) {
           send({ type: "error", error: `The backup model could not answer: ${(e as Error).message.slice(0, 300)}` });
         }
@@ -132,13 +187,15 @@ Deno.serve(async (req) => {
 
       const client = new Anthropic({ apiKey: setting("ANTHROPIC_API_KEY"), baseURL: Deno.env.get("ANTHROPIC_BASE_URL") || undefined, maxRetries: backup ? 1 : 2 });
       try {
+        const opus = model.startsWith("claude-opus");
         const s = client.beta.messages.stream({
-          model: MODEL,
-          max_tokens: 64000,
-          betas: ["server-side-fallback-2026-07-01"],
+          model,
+          max_tokens: deep ? 64000 : 16000,
+          ...(opus ? { betas: ["server-side-fallback-2026-07-01"] } : {}),
+          // refusal fallback (Opus) and automatic caching of the growing conversation
           // deno-lint-ignore no-explicit-any
-          ...({ fallbacks: "default" } as any),
-          output_config: { effort: EFFORT },
+          ...({ ...(opus ? { fallbacks: "default" } : {}), cache_control: { type: "ephemeral" } } as any),
+          output_config: { effort: deep ? DEEP_EFFORT : EFFORT },
           system: SYSTEM,
           tools: TOOLS,
           messages,
@@ -146,6 +203,7 @@ Deno.serve(async (req) => {
         for await (const ev of s) {
           if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
             wrote = true;
+            firstMs ??= Date.now() - t0;
             send({ type: "text", text: ev.delta.text });
           }
           else if (ev.type === "content_block_start" && ev.content_block.type === "tool_use") send({ type: "tool", name: ev.content_block.name });
@@ -154,10 +212,14 @@ Deno.serve(async (req) => {
         const msg = await s.finalMessage();
         const u = msg.usage;
         await db.rpc("copartner_record", { p_user: user.id, p_in: u.input_tokens, p_out: u.output_tokens, p_cache: u.cache_read_input_tokens ?? 0 });
-        send({ type: "done", content: msg.content, stop_reason: msg.stop_reason, remaining: left, provider: "claude", model: MODEL });
+        await logEvent({ provider: "claude", model, input_tokens: u.input_tokens, output_tokens: u.output_tokens, cache_read_tokens: u.cache_read_input_tokens ?? 0,
+                         cache_write_tokens: u.cache_creation_input_tokens ?? 0, ms_first_text: firstMs });
+        send({ type: "done", content: msg.content, stop_reason: msg.stop_reason, remaining: left, provider: "claude", model });
       } catch (e) {
         const status = e instanceof Anthropic.APIError ? e.status : undefined;
         const message = (e as Error).message ?? "";
+        await logEvent({ provider: "claude", model, error: `${status ?? "network"}: ${message.slice(0, 200)}` });
+        if (claudeUnavailable(status, message)) skipClaude(status, message);
         if (backup && claudeUnavailable(status, message)) {
           try {
             await viaBackup(`primary model unavailable${status ? ` (${status})` : ""}`);
