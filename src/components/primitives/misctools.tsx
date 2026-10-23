@@ -34,6 +34,7 @@ import {
 } from "@/components/primitives/biztools";
 import { verifyChain, expectedHash, expectedPrev } from "@/components/primitives/chain";
 import type { ChainRow } from "@/components/primitives/chain";
+import { LocationLink } from "@/components/map/Location";
 
 const ROASTER = "var(--c-roaster)";
 const SHOP = "var(--c-shop)";
@@ -382,7 +383,7 @@ const LotVerifyTool: FC = () => {
             <div>
               <h4 className="font-display text-lg text-ink">{lot.name}</h4>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-                {lot.origin}
+                {lot.origin ? <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.origin}</LocationLink> : null}
                 {lot.variety && ` · ${lot.variety}`}
                 {lot.altitude && ` · ${lot.altitude}`}
               </p>
@@ -468,7 +469,7 @@ const LotVerifyTool: FC = () => {
           </div>
         </div>
       )}
-      <MiscCaption label="PATTERN — FIVE-BADGE VERIFICATION LEDGER · MD5 CHAIN RECOMPUTED CLIENT-SIDE" />
+      <MiscCaption label="FIVE-BADGE VERIFICATION LEDGER · MD5 CHAIN RECOMPUTED CLIENT-SIDE" />
     </div>
   );
 };
@@ -739,7 +740,7 @@ const PosIntegrationTool: FC = () => {
           )}
         </ul>
       </div>
-      <MiscCaption label="PATTERN — OPENSOURCEPOS REGISTER" />
+      <MiscCaption label="REGISTER" />
     </div>
   );
 };
@@ -945,7 +946,7 @@ const SeoPagesTool: FC = () => {
       <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
         EVERY VALUE DERIVES FROM LOADED LEDGER DATA — NOTHING INVENTED.
       </p>
-      <MiscCaption label="PATTERN — SCHEMA.ORG JSON-LD PER LISTING" />
+      <MiscCaption label="SCHEMA.ORG JSON-LD PER LISTING" />
     </div>
   );
 };

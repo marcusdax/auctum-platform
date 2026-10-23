@@ -22,7 +22,6 @@ import {
 } from "@/components/app/communityWrites";
 import TrustStrip from "@/components/TrustStrip";
 import WaxSeal from "@/components/WaxSeal";
-import { OssCreditForTool } from "@/components/oss/oss";
 import SpacesHub from "@/components/social/SpacesHub";
 import CommonsStream from "@/components/social/CommonsStream";
 import { useSearchParams } from "react-router-dom";
@@ -1211,8 +1210,6 @@ export default function Feed() {
               END OF THE LEDGER — NEW POSTS LIVE IN THE COMMONS AND SPACES.
             </p>
 
-            {/* the feed runs on an adopted community layer — quiet credit */}
-            <OssCreditForTool toolSlug="follow-graph" className="mt-8" />
           </div>
 
           {/* S4/S5 — right rail (desktop) */}

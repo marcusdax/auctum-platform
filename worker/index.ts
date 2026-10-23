@@ -29,12 +29,12 @@ const ALLOWED_ORIGINS = [/^https:\/\/(www\.)?auctum\.coffee$/, /^http:\/\/(local
 const PAGES: Record<string, [string, string][]> = {
   farmer: [
     ["/app/biz?tier=farmer&tool=harvest-log", "Harvest log"], ["/app/biz?tier=farmer&tool=plot-map", "Map my plot"],
-    ["/app/biz?tier=farmer&tool=price-benchmark", "My fair price"], ["/app/biz?tier=farmer&tool=farm-orders", "My orders"], ["/app/market?tier=farmer", "Sell coffee"],
+    ["/app/biz?tier=farmer&tool=price-benchmark", "My fair price"], ["/app/biz?tier=farmer&tool=farm-orders", "My orders"], ["/app/market?tier=farmer", "Sell coffee"], ["/app/settings", "Put my farm on the map"],
     ["/app/learn?tier=farmer", "Free lessons"], ["/app/feed?tab=spaces", "Talk with farmers"], ["/account", "My account"],
   ],
-  roaster: [["/app/biz?tier=roaster", "My desk"], ["/app/market?tier=roaster", "Buy green coffee"], ["/app/learn?tier=roaster", "Learn"], ["/app/feed", "Feed"]],
+  roaster: [["/app/biz?tier=roaster", "My desk"], ["/app/market?tier=roaster", "Buy green coffee"], ["/app/learn?tier=roaster", "Learn"], ["/app/biz?tier=roaster&tool=recipe-versioning", "Log a roast"], ["/app/map", "Coffee map"], ["/app/feed", "Feed"]],
   shop: [["/app/biz?tier=shop", "My desk"], ["/app/market?tier=shop", "Market"], ["/app/learn?tier=shop", "Learn"], ["/app/feed", "Feed"]],
-  consumer: [["/trust", "How trust works"], ["/app/feed", "Feed"], ["/app/learn?tier=consumer", "Learn"]],
+  consumer: [["/trust", "How trust works"], ["/app/map", "Where my coffee grows"], ["/app/feed", "Feed"], ["/app/learn?tier=consumer", "Learn"]],
 };
 
 function system(lang: string, persona: string, knowledge: string) {

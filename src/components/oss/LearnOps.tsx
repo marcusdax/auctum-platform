@@ -133,7 +133,7 @@ export function OfflinePacks({ tracks, accent }: { tracks: ViewCourse[]; accent:
       </ul>
       <Receipt msg={msg} accent={accent} />
       <Err msg={err} />
-      <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">PATTERN — KOLIBRI CONTENT PACKS + OFFLINE SHELL (MIT)</p>
+      <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">CONTENT PACKS KEEP WORKING OFFLINE ONCE DOWNLOADED</p>
     </section>
   );
 }

@@ -485,7 +485,7 @@ export function OdkForm() {
       {plots.length === 0 && <Cap className="mt-2">NO PLOTS LOADED — CONNECT ONCE TO CACHE YOUR PLOT LIST.</Cap>}
       {live && <ConnectCollect />}
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — ODK COLLECT XLSFORM + XFORM / OPENROSA (APACHE-2.0) · GPS · PHOTO · MULTI-SELECT · REPEATS · FINALIZE / AUTO-SEND
+        WORKS WITH THE ODK COLLECT APP · GPS · PHOTO · MULTI-SELECT · REPEATS · FINALIZE / AUTO-SEND
       </p>
     </div>
   );
@@ -627,7 +627,7 @@ export function FarmLogs() {
       </form>
       <FermentationSeries />
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — FARMOS LOG MODEL (TYPE · TIMESTAMP · QUANTITY · STATUS · ASSET) · REIMPLEMENTED; GPL CODE NOT EMBEDDED
+        EVERY RECORD: TYPE · TIME · QUANTITY · STATUS · PLOT
       </p>
     </div>
   );
@@ -793,7 +793,7 @@ export function PlotGeo() {
       <Receipt msg={msg} accent={FARMER} />
       <Err msg={err} />
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — FARMOS LAND ASSETS + TERRATRAC GEOJSON CAPTURE · RFC 7946
+        PLOT BOUNDARIES AS GEOJSON (RFC 7946) — READY FOR EUDR DUE DILIGENCE
       </p>
     </div>
   );

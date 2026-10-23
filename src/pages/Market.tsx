@@ -23,9 +23,11 @@ import GhostButton from "@/components/GhostButton";
 import { OrderCycles } from "@/components/oss/TradeOps";
 import { SupplierRfqs, useListingQuote } from "@/components/oss/Commerce";
 import { BuyerOrders, NetworkCatalog } from "@/components/business/BusinessSuite";
+import { MemberMap } from "@/pages/MapPage";
 import { supabase } from "@/lib/supabase";
+import { LocationLink } from "@/components/map/Location";
 
-type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "brave" | "rfq" | "orders";
+type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "brave" | "rfq" | "orders" | "map";
 
 const TABS: [TabKey, string][] = [
   ["lots", "LOTS"],
@@ -36,6 +38,7 @@ const TABS: [TabKey, string][] = [
   ["brave", "BRAVE FEW"],
   ["rfq", "BUYER REQUESTS"],
   ["orders", "MY ORDERS"],
+  ["map", "MAP"],
 ];
 
 /** adapt the page-local MarketLot to the shared ReceiptLotCard shape */
@@ -105,7 +108,7 @@ function LotDrawerBody({ lot, accent, onOffer }: { lot: MarketLot; accent: strin
       <TrustStrip badges={lot.badges} subjectId={`LOT ${lot.code}`} />
       <h3 className="mt-5 font-display text-3xl text-ink">{lot.producer}</h3>
       <p className="deck text-lg">
-        <em>{lot.species}</em> — {lot.region}
+        <em>{lot.species}</em> — <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.region}</LocationLink>
       </p>
 
       {/* five badge evidence rows */}
@@ -186,7 +189,7 @@ function LotDrawerBody({ lot, accent, onOffer }: { lot: MarketLot; accent: strin
         <GhostButton>FOLLOW SELLER</GhostButton>
       </div>
 
-      <p className="caption mt-6">PATTERN — ORDER PIPELINE · PLACED → PAID → SEALED → SHIPPED → DELIVERED</p>
+      <p className="caption mt-6">ORDER PIPELINE · PLACED → PAID → SEALED → SHIPPED → DELIVERED</p>
     </div>
   );
 }
@@ -395,7 +398,7 @@ function GroupBuysTab({
                   </GhostButton>
                 </div>
 
-                <p className="caption mt-4">PATTERN — ORDER-CYCLE AGGREGATION</p>
+                <p className="caption mt-4">ORDER-CYCLE AGGREGATION</p>
               </div>
             </article>
           );
@@ -1270,6 +1273,7 @@ export default function Market() {
             <OrderCycles accent={accent} />
           </section>
         )}
+        {tab === "map" && <MemberMap />}
         {tab === "cherry" && <CherryBulkTab rows={market.cherry} lots={market.lots} tier={tier} />}
         {tab === "foundry" && <FoundryEntry accent={accent} onOpen={() => setFoundryOpen(true)} />}
         {tab === "brave" && <BraveFewTab lots={market.lots} onOpenLot={setOpenLot} />}

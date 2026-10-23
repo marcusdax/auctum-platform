@@ -29,6 +29,7 @@ import {
   type ReviewSource,
 } from "@/lib/oss-seeds";
 import { Btn, Cap, Err, In, Lbl, ModeNote, Receipt, Sel, Table, fmtDate, fmtUsd } from "@/components/oss/kit";
+import { digitalLink, gtin14, isGtin } from "@/lib/gs1";
 
 const SHOP = "var(--c-shop)";
 
@@ -191,7 +192,7 @@ export function RecipeCosting() {
         </div>
       )}
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — RECIPE COSTING: COST = Σ(QTY × UNIT COST) · FOOD COST % = COST ÷ PRICE
+        RECIPE COSTING: COST = Σ(QTY × UNIT COST) · FOOD COST % = COST ÷ PRICE
       </p>
     </div>
   );
@@ -316,7 +317,7 @@ export function Inventory() {
         />
       </div>
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — ODOO / OSPOS STOCK MOVES · REIMPLEMENTED NATIVELY
+        EVERY STOCK MOVE IS RECORDED
       </p>
     </div>
   );
@@ -392,6 +393,12 @@ export function QrBatch() {
       const ts = items.map((i) => {
         const lot = lots.find((x) => x.id === listings.find((l) => l.id === i.listing_id)?.lot_id);
         const code = lotCodeOf(lot?.name);
+        // a retail barcode (GTIN) makes the code a GS1 Digital Link: retail scanners read GTIN + lot, phones open the story
+        const bc = (i as { barcode?: string | null }).barcode?.replace(/\s|-/g, "");
+        if (bc && isGtin(bc)) {
+          const path = new URL(digitalLink("https://x", bc, code)).pathname;
+          return { sku: i.sku, name: i.name, path, note: code ? `GS1 · GTIN ${gtin14(bc)} · LOT ${code}` : `GS1 · GTIN ${gtin14(bc)}` };
+        }
         return code ? { sku: i.sku, name: i.name, path: `/scan/${code}`, note: `LOT ${code}` } : { sku: i.sku, name: i.name, path: "/app/market", note: "NO LOT — MARKET" };
       });
       setTargets(ts);
@@ -470,7 +477,7 @@ export function QrBatch() {
         ))}
       </div>
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — NAYUKI QR ENCODER SEMANTICS (ECC L/M/Q/H) + REACT-QRCODE-LOGO CENTRE MARK · MIT
+        ERROR CORRECTION L / M / Q / H · LOGO MODE ALWAYS USES H
       </p>
     </div>
   );
@@ -645,7 +652,7 @@ export function GoogleImport() {
         </div>
       )}
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — GOOGLE REVIEW AGGREGATION, BUILT IN-HOUSE (NO MAINTAINED OSS EXISTS) · SOURCE_ID UNIQUE
+        EACH GOOGLE REVIEW IS IMPORTED ONCE
       </p>
     </div>
   );

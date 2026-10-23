@@ -183,7 +183,7 @@ export function ProducerShopfront({ sellerId, accent = "var(--c-roaster)" }: { s
             </ul>
           </div>
         )}
-        <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">PATTERN — OPEN FOOD NETWORK ENTERPRISE SHOPFRONT (REIMPLEMENTED; AGPL CODE NOT EMBEDDED)</p>
+        <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">ORDER DIRECT, OR JOIN AN OPEN ORDER CYCLE FOR A SHARE OF A LARGER LOT</p>
       </div>
     </section>
   );

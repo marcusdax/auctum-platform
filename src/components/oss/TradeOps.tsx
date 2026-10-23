@@ -276,7 +276,7 @@ export function QualityInspectionPanel() {
         />
       </div>
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — ERPNEXT QUALITY INSPECTION (READING VS. CRITERIA → STATUS) · REIMPLEMENTED; GPL CODE NOT EMBEDDED
+        QUALITY INSPECTION — EACH READING AGAINST ITS CRITERIA → PASS OR FAIL
       </p>
     </div>
   );
@@ -431,7 +431,7 @@ export function RfqBoard() {
         </div>
       </form>
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — ERPNEXT RFQ / SUPPLIER QUOTATION COMPARISON · REIMPLEMENTED; GPL CODE NOT EMBEDDED
+        SUPPLIER QUOTES COMPARED SIDE BY SIDE
       </p>
     </div>
   );
@@ -536,7 +536,7 @@ export function PriceLists() {
       <Err msg={err} />
       {groupsPanel}
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — MEDUSA PRICE LISTS × CUSTOMER GROUPS (MIT) · REIMPLEMENTED NATIVELY
+        PRICE LISTS PER CUSTOMER GROUP
       </p>
     </div>
   );
@@ -763,7 +763,7 @@ export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
         </Btn>
       </form>
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — OPEN FOOD NETWORK ORDER CYCLES + FOODSOFT MEMBER LEDGER (REIMPLEMENTED; AGPL CODE NOT EMBEDDED)
+        ORDER CYCLES + MEMBER LEDGER
       </p>
     </div>
   );

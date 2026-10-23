@@ -2,6 +2,7 @@ import { useState } from "react";
 import TrustStrip from "@/components/TrustStrip";
 import WaxSeal from "@/components/WaxSeal";
 import type { Lot, TrustBadge } from "@/lib/fallback-data";
+import { LocationLink } from "@/components/map/Location";
 
 interface ReceiptLotCardProps {
   lot: Lot;
@@ -37,7 +38,7 @@ export default function ReceiptLotCard({ lot, badges, onOpenLedger, className = 
       {/* sage header strip */}
       <header className="flex h-8 items-center justify-between bg-[var(--slate)] px-3">
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
-          LOT — {lot.name} — {lot.region}
+          LOT — {lot.name} — <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.region}</LocationLink>
         </span>
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM</span>
       </header>

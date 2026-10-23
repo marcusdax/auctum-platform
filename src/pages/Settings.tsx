@@ -19,6 +19,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import AppSurface from "@/components/primitives/chrome";
 import { TIER_COLOR, usePersona } from "@/components/primitives/data";
 import { SUPABASE_URL, slugify, supabase } from "@/lib/supabase";
+import MapSettings from "@/components/map/MapSettings";
 import { useAuth } from "@/lib/auth";
 import { planByCode } from "@/lib/plans";
 import { downloadText } from "@/lib/zip";
@@ -30,6 +31,7 @@ const SECTIONS: [string, string][] = [
   ["profile", "PROFILE"],
   ["contact", "CONTACT & PHONE"],
   ["website", "WEBSITE & LINKS"],
+  ["map", "MAP LOCATION"],
   ["email", "EMAIL & NOTIFICATIONS"],
   ["paid", "GETTING PAID"],
   ["plan", "PLAN & BILLING"],
@@ -688,6 +690,7 @@ export default function Settings() {
             {current === "profile" && <ProfileSection key={account.user_id + (profile?.id ?? "")} accent={accent} account={account} profile={profile} reload={() => void load()} />}
             {current === "contact" && <ContactSection accent={accent} account={account} reload={() => void load()} />}
             {current === "website" && <WebsiteSection key={profile?.id} accent={accent} profile={profile} reload={() => void load()} />}
+            {current === "map" && <Section title="MAP LOCATION" note="Where you appear on the member map (Market → Map), and how precisely."><MapSettings accent={accent} profileId={account.profile_id} persona={account.persona_tier} /></Section>}
             {current === "email" && <EmailSection accent={accent} account={account} reload={() => void load()} />}
             {current === "paid" && <PaidSection accent={accent} account={account} reload={() => void load()} />}
             {current === "plan" && <PlanSection accent={accent} />}

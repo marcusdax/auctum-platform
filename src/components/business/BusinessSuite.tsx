@@ -16,6 +16,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { isRowId, supabase } from "@/lib/supabase";
+import { digitalLink, isGtin } from "@/lib/gs1";
+
+/** "LOT 26-007 · Vương Family Java Arabica" → "26-007" (the code printed on bags) */
+const lotCodeOfName = (name?: string | null) => name?.match(/\b(\d{2}-\d{3}[A-Z]?)\b/)?.[1] ?? null;
 import { useAuth } from "@/lib/auth";
 import { downloadText } from "@/lib/zip";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
@@ -28,6 +32,8 @@ export interface Product {
   id: string; account_id: string; seller_profile_id: string | null; persona: string; kind: string; name: string; description_md: string;
   unit: string; price: number; currency: string; stock_qty: number | null; min_order_qty: number; lot_id: string | null;
   image_urls: string[]; status: "draft" | "published" | "archived"; created_at: string;
+  /** retail barcode (GTIN-8/12/13/14) — printed QR codes become GS1 Digital Links */
+  gtin?: string | null;
 }
 interface OrderLine { product_id?: string; name: string; unit: string; qty: number; unit_price: number; amount: number }
 export interface SalesOrder {
@@ -82,7 +88,7 @@ function useLots(persona: Persona) {
   return lots;
 }
 
-const blank = (persona: Persona) => ({ id: "", kind: KINDS[persona][0][0], name: "", description_md: "", unit: persona === "shop" ? "each" : "kg", price: "", currency: "USD", stock_qty: "", min_order_qty: "1", lot_id: "", image_urls: [] as string[], status: "draft" as Product["status"] });
+const blank = (persona: Persona) => ({ id: "", kind: KINDS[persona][0][0], name: "", description_md: "", unit: persona === "shop" ? "each" : "kg", price: "", currency: "USD", stock_qty: "", min_order_qty: "1", lot_id: "", gtin: "", image_urls: [] as string[], status: "draft" as Product["status"] });
 
 export function ProductsManager({ persona, accent }: { persona: Persona; accent: string }) {
   const { user } = useAuth();
@@ -132,9 +138,11 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
     setMsg(null);
     const price = Number(f.price);
     if (f.name.trim().length < 2 || !(price >= 0) || f.price === "") return setErr("A NAME AND A PRICE ARE REQUIRED.");
+    const gtin = f.gtin.replace(/\s|-/g, "");
+    if (gtin && !isGtin(gtin)) return setErr("THAT BARCODE IS NOT A VALID GTIN — CHECK THE DIGITS (8, 12, 13 OR 14, WITH ITS CHECK DIGIT).");
     const row = {
       kind: f.kind, name: f.name.trim(), description_md: f.description_md, unit: f.unit, price, currency: f.currency.toUpperCase(),
-      stock_qty: f.stock_qty === "" ? null : Number(f.stock_qty), min_order_qty: Number(f.min_order_qty) || 1, lot_id: f.lot_id || null, image_urls: f.image_urls, status,
+      stock_qty: f.stock_qty === "" ? null : Number(f.stock_qty), min_order_qty: Number(f.min_order_qty) || 1, lot_id: f.lot_id || null, gtin: gtin || null, image_urls: f.image_urls, status,
     };
     setBusy(true);
     const { error } = f.id ? await supabase.from("products").update(row).eq("id", f.id) : await supabase.from("products").insert(row);
@@ -144,7 +152,7 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
     setF(blank(persona));
     void load();
   };
-  const edit = (p: Product) => setF({ id: p.id, kind: p.kind, name: p.name, description_md: p.description_md, unit: p.unit, price: String(p.price), currency: p.currency, stock_qty: p.stock_qty == null ? "" : String(p.stock_qty), min_order_qty: String(p.min_order_qty), lot_id: p.lot_id ?? "", image_urls: p.image_urls, status: p.status });
+  const edit = (p: Product) => setF({ id: p.id, kind: p.kind, name: p.name, description_md: p.description_md, unit: p.unit, price: String(p.price), currency: p.currency, stock_qty: p.stock_qty == null ? "" : String(p.stock_qty), min_order_qty: String(p.min_order_qty), lot_id: p.lot_id ?? "", gtin: p.gtin ?? "", image_urls: p.image_urls, status: p.status });
   const promote = async (p: Product) => {
     const text = window.prompt(`Post about ${p.name} in the Feed (who it's for, what makes it special):`, "");
     if (!text) return;
@@ -172,6 +180,9 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
           </Lbl>
           <Lbl label="IN STOCK (BLANK = NOT TRACKED)"><In type="number" min={0} value={f.stock_qty} onChange={(e) => setF({ ...f, stock_qty: e.target.value })} /></Lbl>
           <Lbl label="MINIMUM ORDER"><In type="number" min={0} step="0.1" value={f.min_order_qty} onChange={(e) => setF({ ...f, min_order_qty: e.target.value })} /></Lbl>
+          <Lbl label="BARCODE (GTIN / EAN-13) — OPTIONAL">
+            <In value={f.gtin} onChange={(e) => setF({ ...f, gtin: e.target.value })} inputMode="numeric" placeholder="e.g. 8935049500018" />
+          </Lbl>
           <Lbl label={needsLot ? "LOT (NEEDS A VERIFIED BADGE TO GO LIVE)" : "LOT (OPTIONAL)"}>
             <Sel value={f.lot_id} onChange={(e) => setF({ ...f, lot_id: e.target.value })}>
               <option value="">— none —</option>
@@ -179,6 +190,12 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
             </Sel>
           </Lbl>
         </div>
+        {isGtin(f.gtin.replace(/\s|-/g, "")) && (
+          <p className="mt-2 break-all font-mono text-[10px] uppercase tracking-[0.1em] text-slate">
+            GS1 DIGITAL LINK — {digitalLink(window.location.origin, f.gtin.replace(/\s|-/g, ""), lotCodeOfName(lots.find((l) => l.id === f.lot_id)?.name))}
+            {" · "}RETAIL SCANNERS READ THE BARCODE AND LOT; PHONES OPEN THE LOT'S STORY.
+          </p>
+        )}
         <textarea value={f.description_md} onChange={(e) => setF({ ...f, description_md: e.target.value })} rows={3} placeholder="Description — process, cup notes, packaging, delivery terms (markdown, no HTML)" className="mt-2 w-full border border-[var(--hairline)] bg-transparent p-2 text-sm text-ink" aria-label="Description" />
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {f.image_urls.map((u) => (
@@ -220,7 +237,7 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
           empty="NO PRODUCTS YET — ADD YOUR FIRST ABOVE."
         />
       </section>
-      <Cap>PATTERN — MERCUR VENDOR PANEL (MIT) · MARKET GATE: COFFEE GOES LIVE ONLY ON A LOT WITH A VERIFIED BADGE</Cap>
+      <Cap>MARKET GATE: COFFEE GOES LIVE ONLY ON A LOT WITH A VERIFIED BADGE</Cap>
     </div>
   );
 }
@@ -359,7 +376,7 @@ export function SalesOrders({ accent }: { accent: string }) {
       )}
       <Receipt msg={msg} accent={accent} />
       <Err msg={err} />
-      <Cap>PATTERN — INVOICE NINJA / CRATER ORDER → INVOICE → PAYMENT (REIMPLEMENTED) · PAYMENT IS OFFLINE (BANK, CASH, MOBILE MONEY); YOU MARK IT PAID</Cap>
+      <Cap>ORDER → INVOICE → PAYMENT · PAYMENT IS OFFLINE (BANK, CASH, MOBILE MONEY); YOU MARK IT PAID</Cap>
     </div>
   );
 }
@@ -545,17 +562,24 @@ export function NetworkCatalog({ accent }: { accent: string }) {
   const [rows, setRows] = useState<Product[]>([]);
   const [kind, setKind] = useState("");
   const [q, setQ] = useState("");
+  const [gtinOnly, setGtinOnly] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("gtin")));
   useEffect(() => {
     let query = supabase.from("products").select("*").eq("status", "published").order("created_at", { ascending: false }).limit(120);
     if (kind) query = query.eq("kind", kind);
     void query.then(({ data }) => setRows((data as Product[]) ?? []));
   }, [kind]);
   const names = useSellerNames(rows);
-  const shown = rows.filter((p) => !q || `${p.name} ${p.description_md} ${names[p.seller_profile_id ?? ""] ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  const shown = rows.filter((p) => (!gtinOnly || (p.gtin && p.gtin.padStart(14, "0") === gtinOnly.padStart(14, "0")))
+    && (!q || `${p.name} ${p.description_md} ${names[p.seller_profile_id ?? ""] ?? ""}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div>
       <div className="flex flex-wrap gap-2">
         <In value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products and sellers" className="max-w-xs" aria-label="Search products" />
+        {gtinOnly && (
+          <span className="inline-flex items-center gap-2 border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ borderColor: accent, color: accent }}>
+            BARCODE {gtinOnly} <button type="button" onClick={() => setGtinOnly(null)} className="underline" aria-label="Show all products">×</button>
+          </span>
+        )}
         <Sel value={kind} onChange={(e) => setKind(e.target.value)} className="w-auto" aria-label="Product type">
           <option value="">ALL TYPES</option>
           {["cherry", "parchment", "green_lot", "roasted", "retail", "merch", "equipment", "service"].map((k) => <option key={k} value={k}>{k.replace("_", " ").toUpperCase()}</option>)}
@@ -608,7 +632,7 @@ export function SellerProducts({ profileId, accent }: { profileId: string | null
   }, [profileId]);
   if (!rows.length) return null;
   return (
-    <section className="border-b border-[var(--hairline)]" aria-label="Products">
+    <section id="products" className="border-b border-[var(--hairline)]" aria-label="Products">
       <div className="mx-auto max-w-[1296px] px-4 py-16 md:px-8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="kicker" style={{ color: accent }}>PRODUCTS — ORDER DIRECT</p>
@@ -699,7 +723,7 @@ export function VendorsTool({ accent }: { accent: string }) {
       </section>
       <Receipt msg={msg} accent={accent} />
       <Err msg={err} />
-      <Cap>PATTERN — INVENTREE SUPPLIERS & PURCHASE HISTORY (MIT) · VENDOR CONTACTS LIVE IN YOUR CRM (KIND = VENDOR)</Cap>
+      <Cap>SUPPLIERS & PURCHASE HISTORY · VENDOR CONTACTS LIVE IN YOUR CRM (KIND = VENDOR)</Cap>
     </div>
   );
 }

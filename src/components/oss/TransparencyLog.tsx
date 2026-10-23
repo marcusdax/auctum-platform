@@ -397,7 +397,7 @@ export default function TransparencyLog() {
       </div>
 
       <p className="mt-5 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — APPEND-ONLY MERKLE LOG (TRILLIAN / RFC 6962) · VERIFIED IN YOUR BROWSER, NOT BY AUCTUM
+        APPEND-ONLY MERKLE LOG (RFC 6962) · VERIFIED IN YOUR BROWSER, NOT BY AUCTUM
       </p>
     </div>
   );

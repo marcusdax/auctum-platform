@@ -29,6 +29,7 @@ import InheritedLayerPill from "@/components/InheritedLayerPill";
 import HashChainBlock from "@/components/HashChainBlock";
 import { ECONOMICS } from "@/lib/fallback-data";
 import type { Lot, PersonaTier, TrustBadge } from "@/lib/fallback-data";
+import { LocationLink } from "@/components/map/Location";
 
 const MotionLink = motion.create(Link);
 
@@ -451,7 +452,7 @@ function RoasterToday({
               </div>
               <div className="p-4">
                 <p className="font-display text-xl text-ink">{selected.party}</p>
-                <p className="deck text-base">{selected.region}</p>
+                <p className="deck text-base"><LocationLink focus={{ kind: "q", value: selected.region }}>{selected.region}</LocationLink></p>
                 <dl className="mt-4">
                   {(
                     [
@@ -768,7 +769,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
                 {scanned.producer} — {scanned.name}
               </p>
               <p className="deck text-base">
-                <em>{scanned.species}</em> · {scanned.region}
+                <em>{scanned.species}</em> · <LocationLink focus={{ kind: "lot", value: scanned.id }}>{scanned.region}</LocationLink>
               </p>
               <ul className="mt-4 space-y-2">
                 {scannedBadges.map((b, i) => (

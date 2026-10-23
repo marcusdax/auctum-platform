@@ -11,6 +11,7 @@ import {
 import { Avatar, PhotoGrid, Pill, RichText, StreamPlayer } from "@/components/social/ui";
 import GoLive from "@/components/social/GoLive";
 import { Cap, Err } from "@/components/oss/kit";
+import { LocationLink } from "@/components/map/Location";
 
 const glyph = (r: Reaction) => REACTIONS.find((x) => x.key === r)?.glyph ?? "👍";
 
@@ -270,8 +271,13 @@ export default function PostCard({ post: initial, accent, onTag, onRemoved, show
         ) : post.body && <RichText text={post.body} mentions={post.mentions} onTag={onTag} />}
         {post.lot && (
           <Link to={`/scan/${post.lot.id}`} className="mt-2 inline-flex items-center gap-2 border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ borderColor: accent, color: accent }}>
-            LOT · {post.lot.name}{post.lot.origin ? ` · ${post.lot.origin}` : ""}{post.lot.process ? ` · ${post.lot.process}` : ""}
+            LOT · {post.lot.name}{post.lot.process ? ` · ${post.lot.process}` : ""}
           </Link>
+        )}
+        {post.lot?.origin && (
+          <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            <LocationLink focus={{ kind: "lot", value: post.lot.id }}>{post.lot.origin}</LocationLink>
+          </span>
         )}
         <PhotoGrid paths={post.images} />
         {post.kind === "video" && <VideoBlock post={post} />}

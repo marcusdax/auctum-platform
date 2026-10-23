@@ -15,7 +15,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import AppSurface, { Drawer } from "@/components/primitives/chrome";
 import { TIER_COLOR, usePersona } from "@/components/primitives/data";
-import { OssCreditForTool } from "@/components/oss/oss";
 import { Certificates, OfflinePacks, issueCertificate } from "@/components/oss/LearnOps";
 import { Cohorts, LessonAuthoring } from "@/components/oss/LearnCohorts";
 import { Btn, Err, In, Receipt, Sel } from "@/components/oss/kit";
@@ -937,7 +936,6 @@ export default function Learn() {
               </li>
             ))}
           </ul>
-          <OssCreditForTool toolSlug="learn-catalog" repos={["learningequality/kolibri", "frappe/lms"]} className="mt-4" />
         </aside>
       </div>
 

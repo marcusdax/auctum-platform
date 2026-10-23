@@ -88,7 +88,7 @@ export function LessonAuthoring({ catalog, accent }: { catalog: ViewCourse[]; ac
       )}
       <Receipt msg={msg} accent={accent} />
       <Err msg={err} />
-      <Cap className="mt-3">MARKDOWN ONLY — HTML IS REFUSED BY THE DATABASE. PATTERN: FRAPPE LMS COURSE BUILDER (AGPL, REIMPLEMENTED)</Cap>
+      <Cap className="mt-3">MARKDOWN ONLY — HTML IS REFUSED BY THE DATABASE.</Cap>
     </section>
   );
 }

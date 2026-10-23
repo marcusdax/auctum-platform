@@ -11,3 +11,6 @@ supabase/functions/.env
 
 # Wrangler state
 .wrangler
+
+# generated before each build (scripts/gen-notices.mjs)
+public/third-party-notices.txt

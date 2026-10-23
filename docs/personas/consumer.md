@@ -64,3 +64,6 @@ Choose your language at the top of the Learn page.
 ## Settings
 
 Open **Settings** from your account page (or `/app/settings`). There you can upload your photo and logo, edit your name and bio, add a phone number (shown publicly only if you tick the box), set your timezone and currency, and link your website and social pages. You can also choose where notifications go, set a reply-to address for customer emails, save the payment instructions printed on your invoices, and change your password or email, sign out other devices or download your data.
+
+## The map
+Market → MAP shows farms, roasters and cafés. Filter to verified origins to see farms backed by mapped plots and verified badges. You are hidden from the map unless you choose to appear (Settings → MAP LOCATION).

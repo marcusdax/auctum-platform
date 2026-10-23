@@ -311,7 +311,7 @@ function LedgerSection({ badges }: { badges: TrustBadge[] }) {
           <TransparencyLog />
         </div>
         <p className="mt-10 border-t border-[var(--hairline-dark)] pt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.14em] text-[var(--sage)]">
-          PATTERN — TRANSPARENCY LOG · THE LEDGER IS APPEND-ONLY, WITH MERKLE INCLUSION PROOFS ANYONE CAN VERIFY
+          TRANSPARENCY LOG · THE LEDGER IS APPEND-ONLY, WITH MERKLE INCLUSION PROOFS ANYONE CAN VERIFY
           WITHOUT TRUSTING OUR DATABASE.
         </p>
       </div>
@@ -328,12 +328,15 @@ function ProfilePreview({ profileBadges }: { profileBadges: TrustBadge[] }) {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 0.15"] });
   const bg = useTransform(scrollYProgress, [0, 0.55, 1], ["#0f2244", "#17231D", "#F1F2EA"]);
   const headingColor = useTransform(scrollYProgress, [0.55, 0.95], ["#F1F2EA", "#17231D"]);
+  // small type follows the background too, so it stays readable mid-scroll (oxblood / slate on navy is ~2:1)
+  const accentColor = useTransform(scrollYProgress, [0.55, 0.95], ["#F1F2EA", "#8c2f22"]);
+  const mutedColor = useTransform(scrollYProgress, [0.55, 0.95], ["#C9CEC6", "#536056"]);
 
   return (
     <motion.section ref={ref} style={{ backgroundColor: bg }} aria-label="The public profile" className="py-20 md:py-28">
       <div className="mx-auto grid max-w-[1296px] items-start gap-12 px-4 md:px-8 lg:grid-cols-12">
         <div className="lg:col-span-6">
-          <p className="kicker">PUBLIC BY DESIGN</p>
+          <motion.p className="kicker" style={{ color: accentColor }}>PUBLIC BY DESIGN</motion.p>
           <hr className="rule mt-4 mb-8" />
           <motion.h2 style={{ color: headingColor }} className="statement text-4xl md:text-6xl">
             <WordReveal text="Every farm, roaster, and shop — on the record." />
@@ -343,14 +346,15 @@ function ProfilePreview({ profileBadges }: { profileBadges: TrustBadge[] }) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}
             transition={{ duration: 0.7, ease: EASE }}
+            style={{ color: headingColor }}
             className="deck mt-6 max-w-xl text-xl md:text-2xl"
           >
             A coffee LinkedIn with receipts — plates, a reputation ledger, and a wall of settled lots. Public, because
             proof that hides is not proof.
           </motion.p>
-          <div className="mt-8">
-            <GhostButton to="/p/vuong-family">OPEN A PROFILE</GhostButton>
-          </div>
+          <motion.div className="mt-8" style={{ color: accentColor }}>
+            <GhostButton to="/p/vuong-family" accent="currentColor">OPEN A PROFILE</GhostButton>
+          </motion.div>
 
           {/* side plate — ledger close-up */}
           <figure className="mt-12 max-w-md">
@@ -363,7 +367,7 @@ function ProfilePreview({ profileBadges }: { profileBadges: TrustBadge[] }) {
                 style={{ aspectRatio: "3/2" }}
               />
             </div>
-            <figcaption className="caption mt-2">PLATE VI — THE LEDGER, OPEN</figcaption>
+            <motion.figcaption className="caption mt-2" style={{ color: mutedColor }}>PLATE VI — THE LEDGER, OPEN</motion.figcaption>
           </figure>
         </div>
 
@@ -471,8 +475,9 @@ function BraveFew() {
         </motion.div>
 
         <p className="caption mt-6">GOLD IS EARNED, NEVER DECORATIVE — #1 CARRIES THE FOIL.</p>
-        <div className="mt-8">
+        <div className="mt-8 flex flex-wrap gap-3">
           <GhostButton to="/app/market#brave-few">SEE THE FULL REGISTER</GhostButton>
+          <GhostButton to="/app/map?persona=farmer&verified=1">SEE VERIFIED ORIGINS ON THE MAP</GhostButton>
         </div>
       </div>
     </section>

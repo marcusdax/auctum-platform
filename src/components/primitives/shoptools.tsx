@@ -18,6 +18,7 @@ import { MENU, SEED_POS_SALES, type PosSale } from "@/lib/oss-seeds";
 import { ModeNote } from "@/components/oss/kit";
 import TrustStrip from "@/components/TrustStrip";
 import type { TrustBadge, BadgeType, BadgeStatus } from "@/lib/fallback-data";
+import { LocationLink } from "@/components/map/Location";
 import {
   demoHash,
   hash8,
@@ -202,21 +203,21 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 const PATTERN_BY_SLUG: Record<string, string> = {
-  "menu-engineering": "PATTERN — MENU-MIX QUADRANT LEDGER",
-  loyalty: "PATTERN — POINTS ACCRUAL REGISTER",
-  "review-aggregation": "PATTERN — MULTI-SOURCE REVIEW ROLLUP",
-  "qr-generator": "PATTERN — SCAN-TO-STORY QR SHEET",
-  "story-ledger": "PATTERN — HASH-CHAINED NARRATIVE LEDGER",
-  "customer-feed": "PATTERN — OUTBOUND LEDGER POSTS",
-  "curated-lots": "PATTERN — VERIFIED-ONLY SELECTION SHELF",
-  "schema-export": "PATTERN — SCHEMA.ORG JSON-LD BUNDLE",
-  "procurement-ledger": "PATTERN — PURCHASE BOOK, RUNNING TOTALS",
+  "menu-engineering": "MENU-MIX QUADRANT LEDGER",
+  loyalty: "POINTS ACCRUAL REGISTER",
+  "review-aggregation": "MULTI-SOURCE REVIEW ROLLUP",
+  "qr-generator": "SCAN-TO-STORY QR SHEET",
+  "story-ledger": "HASH-CHAINED NARRATIVE LEDGER",
+  "customer-feed": "OUTBOUND LEDGER POSTS",
+  "curated-lots": "VERIFIED-ONLY SELECTION SHELF",
+  "schema-export": "SCHEMA.ORG JSON-LD BUNDLE",
+  "procurement-ledger": "PURCHASE BOOK, RUNNING TOTALS",
 };
 
 function ShopPattern({ slug }: { slug: string }) {
   return (
     <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-      {PATTERN_BY_SLUG[slug] ?? "PATTERN — IMPLEMENTED NATIVELY"}
+      {PATTERN_BY_SLUG[slug] ?? "IMPLEMENTED NATIVELY"}
     </p>
   );
 }
@@ -1495,7 +1496,7 @@ const CuratedLotsTool: FC = () => {
               <div className="p-3">
                 <h4 className="font-display text-base text-ink">{l.title}</h4>
                 <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-                  {lot?.origin ?? "—"} · {l.listing_type.toUpperCase()}
+                  {lot?.origin ? <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.origin}</LocationLink> : "—"} · {l.listing_type.toUpperCase()}
                   {l.price_per_kg != null && ` · $${l.price_per_kg.toFixed(2)}/KG`}
                 </p>
                 <button

@@ -4,6 +4,8 @@
  *  - ArtisanImport  (artisan-roaster-scope/artisan): read a real `.alog`
  *    roast profile, derive TP / DRY / FCs / DROP / DTR / weight loss / RoR,
  *    and chain it into public.recipe_versions with the measured curve.
+ *  - CroasterLive   (Croaster, MIT): log BT/ET live over Web Bluetooth, mark
+ *    CHARGE / DRY / FCs / DROP, and chain the roast the same way.
  *  - RecipeDiff     (Brewtarget recipe comparison): field-by-field diff of
  *    any two versions plus a curve overlay with ΔBT at matched time points.
  */
@@ -11,8 +13,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { readAlog, sampleCurve, type RoastProfile } from "@/lib/alog";
 import { hash8 } from "@/components/primitives/biztools";
-import { Btn, Cap, Err, LineChart, Receipt, Sel, Table, mmss } from "@/components/oss/kit";
+import { Btn, Cap, Err, In, Lbl, LineChart, Receipt, Sel, Table, mmss } from "@/components/oss/kit";
 import { sha256Hex } from "@/lib/hash";
+import { DEMO_SPEED, bluetoothAvailable, buildProfile, connectBluetooth, logCsv, simulate, type Connection, type Marks, type Reading } from "@/lib/croaster";
 
 const ROASTER = "var(--c-roaster)";
 
@@ -65,6 +68,45 @@ function useRecipeData() {
 /* Artisan .alog import                                                */
 /* ------------------------------------------------------------------ */
 
+/** Chain one roast profile after `latest` as the recipe's next version (Artisan import and Croaster
+ *  live roasts share this): SHA-256 over the content and its parent hash. */
+export async function chainRoast(recipeId: string, prof: RoastProfile, latest: Version | null, source = "Artisan .alog import"): Promise<{ row: Version | null; ok: boolean; reason?: string }> {
+  const m = prof.milestones;
+  if (m.chargeTempC == null || !m.drop || prof.durationS == null) return { row: null, ok: false, reason: "NO CHARGE / DROP EVENTS — MARK THEM, THEN SAVE AGAIN" };
+  const nextVersion = (latest?.version ?? 0) + 1;
+  const prevHash = latest?.hash ?? "0x0";
+  const curve = sampleCurve(prof.bt, 48);
+  const notes = [
+    `${source} — ${prof.title}`,
+    m.turningPoint ? `TP ${mmss(m.turningPoint.t)} @ ${m.turningPoint.temp}°C` : null,
+    m.dryEnd ? `DRY ${mmss(m.dryEnd.t)}` : null,
+    m.fcStart ? `FCs ${mmss(m.fcStart.t)} @ ${m.fcStart.temp}°C` : null,
+    prof.dtrPct != null ? `DTR ${prof.dtrPct}%` : null,
+    prof.weightLossPct != null ? `loss ${prof.weightLossPct}%` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const charge = m.chargeTempC;
+  const drop = m.drop.temp;
+  const duration = Math.round(prof.durationS);
+  // SHA-256 over the version's content and its parent hash — the chain the transparency log carries
+  const hash = await sha256Hex(JSON.stringify({ selRecipe: recipeId, nextVersion, charge, drop, duration, prevHash, notes }));
+  const row: Version = { id: `local-${hash.slice(0, 12)}`, recipe_id: recipeId, version: nextVersion, charge_temp_c: charge, drop_temp_c: drop, duration_s: duration, curve, notes, hash, prev_hash: prevHash };
+  let ok = false;
+  try {
+    const { data, error } = await supabase
+      .from("recipe_versions")
+      .insert({ recipe_id: recipeId, version: nextVersion, charge_temp_c: charge, drop_temp_c: drop, duration_s: duration, curve, notes, hash, prev_hash: prevHash })
+      .select()
+      .maybeSingle();
+    ok = !error;
+    if (ok && data) row.id = (data as Version).id;
+  } catch {
+    ok = false;
+  }
+  return { row: ok ? row : { ...row, localOnly: true }, ok };
+}
+
 export function ArtisanImport() {
   const { recipes, versions, setVersions } = useRecipeData();
   const [pickedRecipe, setRecipeId] = useState("");
@@ -108,43 +150,7 @@ export function ArtisanImport() {
     }
   };
 
-  /** Chain one parsed profile after `latest`; returns the stored version (or null with the reason). */
-  const chainProfile = async (prof: RoastProfile, latest: Version | null): Promise<{ row: Version | null; ok: boolean; reason?: string }> => {
-    const m = prof.milestones;
-    if (m.chargeTempC == null || !m.drop || prof.durationS == null) return { row: null, ok: false, reason: "NO CHARGE / DROP EVENTS — MARK THEM IN ARTISAN, THEN RE-EXPORT" };
-    const nextVersion = (latest?.version ?? 0) + 1;
-    const prevHash = latest?.hash ?? "0x0";
-    const curve = sampleCurve(prof.bt, 48);
-    const notes = [
-      `Artisan .alog import — ${prof.title}`,
-      m.turningPoint ? `TP ${mmss(m.turningPoint.t)} @ ${m.turningPoint.temp}°C` : null,
-      m.dryEnd ? `DRY ${mmss(m.dryEnd.t)}` : null,
-      m.fcStart ? `FCs ${mmss(m.fcStart.t)} @ ${m.fcStart.temp}°C` : null,
-      prof.dtrPct != null ? `DTR ${prof.dtrPct}%` : null,
-      prof.weightLossPct != null ? `loss ${prof.weightLossPct}%` : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    const charge = m.chargeTempC;
-    const drop = m.drop.temp;
-    const duration = Math.round(prof.durationS);
-    // SHA-256 over the version's content and its parent hash — the chain the transparency log carries
-    const hash = await sha256Hex(JSON.stringify({ selRecipe: recipeId, nextVersion, charge, drop, duration, prevHash, notes }));
-    const row: Version = { id: `local-${hash.slice(0, 12)}`, recipe_id: recipeId, version: nextVersion, charge_temp_c: charge, drop_temp_c: drop, duration_s: duration, curve, notes, hash, prev_hash: prevHash };
-    let ok = false;
-    try {
-      const { data, error } = await supabase
-        .from("recipe_versions")
-        .insert({ recipe_id: recipeId, version: nextVersion, charge_temp_c: charge, drop_temp_c: drop, duration_s: duration, curve, notes, hash, prev_hash: prevHash })
-        .select()
-        .maybeSingle();
-      ok = !error;
-      if (ok && data) row.id = (data as Version).id;
-    } catch {
-      ok = false;
-    }
-    return { row: ok ? row : { ...row, localOnly: true }, ok };
-  };
+  const chainProfile = (prof: RoastProfile, latest: Version | null) => chainRoast(recipeId, prof, latest);
 
   const latestFor = () => versions.filter((v) => v.recipe_id === recipeId).sort((a, b) => b.version - a.version)[0] ?? null;
 
@@ -286,7 +292,218 @@ export function ArtisanImport() {
         </div>
       )}
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — ARTISAN .ALOG FILE-FORMAT INTEGRATION · PARSED IN-BROWSER, NO AGPL CODE LINKED
+        ARTISAN .ALOG FILES ARE READ IN YOUR BROWSER — NOTHING IS UPLOADED UNTIL YOU CHAIN A VERSION
+      </p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Croaster live logging                                                */
+/* ------------------------------------------------------------------ */
+
+type MarkKey = keyof Marks;
+const MARKS: [MarkKey, string][] = [["charge", "CHARGE"], ["dryEnd", "DRY END"], ["fcStart", "FIRST CRACK"], ["drop", "DROP"]];
+
+export function CroasterLive() {
+  const { recipes, versions, setVersions } = useRecipeData();
+  const [pickedRecipe, setRecipeId] = useState("");
+  const recipeId = pickedRecipe || recipes[0]?.id || "";
+  const [conn, setConn] = useState<Connection | null>(null);
+  const [demo, setDemo] = useState(false);
+  const [log, setLog] = useState<Reading[]>([]);
+  const [marks, setMarks] = useState<Marks>({});
+  const [beans, setBeans] = useState("");
+  const [wIn, setWIn] = useState("");
+  const [wOut, setWOut] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const connRef = useRef<Connection | null>(null);
+  const speed = demo ? DEMO_SPEED : 1;
+  useEffect(() => () => void connRef.current?.stop(), []);
+
+  const onReading = (r: Reading) => setLog((l) => (l.length > 4000 ? l : [...l, r]));
+  const reset = () => {
+    setLog([]);
+    setMarks({});
+    setErr(null);
+    setMsg(null);
+  };
+  const started = (c: Connection, isDemo: boolean) => {
+    reset();
+    connRef.current = c;
+    setConn(c);
+    setDemo(isDemo);
+  };
+  const stop = async () => {
+    await connRef.current?.stop();
+    connRef.current = null;
+    setConn(null);
+  };
+  const pair = async () => {
+    setErr(null);
+    try {
+      started(await connectBluetooth(onReading, () => setConn(null)), false);
+    } catch (e) {
+      const m = (e as Error).message;
+      if (!/cancel/i.test(m)) setErr(`COULD NOT CONNECT — ${m.toUpperCase()}`);
+    }
+  };
+
+  const last = log[log.length - 1];
+  const t0 = marks.charge ?? log[0]?.at;
+  const elapsed = last && t0 ? Math.max(0, Math.round(((last.at - t0) / 1000) * speed)) : 0;
+  const series = useMemo(() => {
+    if (!t0) return { bt: [], et: [] };
+    const pts = (k: "bt" | "et") => log.filter((r) => r.at >= t0 && r[k] != null).map((r) => ({ t: Math.round(((r.at - t0) / 1000) * speed), temp: r[k] as number }));
+    return { bt: pts("bt"), et: pts("et") };
+  }, [log, t0, speed]);
+  const markers = t0 ? MARKS.filter(([k]) => marks[k] != null).map(([k, label]) => ({ t: Math.round(((marks[k]! - t0) / 1000) * speed), label })) : [];
+
+  const mark = (k: MarkKey) => {
+    if (!last) return;
+    setMarks((m) => ({ ...m, [k]: last.at }));
+    if (k === "drop") void stop();
+  };
+
+  const num = (s: string) => (s.trim() && Number(s) > 0 ? Number(s) : null);
+  const profile = marks.charge && marks.drop
+    ? buildProfile(log, marks, { title: `${last?.device ?? "Croaster"} roast ${new Date(marks.charge).toISOString().slice(0, 16).replace("T", " ")}`, beans: beans.trim() || undefined, weightIn: num(wIn), weightOut: num(wOut), speed })
+    : null;
+
+  const save = async () => {
+    if (!profile || !recipeId) return;
+    setErr(null);
+    setMsg(null);
+    const latest = versions.filter((v) => v.recipe_id === recipeId).sort((a, b) => b.version - a.version)[0] ?? null;
+    const r = await chainRoast(recipeId, profile, latest, demo ? "Croaster demo roast" : "Croaster live roast");
+    if (!r.row) return setErr(r.reason ?? "COULD NOT BUILD THE VERSION.");
+    setVersions((vs) => [...vs, r.row!]);
+    if (r.ok) setMsg(`V${r.row.version} CHAINED FROM CROASTER — ${hash8(r.row.hash!)} → PREV ${r.row.prev_hash === "0x0" ? "GENESIS" : hash8(r.row.prev_hash!)}`);
+    else setErr("WRITE FAILED — SIGN IN AS THE RECIPE'S ROASTER, OR RETRY WHEN ONLINE. THE VERSION IS HELD IN THIS SESSION ONLY.");
+  };
+
+  const downloadCsv = () => {
+    if (!log.length || !t0) return;
+    const url = URL.createObjectURL(new Blob([logCsv(log, t0, speed)], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `croaster-${new Date(t0).toISOString().slice(0, 16).replace(/[T:]/g, "-")}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const pm = profile?.milestones;
+  return (
+    <div>
+      <Cap>LOG A ROAST LIVE FROM A CROASTER (OPEN-SOURCE ESP32 THERMOCOUPLE LOGGER) — DROP BECOMES THE NEXT CHAINED VERSION</Cap>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Sel aria-label="Recipe to log into" value={recipeId} onChange={(e) => setRecipeId(e.target.value)} className="max-w-[300px]">
+          {recipes.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </Sel>
+        {conn ? (
+          <Btn accent={ROASTER} onClick={() => void stop()}>
+            DISCONNECT {conn.name.toUpperCase()}
+          </Btn>
+        ) : (
+          <>
+            <Btn accent={ROASTER} solid onClick={() => void pair()} disabled={!bluetoothAvailable()}>
+              CONNECT OVER BLUETOOTH
+            </Btn>
+            <Btn accent={ROASTER} onClick={() => started(simulate(onReading), true)}>
+              TRY THE DEMO ROAST
+            </Btn>
+          </>
+        )}
+      </div>
+      {!bluetoothAvailable() && (
+        <Cap className="mt-2">THIS BROWSER HAS NO WEB BLUETOOTH — USE CHROME OR EDGE (ANDROID, WINDOWS, MAC, CHROMEOS). ON IPHONE, RECORD IN ARTISAN AND IMPORT THE .ALOG.</Cap>
+      )}
+      <Err msg={err} />
+
+      {log.length > 0 && (
+        <div className="mt-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              ["BEAN TEMP (BT)", last?.bt != null ? `${last.bt}°C` : "—"],
+              ["ENV. TEMP (ET)", last?.et != null ? `${last.et}°C` : "—"],
+              ["BT RoR", last?.rorBt != null ? `${last.rorBt}°/MIN` : "—"],
+              [marks.charge ? "SINCE CHARGE" : "WAITING FOR CHARGE", mmss(marks.charge ? elapsed : 0)],
+            ].map(([k, v]) => (
+              <div key={k} className="border border-[var(--hairline)] p-2" aria-live={k === "BEAN TEMP (BT)" ? "polite" : undefined}>
+                <Cap>{k}</Cap>
+                <p className="mt-1 font-mono text-sm text-ink">{v}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3">
+            <LineChart
+              series={[
+                { label: "BT — BEAN", color: ROASTER, points: series.bt },
+                { label: "ET — ENVIRONMENT", color: "var(--sage)", points: series.et, dashed: true },
+              ]}
+              markers={markers}
+            />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {MARKS.map(([k, label]) => (
+              <Btn key={k} accent={ROASTER} solid={marks[k] == null} onClick={() => mark(k)} disabled={!conn || (k !== "charge" && !marks.charge) || marks[k] != null}>
+                {marks[k] != null && t0 ? `${label} ${mmss(Math.round(((marks[k]! - t0) / 1000) * speed))}` : label}
+              </Btn>
+            ))}
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            <Lbl label="BEANS / LOT">
+              <In value={beans} onChange={(e) => setBeans(e.target.value)} placeholder="e.g. LOT 26-007" />
+            </Lbl>
+            <Lbl label="GREEN WEIGHT IN (G)">
+              <In value={wIn} onChange={(e) => setWIn(e.target.value)} inputMode="decimal" />
+            </Lbl>
+            <Lbl label="ROASTED WEIGHT OUT (G)">
+              <In value={wOut} onChange={(e) => setWOut(e.target.value)} inputMode="decimal" />
+            </Lbl>
+          </div>
+          {profile && pm && (
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                ["CHARGE", pm.chargeTempC != null ? `${pm.chargeTempC}°C` : "—"],
+                ["TURNING PT", pm.turningPoint ? `${mmss(pm.turningPoint.t)} · ${pm.turningPoint.temp}°` : "—"],
+                ["FIRST CRACK", pm.fcStart ? `${mmss(pm.fcStart.t)} · ${pm.fcStart.temp}°` : "—"],
+                ["DROP", pm.drop ? `${mmss(pm.drop.t)} · ${pm.drop.temp}°` : "—"],
+                ["DEV. TIME RATIO", profile.dtrPct != null ? `${profile.dtrPct}%` : "—"],
+                ["WEIGHT LOSS", profile.weightLossPct != null ? `${profile.weightLossPct}%` : "—"],
+                ["MEAN BT RoR", profile.meanRoR != null ? `${profile.meanRoR}°/MIN` : "—"],
+                ["READINGS", String(series.bt.length)],
+              ].map(([k, v]) => (
+                <div key={k} className="border border-[var(--hairline)] p-2">
+                  <Cap>{k}</Cap>
+                  <p className="mt-1 font-mono text-sm text-ink">{v}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Btn accent={ROASTER} solid onClick={() => void save()} disabled={!profile}>
+              CHAIN AS NEXT VERSION
+            </Btn>
+            <Btn accent={ROASTER} onClick={downloadCsv}>
+              DOWNLOAD THE RAW LOG (CSV)
+            </Btn>
+            {!conn && (
+              <Btn accent={ROASTER} onClick={reset}>
+                CLEAR
+              </Btn>
+            )}
+            <Receipt msg={msg} accent={ROASTER} />
+          </div>
+        </div>
+      )}
+      <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+        CROASTER (MIT) — ABOUT $15 OF PARTS. READINGS STAY IN YOUR BROWSER UNTIL YOU CHAIN A VERSION. ON WI-FI, CROASTER SPEAKS TO ARTISAN DIRECTLY — RECORD THERE AND USE ARTISAN IMPORT.
       </p>
     </div>
   );
@@ -410,7 +627,7 @@ export function RecipeDiff() {
         </>
       )}
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — RECIPE LINEAGE &amp; DIFF (BREWTARGET MODEL, GENERALISED TO ROAST CURVES)
+        RECIPE LINEAGE &amp; DIFF ACROSS ROAST CURVES
       </p>
     </div>
   );

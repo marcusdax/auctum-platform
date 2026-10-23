@@ -11,7 +11,6 @@ const LINKS = [
   { to: "/pricing", label: "PRICING" },
   { to: "/market", label: "MARKET" },
   { to: "/learn", label: "LEARN" },
-  { to: "/stack", label: "THE STACK" },
 ];
 
 /**

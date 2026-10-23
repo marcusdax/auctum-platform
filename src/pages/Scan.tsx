@@ -23,7 +23,7 @@ import {
 } from "@/components/app/communityWrites";
 import type { TipRail } from "@/components/app/communityWrites";
 import type { BadgeType, CuppingScore, Lot, TrustBadge } from "@/lib/fallback-data";
-import { OssCreditForTool } from "@/components/oss/oss";
+import { LocationLink } from "@/components/map/Location";
 
 /* ---------------- constants ---------------- */
 
@@ -209,7 +209,7 @@ function AutopsySection({ lot }: { lot: Lot }) {
       body: (
         <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.1em] text-slate">
           {farmgate != null ? `$${farmgate.toFixed(2)}/LB REALIZED` : "FARMGATE IN TRIAL"} — CQI {lot.cup_score ?? "—"} ·{" "}
-          {lot.producer.toUpperCase()}, {lot.region.toUpperCase()}, {lot.altitude.toUpperCase()}
+          {lot.producer.toUpperCase()}, <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.region.toUpperCase()}</LocationLink>, {lot.altitude.toUpperCase()}
         </p>
       ),
     },
@@ -733,7 +733,6 @@ export default function ScanPage() {
             AUCTUM · VERIFIED, FROM ORIGIN · FOLIO 11
           </p>
         </div>
-        <OssCreditForTool toolSlug="scan-to-story" className="mt-4" />
       </footer>
     </div>
   );

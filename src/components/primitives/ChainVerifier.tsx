@@ -130,7 +130,7 @@ export default function ChainVerifier({ entityId }: { entityId?: string }) {
       )}
 
       <p className="caption mt-4 !text-[var(--sage)]">
-        PATTERN — MERKLE INCLUSION PROOFS · DEMO SEED USES MD5; PRODUCTION ANCHORS TO SHA-256 OVER AN APPEND-ONLY
+        MERKLE INCLUSION PROOFS · DEMO SEED USES MD5; PRODUCTION ANCHORS TO SHA-256 OVER AN APPEND-ONLY
         LOG
       </p>
     </div>

@@ -146,7 +146,7 @@ function SpacesDemo({ tier, accent }: { tier: PersonaTier; accent: string }) {
         )}
       </div>
       <p className="mt-4 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — HUMHUB SPACES: MEMBERSHIP · SCOPED STREAMS · VISIBILITY (AGPL, REIMPLEMENTED)
+        MEMBERSHIP · SCOPED STREAMS · VISIBILITY
       </p>
     </section>
   );

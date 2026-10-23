@@ -44,23 +44,23 @@ export function hash8(h: string | null | undefined): string {
 /* ================================================================== */
 
 const PATTERN_BY_SLUG: Record<string, string> = {
-  "harvest-log": "PATTERN — FIELD-CAPTURE LEDGER",
-  "plot-map": "PATTERN — FIELD-CAPTURE LEDGER",
-  "agronomy-scorecard": "PATTERN — FIELD-CAPTURE LEDGER",
-  "price-benchmark": "PATTERN — FARMGATE BENCHMARK LEDGER",
-  "income-guarantee-tracker": "PATTERN — FARMGATE BENCHMARK LEDGER",
-  "recipe-versioning": "PATTERN — ROAST-CURVE VERSION CHAIN",
-  "order-pipeline": "PATTERN — STAGED ORDER PIPELINE",
-  "margin-dashboard": "PATTERN — UNIT-ECONOMICS LEDGER",
-  "compliance-license": "PATTERN — LICENSE COMPLIANCE REGISTER",
-  "menu-builder": "PATTERN — CATALOG LEDGER",
-  "counterparty-score": "PATTERN — EVIDENCE-WEIGHTED SCORING",
-  "cooperative-purchase": "PATTERN — ORDER-CYCLE AGGREGATION",
-  "marketing-composer": "PATTERN — LEDGER-TIED COMPOSER",
+  "harvest-log": "FIELD-CAPTURE LEDGER",
+  "plot-map": "FIELD-CAPTURE LEDGER",
+  "agronomy-scorecard": "FIELD-CAPTURE LEDGER",
+  "price-benchmark": "FARMGATE BENCHMARK LEDGER",
+  "income-guarantee-tracker": "FARMGATE BENCHMARK LEDGER",
+  "recipe-versioning": "ROAST-CURVE VERSION CHAIN",
+  "order-pipeline": "STAGED ORDER PIPELINE",
+  "margin-dashboard": "UNIT-ECONOMICS LEDGER",
+  "compliance-license": "LICENSE COMPLIANCE REGISTER",
+  "menu-builder": "CATALOG LEDGER",
+  "counterparty-score": "EVIDENCE-WEIGHTED SCORING",
+  "cooperative-purchase": "ORDER-CYCLE AGGREGATION",
+  "marketing-composer": "LEDGER-TIED COMPOSER",
 };
 
 export function PatternCaption({ toolSlug, className = "" }: { toolSlug: string; className?: string }) {
-  const label = PATTERN_BY_SLUG[toolSlug] ?? "PATTERN — IMPLEMENTED NATIVELY";
+  const label = PATTERN_BY_SLUG[toolSlug] ?? "IMPLEMENTED NATIVELY";
   return (
     <p className={`border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate ${className}`}>
       {label}

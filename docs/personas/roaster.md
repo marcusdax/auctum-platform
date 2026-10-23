@@ -128,3 +128,6 @@ Open **Settings** from your account page (or `/app/settings`). There you can upl
 ## Cupping tables
 
 With an active cupper credential (Learn Track A earns CUPPER_TIER_2), open **Feed → Spaces → Cupping tables → Convene a cupping table**: pick the lot, name the table, set the time and place, link a roaster if one is buying, choose blind scoring and the number of seats. Certified cuppers take seats; you can add observers (the farmer, a buyer). **Open scoring**, everyone submits the SCA form, then **Close table & publish**. The result goes to the lot's public record and the table's space; the farmer and the roaster each accept before it shows in their own spaces. When someone else links you to a table, the **Accept / Decline** prompt appears on that table in your space.
+
+## Log roasts live with a Croaster
+Recipe Versioning → CROASTER LIVE. Pair a Croaster (an inexpensive open-source thermocouple logger) over Bluetooth in Chrome or Edge, tap CHARGE → DRY END → FIRST CRACK → DROP, add weights, and chain the roast as the recipe's next version. Try the demo roast first. On iPhone or over Wi-Fi, record in Artisan and use ARTISAN IMPORT.

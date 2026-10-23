@@ -11,6 +11,8 @@ export default defineConfig({
   server: {
     port: 3000,
   },
+  // module workers (the map renderer, the offline assistant) are bundled as ES modules
+  worker: { format: "es" },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

@@ -380,7 +380,7 @@ export function PosRegister({ demo }: { demo: ReactNode }) {
         </div>
       )}
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — OSPOS / ODOO POS: TENDERS, RECEIPTS, VOIDS, REFUNDS, Z-REPORT (REIMPLEMENTED; NO GPL/LGPL CODE EMBEDDED)
+        TENDERS · RECEIPTS · VOIDS · REFUNDS · Z-REPORT
       </p>
     </div>
   );

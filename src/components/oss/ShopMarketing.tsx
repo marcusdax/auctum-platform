@@ -509,7 +509,7 @@ export function Campaigns() {
         </div>
       )}
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — LISTMONK: JSONB ATTRIBUTES · DOUBLE OPT-IN · SEGMENTS · MERGE TAGS · PER-RECIPIENT LOG (REIMPLEMENTED; AGPL CODE NOT EMBEDDED)
+        DOUBLE OPT-IN · SEGMENTS · MERGE TAGS · PER-RECIPIENT LOG
       </p>
     </div>
   );
@@ -829,7 +829,7 @@ export function Automations() {
         )}
       </div>
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — MAUTIC CAMPAIGN DECISION TREE + POINT TRIGGERS (REIMPLEMENTED; GPL CODE NOT EMBEDDED)
+        DECISION TREE + POINT TRIGGERS
       </p>
     </div>
   );
@@ -1002,7 +1002,7 @@ export function Crm() {
         </div>
       </form>
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — TWENTY OBJECT/TIMELINE MODEL + KRAYIN STAGE ROTTING (MIT) · REIMPLEMENTED NATIVELY
+        A TIMELINE PER CONTACT · DEALS STUCK IN A STAGE ARE FLAGGED
       </p>
     </div>
   );

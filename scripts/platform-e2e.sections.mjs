@@ -1239,4 +1239,50 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       }
     },
   },
+  {
+    name: "map",
+    async run({ rest, rpc, sql, user, run, ok }) {
+      console.log("24. Member map + GS1 barcodes — privacy rounding, verified origins, valid GTINs");
+      const pins = async (token) => (await rpc("map_pins", {}, token)).json ?? [];
+      const farmer = await user("mapfarmer", "farmer");
+      const drinker = await user("mapdrinker", "consumer");
+      const fp = sql(`select profile_id from accounts where user_id = '${farmer.id}'`);
+      const cp = sql(`select profile_id from accounts where user_id = '${drinker.id}'`);
+      ok(sql(`select map_visibility from profiles where id = '${cp}'`) === "hidden", "coffee drinkers start hidden from the map");
+      ok(sql(`select map_visibility from profiles where id = '${fp}'`) === "area", "businesses start at area precision");
+
+      const set = (u, id, body) => rest(`profiles?id=eq.${id}`, { method: "PATCH", token: u.token, body });
+      await set(farmer, fp, { geo_lat: 12.012345, geo_lng: 108.43219, geo_source: "seed", map_visibility: "area" });
+      ok(sql(`select geo_source from profiles where id = '${fp}'`) === "map", "members cannot claim a seeded/verified source — it is stamped as their own pick");
+      let mine = (await pins()).find((x) => x.id === fp);
+      ok(mine && mine.lat === 12 && mine.lng === 108.45 && mine.precision === "area", "area pins are rounded to ≈ 5 km for everyone, anon included", mine);
+      ok(mine && mine.verified === false, "a member-set pin is not a verified origin");
+      ok((await rpc("my_map_pin", {}, farmer.token)).json?.lat === 12.012345, "the member still sees their own exact point");
+      ok((await rpc("my_map_pin", {})).status >= 400, "my_map_pin needs a sign-in");
+
+      const other = await user("mapother", "roaster");
+      ok((await set(other, fp, { geo_lat: 1, geo_lng: 1 })).json?.length === 0 && sql(`select geo_lat from profiles where id = '${fp}'`) === "12.012345", "nobody moves someone else's pin");
+      ok(!(await pins()).some((x) => x.id === cp), "hidden members never appear");
+      await set(drinker, cp, { geo_lat: 45.5, geo_lng: -122.6, map_visibility: "exact" });
+      ok((await pins()).find((x) => x.id === cp)?.lat === 45.5, "a drinker who opts in to exact shows exactly");
+
+      // verified origin = mapped plots + a lot with a verified origin badge
+      sql(`insert into plots (owner_id, name, geo_lat, geo_lng, area_ha) values ('${fp}', 'Map plot ${run}', 12.03, 108.44, 2)`);
+      const lot = sql(`insert into lots (owner_id, name, origin, quantity_kg) values ('${fp}', 'Map lot ${run}', 'Lạc Dương', 500) returning id`).split("\n")[0];
+      ok((await pins()).find((x) => x.id === fp)?.verified === false, "mapped plots alone are not enough");
+      sql(`insert into trust_badges (entity_type, entity_id, badge_type, status, hash) values ('lot', '${lot}', 'origin_verified', 'verified', 'h')`);
+      mine = (await pins()).find((x) => x.id === fp);
+      ok(mine?.verified === true && mine.mappedPlots === 1 && mine.lots.some((l) => l.id === lot), "plots + a verified origin badge = verified origin pin, with its lots", mine);
+      await set(farmer, fp, { map_visibility: "hidden" });
+      ok(!(await pins()).some((x) => x.id === fp), "hiding removes the pin, plots and all");
+
+      // GS1 GTINs on products
+      ok(sql("select gs1_valid('4006381333931')") === "t" && sql("select gs1_valid('4006381333932')") === "f" && sql("select gs1_valid('036000291452')") === "t", "GTIN check digits are validated in the database");
+      const shop = await user("gtinshop", "shop", "shop_pro");
+      const prod = (gtin, name = "Bag") => rest("products", { method: "POST", token: shop.token, body: { kind: "merch", name, price: 9, unit: "each", gtin } });
+      ok((await prod("4006381333932")).status >= 400, "a product with a bad barcode is refused");
+      ok((await prod("4006381333931")).status === 201, "a valid EAN-13 saves");
+      ok((await prod("04006381333931", "Same bag")).status >= 400, "one product per barcode per seller (GTIN-13 and its GTIN-14 form are the same)");
+    },
+  },
 ];

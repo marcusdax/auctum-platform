@@ -14,10 +14,11 @@ import Feed from "@/pages/Feed";
 import Biz from "@/pages/Biz";
 import Market from "@/pages/Market";
 import Learn from "@/pages/Learn";
-import Stack from "@/pages/Stack";
 import Account from "@/pages/Account";
 import Copartner from "@/components/copartner/Copartner";
 import Settings from "@/pages/Settings";
+import MapPage from "@/pages/MapPage";
+import DigitalLink from "@/pages/DigitalLink";
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -66,7 +67,7 @@ export default function App() {
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/market" element={<Navigate to="/app/market" replace />} />
         <Route path="/learn" element={<Navigate to="/app/learn" replace />} />
-        <Route path="/stack" element={<Stack />} />
+        <Route path="/stack" element={<Navigate to="/" replace />} />
         <Route path="/account" element={<Account />} />
         <Route path="/app" element={<AppHome />} />
         <Route path="/app/feed" element={<Feed />} />
@@ -74,9 +75,13 @@ export default function App() {
         <Route path="/app/market" element={<Market />} />
         <Route path="/app/learn" element={<Learn />} />
         <Route path="/app/settings" element={<Settings />} />
+        <Route path="/app/map" element={<MapPage />} />
+        <Route path="/map" element={<Navigate to="/app/map" replace />} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
         <Route path="/p/:handle" element={<Profile />} />
         <Route path="/scan/:lot" element={<Scan />} />
+        {/* GS1 Digital Link — what the QR on a retail bag encodes */}
+        <Route path="/01/*" element={<DigitalLink />} />
         <Route path="*" element={<Stub name="Page not found." />} />
       </Routes>
       <Copartner />

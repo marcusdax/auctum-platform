@@ -69,7 +69,7 @@ A floating **Copartner** on every page: a coffee expert from seed to cup (agrono
 | **Market** | `/app/market` | Lots (badge-gated), Group Buys + **Order Cycles**, Cherry Bulk, Flavor Foundry custom lots, Brave Few |
 | **Learn** | `/app/learn` | A **readiness surface** first (credentials held, what expires, what is blocked or warned and the shortest fix), then tracks A–F (42 modules, 44 lessons). Assessments are **graded on the server**; lesson completion works **offline**; 13 locales, Vietnamese-first Track D; offline packs; certificates |
 
-Other public pages: `/` (home), `/doors` (persona doors), `/pricing`, `/stack` (open-source stack), `/account` (sign up, sign in, plan and billing), `/p/:handle` (public profile), `/scan/:lot` (no-login scan-to-story).
+Other public pages: `/` (home), `/doors` (persona doors), `/pricing`, `/app/map` (member map), `/account` (sign up, sign in, plan and billing), `/p/:handle` (public profile), `/scan/:lot` (no-login scan-to-story), `/01/<GTIN>/10/<lot>` (GS1 Digital Link — resolves to the lot's scan page).
 
 ---
 
@@ -274,7 +274,7 @@ docs/                    Persona guides, ops manual, architecture
 
 ## Open-source credits and licensing
 
-Auctum reimplements **patterns, data models and file formats** from these projects natively; it embeds **no** AGPL/GPL code: Google Trillian (RFC 6962), getodk/collect (XLSForm), farmOS, Kolibri, Frappe LMS, Artisan (`.alog`), Brewtarget, ERPNext, Medusa, Open Food Network, Foodsoft, OSPOS / Odoo, listmonk, Mautic, Twenty, Krayin, refref, HumHub, Open Food Facts. Permissive libraries (`qrcode`, `@supabase/supabase-js`, React, etc.) are standard dependencies. The `/stack` page lists each project with its licence. Details: [OSS-INTEGRATION.md](OSS-INTEGRATION.md).
+Auctum reimplements **patterns, data models and file formats** from these projects natively; it embeds **no** AGPL/GPL code: Google Trillian (RFC 6962), getodk/collect (XLSForm), farmOS, Kolibri, Frappe LMS, Artisan (`.alog`), Brewtarget, ERPNext, Medusa, Open Food Network, Foodsoft, OSPOS / Odoo, listmonk, Mautic, Twenty, Krayin, refref, HumHub, Open Food Facts. Permissive libraries (`qrcode`, `@supabase/supabase-js`, React, etc.) are standard dependencies. Licences for every bundled package are in `/third-party-notices.txt` (generated at build, linked from the footer). Details: [OSS-INTEGRATION.md](OSS-INTEGRATION.md).
 
 ---
 

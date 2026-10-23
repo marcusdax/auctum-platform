@@ -74,6 +74,7 @@ function inspect() {
       if (fp?.onSubmit || form.getAttribute("action")) continue;
     }
     if (b.closest("label")) continue; // a label-wrapped control toggles its input
+    if (b.closest(".maplibregl-ctrl")) continue; // map controls: MapLibre wires native listeners, not React props
     dead.push(label(b));
   }
   const hashes = links.filter((l) => l.href?.startsWith("#") || (l.abs.includes("#") && l.abs.split("#")[0] === location.href.split("#")[0]))

@@ -455,3 +455,21 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 | Profile shows "No party on the ledger" | Handle not derived from a profile's display name | Handles are the slugged `display_name` (diacritics stripped), or one of the story handles |
 | Inclusion proof fails without tampering | A badge/benchmark row was edited after the root was published | Treat as an incident; compare with the last recorded tree head |
 | Port 8088 in use | Another service | Change the left side of `8088:80` in `docker-compose.yml` |
+
+## 11. Map, barcodes and roast logging
+
+### Member map
+- Migration `20261112000000_map.sql`: `profiles.geo_lat/geo_lng/geo_source/geo_set_at/map_visibility`, trigger `profile_geo_guard` (consumers default hidden; members can only set source gps/map), `map_pins()` (anon; area pins rounded to 0.05°), `my_map_pin()` (signed-in only).
+- Tiles: OpenFreeMap (`tiles.openfreemap.org`, no key, OSM attribution shown). Renderer: MapLibre GL, loaded only when a map opens. Without WebGL the map falls back to a list.
+- Verified pins come only from ledger evidence (mapped plots + `origin_verified` lot badge). Never mark a pin verified by hand.
+
+### GS1 Digital Link
+- Migration `20261113000000_gs1.sql`: `gs1_valid()`, `products.gtin` (check constraint), unique per seller on the 14-digit form.
+- `/01/<gtin>[/10/<lot>]` is resolved in the app on every host (no server route needed). Shops must use GTINs they own (GS1 member prefix) — the platform validates digits, not ownership.
+
+### Croaster
+- Browser-only (Web Bluetooth, service `1cc9b045-a6e9-4bd5-b874-07d4f2d57843`). Nothing is stored until the roaster chains a version into `recipe_versions` (RLS applies as for Artisan import).
+
+### Tests
+- `npm test` → `scripts/retail-roast.test.ts` (GTIN, Digital Link, Croaster parsing and profile building).
+- `platform-e2e.mjs … map` → map privacy, verified origins, GTIN constraint.

@@ -208,7 +208,7 @@ export function PunchCards() {
         />
       </div>
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — CAFÉ PUNCH CARD (PHONE IDENTITY + NONCE QR) · REIMPLEMENTED NATIVELY
+        PUNCH CARD — PHONE NUMBER IDENTITY + ONE-TIME QR STAMPS
       </p>
     </div>
   );
@@ -384,7 +384,7 @@ export function Referrals() {
         />
       </div>
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — REFREF REFERRAL ATTRIBUTION + FRAUD GUARDS (REIMPLEMENTED; AGPL CODE NOT EMBEDDED)
+        REFERRAL ATTRIBUTION WITH FRAUD GUARDS
       </p>
     </div>
   );

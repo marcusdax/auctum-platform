@@ -333,7 +333,7 @@ export function GreenInventory({ lots }: { lots: { id: string; name: string }[] 
         />
       </div>
       <p className="mt-6 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — ERPNEXT STOCK LEDGER (APPEND-ONLY MOVES, NO NEGATIVE STOCK) · REIMPLEMENTED; GPL CODE NOT EMBEDDED
+        STOCK LEDGER — MOVES ARE APPEND-ONLY AND STOCK NEVER GOES NEGATIVE
       </p>
     </div>
   );

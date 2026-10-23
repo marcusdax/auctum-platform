@@ -2,7 +2,7 @@
 
 ## Links you can open for the member
 
-- Pages: `/` home · `/doors` choose a persona · `/pricing` plans · `/stack` open-source credits · `/account` sign up, sign in, plan, billing · `/trust` badges, chain verifier, transparency log · `/scan/<lot id>` no-login scan page · `/p/<handle>` public profile.
+- Pages: `/` home · `/doors` choose a persona · `/pricing` plans · `/app/map` member map (also Market → MAP) · `/account` sign up, sign in, plan, billing · `/trust` badges, chain verifier, transparency log · `/scan/<lot id>` no-login scan page · `/p/<handle>` public profile.
 - App: `/app/feed` (community, Spaces, notifications) · `/app/biz?tier=<farmer|roaster|shop>` the persona's desk · `/app/market` (tabs `?tab=lots|group|cherry|foundry|brave|rfq`) · `/app/learn` (`?module=<code>` opens a module, `?channel=<slug>` a co-op channel, `?tier=` sets the persona).
 - A tool: `/app/biz?tier=<persona>&tool=<slug>` opens it in its drawer; add `&tab=<tab slug>` for a sub-tab. A tab slug is the tab label in lower case with every run of non-letters/digits turned into one hyphen ("GOOGLE SYNC & WIDGET" → `google-sync-widget`).
 - Feed has three tabs: **Commons** (`/app/feed`, posts from every public space; TOP ranks the last two weeks by reactions and replies with time decay, LATEST is newest first, FOLLOWING is spaces you joined or follow and people you follow; trending #topics), **Spaces** (`/app/feed?tab=spaces`) and **Ledger** (`?tab=ledger`, receipted artifacts and legacy posts).
@@ -46,3 +46,20 @@ Every action runs as the signed-in member, through the same database rules as th
 - True Price Floor $3.00/lb; revenue share by cup score 86+ → 50 %, 80–85 → 35 %, 75–79 → 20 %, 70–74 → 10 %; at least 80 % of each share dollar goes to the named farmer.
 - Education never feeds the trust score and never gates a floor payment. Calibration drift is private to the learner and the QC manager.
 - Imported Google reviews are shown as Google and kept out of AggregateRating markup.
+
+## Member map
+- `/app/map` (and Market → MAP tab) shows farmers, roasters, shops and drinkers who chose to appear. Filter by persona, "verified origins only", search a place, "near me".
+- Any location on the platform (lot origin, region, profile place) is a dotted link that opens the map in a drawer focused there.
+- Pins: **verified origin** = a farmer with mapped plots AND a lot with a verified origin badge. Every other pin says how it was set (phone GPS, picked on the map, plot centre).
+- Privacy: area precision (≈ 5 km) by default; coffee drinkers start hidden. Settings → MAP LOCATION: use phone GPS, tap to pick, use plot centre, choose hidden / area / exact, or remove the pin.
+
+## Product barcodes (GS1 Digital Link)
+- Products take an optional barcode (GTIN-8/12/13/14, check digit validated) in Biz → products.
+- With a barcode, shop QR batches (Shop → QR) print `https://auctum.coffee/01/<GTIN-14>/10/<lot>`: retail and GS1 scanner apps read GTIN + lot; any phone opens the lot's scan page. A GTIN without a lot opens the product on the network.
+- Menu items use their barcode field for this.
+
+## Croaster live roast logging
+- Roaster → Recipe Versioning → CROASTER LIVE. Croaster is an open-source ESP32 thermocouple logger (about $15 of parts).
+- Connect over Bluetooth (Chrome/Edge on Android, Windows, Mac, ChromeOS — not iPhone Safari). TRY THE DEMO ROAST runs a simulated roast at 10× speed.
+- Live BT / ET / RoR and curve; tap CHARGE, DRY END, FIRST CRACK, DROP; add beans and weights. DROP stops logging; CHAIN AS NEXT VERSION hashes it into the recipe chain (same as Artisan import). DOWNLOAD THE RAW LOG gives a CSV.
+- On Wi-Fi, Croaster talks to Artisan directly — record there and use ARTISAN IMPORT (browsers block the device's plain ws:// from https pages).

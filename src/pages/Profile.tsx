@@ -15,6 +15,7 @@ import type { CuppingScore, Lot, Profile, Review, TrustBadge } from "@/lib/fallb
 import { ProducerShopfront } from "@/components/oss/CycleOps";
 import { SellerProducts } from "@/components/business/BusinessSuite";
 import ProfileLinks from "@/components/ProfileLinks";
+import { LocationLink } from "@/components/map/Location";
 
 /* ---------------- featured plate / narrative config per handle ---------------- */
 
@@ -80,7 +81,7 @@ function TruePriceReceipt({ lot, badges, index }: { lot: Lot; badges: TrustBadge
     >
       <header className="flex h-8 items-center justify-between bg-[var(--sage)] px-3">
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
-          LOT — {lot.name} — {lot.region}
+          LOT — {lot.name} — <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.region}</LocationLink>
         </span>
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM</span>
       </header>
@@ -326,6 +327,11 @@ export default function ProfilePage() {
               <WordReveal text={`${profile.display_name}.`} />
             </h1>
             <p className="deck mt-4 max-w-2xl text-xl md:text-2xl">{featured.deck || profile.bio}</p>
+            {profile.region && (
+              <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate">
+                <LocationLink focus={{ kind: "profile", value: profile.id }}>{profile.region}</LocationLink>
+              </p>
+            )}
             <ProfileLinks profileId={profile.id} />
 
             {/* TrustStrip directly beneath the name block */}

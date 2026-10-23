@@ -29,7 +29,9 @@ A single-page React application served as static files. All data access goes fro
 | `/doors` | Doors | Four persona chapters |
 | `/trust` | Trust | Badges, ledger, chain verifier, transparency log |
 | `/pricing` | Pricing | Floor, ladder, plans |
-| `/stack` | Stack | Open-source registry |
+| `/app/map` | Map | Member map (also Market → MAP tab; `/map` redirects) |
+| `/01/*` | DigitalLink | GS1 Digital Link → `/scan/:lot` or the product on the network |
+| `/stack` | Redirect | → `/` (page removed) |
 | `/app` | AppHome | Persona "Today" |
 | `/app/feed` · `/app/biz` · `/app/market` · `/app/learn` | Primitives | Persona from `?tier=` |
 | `/p/:handle` | Profile | Public profile |

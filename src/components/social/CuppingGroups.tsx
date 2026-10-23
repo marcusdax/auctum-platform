@@ -14,6 +14,7 @@ import {
 } from "@/lib/social/api";
 import { Avatar, AvatarStack, Pill } from "@/components/social/ui";
 import { Btn, Cap, Err } from "@/components/oss/kit";
+import { LocationLink } from "@/components/map/Location";
 
 const QUALITY = ["fragrance", "flavor", "aftertaste", "acidity", "body", "balance", "overall"] as const;
 const CUPS = ["uniformity", "clean_cup", "sweetness"] as const;
@@ -159,7 +160,7 @@ export function CuppingCard({ group, accent, onChange }: { group: CuppingGroup; 
 
       {open && (
         <div className="mt-3 space-y-3 border-t border-[var(--hairline)] pt-3">
-          {g.location && <p className="text-sm text-ink">📍 {g.location}</p>}
+          {g.location && <p className="text-sm text-ink"><LocationLink focus={{ kind: "q", value: g.location }}>{g.location}</LocationLink></p>}
           {g.notes && <p className="whitespace-pre-wrap text-sm text-ink">{g.notes}</p>}
           <div>
             <Cap>AT THE TABLE</Cap>

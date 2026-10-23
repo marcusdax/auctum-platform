@@ -17,6 +17,7 @@ import type { FC } from "react";
 import { supabase } from "@/lib/supabase";
 import TrustStrip from "@/components/TrustStrip";
 import type { TrustBadge, BadgeType, BadgeStatus } from "@/lib/fallback-data";
+import { LocationLink } from "@/components/map/Location";
 import {
   PatternCaption,
   demoHash,
@@ -828,7 +829,7 @@ const CooperativePurchaseTool: FC<ToolProps> = (props) => {
                   <div className="mt-2 border border-[var(--hairline)]">
                     <MiniTrustStrip badges={badges} lotId={lot.id} />
                     <p className="px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-                      {lotCode(lot.name)} · {lot.origin}
+                      {lotCode(lot.name)} · {lot.origin ? <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.origin}</LocationLink> : "—"}
                     </p>
                   </div>
                 )}

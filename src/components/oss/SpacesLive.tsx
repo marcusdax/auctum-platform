@@ -362,7 +362,7 @@ export default function SpacesLive({ accent }: { accent: string }) {
         )}
       </div>
       <p className="mt-4 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        PATTERN — HUMHUB SPACES: MEMBERSHIP · SCOPED STREAMS · COMMENTS · MODERATION · INVITES · NOTIFICATIONS (AGPL, REIMPLEMENTED)
+        MEMBERSHIP · SCOPED STREAMS · COMMENTS · MODERATION · INVITES · NOTIFICATIONS
       </p>
     </section>
   );

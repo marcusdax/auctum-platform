@@ -164,3 +164,6 @@ Post new menu items, latte-art videos and events from your shop's space, follow 
 Open **Settings** from your account page (or `/app/settings`). There you can upload your photo and logo, edit your name and bio, add a phone number (shown publicly only if you tick the box), set your timezone and currency, and link your website and social pages. You can also choose where notifications go, set a reply-to address for customer emails, save the payment instructions printed on your invoices, and change your password or email, sign out other devices or download your data.
 
 Shop Pro accounts can link a till under **Settings → POS**: create a link, copy the token (shown once) into your POS or integration, and sales are imported by SKU or barcode. Revoke the link to stop it.
+
+## Barcodes on your QR codes
+Add your product's barcode (GTIN / EAN-13) in Biz → products, or the barcode field on a menu item. QR codes you print from the QR tool then follow the GS1 Digital Link standard: retail scanners read the barcode and lot, and any phone camera opens the lot's story. Use barcodes your business owns through GS1.
