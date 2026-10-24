@@ -187,8 +187,8 @@ function TwoPillars() {
     {
       pillar: "PILLAR II — SMALL BUSINESS MANAGEMENT TOOLS",
       items: [
-        ["BIZ", "inventory, orders, margins, menu, license, recipes"],
-        ["MARKET", "buy/sell, group buying, cherry bulk buy, custom lots"],
+        ["BIZ", "inventory, orders, margins, menu, license, recipes, flavor foundry"],
+        ["MARKET", "buy/sell, group buying, cherry bulk buy, custom lots from 300 kg"],
       ],
     },
   ];
