@@ -57,3 +57,16 @@ test("RFQ deep link carries the spec", () => {
   assert.equal(u.searchParams.get("rfq_qty"), "300");
   assert.match(u.searchParams.get("rfq_spec")!, /Fruit ripeness at pick/);
 });
+
+test("community compositions: share pricing, fill, commit bounds, RFQ link", async () => {
+  const f = await import("../src/lib/foundry.ts");
+  const c = f.SEED_COMPOSITIONS[0];
+  const p50 = f.sharePrice(c, 50), p25 = f.sharePrice(c, 25);
+  assert.ok(p50 > 12.57 && p25 > p50);
+  assert.equal(f.fillPct({ committedKg: 150, targetKg: 300 }), 50);
+  assert.deepEqual(f.canCommit({ committedKg: 250, targetKg: 300 }, 50, 1), { kg: 50, ok: true, remaining: 50 });
+  assert.equal(f.canCommit({ committedKg: 275, targetKg: 300 }, 50, 1).ok, false);
+  const n = f.compositionFromProfile("Test", f.defaultValues(), "accent");
+  assert.equal(n.targetKg, f.TIERS[n.tier].moqKg);
+  assert.match(f.shareRfqLink(c, 50), /tool=order-pipeline.*rfq_qty=50/);
+});

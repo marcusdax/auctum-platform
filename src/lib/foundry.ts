@@ -267,3 +267,76 @@ export function rfqLink(name: string, vals: DialValues, mode: ModeKey, kg: numbe
   const qs = new URLSearchParams({ tier: "roaster", tool: "order-pipeline", tab: "rfq", rfq_title: name, rfq_spec: spec, rfq_qty: String(Math.round(kg)) });
   return `/app/biz?${qs.toString()}`;
 }
+
+/* ------------------------------------------------------------------ */
+/* Community Compositions — pooled Foundry lots in 25 / 50 kg shares   */
+/* ------------------------------------------------------------------ */
+
+export type ShareKg = (typeof COMMUNITY_SHARE_KG)[number];
+
+export interface Composition {
+  id: string;
+  title: string;
+  description: string;
+  directions: string;
+  dials: DialValues;
+  mode: ModeKey;
+  tier: Prediction["tier"];
+  targetKg: number;
+  committedKg: number;
+  roasters: number;
+  deadline: string;
+  localOnly?: boolean;
+}
+
+/** Per-kg share price. Assumption: the pooled lot is priced as one lot at its target (same quote() stack), the
+ *  IP package stays with the platform-held composition (not charged to shares), and the small 25 kg share
+ *  carries a 6% handling premium over the 50 kg share. */
+export function sharePrice(c: Pick<Composition, "mode" | "tier" | "targetKg">, share: ShareKg): number {
+  const q = quote(c.mode, c.targetKg, c.tier);
+  const pooledPerKg = (q.total - q.ipPackage) / Math.max(1, q.kg);
+  return Number((pooledPerKg * (share === 25 ? 1.06 : 1)).toFixed(2));
+}
+
+export function fillPct(c: Pick<Composition, "committedKg" | "targetKg">): number {
+  return c.targetKg > 0 ? Math.min(100, Math.round((c.committedKg / c.targetKg) * 100)) : 0;
+}
+
+/** Remaining kg, and whether a commitment of `shares` × `share` kg fits. */
+export function canCommit(c: Pick<Composition, "committedKg" | "targetKg">, share: ShareKg, shares: number): { kg: number; ok: boolean; remaining: number } {
+  const remaining = Math.max(0, c.targetKg - c.committedKg);
+  const kg = share * Math.max(0, Math.floor(shares));
+  return { kg, ok: kg > 0 && kg <= remaining, remaining };
+}
+
+/** A new composition from a Foundry profile; pools to the tier MOQ. */
+export function compositionFromProfile(title: string, vals: DialValues, mode: ModeKey, description?: string): Composition {
+  const p = predict(vals);
+  const fam = topFamilies(p).map((f) => f.name.toLowerCase()).join(", ");
+  return {
+    id: `local-${Date.now().toString(36)}`,
+    title,
+    description: description || `A pooled ${p.tier} lot leaning ${fam}; predicted band ${p.band[0]}–${p.band[1]}.`,
+    directions: "Commit 25 or 50 kg shares. The lot executes at origin once the pool reaches its minimum; each share ships and invoices separately.",
+    dials: { ...vals },
+    mode,
+    tier: p.tier,
+    targetKg: TIERS[p.tier].moqKg,
+    committedKg: 0,
+    roasters: 0,
+    deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
+    localOnly: true,
+  };
+}
+
+/** Order Pipeline RFQ for a committed share. */
+export function shareRfqLink(c: Composition, kg: number): string {
+  const qs = new URLSearchParams({ tier: "roaster", tool: "order-pipeline", tab: "rfq", rfq_title: `Community share — ${c.title}`, rfq_spec: `Community Composition ${c.id}: ${kg} kg share of a ${c.targetKg} kg ${c.tier} pooled lot (${MODES.find((m) => m.key === c.mode)?.label} mode).`, rfq_qty: String(kg) });
+  return `/app/biz?${qs}`;
+}
+
+const seed = (over: DialValues): DialValues => ({ ...defaultValues(), ...over });
+export const SEED_COMPOSITIONS: Composition[] = [
+  { id: "cc-white-peach", title: "White Peach Geisha, Pichia-accented", description: "A stone-fruit lot built on a washed Geisha base with a lactic accent; jasmine top note, silky body.", directions: "50 kg shares suit a seasonal single-origin; 25 kg for a limited release. Execution starts when the pool fills.", dials: seed({ temp: 19, hours: 48, inoculum: 2 }), mode: "accent", tier: "HOUSE", targetKg: 300, committedKg: 175, roasters: 5, deadline: "2026-11-21T23:59:00Z" },
+  { id: "cc-koji-cocoa", title: "Koji Cocoa Natural", description: "Koji-spore natural with long rest — cocoa, dried fig, rum-raisin depth for espresso.", directions: "Best as an espresso component. Commit by the deadline; unfilled pools roll to the next harvest window.", dials: seed({ inoculum: 3, hours: 96, rest: 60 }), mode: "sequential", tier: "SEMI", targetKg: 600, committedKg: 250, roasters: 7, deadline: "2026-12-05T23:59:00Z" },
+];

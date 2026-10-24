@@ -15,6 +15,8 @@ import { hash8 } from "@/components/primitives/biztools";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel } from "@/components/oss/kit";
 import { useRecipeData, type Version } from "@/components/oss/recipeData";
 import { Dial } from "@/components/foundry/Dial";
+import { rememberComposition } from "@/lib/community";
+import { useNavigate } from "react-router";
 import {
   COMMUNITY_SHARE_KG,
   TIERS,
@@ -28,6 +30,7 @@ import {
   predict,
   quote,
   rfqLink,
+  compositionFromProfile,
   toRecipeFields,
   topFamilies,
   type DialValues,
@@ -100,6 +103,25 @@ export function FlavorFoundry() {
     setLb(r.kg);
     setErr(null);
     setMsg(`V${row.version} LOADED ONTO THE DIALS${row.foundry ? "" : " — ROAST COLUMNS ONLY, PROCESS DIALS AT DEFAULTS"}`);
+  };
+
+  const navigate = useNavigate();
+  const share = async () => {
+    const c = compositionFromProfile(`${recipeName} — Community Composition`, vals, mode);
+    setBusy(true);
+    setErr(null);
+    try {
+      const { data, error } = await supabase
+        .from("community_compositions")
+        .insert({ title: c.title, description: c.description, directions: c.directions, foundry: toRecipeFields(vals, mode, c.targetKg).foundry, mode: c.mode, tier: c.tier, target_kg: c.targetKg, deadline: c.deadline, recipe_version_id: latest && !String(latest.id).startsWith("local-") ? latest.id : null })
+        .select("id")
+        .maybeSingle();
+      if (error || !data) rememberComposition(c);
+    } catch {
+      rememberComposition(c);
+    }
+    setBusy(false);
+    navigate("/app/market?tab=community");
   };
 
   const save = async () => {
@@ -288,8 +310,11 @@ export function FlavorFoundry() {
           >
             BRIEF THE FOUNDRY — REQUEST QUOTES →
           </Link>
-          <Link to="/app/market" className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ borderColor: ROASTER, color: ROASTER }}>
-            COMMUNITY COMPOSITIONS IN MARKET
+          <button type="button" onClick={share} disabled={busy} className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-50" style={{ borderColor: ROASTER, color: ROASTER }}>
+            SHARE AS COMMUNITY COMPOSITION →
+          </button>
+          <Link to="/app/market?tab=community" className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ borderColor: ROASTER, color: ROASTER }}>
+            BROWSE COMMUNITY COMPOSITIONS
           </Link>
         </div>
       </section>

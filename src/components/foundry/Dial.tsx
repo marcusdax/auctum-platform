@@ -26,13 +26,16 @@ function DialTicks() {
 export interface DialProps {
   def: DialDef;
   value: number;
-  onChange: (v: number) => void;
+  onChange?: (v: number) => void;
+  /** display-only: no drag / wheel / keys, exposed as a read-only slider */
+  readOnly?: boolean;
   accent?: string;
   /** true when the dial sits off its house (default) position */
   edited?: boolean;
 }
 
-export function Dial({ def, value, onChange, accent = "var(--c-roaster)", edited }: DialProps) {
+export function Dial({ def, value, onChange, accent = "var(--c-roaster)", edited, readOnly }: DialProps) {
+  const live = !readOnly && !!onChange;
   const faceRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const labelId = useId();
@@ -40,18 +43,18 @@ export function Dial({ def, value, onChange, accent = "var(--c-roaster)", edited
   const range = def.max - def.min;
   const frac = range ? (value - def.min) / range : 0;
   const angle = REST_ANGLE + frac * SWEEP;
-  const set = useCallback((v: number) => onChange(clampToDial(def, v)), [def, onChange]);
+  const set = useCallback((v: number) => onChange?.(clampToDial(def, v)), [def, onChange]);
 
   useEffect(() => {
     const el = faceRef.current;
-    if (!el) return;
+    if (!el || !live) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       set(value + (e.deltaY < 0 ? 1 : -1) * def.step * (e.shiftKey ? 10 : 1));
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [value, def.step, set]);
+  }, [value, def.step, set, live]);
 
   const fromPointer = (e: React.PointerEvent) => {
     const r = faceRef.current?.getBoundingClientRect();
@@ -86,7 +89,9 @@ export function Dial({ def, value, onChange, accent = "var(--c-roaster)", edited
         aria-valuemax={def.max}
         aria-valuenow={value}
         aria-valuetext={text}
+        aria-readonly={live ? undefined : true}
         onPointerDown={(e) => {
+          if (!live) return;
           dragging.current = true;
           (e.target as Element).setPointerCapture?.(e.pointerId);
           fromPointer(e);
@@ -100,8 +105,8 @@ export function Dial({ def, value, onChange, accent = "var(--c-roaster)", edited
         onPointerCancel={() => {
           dragging.current = false;
         }}
-        onKeyDown={onKeyDown}
-        className="relative mx-auto max-w-[180px] cursor-grab touch-none select-none rounded-full text-slate outline-none focus-visible:ring-2 active:cursor-grabbing"
+        onKeyDown={live ? onKeyDown : undefined}
+        className={`relative mx-auto max-w-[180px] ${live ? "cursor-grab touch-none active:cursor-grabbing" : ""} select-none rounded-full text-slate outline-none focus-visible:ring-2`}
         style={{ ["--tw-ring-color" as string]: accent }}
       >
         <svg viewBox="0 0 400 400" className="h-auto w-full" stroke="currentColor" fill="none" aria-hidden="true">
@@ -122,8 +127,8 @@ export function Dial({ def, value, onChange, accent = "var(--c-roaster)", edited
       <p className="mt-1 text-center font-mono text-[11px] font-medium text-ink" aria-hidden="true">
         {text}
       </p>
-      <p id={hintId} className="mt-1 text-center text-[11px] leading-snug text-slate">
-        {def.hint}
+      <p id={hintId} className={readOnly ? "sr-only" : "mt-1 text-center text-[11px] leading-snug text-slate"}>
+        {readOnly ? `Read-only profile dial. ${def.hint}` : def.hint}
       </p>
     </div>
   );

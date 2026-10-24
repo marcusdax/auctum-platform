@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { ToolTabs } from "@/components/oss/kit";
+import { CommunityShares } from "@/components/foundry/CommunityCompositions";
 import { FarmLogs, OdkForm, PlotGeo } from "@/components/oss/FarmerOps";
 import { ArtisanImport, CroasterLive, RecipeDiff } from "@/components/oss/RoastProfiles";
 import { FlavorFoundry } from "@/components/foundry/FlavorFoundry";
@@ -54,7 +55,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
     <ToolTabs accent={accent} tabs={[["VERSIONS", base], ["FLAVOR FOUNDRY", <FlavorFoundry key="ff" />], ["ARTISAN IMPORT", <ArtisanImport key="a" />], ["CROASTER LIVE", <CroasterLive key="c" />], ["DIFF", <RecipeDiff key="d" />]]} />
   ),
   "lot-verify": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["BADGE LEDGER", base], ["INTAKE QC", <QualityInspectionPanel key="q" />], ["GREEN INVENTORY", <GreenInventory key="g" lots={INTAKE_LOTS} />]]} />,
-  "order-pipeline": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PIPELINE", base], ["RFQ", <RfqBoard key="r" />]]} />,
+  "order-pipeline": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PIPELINE", base], ["RFQ", <RfqBoard key="r" />], ["COMMUNITY SHARES", <CommunityShares key="cs" />]]} />,
   "menu-builder": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["PRICE LISTS", <PriceLists key="p" />]]} />,
   "cooperative-purchase": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["GROUP BUYS", base], ["ORDER CYCLES", <OrderCycles key="c" accent={accent} />], ["MY ACCOUNT", <MyCycleAccount key="m" accent={accent} />]]} />,
 

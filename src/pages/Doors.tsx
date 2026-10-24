@@ -362,11 +362,15 @@ function RoasterDoor({ farmerTools, roasterTools }: { farmerTools: Tool[]; roast
             <p className="deck mt-3 text-base">
               <strong className="text-ink">HOUSE</strong> from 5 bags / 300 kg · <strong className="text-ink">SEMI</strong> from 10 bags /
               600 kg · <strong className="text-ink">DE NOVO</strong> research lots, 6–18 months. Included with Roaster Pro ($79/mo); lots
-              are quoted per kg on the RFQ, with the farmer's $3.00/lb floor as the base.
+              are quoted per kg on the RFQ, with the farmer's $3.00/lb floor as the base. Under the minimum? Join a <strong className="text-ink">Community Composition</strong> —
+              25 or 50 kg shares of a pooled lot, priced per kg, or share your own profile for others to join.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <GhostButton to="/app/biz?tier=roaster&tool=recipe-versioning&tab=flavor-foundry" accent={c}>
                 OPEN THE FOUNDRY
+              </GhostButton>
+              <GhostButton to="/app/market?tab=community" accent={c}>
+                COMMUNITY COMPOSITIONS
               </GhostButton>
               <GhostButton to="/pricing" accent={c}>
                 ROASTER PRO

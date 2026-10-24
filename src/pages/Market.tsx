@@ -28,8 +28,9 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { LocationLink } from "@/components/map/Location";
 import PayButton from "@/components/payments/PayButton";
+import { CommunityCompositions } from "@/components/foundry/CommunityCompositions";
 
-type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "brave" | "rfq" | "orders" | "map";
+type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "community" | "brave" | "rfq" | "orders" | "map";
 
 const TABS: [TabKey, string][] = [
   ["lots", "LOTS"],
@@ -37,6 +38,7 @@ const TABS: [TabKey, string][] = [
   ["group", "GROUP BUYS"],
   ["cherry", "CHERRY BULK"],
   ["foundry", "FLAVOR FOUNDRY"],
+  ["community", "COMMUNITY COMPOSITIONS"],
   ["brave", "BRAVE FEW"],
   ["rfq", "BUYER REQUESTS"],
   ["orders", "MY ORDERS"],
@@ -1290,6 +1292,7 @@ export default function Market() {
         {tab === "map" && <MemberMap />}
         {tab === "cherry" && <CherryBulkTab rows={market.cherry} lots={market.lots} tier={tier} />}
         {tab === "foundry" && <FoundryEntry accent={accent} onOpen={() => setFoundryOpen(true)} />}
+        {tab === "community" && <CommunityCompositions accent={accent} />}
         {tab === "brave" && <BraveFewTab lots={market.lots} onOpenLot={setOpenLot} />}
         {tab === "rfq" && <SupplierRfqs accent={accent} />}
         {tab === "products" && <NetworkCatalog accent={accent} />}
