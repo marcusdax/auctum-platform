@@ -1,14 +1,15 @@
-/** Post composer: text with @mentions and #topics, up to 10 photos, one video, go live, attach a lot. */
+/** Post composer: text with @mentions and #topics, up to 10 photos, one video, go live, attach a lot, convene a cupping table. */
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ImagePlus, Radio, Video, X } from "lucide-react";
+import { Coffee, ImagePlus, Radio, Video, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import {
-  createPost, deleteVideo, imageUrl, liveCreate, mediaConfig, searchMembers, uploadImage, uploadVideo, type MemberCard, type StreamRef,
+  createPost, deleteVideo, imageUrl, liveCreate, mediaConfig, searchMembers, uploadImage, uploadVideo, type CuppingGroup, type MemberCard, type StreamRef,
 } from "@/lib/social/api";
 import { Avatar } from "@/components/social/ui";
 import { Err } from "@/components/oss/kit";
+import { NewCuppingGroup } from "@/components/social/CuppingGroups";
 
 type Lot = { id: string; name: string; origin: string | null };
 
@@ -29,6 +30,7 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
   const [mentions, setMentions] = useState<MemberCard[]>([]);
   const [suggest, setSuggest] = useState<MemberCard[]>([]);
   const [liveTitle, setLiveTitle] = useState<string | null>(null);
+  const [cupping, setCupping] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -115,7 +117,7 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
     setVideo(null);
   };
   const reset = () => {
-    setText(""); setImages([]); setVideo(null); setLot(""); setMentions([]); setFocus(false); setLiveTitle(null);
+    setText(""); setImages([]); setVideo(null); setLot(""); setMentions([]); setFocus(false); setLiveTitle(null); setCupping(false);
   };
 
   const submit = async () => {
@@ -140,6 +142,21 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
       const r = await liveCreate(spaceId, liveTitle.trim(), stream);
       reset();
       onPosted(r.postId);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  // the table is convened with the attached lot (if any); the announcement post carries the lot —
+  // true "cupping"-kind posts stay system-published when the table closes (space_post_check trigger)
+  const cupped = async (g: CuppingGroup) => {
+    setErr(null);
+    setBusy(true);
+    try {
+      const id = await createPost({ spaceId, streamId: stream, body: `Convened a cupping table for ${g.lot.name}: ${g.name} — certified cuppers, take a seat.`, lotId: g.lot.id });
+      reset();
+      onPosted(id);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -199,6 +216,13 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
           <button type="button" onClick={() => setLiveTitle(null)} className="font-mono text-[10px] uppercase text-slate underline">CANCEL</button>
         </div>
       )}
+      {cupping && (
+        <div className="mt-2 space-y-2">
+          {/* the existing cupping flow — convene form, certified-cupper gate and lot picker included */}
+          <NewCuppingGroup accent={accent} presetLot={lot || null} startOpen onCreated={(g) => void cupped(g)} />
+          <button type="button" onClick={() => setCupping(false)} className="font-mono text-[10px] uppercase text-slate underline">CANCEL</button>
+        </div>
+      )}
 
       {focus && (
         <div className="mt-2 flex flex-wrap gap-3">
@@ -234,6 +258,10 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
         <button type="button" onClick={() => { setFocus(true); if (videoOn) setLiveTitle(""); else setErr("live video is not switched on yet — a platform admin adds the Cloudflare Stream keys in Settings"); }}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate hover:bg-[var(--hairline)] hover:text-ink">
           <Radio size={16} style={{ color: "#c0392b" }} /> LIVE
+        </button>
+        <button type="button" onClick={() => { setFocus(true); setCupping((v) => !v); }}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate hover:bg-[var(--hairline)] hover:text-ink">
+          <Coffee size={16} style={{ color: "#8a5a2b" }} /> CUPPING
         </button>
         <button type="button" onClick={() => void submit()} disabled={!canPost}
           className="ml-auto rounded-full px-5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--parchment)] transition-opacity disabled:opacity-40" style={{ background: accent }}>
