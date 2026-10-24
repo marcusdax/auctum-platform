@@ -479,7 +479,7 @@ export function PriceLists() {
     const pct = Number(nf.pct);
     const min = Number(nf.min || 0);
     if (!nf.name.trim() || !nf.group.trim() || !(pct >= 0 && pct <= 60) || min < 0) return setErr("NAME, GROUP, A 0–60% DISCOUNT AND A MINIMUM ≥ 0 ARE REQUIRED.");
-    await lists.insert({ owner_id: ROASTER_ID, name: nf.name.trim(), customer_group: group.toLowerCase(), discount_pct: pct, min_kg: min, active: true, created_at: new Date().toISOString() });
+    await lists.insert({ owner_id: ROASTER_ID, name: nf.name.trim(), customer_group: nf.group.trim().toLowerCase(), discount_pct: pct, min_kg: min, active: true, created_at: new Date().toISOString() });
     setNf({ name: "", group: "", pct: "", min: "" });
   };
 
