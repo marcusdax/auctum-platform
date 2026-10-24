@@ -10,6 +10,7 @@ const LINKS = [
   { to: "/trust", label: "TRUST" },
   { to: "/pricing", label: "PRICING" },
   { to: "/market", label: "MARKET" },
+  { to: "/funnel", label: "SALES FUNNEL" },
   { to: "/learn", label: "LEARN" },
 ];
 

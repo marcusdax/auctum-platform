@@ -4,7 +4,7 @@ import WaxSeal from "@/components/WaxSeal";
 import PersonaSwitcher from "@/components/app/PersonaSwitcher";
 import { usePersona, TIER_COLORS } from "@/components/app/persona";
 
-type Primitive = "feed" | "trust" | "biz" | "market" | "learn";
+type Primitive = "feed" | "trust" | "biz" | "market" | "learn" | "funnel";
 
 /** Global app footer (app.md S6) — hairline, mono colophon, slow seal. */
 function AppFooter() {
