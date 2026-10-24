@@ -105,3 +105,17 @@ export const EDUCATION_CATALOG: CatalogCourse[] = [
       "legalReviewRequired": false
      }
     ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000002",
+      "kind": "practical",
+      "title": "A2 aroma identification practical",
+      "policyRef": "sensoryAcuityPass",
+      "itemCount": 0,
+      "recurring": false
+     }
+    ]
+   }
+  ]
+ }
+];
