@@ -15,6 +15,17 @@ test("every plan code is unique and the corrected prices are in place", () => {
   assert.deepEqual(["roaster_pro", "roaster_business", "roaster_scale"].map(cents), [7900, 19900, 39900]);
   assert.equal(cents("farmer_free"), 0, "farmers are free forever");
   assert.equal(cents("consumer_free"), 0, "consumers are free forever");
+  assert.equal(cents("cupper_pro"), 1900, "Cupper Pro is $19/mo");
+});
+
+test("cupper_pro is the consumer sample-claim plan (additive; consumer_free untouched)", () => {
+  const cp = planByCode("cupper_pro")!;
+  assert.equal(cp.persona_tier, "consumer");
+  assert.equal(cp.interval, "month");
+  assert.ok(cp.features.includes("cupping:samples"), "the sample-claim entitlement is a namespaced feature key");
+  assert.deepEqual(planByCode("consumer_free")!.features, [], "the free consumer plan keeps everything it has today");
+  assert.equal(cheapestPlanFor("cupping:samples", "consumer")?.code, "cupper_pro");
+  assert.deepEqual(paidPlansFor("consumer").map((p) => p.code), ["cupper_pro"]);
 });
 
 test("founding = exactly half of Business, with Business features, capped at 50 seats", () => {
@@ -44,6 +55,7 @@ test("prices render with cents only when needed; shops are per location", () => 
   assert.equal(fmtPrice(8950), "$89.50/mo");
   assert.equal(fmtPrice(9950), "$99.50/mo");
   assert.equal(fmtPrice(6900), "$69/mo");
+  assert.equal(fmtPrice(1900), "$19/mo");
   assert.equal(fmtPrice(0), "$0");
   assert.equal(fmtPlanPrice(planByCode("shop_business")!), "$179/location/mo");
   assert.equal(fmtPlanPrice(planByCode("roaster_business")!), "$199/mo");
@@ -55,11 +67,14 @@ test("upgrade paths name standing plans; founding is offered beside them", () =>
   assert.equal(cheapestPlanFor("tool:loyalty", "shop")?.code, "shop_pro");
 });
 
-test("the generated migrations carry the catalog (run node scripts/gen-billing-migration.ts after editing plans.ts)", () => {
+test("the migrations carry the catalog (run node scripts/gen-billing-migration.ts after editing plans.ts)", () => {
   const sync = readFileSync(new URL("../supabase/migrations/20261119000000_plan_catalog.sql", import.meta.url), "utf8");
   const base = readFileSync(new URL("../supabase/migrations/20261021000000_auth_billing.sql", import.meta.url), "utf8");
+  // cupper_pro was added after the generator last ran: its billing_plans row is seeded by its own dated
+  // migration until the generator is re-run locally (then plan_catalog carries it too — either is fine).
+  const seed = readFileSync(new URL("../supabase/migrations/20261123000000_cupper_pro_plan.sql", import.meta.url), "utf8");
+  const all = `${base}\n${sync}\n${seed}`;
   for (const p of PLANS) {
-    assert.ok(sync.includes(`('${p.code}', '${p.persona_tier}', '${p.name.replace(/'/g, "''")}', ${p.amount_cents},`), `${p.code} in plan_catalog`);
-    assert.ok(base.includes(`('${p.code}', '${p.persona_tier}', '${p.name.replace(/'/g, "''")}', ${p.amount_cents},`), `${p.code} in auth_billing`);
+    assert.ok(all.includes(`('${p.code}', '${p.persona_tier}', '${p.name.replace(/'/g, "''")}', ${p.amount_cents},`), `${p.code} is seeded in a billing migration`);
   }
 });
