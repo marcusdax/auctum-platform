@@ -225,6 +225,8 @@ export const playerUrl = (host: string | null, uid: string) => (host ? `${host}/
 /* ------------------------------------------------------------------ cupping groups */
 
 export const cuppingForSpace = (spaceId: string) => rpc<CuppingGroup[]>("cupping_groups_for_space", { p_space: spaceId });
+/** Closed public cupping panels for a lot, newest first — the score cards on /scan/:lot. Anon-readable. */
+export const cuppingForLot = (lotId: string) => rpc<CuppingGroup[]>("cupping_groups_for_lot", { p_lot: lotId });
 export const cuppingOpen = () => rpc<CuppingGroup[]>("cupping_groups_open");
 export const cuppingDetail = (id: string) => rpc<CuppingGroup | null>("cupping_group_detail", { p_group: id });
 export const isCertifiedCupper = (userId: string) => rpc<boolean>("is_certified_cupper", { p_user: userId });

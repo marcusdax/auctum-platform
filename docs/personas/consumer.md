@@ -48,6 +48,14 @@ On **Feed → Spaces**, **Follow** a farm or roaster to see their posts, photos,
 - Open **Feed** and press **Follow** on farms, roasters and shops; the **Following** filter shows only them.
 - **Spaces:** join public spaces such as a farm's space to see harvest and drying updates. Trade spaces show their description only; the farmers-only space is hidden.
 
+## 4b. Cupping score cards and cupping yourself
+
+A lot's scan page shows every **closed public cupping panel** for it — total score, the ten SCA attributes, descriptors, and who cupped it. These are social cupping tables, distinct from a roaster's own QC score: certified cuppers convene them publicly, scores stay blind until the table closes, and the result joins the lot's public record once the farmer and roaster accept it.
+
+Hold a **CUPPER_TIER_1** or **CUPPER_TIER_2** credential (free, earned in Learn → Track A) and you can convene your own table — **CUP THIS LOT** on a scan page, or **CUPPING** in the Feed composer, opens the convene form pre-tagged with that lot.
+
+**Cupper Pro ($19/mo, optional):** for certified cuppers who want to taste more. Up to 3 sample packages a month from roasters and shops on the platform, on top of everything free. Subscribe from **Pricing** or **Settings → Plan & billing**.
+
 ## 5. Public profiles
 
 Every farm, roaster and shop has a public page at `/p/<handle>` — their lots, cupping scores, reviews and ledger, "coffee LinkedIn with receipts." A handle that doesn't exist shows *"No party on the ledger"* rather than someone else's page.

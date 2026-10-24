@@ -1481,7 +1481,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
 
         // plan catalog reached the database
         const cat = sql("select string_agg(code || ':' || amount_cents, ',' order by code) from billing_plans where amount_cents > 0");
-        ok(cat === "roaster_business:19900,roaster_founding:9950,roaster_pro:7900,roaster_scale:39900,shop_business:17900,shop_founding:8950,shop_pro:6900,shop_scale:34900", "the corrected catalog is in billing_plans", cat);
+        ok(cat === "cupper_pro:1900,roaster_business:19900,roaster_founding:9950,roaster_pro:7900,roaster_scale:39900,shop_business:17900,shop_founding:8950,shop_pro:6900,shop_scale:34900", "the corrected catalog is in billing_plans", cat);
         ok(sql("select string_agg(code, ',' order by code) from billing_plans where seat_limit = 50") === "roaster_founding,shop_founding", "founding plans carry the 50-seat limit");
         const joined = await rpc("join_brand_waitlist", { p_email: `brand-${run}@importer.test`, p_organization: "Importer" });
         const anonRead = await rest("brand_waitlist");

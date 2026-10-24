@@ -19,7 +19,8 @@ export type PlanCode =
   | "shop_pro"
   | "shop_business"
   | "shop_scale"
-  | "shop_founding";
+  | "shop_founding"
+  | "cupper_pro";
 
 export interface Plan {
   code: PlanCode;
@@ -74,6 +75,16 @@ const uniq = (xs: string[]) => [...new Set(xs)];
 export const PLANS: Plan[] = [
   { code: "farmer_free", persona_tier: "farmer", name: "Farmer", amount_cents: 0, interval: "month", rank: 0, blurb: "Free forever — every farmer tool, your products and orders, buyers CRM and buyer updates, Learn, Feed, Trust.", features: [...FARMER_TOOLS, ...FARMER_BIZ_FEATURES] },
   { code: "consumer_free", persona_tier: "consumer", name: "Cupper", amount_cents: 0, interval: "month", rank: 0, blurb: "Free — Trust home, scan-to-story, follow, Feed, Learn.", features: [] },
+  {
+    code: "cupper_pro",
+    persona_tier: "consumer",
+    name: "Cupper Pro",
+    amount_cents: 1900,
+    interval: "month",
+    rank: 1,
+    blurb: "Everything free, plus up to 3 sample packages a month from roasters and shops on the platform — for certified cuppers (CUPPER_TIER_1 or CUPPER_TIER_2, earned free in Learn).",
+    features: ["cupper:samples"],
+  },
   {
     code: "roaster_pro",
     persona_tier: "roaster",

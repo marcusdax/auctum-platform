@@ -236,6 +236,7 @@ function WorkedReceipt() {
 /** Card copy per plan code — prices, names and order always come from the catalog (src/lib/plans.ts). */
 const HIGHLIGHTS: Partial<Record<PlanCode, { flag?: string; features: string[] }>> = {
   consumer_free: { features: ["TRUST HOME", "SCAN-TO-STORY", "FOLLOW GRAPH", "FEED", "LEARN BASICS"] },
+  cupper_pro: { flag: "FOR CERTIFIED CUPPERS", features: ["EVERYTHING IN CUPPER", "UP TO 3 SAMPLE PACKAGES / MONTH", "FROM ROASTERS + SHOPS ON AUCTUM", "REQUIRES A CUPPING CREDENTIAL — FREE IN LEARN"] },
   roaster_pro: { features: ["10 ROASTER TOOLS", "INHERITED FARMER LAYER", "LOT VERIFICATION + INTAKE QC", "RECIPE VERSIONING + ARTISAN / CROASTER", "ORDER PIPELINE + RFQ", "GROUP BUYING + ORDER CYCLES"] },
   roaster_business: { flag: "MOST ROASTERS", features: ["EVERYTHING IN PRO", "EMAIL CAMPAIGNS + AUTOMATIONS", "LICENSE COMPLIANCE (DISTILLERS)", "MULTI-SEAT"] },
   roaster_scale: { flag: "MULTI-FACILITY", features: ["EVERYTHING IN BUSINESS", "SEVERAL FACILITIES, ONE ACCOUNT", "TEAM SEATS", "CUSTOM VOLUME"] },

@@ -483,6 +483,8 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 
 Design and amendments: `docs/payments/SPRINT-PLAN.md`. Migrations `20261119000000_plan_catalog` → `20261122000000_rls_tightening`.
 
+**Changing the plan catalog after the first hosted deploy:** edit `src/lib/plans.ts`, run `node scripts/gen-billing-migration.ts` (regenerates `20261021000000_auth_billing.sql` and `20261119000000_plan_catalog.sql` in place — correct for a fresh database, but a database that has already applied those timestamps never re-runs them). To reach an already-migrated database (hosted), copy the regenerated `20261119000000_plan_catalog.sql` body into a new, freshly dated migration (`supabase/migrations/<today>_catalog_sync.sql`) — it is a full idempotent upsert of the whole catalog, so replaying it is always safe, even against a database several catalog versions behind. See `20261124000000_catalog_sync.sql` for the pattern.
+
 ### How money moves
 - Charges are **direct charges** on the seller's own Stripe account (Stripe-dashboard accounts via Account Links). The seller is merchant of record: refunds, disputes and Stripe's processing fee hit their balance. Auctum's `application_fee_amount` = marketplace take + platform margin.
 - `payment_quote(kind, ref)` (SQL) is the only source of amounts. `create-payment-intent` copies it; `payments-webhook` settles through `settle_payment` (transition-guarded, one transparency-log leaf, two `fee_ledger` rows). Refunds return the take in proportion (the webhook refunds that part of the application fee); the margin is kept.

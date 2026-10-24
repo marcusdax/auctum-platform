@@ -15,7 +15,8 @@ import { CountUp, FadeUp } from "@/components/proof/motion";
 import { EASE, sharePctForScore } from "@/components/proof/utils";
 import { fetchCuppingScores, fetchLotByCode, fetchTrustBadges, slugify } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
-import { isCertifiedCupper } from "@/lib/social/api";
+import { cuppingForLot, isCertifiedCupper, type CuppingGroup } from "@/lib/social/api";
+import CuppingScoreCard from "@/components/social/CuppingScoreCard";
 import {
   recordScanEvent,
   resolveProfileId,
@@ -377,6 +378,36 @@ function PeopleSection({ lot, badges }: { lot: Lot; badges: TrustBadge[] }) {
               )}
             </div>
           </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ---------------- S3a — cupping score cards (closed public panels) ---------------- */
+
+function CuppingResultsSection({ lot }: { lot: Lot }) {
+  const [groups, setGroups] = useState<CuppingGroup[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void cuppingForLot(lot.id)
+      .then((g) => alive && setGroups(g))
+      .catch(() => alive && setGroups([]));
+    return () => {
+      alive = false;
+    };
+  }, [lot.id]);
+
+  if (!groups || groups.length === 0) return null;
+  return (
+    <section aria-label="Cupping score cards" className="mt-14">
+      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-consumer)]">
+        CUPPING RESULTS — {groups.length} CLOSED {groups.length === 1 ? "PANEL" : "PANELS"}
+      </p>
+      <div className="mt-4 space-y-4">
+        {groups.map((g) => (
+          <CuppingScoreCard key={g.id} group={g} accent="var(--c-consumer)" />
         ))}
       </div>
     </section>
@@ -772,6 +803,7 @@ export default function ScanPage() {
       <AutopsySection lot={lot} />
       <PeopleSection lot={lot} badges={orderedBadges} />
       <LotPlots lotId={lot.id} />
+      <CuppingResultsSection lot={lot} />
       <CupLotSection lot={lot} />
       <TipSection lot={lot} />
       <ChainCtaSection lot={lot} badges={orderedBadges} />
