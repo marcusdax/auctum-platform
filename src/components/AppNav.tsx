@@ -23,6 +23,7 @@ const PRIMITIVES = [
   { key: "biz", label: "BIZ", to: "/app/biz", icon: "/icon-biz.svg" },
   { key: "market", label: "MARKET", to: "/app/market", icon: "/icon-market.svg" },
   { key: "learn", label: "LEARN", to: "/app/learn", icon: "/icon-learn.svg" },
+  { key: "funnel", label: "FUNNEL", to: "/app/funnel", icon: "/icon-funnel.svg" },
 ] as const;
 
 const PILLAR_BY_PRIMITIVE: Record<string, string> = {
@@ -30,6 +31,7 @@ const PILLAR_BY_PRIMITIVE: Record<string, string> = {
   learn: "PILLAR — SOCIAL & PROFESSIONAL COMMUNITY",
   biz: "PILLAR — SMALL BUSINESS MANAGEMENT",
   market: "PILLAR — SMALL BUSINESS MANAGEMENT",
+  funnel: "PILLAR — SMALL BUSINESS MANAGEMENT",
   trust: "PILLAR — BOTH / THE HUB",
 };
 
@@ -42,8 +44,9 @@ export function PillarWatermark({ primitive }: { primitive: keyof typeof PILLAR_
 }
 
 /**
- * §5.2 AppNav — the five primitives, locked at five icons.
- * Desktop: left rail. Mobile: bottom bar, 56px touch targets.
+ * §5.2 AppNav — the five primitives plus SALES FUNNEL (approved 2026-10-24), locked at six icons.
+ * Desktop: left rail. Mobile: bottom bar, 56px tall; six equal columns keep each target ≥ 60px wide
+ * at 360px, and labels shrink to 7px tracking so FUNNEL fits. Do not add a seventh — nest instead.
  * Includes the demo persona switcher (design.md §6).
  */
 export default function AppNav() {
@@ -142,7 +145,7 @@ export default function AppNav() {
           )}
         </div>
 
-        {/* five primitives */}
+        {/* six primitives */}
         <div className="flex flex-1 flex-col justify-center gap-1 px-1">{items.map(railItem)}</div>
 
         {/* bottom: settings + expand tier */}
@@ -169,23 +172,23 @@ export default function AppNav() {
             <span
               key={p.key}
               title="Consumers inherit transparency, not tools."
-              className="flex h-14 flex-1 cursor-not-allowed flex-col items-center justify-center gap-0.5 opacity-50"
+              className="flex h-14 min-w-0 flex-1 cursor-not-allowed flex-col items-center justify-center gap-0.5 opacity-50"
             >
               {icon(p.icon, false, true)}
-              <span className="font-mono text-[8px] font-medium uppercase tracking-[0.14em] text-slate">{p.label}</span>
+              <span className="font-mono text-[8px] font-medium uppercase tracking-[0.08em] text-slate">{p.label}</span>
             </span>
           ) : (
             <NavLink
               key={p.key}
               to={p.to}
-              className="flex h-14 flex-1 flex-col items-center justify-center gap-0.5 border-t-2"
+              className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-t-2"
               style={({ isActive }) => ({ borderTopColor: isActive ? accent : "transparent" })}
             >
               {({ isActive }) => (
                 <>
                   {icon(p.icon, isActive, false)}
                   <span
-                    className="font-mono text-[8px] font-medium uppercase tracking-[0.14em]"
+                    className="font-mono text-[8px] font-medium uppercase tracking-[0.08em]"
                     style={{ color: isActive ? accent : "var(--slate)" }}
                   >
                     {p.label}

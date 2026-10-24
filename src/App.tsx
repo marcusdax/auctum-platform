@@ -13,6 +13,7 @@ import AppHome from "@/pages/AppHome";
 import Feed from "@/pages/Feed";
 import Biz from "@/pages/Biz";
 import Market from "@/pages/Market";
+import Funnel from "@/pages/Funnel";
 import Learn from "@/pages/Learn";
 import Account from "@/pages/Account";
 import Copartner from "@/components/copartner/Copartner";
@@ -73,6 +74,8 @@ export default function App() {
         <Route path="/app/feed" element={<Feed />} />
         <Route path="/app/biz" element={<Biz />} />
         <Route path="/app/market" element={<Market />} />
+        <Route path="/app/funnel" element={<Funnel />} />
+        <Route path="/funnel" element={<Navigate to="/app/funnel" replace />} />
         <Route path="/app/learn" element={<Learn />} />
         <Route path="/app/settings" element={<Settings />} />
         <Route path="/app/map" element={<MapPage />} />

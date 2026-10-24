@@ -72,9 +72,15 @@ const ROASTER_BUSINESS = [...ROASTER_PRO_TOOLS, "tool:compliance-license", "seat
 const SCALE_EXTRAS = ["seats:multi", "locations:multi"];
 const uniq = (xs: string[]) => [...new Set(xs)];
 
+/** Sales Funnel (src/lib/funnel.ts): board + referral free for every persona; capture on Pro; nurture + attribution on Business; multi-location on Scale. */
+const FUNNEL_FREE = ["funnel:board", "funnel:referral"];
+const FUNNEL_PRO = [...FUNNEL_FREE, "funnel:capture"];
+const FUNNEL_BUSINESS = [...FUNNEL_PRO, "funnel:nurture", "funnel:attribution"];
+const FUNNEL_SCALE = [...FUNNEL_BUSINESS, "funnel:multi-location"];
+
 export const PLANS: Plan[] = [
-  { code: "farmer_free", persona_tier: "farmer", name: "Farmer", amount_cents: 0, interval: "month", rank: 0, blurb: "Free forever — every farmer tool, your products and orders, buyers CRM and buyer updates, Learn, Feed, Trust.", features: [...FARMER_TOOLS, ...FARMER_BIZ_FEATURES] },
-  { code: "consumer_free", persona_tier: "consumer", name: "Cupper", amount_cents: 0, interval: "month", rank: 0, blurb: "Free — Trust home, scan-to-story, follow, Feed, Learn.", features: [] },
+  { code: "farmer_free", persona_tier: "farmer", name: "Farmer", amount_cents: 0, interval: "month", rank: 0, blurb: "Free forever — every farmer tool, your products and orders, buyers CRM and buyer updates, Learn, Feed, Trust.", features: [...FARMER_TOOLS, ...FARMER_BIZ_FEATURES, ...FUNNEL_FREE] },
+  { code: "consumer_free", persona_tier: "consumer", name: "Cupper", amount_cents: 0, interval: "month", rank: 0, blurb: "Free — Trust home, scan-to-story, follow, Feed, Learn.", features: [...FUNNEL_FREE] },
   {
     code: "cupper_pro",
     persona_tier: "consumer",
@@ -83,7 +89,7 @@ export const PLANS: Plan[] = [
     interval: "month",
     rank: 1,
     blurb: "Everything free, plus up to 3 sample packages a month from roasters and shops on the platform — for certified cuppers (CUPPER_TIER_1 or CUPPER_TIER_2, earned free in Learn).",
-    features: ["cupper:samples"],
+    features: ["cupper:samples", ...FUNNEL_FREE],
   },
   {
     code: "roaster_pro",
@@ -93,7 +99,7 @@ export const PLANS: Plan[] = [
     interval: "month",
     rank: 1,
     blurb: "Ten roaster tools: lot verification & intake QC, recipe versioning & Artisan import, catalog & price lists, counterparty score, order pipeline & RFQ, cooperative purchase & order cycles, marketing composer, products & storefront, sales orders & invoices, customer feed & CRM.",
-    features: [...ROASTER_PRO_TOOLS, ...ROASTER_PRO_BIZ],
+    features: [...ROASTER_PRO_TOOLS, ...ROASTER_PRO_BIZ, ...FUNNEL_PRO],
   },
   {
     code: "roaster_business",
@@ -103,7 +109,7 @@ export const PLANS: Plan[] = [
     interval: "month",
     rank: 2,
     blurb: "Everything in Pro + email campaigns and automations, License Compliance (distillers), multi-seat.",
-    features: ROASTER_BUSINESS,
+    features: [...ROASTER_BUSINESS, ...FUNNEL_BUSINESS],
   },
   {
     code: "roaster_scale",
@@ -113,7 +119,7 @@ export const PLANS: Plan[] = [
     interval: "month",
     rank: 3,
     blurb: "Everything in Business for multi-facility roasters — several facilities and a team on one account; custom volume.",
-    features: uniq([...ROASTER_BUSINESS, ...SCALE_EXTRAS]),
+    features: uniq([...ROASTER_BUSINESS, ...SCALE_EXTRAS, ...FUNNEL_SCALE]),
   },
   {
     code: "roaster_founding",
@@ -123,7 +129,7 @@ export const PLANS: Plan[] = [
     interval: "month",
     rank: 2,
     blurb: "Roaster Business at half price, locked for 24 months — for the first 50 paying members, with the Founding Member badge.",
-    features: ROASTER_BUSINESS,
+    features: [...ROASTER_BUSINESS, ...FUNNEL_BUSINESS],
     founding: true,
   },
   {
@@ -135,7 +141,7 @@ export const PLANS: Plan[] = [
     rank: 1,
     perLocation: true,
     blurb: "All 14 shop tools: POS & inventory, online store & orders, vendors, menu engineering & recipe costing, loyalty, punch cards & referrals, QR print batches, reviews, SEO & schema, story ledger, procurement.",
-    features: [...SHOP_TOOLS, "biz:orders", "biz:products"],
+    features: [...SHOP_TOOLS, "biz:orders", "biz:products", ...FUNNEL_PRO],
   },
   {
     code: "shop_business",
@@ -146,7 +152,7 @@ export const PLANS: Plan[] = [
     rank: 2,
     perLocation: true,
     blurb: "Everything in Shop Pro + email campaigns, automations, CRM and multi-location.",
-    features: SHOP_BUSINESS,
+    features: [...SHOP_BUSINESS, ...FUNNEL_BUSINESS],
   },
   {
     code: "shop_scale",
@@ -157,7 +163,7 @@ export const PLANS: Plan[] = [
     rank: 3,
     perLocation: true,
     blurb: "Everything in Business for groups and franchises — multi-seat teams across locations; custom pricing from 5 locations.",
-    features: uniq([...SHOP_BUSINESS, ...SCALE_EXTRAS]),
+    features: uniq([...SHOP_BUSINESS, ...SCALE_EXTRAS, ...FUNNEL_SCALE]),
   },
   {
     code: "shop_founding",
@@ -168,7 +174,7 @@ export const PLANS: Plan[] = [
     rank: 2,
     perLocation: true,
     blurb: "Shop Business at half price, locked for 24 months — for the first 50 paying members, with the Founding Member badge.",
-    features: SHOP_BUSINESS,
+    features: [...SHOP_BUSINESS, ...FUNNEL_BUSINESS],
     founding: true,
   },
 ];
