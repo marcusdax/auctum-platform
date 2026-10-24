@@ -14,6 +14,7 @@ import Feed from "@/pages/Feed";
 import Biz from "@/pages/Biz";
 import Market from "@/pages/Market";
 import Funnel from "@/pages/Funnel";
+import { usePartnerAttribution } from "@/lib/usePartnerAttribution";
 import Learn from "@/pages/Learn";
 import Account from "@/pages/Account";
 import Copartner from "@/components/copartner/Copartner";
@@ -59,6 +60,7 @@ function useReferralCapture() {
 export default function App() {
   useLenis();
   useReferralCapture();
+  usePartnerAttribution();
   return (
     <Layout>
       <Routes>

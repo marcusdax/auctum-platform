@@ -24,6 +24,7 @@ import {
   weakestStage,
 } from "@/lib/funnel";
 import type { FunnelSource, FunnelStage } from "@/lib/funnel";
+import PartnerPanel from "@/components/billing/PartnerPanel";
 
 async function count(table: string, apply?: (q: any) => any): Promise<number> { // eslint-disable-line @typescript-eslint/no-explicit-any
   let q = supabase.from(table).select("id", { count: "exact", head: true });
@@ -139,6 +140,11 @@ export default function Funnel() {
               );
             })}
           </div>
+        </section>
+
+        <section className="mt-10" aria-label="Referral stage — AUCTUM referrals">
+          <p className="caption mb-3">REFERRAL · AUCTUM PARTNER LINK</p>
+          <PartnerPanel compact />
         </section>
       </main>
     </AppScaffold>
