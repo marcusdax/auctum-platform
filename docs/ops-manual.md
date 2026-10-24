@@ -97,7 +97,8 @@ This regenerates the SQL. For a project that already has the tables, write a new
    | Shop Business | $179 per location | `shop_business` |
    | Shop Scale | $349 per location | `shop_scale` |
    | Founding Shop (24 mo) | $89.50 per location | `shop_founding` |
-   Shop prices are per location: Checkout lets the buyer set the quantity. **Archive** (never delete) the old $49 / $149 prices — subscribers on them keep billing until they change plan. Enable the **Customer Portal** and allow switching between plans within a persona.
+   | Cupper Pro (consumer) | $19 | `cupper_pro` |
+   Shop prices are per location: Checkout lets the buyer set the quantity. Cupper Pro is the consumer plan — a single seat, not per location. **Archive** (never delete) the old $49 / $149 prices — subscribers on them keep billing until they change plan. Enable the **Customer Portal** and allow switching between plans within a persona.
 4. **Secrets:**
    ```bash
    supabase secrets set STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... SITE_URL=https://your-site
@@ -243,7 +244,7 @@ Local test of the free assistant: `npm run build && npx wrangler dev` (the AI bi
 - Knowledge bank: `docs/copartner/expert-profiles.md` (the owner-supplied expert profiles, one copy each, trade advice framed as lawful optimization) and `docs/copartner/platform-notes.md`, plus the README, persona guides, embedding status and the live tool/tab registry. After changing any of them run `node scripts/gen-copartner-knowledge.mjs`, then redeploy `copartner` and the Worker (`npx wrangler deploy`) — both read the generated chunks (`npm test` fails if the generated file is stale).
 - Cost control: a first question costs roughly 8k input tokens (persona + core + retrieved knowledge) instead of ~40k, follow-ups read the cached prefix; `copartner_usage` records requests and tokens per member per day, and `COPARTNER_DAILY_LIMIT` caps requests. Watch it with `select day, count(*) members, sum(requests), sum(output_tokens) from copartner_usage group by day order by day desc;`.
 - Without `ANTHROPIC_API_KEY` (and no backup) the panel says the Copartner is not switched on yet; nothing else changes.
-- **Backup model.** When Claude is unavailable — no key, credit exhausted (spend limit reached), rate-limited, overloaded or down — the same turn goes to a backup model over an OpenAI-compatible API, and the panel says so. Genuine request errors are not retried on the backup; the next turn tries Claude again. Set `FALLBACK_AI_API_KEY` and optionally `FALLBACK_AI_PROVIDER` (`gemini` default, `groq`, `openrouter`, `custom` + `FALLBACK_AI_BASE_URL`), `FALLBACK_AI_MODEL`, `FALLBACK_AI_FULL_KNOWLEDGE` (send the expert profiles; default on for Gemini, off for Groq/OpenRouter whose free daily token budgets are small), `FALLBACK_AI_MAX_TOKENS` (default 16000). The backup has no web search.
+- **Backup model.** When Claude is unavailable — no key, credit exhausted (spend limit reached), rate-limited, overloaded or down — the same turn goes to a backup model over an OpenAI-compatible API, and the panel says so. Genuine request errors are not retried on the backup; the next turn tries Claude again. Set `FALLBACK_AI_API_KEY` and optionally `FALLBACK_AI_PROVIDER` (`gemini` default, `groq`, `openrouter`, `custom` + `FALLBACK_AI_BASE_URL`), `FALLBACK_AI_MODEL`, `FALLBACK_AI_FULL_KNOWLEDGE` (send the expert profiles; default on for Gemini, off for Grok/OpenRouter whose free daily token budgets are small), `FALLBACK_AI_MAX_TOKENS` (default 16000). The backup has no web search.
 - **Gemini free tier terms:** Google may use free-tier prompts and answers to improve its products (humans may review them), and its terms allow only *paid* Gemini services for apps serving users in the EEA, Switzerland or the UK. For those members, either enable billing on the Gemini project (paid tier, not used for training) or use `FALLBACK_AI_PROVIDER=groq`.
 
 ### Scheduled jobs (pg_cron)
@@ -509,7 +510,7 @@ Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a 
 ### Go-live checklist
 1. Connect platform profile, KYC and branding in Stripe; register the Connect webhook; set the keys above (test mode first).
 2. Decide `PAYMENTS_PLATFORM_MARGIN_BPS`.
-3. Create the eight live plan prices (section 2b) and archive the old ones.
+3. Create the nine live plan prices (section 2b) and archive the old ones.
 4. Onboard one seller to `charges_enabled`, run a $1 live charge and a refund, then set `PAYMENTS_ENABLED=true`.
 5. Platform terms with the fee disclosure; pricing-change notice to existing subscribers.
 
