@@ -203,21 +203,40 @@ export function CuppingCard({ group, accent, onChange }: { group: CuppingGroup; 
   );
 }
 
-export function NewCuppingGroup({ accent, onCreated }: { accent: string; onCreated: (g: CuppingGroup) => void }) {
+export function NewCuppingGroup({ accent, presetLot = null, startOpen = false, onCreated }: { accent: string; presetLot?: string | null; startOpen?: boolean; onCreated: (g: CuppingGroup) => void }) {
   const { user } = useAuth();
   const [certified, setCertified] = useState<boolean | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen || !!presetLot);
   const [lots, setLots] = useState<{ id: string; name: string; origin: string | null }[]>([]);
-  const [f, setF] = useState({ lot: "", name: "", sessionAt: "", location: "", blind: true, max: 8, notes: "" });
+  const [f, setF] = useState({ lot: presetLot ?? "", name: "", sessionAt: "", location: "", blind: true, max: 8, notes: "" });
   const [roasterQ, setRoasterQ] = useState("");
   const [roasters, setRoasters] = useState<MemberCard[]>([]);
   const [roaster, setRoaster] = useState<MemberCard | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { if (user) void isCertifiedCupper(user.id).then(setCertified).catch(() => setCertified(false)); }, [user]);
+  // deep links (?cup=<lot id>) open the form pre-tagged with that lot
   useEffect(() => {
-    if (!open || lots.length) return;
-    void supabase.from("lots").select("id,name,origin").order("created_at", { ascending: false }).limit(100).then(({ data }) => setLots((data as typeof lots) ?? []));
-  }, [open, lots.length]);
+    if (!presetLot) return;
+    setOpen(true);
+    setF((x) => ({ ...x, lot: presetLot }));
+  }, [presetLot]);
+  useEffect(() => {
+    if (!open) return;
+    void (async () => {
+      const { data } = await supabase.from("lots").select("id,name,origin").order("created_at", { ascending: false }).limit(100);
+      let list = (data as typeof lots) ?? [];
+      // a pre-tagged lot may be older than the newest 100 — fetch it by id and put it first
+      if (presetLot && !list.some((l) => l.id === presetLot)) {
+        const { data: one } = await supabase.from("lots").select("id,name,origin").eq("id", presetLot).maybeSingle();
+        if (one) list = [one as (typeof list)[number], ...list];
+      }
+      setLots(list);
+      if (presetLot) {
+        const preset = list.find((l) => l.id === presetLot);
+        if (preset) setF((x) => ({ ...x, lot: presetLot, name: x.name || `${preset.name} panel` }));
+      }
+    })();
+  }, [open, presetLot]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const t = setTimeout(() => roasterSearch(roasterQ).then(setRoasters).catch(() => setRoasters([])), 200);
