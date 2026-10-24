@@ -316,6 +316,7 @@ function FarmerDoor({ tools }: { tools: Tool[] }) {
 /* ------------------------------------------------------------------ */
 
 const ROASTER_BENEFITS: Benefit[] = [
+  { name: "Author the lot itself", evidence: "FLAVOR FOUNDRY — NINE DIALS → RECIPE VERSION → RFQ" },
   { name: "Diversify the menu", evidence: "CATALOG BUILDER" },
   { name: "Market with proof", evidence: "BRANDED POST COMPOSER" },
   { name: "Buy without fear", evidence: "COUNTERPARTY SCORING — SCAMMER RESISTANT" },
@@ -350,6 +351,32 @@ function RoasterDoor({ farmerTools, roasterTools }: { farmerTools: Tool[]; roast
           <InheritedLayerPill fromTier="farmer" tools={farmerTools} autoExpandOnce />
           <p className="caption mt-6">NATIVE LAYER — 8 ROASTER TOOLS</p>
           <NativeToolCards tools={roasterTools} color={c} />
+          {/* Flavor Foundry — what it is, how to use it, what it costs */}
+          <div className="mt-8 border border-[var(--hairline)] p-5 md:p-6">
+            <p className="font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink">FLAVOR FOUNDRY — NINE DIALS. ONE AUTHORED LOT.</p>
+            <p className="deck mt-4 text-base">
+              Inside Recipe Versioning: turn nine process dials — ripeness, mucilage, strain, temperature, time, oxygen, agitation,
+              drying, rest — and four roast dials, and watch the predicted cup move across nine sensory families. Save the board as
+              the recipe's next hash-chained version, or brief the Foundry and get quotes from verified mills.
+            </p>
+            <p className="deck mt-3 text-base">
+              <strong className="text-ink">HOUSE</strong> from 5 bags / 300 kg · <strong className="text-ink">SEMI</strong> from 10 bags /
+              600 kg · <strong className="text-ink">DE NOVO</strong> research lots, 6–18 months. Included with Roaster Pro ($79/mo); lots
+              are quoted per kg on the RFQ, with the farmer's $3.00/lb floor as the base. Under the minimum? Join a <strong className="text-ink">Community Composition</strong> —
+              25 or 50 kg shares of a pooled lot, priced per kg, or share your own profile for others to join.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <GhostButton to="/app/biz?tier=roaster&tool=recipe-versioning&tab=flavor-foundry" accent={c}>
+                OPEN THE FOUNDRY
+              </GhostButton>
+              <GhostButton to="/app/market?tab=community" accent={c}>
+                COMMUNITY COMPOSITIONS
+              </GhostButton>
+              <GhostButton to="/pricing" accent={c}>
+                ROASTER PRO
+              </GhostButton>
+            </div>
+          </div>
           <div className="mt-8">
             <GhostButton to="/app?tier=roaster" accent={c}>
               ENTER AS ROASTER

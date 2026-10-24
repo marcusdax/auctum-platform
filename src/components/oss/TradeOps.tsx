@@ -298,7 +298,11 @@ export function RfqBoard() {
   const rfqs = useTable<Rfq>("rfqs", SEED_RFQS, { column: "created_at" });
   const quotes = useTable<RfqQuote>("rfq_quotes", SEED_RFQ_QUOTES, { column: "created_at" });
   const [sel, setSel] = useState<string>(SEED_RFQS[0].id);
-  const [rf, setRf] = useState({ title: "", spec: "", qty: "", needed: "" });
+  // a Flavor Foundry "REQUEST QUOTES" link arrives with ?rfq_title=&rfq_spec=&rfq_qty= prefilled
+  const [rf, setRf] = useState(() => {
+    const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+    return { title: q?.get("rfq_title") ?? "", spec: q?.get("rfq_spec") ?? "", qty: q?.get("rfq_qty") ?? "", needed: "" };
+  });
   const [qf, setQf] = useState({ supplier: "", price: "", lead: "", cup: "", badges: "0" });
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);

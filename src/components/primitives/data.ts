@@ -80,7 +80,7 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
   ],
   roaster: [
     { slug: "lot-verify", name: "Lot Verify", desc: "Badge evidence viewer.", ownerTier: "roaster" },
-    { slug: "recipe-versioning", name: "Recipe Versioning", desc: "Roast & fermentation recipes, diffed versions.", ownerTier: "roaster" },
+    { slug: "recipe-versioning", name: "Recipe Versioning", desc: "Roast & fermentation recipes, diffed versions — plus the Flavor Foundry: nine dials that design a lot and send it to RFQ.", ownerTier: "roaster" },
     { slug: "menu-builder", name: "Menu Builder", desc: "Catalog & menu diversification.", ownerTier: "roaster" },
     { slug: "counterparty-score", name: "Counterparty Score", desc: "Scammer-resistant counterparty checks.", ownerTier: "roaster" },
     { slug: "order-pipeline", name: "Order Pipeline", desc: "Offer → settled stages.", ownerTier: "roaster" },
