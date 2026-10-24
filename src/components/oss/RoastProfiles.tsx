@@ -36,6 +36,9 @@ export async function chainRoast(recipeId: string, prof: RoastProfile, latest: V
   const curve = sampleCurve(prof.bt, 48);
   const notes = [
     `${source} — ${prof.title}`,
+    prof.beans ? `beans ${prof.beans}` : null,
+    prof.roastDate ? `roasted ${prof.roastDate}` : null,
+    prof.roasterType ? `on ${prof.roasterType}` : null,
     m.turningPoint ? `TP ${mmss(m.turningPoint.t)} @ ${m.turningPoint.temp}°C` : null,
     m.dryEnd ? `DRY ${mmss(m.dryEnd.t)}` : null,
     m.fcStart ? `FCs ${mmss(m.fcStart.t)} @ ${m.fcStart.temp}°C` : null,
@@ -196,10 +199,10 @@ export function ArtisanImport() {
             </option>
           ))}
         </Sel>
-        <input ref={fileRef} type="file" accept=".alog,.json,text/plain" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
-        <input ref={batchRef} type="file" multiple accept=".alog,.json,text/plain" className="hidden" onChange={(e) => void importBatch(Array.from(e.target.files ?? []))} />
+        <input ref={fileRef} type="file" accept=".alog,.json" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
+        <input ref={batchRef} type="file" multiple accept=".alog,.json" className="hidden" onChange={(e) => void importBatch(Array.from(e.target.files ?? []))} />
         <Btn accent={ROASTER} onClick={() => fileRef.current?.click()}>
-          CHOOSE .ALOG FILE
+          CHOOSE .ALOG / .JSON FILE
         </Btn>
         <Btn accent={ROASTER} onClick={() => batchRef.current?.click()}>
           IMPORT A FOLDER OF ROASTS
@@ -214,6 +217,22 @@ export function ArtisanImport() {
         <div className="mt-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
             {fileName} · {profile.title} {profile.beans ? `· ${profile.beans}` : ""} · {profile.mode === "F" ? "°F → °C CONVERTED" : "°C"}
+          </p>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            {[
+              profile.roastDate && `ROASTED ${profile.roastDate}`,
+              profile.roasterType && `ROASTER ${profile.roasterType}`,
+              profile.operator && `OPERATOR ${profile.operator}`,
+              profile.weightIn != null && `IN ${profile.weightIn}${profile.weightUnit ?? ""}`,
+              profile.weightOut != null && `OUT ${profile.weightOut}${profile.weightUnit ?? ""}`,
+              profile.artisanVersion && `ARTISAN ${profile.artisanVersion}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {profile.notes && <p className="mt-1 whitespace-pre-line text-xs text-ink">{profile.notes}</p>}
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            PREVIEW — CHAINS INTO RECIPE VERSIONING AS: CHARGE → CHARGE TEMP · DROP BT → DROP TEMP · CHARGE→DROP → DURATION · BT CURVE (≤48 PTS) · EVENTS + DTR + LOSS → NOTES
           </p>
           <div className="mt-2">
             <LineChart
