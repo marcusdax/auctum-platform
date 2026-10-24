@@ -9,7 +9,17 @@
  */
 import type { PersonaTier } from "@/lib/fallback-data";
 
-export type PlanCode = "farmer_free" | "consumer_free" | "roaster_pro" | "roaster_business" | "shop_pro" | "shop_business";
+export type PlanCode =
+  | "farmer_free"
+  | "consumer_free"
+  | "roaster_pro"
+  | "roaster_business"
+  | "roaster_scale"
+  | "roaster_founding"
+  | "shop_pro"
+  | "shop_business"
+  | "shop_scale"
+  | "shop_founding";
 
 export interface Plan {
   code: PlanCode;
@@ -20,7 +30,14 @@ export interface Plan {
   rank: number; // higher rank includes lower ranks of the same tier
   blurb: string;
   features: string[];
+  /** shop plans are priced per location (checkout quantity = locations) */
+  perLocation?: boolean;
+  /** Founding-50: exactly half of Business, locked 24 months, closes after 50 founding subscriptions */
+  founding?: boolean;
 }
+
+/** Founding-50 terms (the catalog is the only place these numbers live). */
+export const FOUNDING = { seats: 50, lockMonths: 24 } as const;
 
 const tools = (...slugs: string[]) => slugs.map((s) => `tool:${s}`);
 
@@ -48,6 +65,11 @@ const SHOP_TOOLS = tools(
 
 /** Shop Business adds the marketing-automation layer inside Customer Feed. */
 export const SHOP_BUSINESS_FEATURES = ["shop:campaigns", "shop:automations", "shop:crm", "locations:multi"];
+const SHOP_BUSINESS = [...SHOP_TOOLS, "biz:orders", "biz:products", ...SHOP_BUSINESS_FEATURES, "biz:crm", "biz:campaigns", "biz:automations"];
+const ROASTER_BUSINESS = [...ROASTER_PRO_TOOLS, "tool:compliance-license", "seats:multi", ...ROASTER_PRO_BIZ, "biz:campaigns", "biz:automations"];
+/** Scale = Business + multi-seat and multi-location (SPEC §5.1). */
+const SCALE_EXTRAS = ["seats:multi", "locations:multi"];
+const uniq = (xs: string[]) => [...new Set(xs)];
 
 export const PLANS: Plan[] = [
   { code: "farmer_free", persona_tier: "farmer", name: "Farmer", amount_cents: 0, interval: "month", rank: 0, blurb: "Free forever — every farmer tool, your products and orders, buyers CRM and buyer updates, Learn, Feed, Trust.", features: [...FARMER_TOOLS, ...FARMER_BIZ_FEATURES] },
@@ -56,7 +78,7 @@ export const PLANS: Plan[] = [
     code: "roaster_pro",
     persona_tier: "roaster",
     name: "Roaster Pro",
-    amount_cents: 4900,
+    amount_cents: 7900,
     interval: "month",
     rank: 1,
     blurb: "Ten roaster tools: lot verification & intake QC, recipe versioning & Artisan import, catalog & price lists, counterparty score, order pipeline & RFQ, cooperative purchase & order cycles, marketing composer, products & storefront, sales orders & invoices, customer feed & CRM.",
@@ -66,19 +88,41 @@ export const PLANS: Plan[] = [
     code: "roaster_business",
     persona_tier: "roaster",
     name: "Roaster Business",
-    amount_cents: 14900,
+    amount_cents: 19900,
     interval: "month",
     rank: 2,
     blurb: "Everything in Pro + email campaigns and automations, License Compliance (distillers), multi-seat.",
-    features: [...ROASTER_PRO_TOOLS, "tool:compliance-license", "seats:multi", ...ROASTER_PRO_BIZ, "biz:campaigns", "biz:automations"],
+    features: ROASTER_BUSINESS,
+  },
+  {
+    code: "roaster_scale",
+    persona_tier: "roaster",
+    name: "Roaster Scale",
+    amount_cents: 39900,
+    interval: "month",
+    rank: 3,
+    blurb: "Everything in Business for multi-facility roasters — several facilities and a team on one account; custom volume.",
+    features: uniq([...ROASTER_BUSINESS, ...SCALE_EXTRAS]),
+  },
+  {
+    code: "roaster_founding",
+    persona_tier: "roaster",
+    name: "Founding Roaster (24 mo)",
+    amount_cents: 9950,
+    interval: "month",
+    rank: 2,
+    blurb: "Roaster Business at half price, locked for 24 months — for the first 50 paying members, with the Founding Member badge.",
+    features: ROASTER_BUSINESS,
+    founding: true,
   },
   {
     code: "shop_pro",
     persona_tier: "shop",
     name: "Shop Pro",
-    amount_cents: 4900,
+    amount_cents: 6900,
     interval: "month",
     rank: 1,
+    perLocation: true,
     blurb: "All 14 shop tools: POS & inventory, online store & orders, vendors, menu engineering & recipe costing, loyalty, punch cards & referrals, QR print batches, reviews, SEO & schema, story ledger, procurement.",
     features: [...SHOP_TOOLS, "biz:orders", "biz:products"],
   },
@@ -86,17 +130,47 @@ export const PLANS: Plan[] = [
     code: "shop_business",
     persona_tier: "shop",
     name: "Shop Business",
-    amount_cents: 14900,
+    amount_cents: 17900,
     interval: "month",
     rank: 2,
+    perLocation: true,
     blurb: "Everything in Shop Pro + email campaigns, automations, CRM and multi-location.",
-    features: [...SHOP_TOOLS, "biz:orders", "biz:products", ...SHOP_BUSINESS_FEATURES, "biz:crm", "biz:campaigns", "biz:automations"],
+    features: SHOP_BUSINESS,
+  },
+  {
+    code: "shop_scale",
+    persona_tier: "shop",
+    name: "Shop Scale",
+    amount_cents: 34900,
+    interval: "month",
+    rank: 3,
+    perLocation: true,
+    blurb: "Everything in Business for groups and franchises — multi-seat teams across locations; custom pricing from 5 locations.",
+    features: uniq([...SHOP_BUSINESS, ...SCALE_EXTRAS]),
+  },
+  {
+    code: "shop_founding",
+    persona_tier: "shop",
+    name: "Founding Shop (24 mo)",
+    amount_cents: 8950,
+    interval: "month",
+    rank: 2,
+    perLocation: true,
+    blurb: "Shop Business at half price, locked for 24 months — for the first 50 paying members, with the Founding Member badge.",
+    features: SHOP_BUSINESS,
+    founding: true,
   },
 ];
 
 export const planByCode = (code: string) => PLANS.find((p) => p.code === code);
-export const paidPlansFor = (tier: PersonaTier) => PLANS.filter((p) => p.persona_tier === tier && p.amount_cents > 0);
-export const fmtPrice = (cents: number) => (cents === 0 ? "$0" : `$${(cents / 100).toFixed(0)}/mo`);
+export const paidPlansFor = (tier: PersonaTier) => PLANS.filter((p) => p.persona_tier === tier && p.amount_cents > 0 && !p.founding);
+/** "$69/mo", "$89.50/mo" — whole dollars drop the cents. */
+export const fmtMoney = (cents: number) => `$${cents % 100 === 0 ? (cents / 100).toFixed(0) : (cents / 100).toFixed(2)}`;
+export const fmtPrice = (cents: number) => (cents === 0 ? "$0" : `${fmtMoney(cents)}/mo`);
+/** The plan's price with its unit ("/location/mo" for shops). */
+export const fmtPlanPrice = (p: Plan) => (p.amount_cents === 0 ? "$0" : `${fmtMoney(p.amount_cents)}${p.perLocation ? "/location" : ""}/mo`);
+/** Business plan whose features a founding plan carries. */
+export const foundingFor = (tier: PersonaTier) => PLANS.find((p) => p.persona_tier === tier && p.founding);
 
 /** Free features every visitor has (farmer tools are free forever). */
 export const FREE_FEATURES = new Set<string>(FARMER_TOOLS);
@@ -112,5 +186,6 @@ export const SUBTAB_FEATURE: Record<string, string> = {
 
 /** The cheapest plan that grants a feature for a tier, if any. */
 export function cheapestPlanFor(feature: string, tier: PersonaTier): Plan | undefined {
-  return PLANS.filter((p) => p.persona_tier === tier && p.features.includes(feature)).sort((a, b) => a.amount_cents - b.amount_cents)[0];
+  // founding seats are limited, so a locked tool names the standing plan; the paywall offers founding beside it
+  return PLANS.filter((p) => p.persona_tier === tier && !p.founding && p.features.includes(feature)).sort((a, b) => a.amount_cents - b.amount_cents)[0];
 }

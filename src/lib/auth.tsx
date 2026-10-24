@@ -150,10 +150,32 @@ export async function billingRedirect(fn: "create-checkout-session" | "customer-
   }
 }
 
+/** Call a payments Edge Function (connect-onboarding, create-payment-intent); returns its JSON or an error code. */
+export async function paymentsRedirect<T>(fn: "connect-onboarding" | "create-payment-intent", body: Record<string, unknown> = {}): Promise<{ data: T | null; error: string | null }> {
+  try {
+    const { data, error } = await supabase.functions.invoke(fn, { body: { ...body, origin: window.location.origin } });
+    if (error) {
+      let code = error.message;
+      try {
+        const ctx = (error as { context?: Response }).context;
+        if (ctx) code = ((await ctx.json()) as { error?: string }).error ?? code;
+      } catch {
+        /* keep message */
+      }
+      return { data: null, error: code };
+    }
+    return { data: data as T, error: null };
+  } catch (e) {
+    return { data: null, error: (e as Error).message };
+  }
+}
+
 export const BILLING_ERRORS: Record<string, string> = {
   billing_not_configured: "Checkout isn't switched on for this site yet — the operator needs to connect Stripe (see the Ops Manual).",
   sign_in_required: "Sign in first.",
   already_subscribed: "You already have a plan for this persona — use Manage billing to change it.",
   no_billing_account: "No billing account yet — subscribe to a plan first.",
   unknown_plan: "That plan isn't available.",
+  founding_full: "All 50 founding seats are taken — the standing plans are open.",
+  price_mismatch: "Checkout for this plan is being updated to the new price — try again shortly.",
 };

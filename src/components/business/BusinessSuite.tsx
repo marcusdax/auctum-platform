@@ -22,6 +22,7 @@ import { digitalLink, isGtin } from "@/lib/gs1";
 const lotCodeOfName = (name?: string | null) => name?.match(/\b(\d{2}-\d{3}[A-Z]?)\b/)?.[1] ?? null;
 import { useAuth } from "@/lib/auth";
 import { downloadText } from "@/lib/zip";
+import PayButton from "@/components/payments/PayButton";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
 
 type Persona = "farmer" | "roaster" | "shop";
@@ -376,7 +377,8 @@ export function SalesOrders({ accent }: { accent: string }) {
       )}
       <Receipt msg={msg} accent={accent} />
       <Err msg={err} />
-      <Cap>ORDER → INVOICE → PAYMENT · PAYMENT IS OFFLINE (BANK, CASH, MOBILE MONEY); YOU MARK IT PAID</Cap>
+      <Cap>ORDER → INVOICE → PAYMENT · BUYERS PAY ONLINE BY CARD WHEN YOU CONNECT STRIPE (SETTINGS → PAYMENTS) — IT MARKS ITSELF PAID · OTHERWISE BANK, CASH OR MOBILE MONEY, AND YOU MARK IT PAID</Cap>
+      <Cap className="mt-1">CARD FEES: STRIPE PROCESSING AND AUCTUM'S MARKETPLACE FEE ARE DEDUCTED FROM YOUR PAYOUT — BUYERS NEVER PAY AUCTUM FEES · RATES IN SETTINGS → PAYMENTS</Cap>
     </div>
   );
 }
@@ -473,13 +475,16 @@ export function BuyerOrders({ accent }: { accent: string }) {
             o.lines.map((l) => `${l.qty} ${l.unit} ${l.name}`).join(", "),
             money(o.total, o.currency), <Pill key="s" s={o.status} />, <Pill key="p" s={o.payment_status} />,
             inv ? <button key="i" type="button" className="font-mono text-[10px] uppercase underline" onClick={() => downloadText(`INV-${String(inv.invoice_no).padStart(4, "0")}.html`, invoiceHtml(inv), "text/html")}>INV-{String(inv.invoice_no).padStart(4, "0")} · DUE {inv.due_date}</button> : "—",
-            o.status === "requested" ? <button key="c" type="button" className="font-mono text-[10px] uppercase underline text-oxblood" onClick={() => void cancel(o)}>CANCEL</button> : "",
+            <span key="a" className="flex flex-wrap items-center gap-2">
+              {inv && inv.status !== "paid" && <PayButton kind="invoice" refId={inv.id} accent={accent} compact onPaid={() => void load()} />}
+              {o.status === "requested" && <button type="button" className="font-mono text-[10px] uppercase underline text-oxblood" onClick={() => void cancel(o)}>CANCEL</button>}
+            </span>,
           ];
         })}
         empty="NO ORDERS YET — SHOP THE NETWORK TAB."
       />
       <Err msg={err} />
-      <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate" style={{ color: accent }}>YOU PAY THE SELLER BY INVOICE (BANK, CASH OR MOBILE MONEY) — NOTHING IS CHARGED ONLINE</p>
+      <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate" style={{ color: accent }}>PAY ONLINE BY CARD WHERE THE SELLER TAKES CARDS — OR BY THE METHOD ON THE INVOICE (BANK, CASH, MOBILE MONEY). BUYERS NEVER PAY AUCTUM FEES</p>
     </div>
   );
 }

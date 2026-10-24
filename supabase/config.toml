@@ -418,6 +418,9 @@ enabled = true
 [functions.stripe-webhook]
 verify_jwt = false
 
+[functions.payments-webhook]
+verify_jwt = false
+
 # Email links are opened from inboxes with no session; every link is HMAC-signed instead.
 [functions.email-link]
 verify_jwt = false

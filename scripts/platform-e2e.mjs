@@ -3,6 +3,11 @@
 // Usage: node scripts/platform-e2e.mjs <API_URL> <ANON_KEY> <DB_CONTAINER> [section…]
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+// Plan codes come from the catalog (src/lib/plans.ts) — the one place they are defined. A section that grants
+// a code the catalog does not have fails here, instead of tripping the billing_plans foreign key later.
+export const PLAN_CODES = new Set([...readFileSync(new URL("../src/lib/plans.ts", import.meta.url), "utf8").matchAll(/code: "([a-z_]+)"/g)].map((m) => m[1]));
 
 const [API, ANON, DB, ...only] = process.argv.slice(2);
 if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(API ?? "")) {
@@ -36,6 +41,7 @@ const sqlErr = (q) => { try { sql(q); return null; } catch (e) { return String(e
 
 const run = Date.now().toString(36);
 async function user(tag, persona, plan) {
+  if (plan && !PLAN_CODES.has(plan)) throw new Error(`unknown plan code ${plan} — not in src/lib/plans.ts`);
   const r = await http("/auth/v1/signup", { method: "POST", body: { email: `${tag}-${run}@auctum.test`, password: `P-${run}-${tag}!`, data: { persona_tier: persona, display_name: tag } } });
   const u = { token: r.json?.access_token, id: r.json?.user?.id, email: `${tag}-${run}@auctum.test` };
   if (plan) sql(`insert into billing_subscriptions (id, user_id, plan_code, status, current_period_end) values ('sub_${tag}_${run}', '${u.id}', '${plan}', 'active', now() + interval '30 days')`);

@@ -208,7 +208,7 @@ export interface OrderRow {
   quantity_kg: number;
   unit_price: number | null;
   status: string;
-  handoff_log: { event: string; hash: string; prev?: string }[];
+  handoff_log: { event?: string; stage?: string; hash: string; prev?: string; note?: string }[];
   localOnly?: boolean;
 }
 
@@ -848,37 +848,11 @@ export function RecipeVersioningTool({ accent }: { accent: string }) {
 
 const ORDER_STAGES = ["placed", "paid", "sealed", "shipped", "delivered"] as const;
 
-/** Seed three live orders from open listings when the table is empty. */
-async function seedOrders(listings: ListingRow[]): Promise<OrderRow[] | null> {
-  const seeds = listings.slice(0, 3);
-  if (!seeds.length) return null;
-  const rows = seeds.map((l, i) => ({
-    listing_id: l.id,
-    quantity_kg: 60 * (i + 1),
-    unit_price: l.price_per_kg,
-    status: ORDER_STAGES[i % 3],
-    handoff_log: [
-      {
-        event: "PLACED",
-        hash: demoHash(`${l.id}|PLACED`),
-        prev: "GENESIS",
-      },
-    ],
-  }));
-  try {
-    const { data, error } = await supabase.from("orders").insert(rows).select();
-    if (error || !data) return null;
-    return data as OrderRow[];
-  } catch {
-    return null;
-  }
-}
-
 export function OrderPipelineTool({ accent }: { accent: string }) {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [listings, setListings] = useState<ListingRow[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const seeded = useRef(false);
+  const [error, setError] = useState<{ id: string; msg: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -887,13 +861,8 @@ export function OrderPipelineTool({ accent }: { accent: string }) {
       if (cancelled) return;
       const listingRows = (l ?? []).filter((x) => x.status === "open" || x.listing_type === "lot");
       setListings(listingRows);
-      let ords = o ?? [];
-      if (ords.length === 0 && !seeded.current) {
-        seeded.current = true;
-        const created = await seedOrders(listingRows);
-        if (!cancelled && created) ords = created;
-      }
-      if (!cancelled) setOrders(ords);
+      // live orders only — an empty table stays empty (no demo rows are ever written into it)
+      if (!cancelled) setOrders(o ?? []);
     })();
     return () => {
       cancelled = true;
@@ -902,29 +871,29 @@ export function OrderPipelineTool({ accent }: { accent: string }) {
 
   const listingFor = (o: OrderRow) => listings.find((l) => l.id === o.listing_id) ?? null;
 
+  /** The next stage the seller can set: a placed order is paid by card (settles itself) or sealed after an off-platform payment. */
+  const nextStage = (status: string) => (status === "placed" ? "sealed" : ORDER_STAGES[ORDER_STAGES.indexOf(status as (typeof ORDER_STAGES)[number]) + 1]);
+
+  // every stage change goes through advance_order: the server checks who may move it and writes the hash chain
   const advance = async (order: OrderRow) => {
-    const idx = ORDER_STAGES.indexOf(order.status as (typeof ORDER_STAGES)[number]);
-    if (idx < 0 || idx >= ORDER_STAGES.length - 1) return;
-    const next = ORDER_STAGES[idx + 1];
-    const prevHash = order.handoff_log.length ? order.handoff_log[order.handoff_log.length - 1].hash : "GENESIS";
-    const event = { event: next.toUpperCase(), hash: demoHash(`${order.id}|${next}|${prevHash}`), prev: prevHash };
-    const nextLog = [...order.handoff_log, event];
-    let ok = false;
-    try {
-      const { error } = await supabase.from("orders").update({ status: next, handoff_log: nextLog }).eq("id", order.id);
-      ok = !error;
-    } catch {
-      ok = false;
-    }
-    setOrders((os) =>
-      os.map((x) => (x.id === order.id ? { ...x, status: next, handoff_log: nextLog, localOnly: x.localOnly || !ok } : x))
-    );
+    const next = nextStage(order.status);
+    if (!next) return;
+    setError(null);
+    const { error: err } = await supabase.rpc("advance_order", { p_order: order.id, p_stage: next });
+    if (err) return setError({ id: order.id, msg: err.message.toUpperCase() });
+    const { data } = await supabase.from("orders").select("*").eq("id", order.id).maybeSingle();
+    if (data) setOrders((os) => os.map((x) => (x.id === order.id ? (data as OrderRow) : x)));
     setExpanded(order.id);
   };
 
   return (
     <div>
-      <p className="caption">LIVE ORDERS — {orders.length} OPEN · ADVANCE WRITES A CHAINED TRUST EVENT</p>
+      <p className="caption">LIVE ORDERS — {orders.length} OPEN · ADVANCE WRITES A CHAINED TRUST EVENT · PAID = A SETTLED CARD PAYMENT</p>
+      {orders.length === 0 && (
+        <p className="mt-3 border border-dashed border-[var(--hairline)] p-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+          NO ORDERS YET — THEY ARRIVE FROM THE MARKET, RFQ AWARDS AND GROUP-BUY CYCLES.
+        </p>
+      )}
       <div className="mt-4 grid gap-2 sm:grid-cols-5">
         {ORDER_STAGES.map((stage) => {
           const col = orders.filter((o) => o.status === stage);
@@ -949,9 +918,11 @@ export function OrderPipelineTool({ accent }: { accent: string }) {
                       </button>
                       {expanded === o.id && (
                         <div className="mt-2 border-t border-[var(--hairline)] pt-1.5">
-                          {o.handoff_log.map((ev) => (
-                            <p key={ev.hash} className="font-mono text-[8px] uppercase tracking-[0.1em] text-slate">
-                              {ev.event} — {hash8(ev.hash)} <span className="text-ink">◆ PREV {ev.prev === "GENESIS" ? "GENESIS" : hash8(ev.prev)}</span>
+                          {(o.handoff_log ?? []).map((ev, i) => (
+                            <p key={`${ev.hash}-${i}`} className="font-mono text-[8px] uppercase tracking-[0.1em] text-slate">
+                              {ev.event ?? ev.stage?.toUpperCase()} — {hash8(ev.hash)}{" "}
+                              <span className="text-ink">◆ PREV {!ev.prev || ev.prev === "GENESIS" ? "GENESIS" : hash8(ev.prev)}</span>
+                              {ev.note && <span className="block normal-case tracking-normal">{ev.note}</span>}
                             </p>
                           ))}
                           {o.localOnly && <LocalOnlyNote />}
@@ -963,10 +934,12 @@ export function OrderPipelineTool({ accent }: { accent: string }) {
                           onClick={() => advance(o)}
                           className="mt-2 w-full border px-2 py-1 font-mono text-[9px] font-medium uppercase tracking-[0.12em]"
                           style={{ borderColor: accent, color: accent }}
+                          title={o.status === "placed" ? "Paid off-platform? Seal it. Card payments mark it paid by themselves." : undefined}
                         >
-                          ADVANCE → {ORDER_STAGES[lastIdx + 1]}
+                          {o.status === "placed" ? "PAID OFF-PLATFORM → SEAL" : `ADVANCE → ${nextStage(o.status)}`}
                         </button>
                       )}
+                      {error?.id === o.id && <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--oxblood)]">{error.msg}</p>}
                     </article>
                   );
                 })}

@@ -37,7 +37,7 @@ import { BUSINESS_TOOLS } from "@/components/business/tools";
 import { TOOL_EXTENSIONS } from "@/components/oss/extensions";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
-import { cheapestPlanFor, planByCode } from "@/lib/plans";
+import { cheapestPlanFor, fmtPlanPrice, paidPlansFor, planByCode } from "@/lib/plans";
 import Paywall, { DemoBanner } from "@/components/billing/Paywall";
 
 /* Every expansion tool resolves here — a slug with no entry renders blank,
@@ -56,10 +56,13 @@ const GREETING: Record<Exclude<PersonaTier, "consumer">, string> = {
   shop: "Buy verified, tell the story, keep the margin.",
 };
 
+/** Plan ladder strings, read from the catalog (src/lib/plans.ts) — never typed prices. */
+const ladder = (tier: "roaster" | "shop") =>
+  "PLANS — " + paidPlansFor(tier).map((p) => `${p.name.replace(/^(Roaster|Shop) /, "").toUpperCase()} ${fmtPlanPrice(p).toUpperCase()}`).join(" · ");
 const PLAN: Record<Exclude<PersonaTier, "consumer">, string> = {
   farmer: "PLAN — FREE FOREVER",
-  roaster: "PLANS — ROASTER PRO $49 · BUSINESS $149 /MO",
-  shop: "PLANS — SHOP PRO $49 · BUSINESS $149 /MO",
+  roaster: ladder("roaster"),
+  shop: ladder("shop"),
 };
 
 const NEXT_TIER: Partial<Record<PersonaTier, PersonaTier>> = { farmer: "roaster", roaster: "shop" };

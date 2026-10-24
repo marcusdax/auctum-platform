@@ -1,7 +1,7 @@
 # Roaster / Distiller guide — Source with proof, roast with confidence, sell with story
 
 **Who this is for:** coffee roasters, and distillers working with coffee.
-**Plans:** Roaster Pro $49/mo · Roaster Business $149/mo (multi-seat, distillers, scale). Marketplace: 1.0–1.5% of settled trade, buyer side.
+**Plans:** Roaster Pro $79/mo · Roaster Business $199/mo · Roaster Scale $399/mo · Founding Roaster $99.50/mo (first 50 members, 24 months). Marketplace: 2.0% of settled card trade (founding 1.25%), paid by the seller.
 **Your colour on the platform:** teal.
 
 ---
@@ -12,8 +12,10 @@
 
 | Plan | Price | Includes |
 |---|---|---|
-| **Roaster Pro** | $49/mo | Lot Verification, Recipe Versioning, Menu Builder, Counterparty Score, Order Pipeline, Cooperative Purchase, Marketing Composer |
-| **Roaster Business** | $149/mo | Pro + **License Compliance** (distillers) + multi-seat |
+| **Roaster Pro** | $79/mo | Lot Verification, Recipe Versioning (Artisan + Croaster), Menu Builder, Counterparty Score, Order Pipeline, Cooperative Purchase, Marketing Composer, Products, Sales Orders, Customer Feed |
+| **Roaster Business** | $199/mo | Pro + email campaigns and automations, **License Compliance** (distillers), multi-seat |
+| **Roaster Scale** | $399/mo | Business + multi-facility; custom volume |
+| **Founding Roaster (24 mo)** | $99.50/mo | Roaster Business at half price for the first 50 paying members, locked 24 months |
 
 **Subscribe** opens Stripe checkout; **Manage billing** on `/account` switches plans or cancels. Without a plan, tools show **UNLOCK WITH …**; signed-out visitors can try every tool in demo mode.
 
@@ -131,3 +133,6 @@ With an active cupper credential (Learn Track A earns CUPPER_TIER_2), open **Fee
 
 ## Log roasts live with a Croaster
 Recipe Versioning → CROASTER LIVE. Pair a Croaster (an inexpensive open-source thermocouple logger) over Bluetooth in Chrome or Edge, tap CHARGE → DRY END → FIRST CRACK → DROP, add weights, and chain the roast as the recipe's next version. Try the demo roast first. On iPhone or over Wi-Fi, record in Artisan and use ARTISAN IMPORT.
+
+## Card payments
+Settings → Getting paid → **CONNECT STRIPE**. You get your own Stripe account (you are merchant of record; refunds and disputes are handled in your Stripe dashboard). Buyers then see **PAY ONLINE** on your invoices and orders, and group-buy members pay their balance to you when you coordinate a cycle. Auctum keeps its marketplace fee from each card payment (shown in Settings); Stripe's processing fee comes out of your Stripe balance. Paid in cash or by bank? Mark the invoice paid, or seal the wholesale order with **PAID OFF-PLATFORM → SEAL**.

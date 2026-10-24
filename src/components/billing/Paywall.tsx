@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BILLING_ERRORS, billingRedirect, useAuth } from "@/lib/auth";
-import { PLANS, fmtPrice } from "@/lib/plans";
+import { FOUNDING, PLANS, fmtPlanPrice } from "@/lib/plans";
 import type { PersonaTier } from "@/lib/fallback-data";
 
 export default function Paywall({ feature, tier, title, accent = "var(--oxblood)" }: { feature: string; tier: PersonaTier; title: string; accent?: string }) {
@@ -47,7 +47,8 @@ export default function Paywall({ feature, tier, title, accent = "var(--oxblood)
         {offers.map((p) => (
           <div key={p.code} className="flex flex-col gap-2 border border-[var(--hairline)] p-4">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">{p.name}</p>
-            <p className="font-mono text-2xl text-ink">{fmtPrice(p.amount_cents)}</p>
+            {p.founding && <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em]" style={{ color: accent }}>FIRST {FOUNDING.seats} MEMBERS · LOCKED {FOUNDING.lockMonths} MONTHS</p>}
+            <p className="font-mono text-2xl text-ink">{fmtPlanPrice(p)}</p>
             <p className="text-xs leading-relaxed text-slate">{p.blurb}</p>
             {!user ? (
               <Link to={`/account?mode=signup&persona=${tier}&plan=${p.code}`} className="mt-auto border px-3 py-2 text-center font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
@@ -59,7 +60,7 @@ export default function Paywall({ feature, tier, title, accent = "var(--oxblood)
               </button>
             ) : (
               <button type="button" onClick={() => void subscribe(p.code)} disabled={busy !== null} className="mt-auto border px-3 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40" style={{ borderColor: accent, color: accent }}>
-                {busy === p.code ? "OPENING CHECKOUT…" : `SUBSCRIBE — ${fmtPrice(p.amount_cents)} →`}
+                {busy === p.code ? "OPENING CHECKOUT…" : `SUBSCRIBE — ${fmtPlanPrice(p)} →`}
               </button>
             )}
           </div>

@@ -21,7 +21,8 @@ import { TIER_COLOR, usePersona } from "@/components/primitives/data";
 import { SUPABASE_URL, slugify, supabase } from "@/lib/supabase";
 import MapSettings from "@/components/map/MapSettings";
 import { useAuth } from "@/lib/auth";
-import { planByCode } from "@/lib/plans";
+import { PLANS, fmtPlanPrice, planByCode } from "@/lib/plans";
+import ConnectCard from "@/components/payments/ConnectCard";
 import { downloadText } from "@/lib/zip";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
 
@@ -274,7 +275,7 @@ function PaidSection({ accent, account, reload }: { accent: string; account: Acc
     reload();
   };
   return (
-    <Section title="GETTING PAID" note="Buyers pay you by invoice — bank transfer, cash or mobile money — and you mark invoices paid in Orders & Invoices.">
+    <Section title="GETTING PAID" note="Buyers pay you by invoice — bank transfer, cash or mobile money, which you mark paid in Orders & Invoices — or by card once you connect Stripe below.">
       <Lbl label="PAYMENT INSTRUCTIONS ON YOUR INVOICES">
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={1000} placeholder={"Bank: Vietcombank · Account name: … · Account no.: …\nMoMo: 09…\nPlease quote the invoice number."} className="w-full border border-[var(--hairline)] bg-transparent p-2 text-sm text-ink" />
       </Lbl>
@@ -283,7 +284,7 @@ function PaidSection({ accent, account, reload }: { accent: string; account: Acc
       <Err msg={err} />
       <div className="mt-5 border-t border-[var(--hairline)] pt-3">
         <Cap>CARD PAYMENTS (STRIPE)</Cap>
-        <p className="mt-1 text-sm text-slate">Online card checkout for your products (paid straight into your own Stripe account, Auctum keeps 1–1.5 %) is the next step. Your subscription to Auctum already uses Stripe — see Plan & billing.</p>
+        <div className="mt-2"><ConnectCard accent={accent} /></div>
       </div>
     </Section>
   );
@@ -524,6 +525,21 @@ const KEY_GROUPS: { title: string; note: string; keys: { name: string; label: st
     ],
   },
   {
+    title: "STRIPE CONNECT (CARD PAYMENTS TO SELLERS)",
+    note: "Buyers pay roasters and shops by card; each seller connects their own Stripe account (direct charges — the seller is merchant of record). Turn on Connect in Stripe, add a Connect webhook endpoint for payments-webhook (events: payment_intent.succeeded / processing / payment_failed, charge.refunded, charge.dispute.created / closed, account.updated, payout.paid / failed). Empty fee fields use the defaults shown. Keep PAYMENTS_ENABLED false until the $1 live rehearsal passes.",
+    keys: [
+      { name: "STRIPE_PUBLISHABLE_KEY", label: "Publishable key", secret: false, placeholder: "pk_live_… or pk_test_…" },
+      { name: "STRIPE_CONNECT_WEBHOOK_SECRET", label: "Connect webhook signing secret", secret: true, placeholder: "whsec_…" },
+      { name: "PAYMENTS_ENABLED", label: "Card payments on", secret: false, options: ["", "true", "false"] },
+      { name: "MARKETPLACE_TAKE_PCT", label: "Marketplace take % (new sellers)", secret: false, placeholder: "2.0" },
+      { name: "FOUNDING_TAKE_PCT", label: "Founding take %", secret: false, placeholder: "1.25" },
+      { name: "FOUNDING_WINDOW_OPEN", label: "Founding window open", secret: false, options: ["", "true", "false"] },
+      { name: "PAYMENTS_PLATFORM_MARGIN_BPS", label: "Platform margin (basis points)", secret: false, placeholder: "0 — founder decision" },
+      { name: "PAYMENTS_PROCESSING_FEE_PCT", label: "Processing % shown to buyers", secret: false, placeholder: "2.9" },
+      { name: "PAYMENTS_PROCESSING_FEE_FLAT_CENTS", label: "Processing flat ¢ shown to buyers", secret: false, placeholder: "30" },
+    ],
+  },
+  {
     title: "GOOGLE (REVIEW SYNC)",
     note: "An OAuth web client with the Business Profile API enabled (Google must approve business.manage). The web build also needs VITE_GOOGLE_CLIENT_ID.",
     keys: [
@@ -602,15 +618,19 @@ function PlatformSection({ accent }: { accent: string }) {
         <div key={g.title} className="mb-6 border-t border-[var(--hairline)] pt-3">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">{g.title}</p>
           {g.note && <p className="mt-1 text-sm text-slate">{g.note}</p>}
-          {g.title.startsWith("STRIPE") && (
+          {g.title === "STRIPE (SUBSCRIPTIONS)" && (
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink">
-              <li>In Stripe, create four monthly prices — Roaster Pro $49, Roaster Business $149, Shop Pro $49, Shop Business $149 — each with price metadata <code>plan_code</code> = roaster_pro / roaster_business / shop_pro / shop_business.</li>
+              <li>
+                In Stripe, create a monthly price for each paid plan with price metadata <code>plan_code</code> — the amount must equal the catalog or checkout refuses it:{" "}
+                {PLANS.filter((p) => p.amount_cents > 0).map((p) => `${p.name} ${fmtPlanPrice(p)} (${p.code})`).join(" · ")}. Shop prices are per location (checkout quantity).
+              </li>
               <li>Add a webhook endpoint <code className="break-all">{hook}</code> with events checkout.session.completed, customer.subscription.created / updated / deleted, price.created / updated; paste its signing secret below.</li>
               <li>Turn on the Customer Portal (plan switching and cancellation).</li>
               <li>Paste the secret key below. Test with test-mode keys first.</li>
             </ol>
           )}
           {g.title.startsWith("GOOGLE") && <p className="mt-1 font-mono text-[10px] text-slate">REDIRECT URI: {location.origin}/app/biz</p>}
+          {g.title.startsWith("STRIPE CONNECT") && <p className="mt-1 break-all font-mono text-[10px] text-slate">CONNECT WEBHOOK URL: {SUPABASE_URL}/functions/v1/payments-webhook</p>}
           <div className="mt-2 space-y-2">
             {g.keys.map((k) => {
               const st = status?.[k.name];

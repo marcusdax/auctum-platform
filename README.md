@@ -34,7 +34,7 @@ Auctum connects the four parties in a coffee's life — **farmers → roasters/d
 | **Small-business management tools** | 26 operating tools — field capture, roast-profile versioning, intake QC, RFQs, price lists, group buying, POS, inventory, menu engineering, loyalty, CRM, email campaigns, QR provenance, schema.org SEO |
 | **Trust — the hub beneath both** | Five evidence badges per lot, hash-chained records, and an RFC 6962 transparency log whose proofs are verified in the visitor's browser |
 
-**Business model:** subscriptions for businesses plus 1.0–1.5% of settled trade. Farmers and consumers are never charged. **Never advertising, never paid rank.**
+**Business model:** subscriptions for businesses plus a seller-paid marketplace fee on settled card trade (2.0%; founding members 1.25%). Farmers and consumers are never charged. **Never advertising, never paid rank.**
 
 ---
 
@@ -133,10 +133,16 @@ Members create an account at **`/account`** (email + password, choosing their pe
 |---|---|---|
 | Farmer | Free forever | Every farmer tool, Learn, Feed, Trust |
 | Cupper (consumer) | Free | Trust home, scan-to-story, follow, Feed, Learn |
-| Roaster Pro | $49/mo | 7 roaster tools (all but License Compliance) |
-| Roaster Business | $149/mo | Pro + License Compliance (distillers) + multi-seat |
-| Shop Pro | $49/mo | All 12 shop tools |
-| Shop Business | $149/mo | Shop Pro + Email Campaigns, Automations, CRM, multi-location |
+| Roaster Pro | $79/mo | 10 roaster tools |
+| Roaster Business | $199/mo | Pro + email campaigns and automations, License Compliance (distillers), multi-seat |
+| Roaster Scale | $399/mo | Business + multi-facility; custom volume |
+| Founding Roaster (24 mo) | $99.50/mo | Roaster Business at half price — first 50 paying members, locked 24 months |
+| Shop Pro | $69/location/mo | All 14 shop tools |
+| Shop Business | $179/location/mo | Shop Pro + Email Campaigns, Automations, CRM, multi-location |
+| Shop Scale | $349/location/mo | Business + multi-seat teams across locations; custom from 5 locations |
+| Founding Shop (24 mo) | $89.50/location/mo | Shop Business at half price — first 50 paying members, locked 24 months |
+
+Prices come from `src/lib/plans.ts`; the billing migrations are generated from it (`node scripts/gen-billing-migration.ts`). Subscribers on the earlier $49/$149 prices keep them until they change plan.
 
 - **Paywall:** for signed-in members, paid tools show **UNLOCK WITH …** and open an upgrade card; Shop Business sub-tabs are gated individually. **Signed-out visitors keep a labelled demo** of every tool on seeded data.
 - **Billing:** Stripe Checkout + Customer Portal via Supabase Edge Functions; a signed, idempotent webhook mirrors subscriptions into Postgres; `my_entitlements()` / `has_feature()` decide access. The catalog lives in `src/lib/plans.ts` and generates the SQL seed.
@@ -287,3 +293,12 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 - Google review sync needs a Google OAuth client approved for the Business Profile API.
 - What every embedded project does today and what is left: [docs/oss-embedding-status.md](docs/oss-embedding-status.md). Platform checks: `scripts/platform-e2e.mjs` (275).
 - Service workers do not register in some embedded browsers; use Chrome, Edge, Firefox or Safari.
+
+## Card payments (Stripe Connect)
+
+Buyers pay roasters and shops by card for invoices, wholesale orders and group-buy balances. Each seller connects
+their own Stripe account (Settings → Getting paid); charges are **direct charges** on that account, so the seller
+is merchant of record and handles refunds. Auctum's application fee is the marketplace take (2.0%, founding 1.25%)
+plus an optional platform margin (unset). Farmers and consumers never pay Auctum fees and never need an account.
+All amounts come from the SQL `payment_quote`; the rail is off until `PAYMENTS_ENABLED=true`.
+Plan: [docs/payments/SPRINT-PLAN.md](docs/payments/SPRINT-PLAN.md).

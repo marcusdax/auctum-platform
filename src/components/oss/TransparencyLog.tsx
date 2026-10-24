@@ -33,7 +33,7 @@ import { Btn, Cap, Err, ModeNote, Receipt, fmtDate } from "@/components/oss/kit"
 const TRUST = "var(--c-trust)";
 
 interface LeafSrc {
-  kind: "badge" | "benchmark" | "certificate" | "roast_version" | "farm_log";
+  kind: "badge" | "benchmark" | "certificate" | "roast_version" | "farm_log" | "payment";
   id: string;
   label: string;
   at: string;
@@ -47,6 +47,7 @@ const labelOf = (l: Record<string, unknown>): string => {
     case "certificate": return `${l.course_title} · ${l.holder_label}`;
     case "roast_version": return `roast v${l.version} · ${String(l.hash ?? "").slice(0, 10)}`;
     case "farm_log": return `${l.log_type} · ${l.name}${l.revision ? ` · rev ${l.revision}` : ""}`;
+    case "payment": return `settled ${l.paymentKind} payment · $${(Number(l.amountCents) / 100).toFixed(2)}`;
     default: return String(l.kind);
   }
 };
@@ -253,6 +254,7 @@ export default function TransparencyLog() {
       certificate: src.filter((s) => s.kind === "certificate").length,
       roast: src.filter((s) => s.kind === "roast_version").length,
       farm: src.filter((s) => s.kind === "farm_log").length,
+      payment: src.filter((s) => s.kind === "payment").length,
     }),
     [src]
   );
@@ -274,7 +276,7 @@ export default function TransparencyLog() {
           <Cap>TREE SIZE</Cap>
           <p className="mt-1 font-mono text-3xl text-ink">{hashes.length}</p>
           <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-            {counts.badge} BADGES · {counts.benchmark} BENCHMARKS · {counts.certificate} CERTS{counts.roast ? ` · ${counts.roast} ROASTS` : ""}{counts.farm ? ` · ${counts.farm} FARM LOGS` : ""}
+            {counts.badge} BADGES · {counts.benchmark} BENCHMARKS · {counts.certificate} CERTS{counts.roast ? ` · ${counts.roast} ROASTS` : ""}{counts.farm ? ` · ${counts.farm} FARM LOGS` : ""}{counts.payment ? ` · ${counts.payment} SETTLED PAYMENTS` : ""}
           </p>
         </div>
         <div className="border border-[var(--hairline)] p-3 sm:col-span-2">

@@ -9,8 +9,10 @@
 2. Pick a plan:
    | Plan | Price | Includes |
    |---|---|---|
-   | **Shop Pro** | $49/mo | All 12 shop tools |
-   | **Shop Business** | $149/mo | Shop Pro + Email Campaigns, Automations, CRM, multi-location |
+   | **Shop Pro** | $69/location/mo | All 14 shop tools |
+   | **Shop Business** | $179/location/mo | Shop Pro + Email Campaigns, Automations, CRM, multi-location |
+   | **Shop Scale** | $349/location/mo | Business + multi-seat teams across locations (custom from 5 locations) |
+   | **Founding Shop (24 mo)** | $89.50/location/mo | Shop Business at half price for the first 50 paying members, locked 24 months |
 3. **Subscribe** opens secure Stripe checkout; after paying you return to `/account` and the tools unlock within seconds.
 4. **Manage billing** (on `/account`) changes plan, updates your card, shows invoices or cancels.
 
@@ -167,3 +169,6 @@ Shop Pro accounts can link a till under **Settings → POS**: create a link, cop
 
 ## Barcodes on your QR codes
 Add your product's barcode (GTIN / EAN-13) in Biz → products, or the barcode field on a menu item. QR codes you print from the QR tool then follow the GS1 Digital Link standard: retail scanners read the barcode and lot, and any phone camera opens the lot's story. Use barcodes your business owns through GS1.
+
+## Card payments
+Connect Stripe in Settings → Getting paid to take card payments on your invoices and online orders — the money goes straight to your own Stripe account. Buying green or roasted coffee? **PAY ONLINE** appears on invoices from sellers who take cards (Market → My orders). Buyers never pay Auctum fees.

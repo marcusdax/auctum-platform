@@ -1,6 +1,6 @@
 // Sections of scripts/platform-e2e.mjs, one per embedded project. Each gets the
 // shared context (http/rest/rpc/fn/sql helpers, user factory, ok()).
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 
 const linkFrom = (html, a) => {
   const m = html.match(new RegExp(`href="([^"]*email-link\\?a=${a}[^"]*)"`)) ?? html.match(new RegExp(`src="([^"]*email-link\\?a=${a}[^"]*)"`));
@@ -1283,6 +1283,214 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok((await prod("4006381333932")).status >= 400, "a product with a bad barcode is refused");
       ok((await prod("4006381333931")).status === 201, "a valid EAN-13 saves");
       ok((await prod("04006381333931", "Same bag")).status >= 400, "one product per barcode per seller (GTIN-13 and its GTIN-14 form are the same)");
+    },
+  },
+  {
+    name: "payments",
+    async run({ rest, rpc, fn, sql, user, run, ok }) {
+      console.log("25. Payments rail — quotes, kill switch, idempotency, settle guard, refunds, cycles, farmer payouts (SPEC §8.1)");
+      // Vault settings the SQL quote reads (local only); restored at the end
+      const setParam = (name, value) => {
+        sql(`delete from vault.secrets where name = 'app_${name}'`);
+        if (value !== null) sql(`select vault.create_secret('${value}', 'app_${name}')`);
+      };
+      const PARAMS = ["PAYMENTS_ENABLED", "PAYMENTS_PLATFORM_MARGIN_BPS", "FOUNDING_WINDOW_OPEN"];
+      const saved = Object.fromEntries(PARAMS.map((n) => [n, sql(`select decrypted_secret from vault.decrypted_secrets where name = 'app_${n}'`) || null]));
+      const secret = process.env.CONNECT_WEBHOOK_SECRET ?? "";
+      const hook = async (event) => {
+        const body = JSON.stringify({ object: "event", api_version: "2025-02-24.acacia", livemode: false, created: Math.floor(Date.now() / 1000), ...event });
+        const t = Math.floor(Date.now() / 1000);
+        const sig = createHmac("sha256", secret).update(`${t}.${body}`).digest("hex");
+        return fn("payments-webhook", { method: "POST", body, headers: { "Stripe-Signature": `t=${t},v1=${sig}` } });
+      };
+      const quote = (kind, ref, u) => rpc("payment_quote", { p_kind: kind, p_ref: ref }, u.token).then((r) => r.json);
+      const connect = (u, take = 2.0) => sql(`insert into connected_accounts (user_id, stripe_account_id, status, charges_enabled, payouts_enabled, details_submitted, take_pct)
+        values ('${u.id}', 'acct_e2e_${u.id.slice(0, 8)}_${run}', 'active', true, true, true, ${take})
+        on conflict (user_id) do update set charges_enabled = true, take_pct = excluded.take_pct`);
+      // a payment row as create-payment-intent writes it, money copied from the quote
+      const inject = (q, payer, kind, ref, id = `pi_e2e_${randomUUID().slice(0, 12)}`) => {
+        const col = { order: "order_id", invoice: "invoice_id", cycle: "cycle_id" }[kind];
+        sql(`insert into payments (id, kind, ${col}, payer_account_id, seller_account_id, stripe_account_id, amount_cents, fee_cents, margin_cents, take_cents, application_fee_cents, idempotency_key)
+             values ('${id}', '${kind}', '${ref}', '${payer.id}', '${q.sellerAccountId}', '${q.sellerConnectedAccount}', ${q.amountCents}, ${q.feeCents}, ${q.marginCents}, ${q.takeCents}, ${q.applicationFeeCents}, '${randomUUID()}')`);
+        return id;
+      };
+      try {
+        setParam("PAYMENTS_ENABLED", null);
+        setParam("PAYMENTS_PLATFORM_MARGIN_BPS", null);
+        setParam("FOUNDING_WINDOW_OPEN", "false");
+
+        const seller = await user("payseller", "shop", "shop_pro");
+        const buyer = await user("paybuyer", "roaster");
+        const third = await user("paythird", "roaster");
+        const farmer = await user("payfarmer", "farmer");
+        const prod = (await rest("products", { method: "POST", token: seller.token, body: { kind: "merch", name: "Rail tote", price: 250, unit: "each", status: "published" } })).json?.[0];
+        const so = (await rpc("place_order", { p_lines: [{ product_id: prod.id, qty: 4, unit_price: 0.01 }] }, buyer.token)).json;
+        const inv = (await rpc("issue_invoice", { p_order: so.id ?? so.orderId, p_due_days: 14 }, seller.token)).json;
+        ok(!!inv?.id && Number(inv.total) === 1000, "fixture: a $1,000.00 invoice from a shop to a roaster", inv);
+
+        // 2. quote error matrix
+        ok((await quote("invoice", inv.id, buyer))?.reason === "seller_not_connected", "a seller without Stripe is quoted seller_not_connected (the offline invoice path stays)");
+        connect(seller);
+        ok((await quote("invoice", inv.id, buyer))?.reason === "payments_disabled", "the kill switch ships off: payments_disabled");
+        setParam("PAYMENTS_ENABLED", "true");
+        ok((await quote("invoice", inv.id, third))?.reason === "not_a_party", "a third member is not_a_party");
+        ok((await rpc("payment_quote", { p_kind: "invoice", p_ref: inv.id })).status >= 400, "anonymous callers cannot quote");
+        // 1 + 8. the quote is server truth and parameterized
+        const q = await quote("invoice", inv.id, buyer);
+        ok(q?.payable === true && q.amountCents === 100000 && q.takeCents === 2000 && q.marginCents === 0 && q.applicationFeeCents === 2000 && q.feeCents === 2930,
+          "quote: $1,000 → take 2% = 2000¢, margin 0, application fee 2000¢; Stripe processing 2930¢ quoted for disclosure only (direct charges)", q);
+        setParam("PAYMENTS_PLATFORM_MARGIN_BPS", "50");
+        const qm = await quote("invoice", inv.id, buyer);
+        ok(qm.marginCents === 500 && qm.applicationFeeCents === qm.takeCents + qm.marginCents, "a margin set in Settings rides on top: applicationFee = take + margin");
+        setParam("PAYMENTS_PLATFORM_MARGIN_BPS", null);
+        const founder = await user("payfounder", "roaster", "roaster_pro");
+        connect(founder, 1.25);
+
+        // create-payment-intent against stripe-mock (contract mode without a key)
+        const key = randomUUID();
+        const cpi = (body, u = buyer) => fn("create-payment-intent", { method: "POST", token: u.token, body });
+        const first = await cpi({ kind: "invoice", ref: inv.id, idempotencyKey: key, amountCents: 1 });
+        if (first.status === 503) {
+          ok(first.json?.error === "payments_not_configured", "no Stripe key: create-payment-intent says payments_not_configured (contract mode)");
+        } else {
+          ok(first.status === 200 && first.json?.amountCents === 100000 && first.json.applicationFeeCents === 2000 && /^pi_/.test(first.json.paymentId) && first.json.stripeAccount.startsWith("acct_e2e_"),
+            "create-payment-intent (stripe-mock): a direct charge on the seller's account for the quoted amount — a spoofed amount is ignored", first.text);
+          if (first.status !== 200) throw new Error("create-payment-intent failed against stripe-mock: " + first.text);
+          const again = await cpi({ kind: "invoice", ref: inv.id, idempotencyKey: key });
+          ok(again.json?.paymentId === first.json.paymentId && sql(`select count(*) from payments where invoice_id = '${inv.id}'`) === "1", "3. the same idempotency key returns the same payment, one row");
+          const other = await cpi({ kind: "invoice", ref: inv.id, idempotencyKey: randomUUID() });
+          ok(other.json?.paymentId === first.json.paymentId, "a second click on the same bill reuses the open payment (never two live charges)");
+          ok((await cpi({ kind: "invoice", ref: inv.id, idempotencyKey: randomUUID() }, third)).status === 403, "a third member gets 403 not_a_party");
+          ok((await cpi({ kind: "nope", ref: inv.id, idempotencyKey: randomUUID() })).status === 400, "a malformed request is 400");
+          sql(`delete from payments where id = '${first.json.paymentId}' and status = 'requires_payment'`);
+        }
+        const onboard = (u) => fn("connect-onboarding", { method: "POST", token: u.token, body: {} });
+        ok((await onboard(farmer)).json?.error === "farmers_consumers_exempt", "connect-onboarding refuses farmers (creed: they never need a payments account)");
+        const ob = await onboard(third);
+        ok(ob.status === 503 || (ob.status === 200 && /^https?:\/\//.test(ob.json?.url ?? "") && sql(`select take_pct from connected_accounts where user_id = '${third.id}'`) === "2.00"),
+          "connect-onboarding gives a roaster an Account Link and snapshots the 2.0% take (founding window closed)", ob.text);
+        ok((await rpc("connect_status", {}, farmer.token)).json?.eligible === false, "connect_status tells farmers they are not eligible");
+
+        // 4. settle via the signed webhook; duplicates and unknown payments
+        const pi = inject(q, buyer, "invoice", inv.id);
+        if (!secret) {
+          ok(true, "CONNECT_WEBHOOK_SECRET not given — webhook checks run in SQL only");
+          sql(`select settle_payment('${pi}')`);
+        } else {
+          const evt = `evt_e2e_${randomUUID().slice(0, 12)}`;
+          const succeeded = { id: evt, type: "payment_intent.succeeded", account: q.sellerConnectedAccount, data: { object: { id: pi, object: "payment_intent", metadata: { supabase_payment_kind: "invoice" } } } };
+          const w1 = await hook(succeeded);
+          ok(w1.status === 200 && w1.json?.received === true, "a signed payment_intent.succeeded is accepted", w1.text);
+          ok((await hook(succeeded)).json?.duplicate === true, "the same event again → {duplicate:true}");
+          const bad = await fn("payments-webhook", { method: "POST", body: JSON.stringify(succeeded), headers: { "Stripe-Signature": "t=1,v1=00" } });
+          ok(bad.status === 400, "an unsigned/forged event is refused");
+          const ghostEvt = `evt_e2e_${randomUUID().slice(0, 12)}`;
+          const ghost = await hook({ id: ghostEvt, type: "payment_intent.succeeded", data: { object: { id: "pi_e2e_unknown", object: "payment_intent", metadata: { supabase_payment_kind: "invoice" } } } });
+          ok(ghost.status === 500 && sql(`select count(*) from payment_events where id = '${ghostEvt}'`) === "0", "an unknown Auctum payment → 500 and the event row is deleted, so Stripe retries");
+          const foreign = await hook({ id: `evt_e2e_${randomUUID().slice(0, 12)}`, type: "payment_intent.succeeded", data: { object: { id: "pi_sellers_own_sale", object: "payment_intent", metadata: {} } } });
+          ok(foreign.status === 200, "a seller's own (non-Auctum) sale on their account is acknowledged and ignored");
+        }
+        sql(`select settle_payment('${pi}')`);
+        const settled = sql(`select p.status || '|' || i.status || '|' || i.payment_method || '|' || o.payment_status from payments p join invoices i on i.id = p.invoice_id join sales_orders o on o.id = i.order_id where p.id = '${pi}'`);
+        ok(settled === "succeeded|paid|card|paid", "settle: payment succeeded, invoice paid by card, sales order paid", settled);
+        ok(sql(`select count(*) || '|' || sum(amount_cents) from fee_ledger where payment_id = '${pi}'`) === "2|2000", "two fee_ledger rows (take + margin) — settling twice changes nothing");
+        ok(sql(`select count(*) from transparency_log where leaf_type = 'payment' and leaf->>'paymentId' = '${pi}'`) === "1", "one transparency-log leaf per settled payment");
+        ok(!sql(`select leaf::text from transparency_log where leaf->>'paymentId' = '${pi}'`).includes("@"), "the leaf carries ids and amounts only — no emails");
+        ok((await quote("invoice", inv.id, buyer))?.reason === "already_paid", "a paid invoice quotes already_paid");
+        ok((await rest(`fee_ledger?payment_id=eq.${pi}`, { method: "PATCH", token: seller.token, body: { amount_cents: 0 } })).status >= 400 || sql(`select sum(amount_cents) from fee_ledger where payment_id = '${pi}'`) === "2000", "fee_ledger is append-only");
+        ok((await rest(`payments?id=eq.${pi}`, { token: third.token })).json?.length === 0 && (await rest(`payments?id=eq.${pi}`, { token: seller.token })).json?.length === 1, "payments are visible to the two parties only");
+
+        // refunds: take returned in proportion; margin kept
+        const refund = (cents) => sql(`select refund_payment('${pi}', ${cents})::text`);
+        ok(JSON.parse(refund(50000)).reversalCents === 1000 && sql(`select status from payments where id = '${pi}'`) === "partially_refunded", "a half refund returns half the take (1000¢) → partially_refunded");
+        ok(JSON.parse(refund(50000)).reversalCents === 0, "the same cumulative refund again returns nothing more");
+        ok(JSON.parse(refund(100000)).reversalCents === 1000 && sql(`select status || '|' || (select sum(amount_cents) from fee_ledger where payment_id = '${pi}') from payments where id = '${pi}'`) === "refunded|0", "a full refund → refunded; the ledger nets the take to zero");
+
+        // 8b. founding snapshot
+        const fq = await (async () => {
+          const p2 = (await rest("products", { method: "POST", token: founder.token, body: { kind: "merch", name: "Founding tote", price: 100, unit: "each", status: "published" } })).json?.[0];
+          const so2 = (await rpc("place_order", { p_lines: [{ product_id: p2.id, qty: 10 }] }, buyer.token)).json;
+          const inv2 = (await rpc("issue_invoice", { p_order: so2.id ?? so2.orderId }, founder.token)).json;
+          return quote("invoice", inv2.id, buyer);
+        })();
+        ok(fq?.takeCents === 1250 && fq.applicationFeeCents === 1250, "a founding seller's 1.25% take is snapshotted on their account (1000 USD → 1250¢)", fq);
+
+        // 5. legacy orders: 'paid' only by settlement
+        const sProfile = sql(`select profile_id from accounts where user_id = '${seller.id}'`);
+        const listing = sql(`insert into listings (seller_id, listing_type, title, price_per_kg, quantity_kg, min_commit_kg, status) values ('${sProfile}', 'lot', 'Rail lot ${run}', 10, 500, 1, 'open') returning id`).split("\n")[0];
+        const order = (await rest("orders", { method: "POST", token: buyer.token, body: { listing_id: listing, quantity_kg: 60, unit_price: 0.01, status: "placed", handoff_log: [] } })).json?.[0];
+        ok(order?.id && Number(order.unit_price) === 10, "a signed-in buyer places a legacy order; the database prices it ($10/kg, not the client's)");
+        ok((await rest("orders", { method: "POST", body: { listing_id: listing, quantity_kg: 1, status: "placed", handoff_log: [] } })).status >= 400, "anonymous visitors cannot place orders any more");
+        for (const [who, u] of [["buyer", buyer], ["seller", seller], ["anon", null]]) {
+          await rest(`orders?id=eq.${order.id}`, { method: "PATCH", token: u?.token, body: { status: "paid" } });
+          ok(sql(`select status from orders where id = '${order.id}'`) === "placed", `a direct update to 'paid' as ${who} changes nothing (no update policy)`);
+        }
+        ok((await rpc("advance_order", { p_order: order.id, p_stage: "paid" }, seller.token)).status >= 400, "advance_order refuses 'paid' — only a settled card payment marks it paid");
+        ok((await rpc("advance_order", { p_order: order.id, p_stage: "shipped" }, seller.token)).status >= 400, "stages cannot be skipped");
+        ok((await rpc("advance_order", { p_order: order.id, p_stage: "sealed" }, buyer.token)).status >= 400, "only the seller seals");
+        const oq = await quote("order", order.id, buyer);
+        ok(oq?.payable && oq.amountCents === 60000 && oq.sellerAccountId === seller.id, "the order quote is quantity × server price, payable to the listing's seller", oq);
+        const opi = inject(oq, buyer, "order", order.id);
+        sql(`select settle_payment('${opi}')`);
+        const ord = JSON.parse(sql(`select json_build_object('status', status, 'pid', payment_id, 'last', handoff_log->-1)::text from orders where id = '${order.id}'`));
+        ok(ord.status === "paid" && ord.pid === opi && ord.last.stage === "paid" && /^[0-9a-f]{64}$/.test(ord.last.hash), "settlement marks the order paid with a server-computed sha256 handoff entry");
+        ok((await rpc("advance_order", { p_order: order.id, p_stage: "sealed" }, seller.token)).json?.status === "sealed", "the seller advances paid → sealed");
+        const cash = (await rest("orders", { method: "POST", token: buyer.token, body: { listing_id: listing, quantity_kg: 5, status: "placed", handoff_log: [] } })).json?.[0];
+        const sealedCash = (await rpc("advance_order", { p_order: cash.id, p_stage: "sealed" }, seller.token)).json;
+        ok(sealedCash?.status === "sealed" && sql(`select handoff_log->-1->>'note' from orders where id = '${cash.id}'`).includes("off-platform"), "a cash-paid order is sealed by the seller as 'settled off-platform' — never 'paid'");
+
+        // 6. cycles: balance → coordinator; draft orders never paid twice
+        const coord = await user("paycoord", "roaster", "roaster_pro");
+        const member = await user("paymember", "roaster");
+        connect(coord);
+        const cl = sql(`insert into listings (seller_id, listing_type, title, price_per_kg, quantity_kg, min_commit_kg, status) values ('${sProfile}', 'group_buy', 'Rail cycle ${run}', 10, 100, 5, 'open') returning id`).split("\n")[0];
+        const cyc = (await rest("order_cycles", { method: "POST", token: coord.token, body: { name: `Rail ${run}`, coordinator_label: "Co-op", listing_ids: [cl], opens_at: new Date(Date.now() - 3600e3).toISOString(), closes_at: new Date(Date.now() + 86400e3).toISOString(), status: "open", fee_pct: 5, fee_flat_usd: 2 } })).json[0];
+        await rpc("cycle_commit", { p_cycle: cyc.id, p_listing: cl, p_kg: 50 }, member.token);
+        await rest(`order_cycles?id=eq.${cyc.id}`, { method: "PATCH", token: coord.token, body: { status: "closed" } });
+        await rpc("cycle_finalize", { p_cycle: cyc.id }, coord.token);
+        const cq = await quote("cycle", cyc.id, member);
+        const owed = Math.round(Number(sql(`select sum(amount_usd) from cycle_ledger where cycle_id = '${cyc.id}' and member_id = '${member.id}'`)) * 100);
+        ok(cq?.payable && cq.amountCents === owed && cq.sellerAccountId === coord.id, "the cycle quote equals the member's ledger balance, payable to the coordinator", { cq, owed });
+        const draft = sql(`select order_id from group_buy_commits where cycle_id = '${cyc.id}' and member_id = '${member.id}'`);
+        await rpc("confirm_draft_order", { p_order: draft }, member.token);
+        ok((await quote("order", draft, member))?.reason === "pay_through_cycle", "the member's cycle order is never paid separately (pay_through_cycle)");
+        const cpi2 = inject(cq, member, "cycle", cyc.id);
+        sql(`select settle_payment('${cpi2}')`);
+        ok(sql(`select sum(amount_usd) from cycle_ledger where cycle_id = '${cyc.id}' and member_id = '${member.id}'`) === "0.00" && sql(`select count(*) from cycle_ledger where cycle_id = '${cyc.id}' and kind = 'payment' and memo like 'Card payment %'`) === "1",
+          "settlement writes one negative card-payment line; the balance is zero");
+        ok((await quote("cycle", cyc.id, member))?.reason === "already_paid", "a settled cycle balance quotes already_paid");
+        const cardLine = sql(`select id from cycle_ledger where cycle_id = '${cyc.id}' and memo like 'Card payment %'`);
+        await rest(`cycle_ledger?id=eq.${cardLine}`, { method: "DELETE", token: coord.token });
+        await rest(`cycle_ledger?id=eq.${cardLine}`, { method: "PATCH", token: coord.token, body: { amount_usd: -1 } });
+        ok(sql(`select amount_usd::numeric = -(${cq.amountCents} / 100.0) from cycle_ledger where id = '${cardLine}'`) === "t", "the coordinator cannot delete or edit a settled card-payment line");
+
+        // 7. farmer payouts — never plan-gated
+        const fProfile = sql(`select profile_id from accounts where user_id = '${farmer.id}'`);
+        const fp = (await rpc("record_farmer_payout", { p_farmer: fProfile, p_kind: "floor", p_amount_usd: 300, p_lb: 999 }, farmer.token)).json;
+        ok(fp?.payoutId && Number(fp.lb) === 100, "a free farmer records their own floor payout; pounds are derived at the $3.00 floor (client lb ignored)", fp);
+        ok((await rpc("record_farmer_payout", { p_farmer: fProfile, p_kind: "tip", p_amount_usd: 5 }, third.token)).status >= 400, "someone else cannot write a farmer's payouts");
+        ok((await rpc("record_farmer_payout", { p_farmer: fProfile, p_kind: "tip", p_amount_usd: 5 })).status >= 400, "anonymous callers cannot either");
+        ok((await rest("farmer_payouts", { method: "POST", token: farmer.token, body: { farmer_id: fProfile, kind: "tip", amount_usd: 1 } })).status >= 400, "direct inserts into farmer_payouts are closed (RPC only)");
+        ok((await rest(`farmer_payouts?id=eq.${fp.payoutId}`)).json?.length === 1, "payouts stay publicly readable (transparency)");
+
+        // kill switch mid-incident
+        setParam("PAYMENTS_ENABLED", "false");
+        const inv3 = (await rpc("issue_invoice", { p_order: (await rpc("place_order", { p_lines: [{ product_id: prod.id, qty: 1 }] }, buyer.token)).json?.id }, seller.token)).json;
+        ok((await quote("invoice", inv3.id, buyer))?.reason === "payments_disabled" && (await rpc("mark_invoice_paid", { p_invoice: inv3.id, p_method: "bank_transfer" }, seller.token)).status === 200,
+          "with the kill switch off, card payment stops and mark_invoice_paid still works");
+
+        // plan catalog reached the database
+        const cat = sql("select string_agg(code || ':' || amount_cents, ',' order by code) from billing_plans where amount_cents > 0");
+        ok(cat === "roaster_business:19900,roaster_founding:9950,roaster_pro:7900,roaster_scale:39900,shop_business:17900,shop_founding:8950,shop_pro:6900,shop_scale:34900", "the corrected catalog is in billing_plans", cat);
+        ok(sql("select string_agg(code, ',' order by code) from billing_plans where seat_limit = 50") === "roaster_founding,shop_founding", "founding plans carry the 50-seat limit");
+        const joined = await rpc("join_brand_waitlist", { p_email: `brand-${run}@importer.test`, p_organization: "Importer" });
+        const anonRead = await rest("brand_waitlist");
+        const memberRead = await rest("brand_waitlist", { token: buyer.token });
+        ok(joined.status === 200 && sql(`select count(*) from brand_waitlist where email = 'brand-${run}@importer.test'`) === "1", "brands join the Verified waitlist", joined.text);
+        ok(anonRead.status >= 400 && memberRead.status === 200 && memberRead.json?.length === 0, "the waitlist is not public (anon refused, members see nothing)");
+      } finally {
+        for (const n of PARAMS) setParam(n, saved[n]);
+      }
     },
   },
 ];

@@ -86,14 +86,18 @@ This regenerates the SQL. For a project that already has the tables, write a new
 ### Go-live steps
 1. **Migrations:** apply `20261019000000_…`, `20261020_…`, `20261021000000_…` (`supabase db push`).
 2. **Supabase Auth settings:** Site URL = your site; add `https://your-site/account` to redirect URLs; decide on email confirmation; configure SMTP for auth emails.
-3. **Stripe (test mode first):** create four recurring monthly prices and give each price the metadata key **`plan_code`**:
+3. **Stripe (test mode first):** create a recurring monthly price for each paid plan and give each price the metadata key **`plan_code`**. The amount must equal the catalog — checkout refuses a mismatched price (`price_mismatch`):
    | Product | Price | `plan_code` |
    |---|---|---|
-   | Roaster Pro | $49 | `roaster_pro` |
-   | Roaster Business | $149 | `roaster_business` |
-   | Shop Pro | $49 | `shop_pro` |
-   | Shop Business | $149 | `shop_business` |
-   Enable the **Customer Portal** and allow switching between Pro and Business within a persona.
+   | Roaster Pro | $79 | `roaster_pro` |
+   | Roaster Business | $199 | `roaster_business` |
+   | Roaster Scale | $399 | `roaster_scale` |
+   | Founding Roaster (24 mo) | $99.50 | `roaster_founding` |
+   | Shop Pro | $69 per location | `shop_pro` |
+   | Shop Business | $179 per location | `shop_business` |
+   | Shop Scale | $349 per location | `shop_scale` |
+   | Founding Shop (24 mo) | $89.50 per location | `shop_founding` |
+   Shop prices are per location: Checkout lets the buyer set the quantity. **Archive** (never delete) the old $49 / $149 prices — subscribers on them keep billing until they change plan. Enable the **Customer Portal** and allow switching between plans within a persona.
 4. **Secrets:**
    ```bash
    supabase secrets set STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... SITE_URL=https://your-site
@@ -473,3 +477,57 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 ### Tests
 - `npm test` → `scripts/retail-roast.test.ts` (GTIN, Digital Link, Croaster parsing and profile building).
 - `platform-e2e.mjs … map` → map privacy, verified origins, GTIN constraint.
+
+## 12. Payments rail (Stripe Connect)
+
+Design and amendments: `docs/payments/SPRINT-PLAN.md`. Migrations `20261119000000_plan_catalog` → `20261122000000_rls_tightening`.
+
+### How money moves
+- Charges are **direct charges** on the seller's own Stripe account (Stripe-dashboard accounts via Account Links). The seller is merchant of record: refunds, disputes and Stripe's processing fee hit their balance. Auctum's `application_fee_amount` = marketplace take + platform margin.
+- `payment_quote(kind, ref)` (SQL) is the only source of amounts. `create-payment-intent` copies it; `payments-webhook` settles through `settle_payment` (transition-guarded, one transparency-log leaf, two `fee_ledger` rows). Refunds return the take in proportion (the webhook refunds that part of the application fee); the margin is kept.
+- Legacy orders reach `paid` only through a settled card payment. A seller paid off-platform seals the order (`advance_order` → `sealed`, noted "settled off-platform").
+- Group-buy orders are paid through the member's cycle balance (to the coordinator), never separately.
+- Farmers record floor/share/tip payouts through `record_farmer_payout` (never plan-gated); direct inserts are closed.
+
+### Settings (Settings → Platform keys → Stripe Connect; stored in Vault)
+| Key | Default | Meaning |
+|---|---|---|
+| `PAYMENTS_ENABLED` | `false` | Kill switch. Off → quotes say `payments_disabled`; invoices fall back to mark-paid. |
+| `MARKETPLACE_TAKE_PCT` | `2.0` | Take for sellers who connect while the founding window is closed (snapshotted per seller). |
+| `FOUNDING_TAKE_PCT` | `1.25` | Take snapshotted while `FOUNDING_WINDOW_OPEN=true`. |
+| `FOUNDING_WINDOW_OPEN` | `true` | Close it when the founding cohort is full. |
+| `PAYMENTS_PLATFORM_MARGIN_BPS` | `0` | Founder decision; adds to the application fee. |
+| `PAYMENTS_PROCESSING_FEE_PCT` / `_FLAT_CENTS` | `2.9` / `30` | Shown to buyers only (Stripe charges the seller). |
+| `STRIPE_PUBLISHABLE_KEY`, `STRIPE_CONNECT_WEBHOOK_SECRET` | — | Browser key; Connect endpoint signing secret. |
+
+Defaults live in one place: `payment_param()` in `20261120000000_payments_rail.sql`.
+
+### Connect webhook
+Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a **Connect** endpoint; deploy with `--no-verify-jwt`. Events: `payment_intent.succeeded`, `payment_intent.processing`, `payment_intent.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`, `account.updated`, `payout.paid`, `payout.failed`. Local testing: `stripe listen --forward-connect-to localhost:54321/functions/v1/payments-webhook` (stripe/stripe-cli).
+
+### Go-live checklist
+1. Connect platform profile, KYC and branding in Stripe; register the Connect webhook; set the keys above (test mode first).
+2. Decide `PAYMENTS_PLATFORM_MARGIN_BPS`.
+3. Create the eight live plan prices (section 2b) and archive the old ones.
+4. Onboard one seller to `charges_enabled`, run a $1 live charge and a refund, then set `PAYMENTS_ENABLED=true`.
+5. Platform terms with the fee disclosure; pricing-change notice to existing subscribers.
+
+### Runbooks
+- **Grandfathered subscribers:** `select user_id, plan_code, stripe_price_id from billing_subscriptions where status in ('active','trialing','past_due') and stripe_price_id not in (select stripe_price_id from billing_plans where stripe_price_id is not null);`
+- **Founding cohort:** checkout closes each founding plan at `billing_plans.seat_limit` (50). After month 24, set `active = false` on `*_founding` and move remaining founding subscribers to `*_business` prices in the Customer Portal.
+- **Kill switch mid-incident:** set `PAYMENTS_ENABLED=false` (Settings); open payments still settle when Stripe reports them; nothing new is charged.
+- **Disputes:** sellers respond in their own Stripe dashboard; Auctum flags the payment and emails both parties. A lost dispute returns Auctum's take.
+- **Founding take:** `select user_id, take_pct, founding_member from connected_accounts order by created_at;`
+
+### Tests
+`npm test` (`plans.test.ts`, `payments.test.ts`) and `platform-e2e.mjs … payments` — with stripe-mock (`docker run -p 12111:12111 stripe/stripe-mock:v0.206.0`) and the local functions env `STRIPE_API_HOST=host.docker.internal:12111`; pass `CONNECT_WEBHOOK_SECRET` to the harness to exercise the signed webhook.
+
+### Money-table policies (after `20261122000000_rls_tightening`; hosted policies verified 2026-10-24 — still open by design: `listings`, `group_buy_commits`, `tips` inserts and the `orders` read, follow-ups)
+| Table | Read | Write |
+|---|---|---|
+| `orders` | open (follow-up: party-only) | insert: signed-in users; update/delete: none — `advance_order`, `confirm_draft_order`, `settle_payment` |
+| `farmer_payouts` | public (transparency) | `record_farmer_payout` only |
+| `cycle_ledger` | member / coordinator | coordinator edits offline lines; settled **card-payment** lines are locked (trigger) |
+| `payments`, `fee_ledger` | the two parties | service role only; `fee_ledger` append-only |
+| `connected_accounts`, `payouts` | the seller | service role only |
+| `payment_events` | nobody | service role only |

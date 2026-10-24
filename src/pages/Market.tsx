@@ -25,7 +25,9 @@ import { SupplierRfqs, useListingQuote } from "@/components/oss/Commerce";
 import { BuyerOrders, NetworkCatalog } from "@/components/business/BusinessSuite";
 import { MemberMap } from "@/pages/MapPage";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import { LocationLink } from "@/components/map/Location";
+import PayButton from "@/components/payments/PayButton";
 
 type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "brave" | "rfq" | "orders" | "map";
 
@@ -617,7 +619,7 @@ function CommitModal({
             <GhostButton onClick={onClose}>CANCEL</GhostButton>
           </div>
           <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-            SETTLED TRADE CARRIES 1.0–1.5% GMV · FLOOR PAYMENTS ARE SEPARATE AND NEVER DEDUCTED.
+            SELLERS PAY A SMALL MARKETPLACE FEE ON SETTLED CARD TRADE · FLOOR PAYMENTS ARE SEPARATE AND NEVER DEDUCTED.
           </p>
         </>
       )}
@@ -638,9 +640,12 @@ function PlaceOrderModal({ lot, accent, onClose }: { lot: MarketLot; accent: str
   const [orderNo, setOrderNo] = useState<string | null>(null);
   const [placedAt, setPlacedAt] = useState<string | null>(null);
   const [localOnly, setLocalOnly] = useState(false);
+  const { user } = useAuth();
 
   const reason =
-    qty < 1
+    !user
+      ? "SIGN IN TO PLACE AN ORDER — IT IS WRITTEN TO YOUR ACCOUNT AND CAN BE PAID ONLINE"
+      : qty < 1
       ? "MIN ORDER 1 KG — THE LEDGER WRITES IN KILOS"
       : lot.quantityKg != null && qty > lot.quantityKg
         ? `OVERSHOOTS AVAILABLE — ${lot.quantityKg.toLocaleString()} KG ON THE BOOK`
@@ -705,6 +710,11 @@ function PlaceOrderModal({ lot, accent, onClose }: { lot: MarketLot; accent: str
               LOCAL ONLY — WILL SYNC
             </p>
           )}
+          {!localOnly && orderNo && /^[0-9a-f-]{36}$/.test(orderNo) && (
+            <div className="mt-4">
+              <PayButton kind="order" refId={orderNo} accent={accent} />
+            </div>
+          )}
           <div className="mt-5">
             <GhostButton accent={accent} onClick={onClose}>
               DONE
@@ -753,6 +763,7 @@ function PlaceOrderModal({ lot, accent, onClose }: { lot: MarketLot; accent: str
               <span className="ghost-arrow">→</span>
             </button>
             <GhostButton onClick={onClose}>CANCEL</GhostButton>
+            {!user && <GhostButton to={`/account?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} accent={accent}>SIGN IN</GhostButton>}
           </div>
           <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
             THE ORDER ENTERS THE PIPELINE AS A LEDGER ENTRY — STATUS PLACED, FIRST HANDOFF WRITTEN.
@@ -1033,7 +1044,7 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
                   ["MOQ — ACCENT", "300 LB"],
                   ["MOQ — SIGNATURE", "600 LB"],
                   ["MOQ — FLAGSHIP", "900 LB"],
-                  ["TAKE RATE", "1.0–1.5% GMV · NEVER ADVERTISING"],
+                  ["TAKE RATE", "SELLER-PAID, ON SETTLED CARD TRADE · NEVER ADVERTISING"],
                 ].map(([k, v]) => (
                   <tr key={k} className="border-b border-dotted border-[var(--hairline)] last:border-b-0">
                     <td className="py-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">{k}</td>
@@ -1285,7 +1296,7 @@ export default function Market() {
       {/* S7 — take-rate footer */}
       <footer className="mt-16 border-y border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 py-4 text-center">
         <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-          SETTLED TRADE CARRIES 1.0–1.5% GMV · NEVER ADVERTISING · FLOOR PAYMENTS ARE SEPARATE AND NEVER DEDUCTED.
+          SELLERS PAY A SMALL MARKETPLACE FEE ON SETTLED CARD TRADE · NEVER ADVERTISING · FLOOR PAYMENTS ARE SEPARATE AND NEVER DEDUCTED.
         </p>
       </footer>
 

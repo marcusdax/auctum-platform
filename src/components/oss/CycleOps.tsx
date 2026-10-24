@@ -15,6 +15,7 @@ import { Link } from "react-router-dom";
 import { isRowId, supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { Btn, Cap, Err, In, Receipt, Table, fmtDate, fmtUsd } from "@/components/oss/kit";
+import PayButton from "@/components/payments/PayButton";
 
 const errText = (e: { message?: string } | null) => e?.message?.replace(/^.*?:\s*/, "") ?? "unreachable";
 
@@ -116,6 +117,11 @@ export function MyCycleAccount({ accent }: { accent: string }) {
         <div key={c.cycleId} className="mt-4 border border-[var(--hairline)] p-3">
           <p className="font-display text-base text-ink">{c.name}</p>
           <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{c.status} · CLOSES {fmtDate(c.closesAt)} · BALANCE {fmtUsd(Number(c.balanceUsd))}</p>
+          {Number(c.balanceUsd) > 0 && (
+            <div className="mt-2">
+              <PayButton kind="cycle" refId={c.cycleId} accent={accent} onPaid={() => void load()} />
+            </div>
+          )}
           <Table
             head={["LISTING", "COMMITTED", "ALLOCATED", "DRAFT ORDER"]}
             rows={c.commits.map((x) => {

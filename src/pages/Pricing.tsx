@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { fmtPrice, planByCode } from "@/lib/plans";
+import { FOUNDING, PLANS as CATALOG, fmtMoney, type PlanCode } from "@/lib/plans";
+import { supabase } from "@/lib/supabase";
 import { motion } from "framer-motion";
 import FolioMark from "@/components/FolioMark";
 import GhostButton from "@/components/GhostButton";
@@ -29,7 +30,7 @@ function Header() {
           viewport={{ once: true }}
           transition={{ duration: 0.7, delay: 0.4, ease: EASE }}
         >
-          Auctum earns a subscription and a small take on settled trade — 1.0–1.5% of GMV. It does not
+          Auctum earns a subscription and a small marketplace fee on settled card trade, paid by the seller. It does not
           sell your attention, and it does not sell rank. Verification cannot be bought; it can only be written.
         </motion.p>
       </div>
@@ -232,58 +233,71 @@ function WorkedReceipt() {
 
 /* =========================== S5 — SaaS Plans =========================== */
 
-interface Plan {
-  name: string;
-  price: string;
-  accent: string;
-  /** where SELECT goes: account creation, continuing to checkout for paid plans */
-  to: string;
-  flag?: string;
-  features: string[];
+/** Card copy per plan code — prices, names and order always come from the catalog (src/lib/plans.ts). */
+const HIGHLIGHTS: Partial<Record<PlanCode, { flag?: string; features: string[] }>> = {
+  consumer_free: { features: ["TRUST HOME", "SCAN-TO-STORY", "FOLLOW GRAPH", "FEED", "LEARN BASICS"] },
+  roaster_pro: { features: ["10 ROASTER TOOLS", "INHERITED FARMER LAYER", "LOT VERIFICATION + INTAKE QC", "RECIPE VERSIONING + ARTISAN / CROASTER", "ORDER PIPELINE + RFQ", "GROUP BUYING + ORDER CYCLES"] },
+  roaster_business: { flag: "MOST ROASTERS", features: ["EVERYTHING IN PRO", "EMAIL CAMPAIGNS + AUTOMATIONS", "LICENSE COMPLIANCE (DISTILLERS)", "MULTI-SEAT"] },
+  roaster_scale: { flag: "MULTI-FACILITY", features: ["EVERYTHING IN BUSINESS", "SEVERAL FACILITIES, ONE ACCOUNT", "TEAM SEATS", "CUSTOM VOLUME"] },
+  roaster_founding: { flag: "FIRST 50 · 24 MONTHS", features: ["ROASTER BUSINESS AT HALF PRICE", "FOUNDING MEMBER BADGE", "FOUNDING MARKETPLACE RATE"] },
+  shop_pro: { features: ["ALL 14 SHOP TOOLS", "POS + INVENTORY", "ONLINE STORE + ORDERS", "MENU ENGINEERING + RECIPE COSTING", "LOYALTY, PUNCH CARDS, REFERRALS", "QR PRINT BATCHES + SEO"] },
+  shop_business: { flag: "MOST SHOPS", features: ["EVERYTHING IN SHOP PRO", "EMAIL CAMPAIGNS", "AUTOMATIONS", "CRM", "MULTI-LOCATION"] },
+  shop_scale: { flag: "GROUPS & FRANCHISES", features: ["EVERYTHING IN BUSINESS", "MULTI-SEAT TEAMS ACROSS LOCATIONS", "CUSTOM PRICING FROM 5 LOCATIONS"] },
+  shop_founding: { flag: "FIRST 50 · 24 MONTHS", features: ["SHOP BUSINESS AT HALF PRICE", "FOUNDING MEMBER BADGE", "FOUNDING MARKETPLACE RATE"] },
+};
+
+const ACCENT: Record<string, string> = { consumer: "var(--c-consumer)", roaster: "var(--c-roaster)", shop: "var(--c-shop)", farmer: "var(--c-farmer)" };
+
+interface Card { code: string; name: string; price: string; unit: string; accent: string; to: string; flag?: string; features: string[] }
+
+const CARDS: Card[] = CATALOG.filter((p) => p.persona_tier !== "farmer").map((p) => ({
+  code: p.code,
+  name: p.name.toUpperCase(),
+  price: p.amount_cents === 0 ? "$0" : fmtMoney(p.amount_cents),
+  unit: p.amount_cents === 0 ? "FREE" : p.perLocation ? "PER LOCATION / MONTH" : "PER MONTH",
+  accent: ACCENT[p.persona_tier],
+  to: p.amount_cents === 0 ? `/account?mode=signup&persona=${p.persona_tier}` : `/account?mode=signup&persona=${p.persona_tier}&plan=${p.code}`,
+  flag: HIGHLIGHTS[p.code]?.flag,
+  features: HIGHLIGHTS[p.code]?.features ?? [p.blurb.toUpperCase()],
+}));
+
+/** "Auctum Verified (coming)" — brands and importers join a list; no price until it exists. */
+function BrandWaitlist() {
+  const [email, setEmail] = useState("");
+  const [org, setOrg] = useState("");
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [err, setErr] = useState<string | null>(null);
+  const join = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    setState("busy");
+    const { error } = await supabase.rpc("join_brand_waitlist", { p_email: email, p_organization: org, p_role: "brand" });
+    if (error) {
+      setState("idle");
+      return setErr(error.message.toUpperCase());
+    }
+    setState("done");
+  };
+  return (
+    <div id="verified" className="border-t border-[var(--hairline)] pt-4">
+      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink md:text-xs">BRANDS, EXPORTERS &amp; IMPORTERS — AUCTUM VERIFIED (COMING)</p>
+      {state === "done" ? (
+        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-oxblood">YOU'RE ON THE LIST — WE'LL WRITE WHEN VERIFIED OPENS.</p>
+      ) : (
+        <form onSubmit={join} className="mt-2 flex flex-wrap items-center gap-2">
+          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" aria-label="Email for the Verified waitlist"
+            className="w-56 border border-[var(--hairline)] bg-transparent px-2 py-1.5 font-mono text-xs text-ink" />
+          <input value={org} onChange={(e) => setOrg(e.target.value)} placeholder="Company" aria-label="Company"
+            className="w-44 border border-[var(--hairline)] bg-transparent px-2 py-1.5 font-mono text-xs text-ink" />
+          <button type="submit" disabled={state === "busy"} className="border border-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink disabled:opacity-40">
+            {state === "busy" ? "JOINING…" : "JOIN THE WAITLIST →"}
+          </button>
+        </form>
+      )}
+      {err && <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood">{err}</p>}
+    </div>
+  );
 }
-
-// Prices come from the shared catalog (src/lib/plans.ts) — the same rows the billing migration seeds.
-const price = (code: string) => fmtPrice(planByCode(code)?.amount_cents ?? 0).toUpperCase();
-
-const PLANS: Plan[] = [
-  {
-    name: "CUPPER",
-    price: "$0",
-    accent: "var(--c-consumer)",
-    to: "/account?mode=signup&persona=consumer",
-    features: ["TRUST HOME", "SCAN-TO-STORY", "FOLLOW GRAPH", "FEED", "LEARN BASICS"],
-  },
-  {
-    name: "ROASTER PRO",
-    price: price("roaster_pro"),
-    accent: "var(--c-roaster)",
-    to: "/account?mode=signup&plan=roaster_pro",
-    features: ["7 ROASTER TOOLS", "INHERITED FARMER LAYER", "LOT VERIFICATION + INTAKE QC", "RECIPE VERSIONING + ARTISAN IMPORT", "ORDER PIPELINE + RFQ", "GROUP BUYING + ORDER CYCLES"],
-  },
-  {
-    name: "ROASTER BUSINESS",
-    price: price("roaster_business"),
-    accent: "var(--c-roaster)",
-    to: "/account?mode=signup&plan=roaster_business",
-    flag: "FOR DISTILLERS & MULTI-SEAT",
-    features: ["EVERYTHING IN PRO", "LICENSE COMPLIANCE (DISTILLERS)", "MULTI-SEAT"],
-  },
-  {
-    name: "SHOP PRO",
-    price: price("shop_pro"),
-    accent: "var(--c-shop)",
-    to: "/account?mode=signup&plan=shop_pro",
-    features: ["ALL 12 SHOP TOOLS", "POS + INVENTORY", "MENU ENGINEERING + RECIPE COSTING", "LOYALTY, PUNCH CARDS, REFERRALS", "QR PRINT BATCHES + SEO"],
-  },
-  {
-    name: "SHOP BUSINESS",
-    price: price("shop_business"),
-    accent: "var(--c-shop)",
-    to: "/account?mode=signup&plan=shop_business",
-    flag: "MARKETING AUTOMATION",
-    features: ["EVERYTHING IN SHOP PRO", "EMAIL CAMPAIGNS", "AUTOMATIONS", "CRM", "MULTI-LOCATION"],
-  },
-];
 
 function PlansSection() {
   const navigate = useNavigate();
@@ -297,16 +311,16 @@ function PlansSection() {
         </h2>
 
         <div className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {PLANS.map((plan, i) => (
+          {CARDS.map((plan, i) => (
             <motion.button
-              key={plan.name}
+              key={plan.code}
               type="button"
               onClick={() => navigate(plan.to)}
               className="group relative border border-[var(--hairline)] bg-[var(--parchment)] text-left"
               initial={{ opacity: 0, y: 32 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.6, delay: i * 0.12, ease: EASE }}
+              transition={{ duration: 0.6, delay: Math.min(i, 5) * 0.08, ease: EASE }}
               whileHover={{ y: -2 }}
             >
               {/* 2px tier-color top accent */}
@@ -327,6 +341,7 @@ function PlansSection() {
                   )}
                 </div>
                 <p className="mt-4 font-mono text-4xl font-semibold text-ink">{plan.price}</p>
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">{plan.unit}</p>
                 <ul className="mt-6 space-y-2 border-t border-[var(--hairline)] pt-4">
                   {plan.features.map((f) => (
                     <li
@@ -355,11 +370,12 @@ function PlansSection() {
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink md:text-xs">
             SHOPS &amp; BARS — FULL TOOL STACK INCLUDED FOR VERIFIED BUYERS ON BUSINESS
           </p>
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate md:text-[11px]">
-            SUPPLY SIDE — EXPORTER $499/MO · IMPORT HOUSE $1,499/MO · ENTERPRISE FROM $4,000/MO
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink md:text-xs">
+            SHOP PRICES ARE PER LOCATION · FOUNDING PLANS: THE FIRST {FOUNDING.seats} PAYING MEMBERS, LOCKED {FOUNDING.lockMonths} MONTHS
           </p>
+          <BrandWaitlist />
           <p className="kicker pt-2">
-            TAKE RATE — 1.0–1.5% OF SETTLED GMV · NEVER ADVERTISING · NEVER SOLD RANK
+            CARD PAYMENTS — SELLERS PAY A MARKETPLACE FEE ON SETTLED CARD TRADE (FOUNDING MEMBERS AT A LOWER RATE) · BUYERS, FARMERS AND CONSUMERS NEVER PAY AUCTUM FEES · NEVER ADVERTISING · NEVER SOLD RANK
           </p>
         </FadeUp>
       </div>

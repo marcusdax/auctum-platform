@@ -300,20 +300,32 @@ function IncomeGuaranteeTool() {
       memo: form.memo || null,
       settled_at: now,
     };
+    // payouts are written through record_farmer_payout: the farmer records their own (never plan-gated —
+    // creed), and the server derives floor pounds at the floor price
     let ok = false;
+    let denied: string | null = null;
     try {
-      const { error: err } = await supabase.from("farmer_payouts").insert({
-        farmer_id: row.farmer_id,
-        kind: row.kind,
-        amount_usd: row.amount_usd,
-        lb: row.lb,
-        cup_score: row.cup_score,
-        memo: row.memo,
-        settled_at: row.settled_at,
-      });
-      ok = !err;
+      const { data: auth } = await supabase.auth.getUser();
+      const me = auth.user ? (await supabase.from("accounts").select("profile_id").eq("user_id", auth.user.id).maybeSingle()).data?.profile_id : null;
+      if (!me) {
+        denied = "SIGN IN AS THE FARMER TO RECORD YOUR OWN PAYOUTS — BUYERS AND CO-OPS SHARE RECEIPTS, THE FARMER LEDGERS THEM.";
+      } else {
+        const { data, error: err } = await supabase.rpc("record_farmer_payout", { p_farmer: me, p_kind: kind, p_amount_usd: amount, p_memo: form.memo || "" });
+        ok = !err;
+        if (err) denied = err.message.toUpperCase();
+        else {
+          row.id = (data as { payoutId: string }).payoutId;
+          row.farmer_id = me;
+          row.lb = (data as { lb: number | null }).lb;
+        }
+      }
     } catch {
       ok = false;
+    }
+    if (denied && !ok) {
+      if (!mounted.current) return;
+      setError(denied);
+      return;
     }
     if (!mounted.current) return;
     setPayouts((ps) => [...ps, ok ? row : { ...row, localOnly: true }]);

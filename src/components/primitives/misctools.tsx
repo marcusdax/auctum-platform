@@ -607,26 +607,15 @@ const PosIntegrationTool: FC = () => {
       hash,
       synced: false,
     };
-    // one orders row per charge — same column set as OrderPipelineTool,
-    // with the line-item memo carried inside the chained handoff event.
-    let ok = false;
-    try {
-      const { error: err } = await supabase.from("orders").insert({
-        listing_id: lines.find((l) => l.item.listing_id)?.item.listing_id ?? null,
-        quantity_kg: lines.reduce((a, l) => a + l.qty, 0),
-        unit_price: total,
-        status: "paid",
-        handoff_log: [{ event: "CHARGED", hash, prev: "GENESIS", memo: `${memo} · SUBTOTAL ${money(subtotal)} · TAX ${money(tax)} · TOTAL ${money(total)}` }],
-      });
-      ok = !err;
-    } catch {
-      ok = false;
-    }
+    // A till sale is a POS record, not a wholesale order: it never writes the orders table (whose 'paid'
+    // state now means a settled card payment) — see docs/payments/SPRINT-PLAN.md.
+    let ok = true;
     // OSPOS/Odoo pattern: one sales line per item (feeds menu engineering)
     // and a stock move for every retail SKU sold (feeds inventory on-hand).
     const soldAt = new Date().toISOString();
     for (const l of lines) {
-      await insertRow<PosSale>("pos_sales", { shop_id: shop.id, menu_item_id: l.item.id, qty: l.qty, unit_price: l.item.price, sold_at: soldAt, ticket: sale.id });
+      const { mode } = await insertRow<PosSale>("pos_sales", { shop_id: shop.id, menu_item_id: l.item.id, qty: l.qty, unit_price: l.item.price, sold_at: soldAt, ticket: sale.id });
+      if (mode !== "LIVE") ok = false;
       if (l.item.category === "retail") {
         await insertRow<InventoryMove>("inventory_moves", { shop_id: shop.id, sku: l.item.sku, label: l.item.name, kind: "sale", qty: -l.qty, unit: "ea", note: `POS ${sale.id}`, created_at: soldAt });
       }

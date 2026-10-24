@@ -172,7 +172,7 @@ async function crawl(browser, persona, signedIn) {
         if (!l.href || l.href.startsWith("mailto:") || l.href.startsWith("tel:") || l.href.startsWith("blob:") || l.href.startsWith("data:")) continue;
         const abs = new URL(l.abs);
         if (abs.origin === new URL(BASE).origin) {
-          if (!routeOk(abs.pathname) && !/\.(md|pdf|png|jpg|svg|json|alog|csv|xml|webmanifest|zip)$/.test(abs.pathname)) add("dead link", who, path, `${l.text} → ${abs.pathname}${abs.search}`);
+          if (!routeOk(abs.pathname) && !/\.(md|pdf|png|jpg|svg|json|alog|csv|xml|webmanifest|zip|txt)$/.test(abs.pathname)) add("dead link", who, path, `${l.text} → ${abs.pathname}${abs.search}`);
           else queue.push(abs.pathname + abs.search);
         } else if (/^https?:/.test(abs.protocol)) {
           if (!external.has(abs.href)) external.set(abs.href, { from: path, text: l.text });
