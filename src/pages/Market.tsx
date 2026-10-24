@@ -91,7 +91,7 @@ function Countdown({ deadline }: { deadline: string | null }) {
   const d = Math.floor(diff / 86400_000);
   const h = Math.floor((diff % 86400_000) / 3600_000);
   const m = Math.floor((diff % 3600_000) / 60_000);
-  const s = Math.floor((diff % 3600_000) / 1000);
+  const s = Math.floor((diff % 60_000) / 1000);
   const pad = (n: number) => String(n).padStart(2, "0");
   return (
     <span className="font-mono text-2xl font-semibold tabular-nums text-ink md:text-3xl">
@@ -955,7 +955,7 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
                       onChange={(e) =>
                         setSt((s) => ({
                           ...s,
-                          mix: { ...s, [l.id]: Math.max(0, Math.min(100, parseInt(e.target.value || "0", 10))) },
+                          mix: { ...s.mix, [l.id]: Math.max(0, Math.min(100, parseInt(e.target.value || "0", 10))) },
                         }))
                       }
                       className="w-20 border border-[var(--hairline)] bg-transparent px-2 py-1 text-right font-mono text-sm text-ink focus:outline-none"

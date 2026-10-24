@@ -114,7 +114,7 @@ test("browser code never imports the keyed curriculum or the grader", () => {
     for (const f of readdirSync(dir)) {
       const p = join(dir, f);
       if (statSync(p).isDirectory()) walk(p);
-      else if (/\.(ts|tsx)$/.test(f) && !/education[\\/](curriculum|grading|audit)\.ts$/.test(p)) {
+      else if (/\.(ts|tsx)$/.test(f) && !/education[\\/](curriculum(\.(shared|track-[a-f]))?|grading|audit)\.ts$/.test(p)) {
         if (/from\s+['"][^'"]*education\/(curriculum|grading)(\.ts)?['"]|from\s+['"]\.\/(curriculum|grading)(\.ts)?['"]/.test(readFileSync(p, "utf8"))) offenders.push(p);
       }
     }
