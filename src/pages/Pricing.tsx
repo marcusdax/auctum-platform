@@ -236,6 +236,7 @@ function WorkedReceipt() {
 /** Card copy per plan code — prices, names and order always come from the catalog (src/lib/plans.ts). */
 const HIGHLIGHTS: Partial<Record<PlanCode, { flag?: string; features: string[] }>> = {
   consumer_free: { features: ["TRUST HOME", "SCAN-TO-STORY", "FOLLOW GRAPH", "FEED", "LEARN BASICS"] },
+  cupper_pro: { flag: "CERTIFIED CUPPERS", features: ["3 SAMPLE PACKAGES A MONTH", "FUNDED BY ROASTERS & SHOPS — NEVER BY AUCTUM", "EVERYTHING IN THE FREE CUPPER PLAN", "TRUST HOME · SCAN-TO-STORY · FOLLOW · LEARN"] },
   roaster_pro: { features: ["10 ROASTER TOOLS", "INHERITED FARMER LAYER", "LOT VERIFICATION + INTAKE QC", "RECIPE VERSIONING + ARTISAN / CROASTER", "ORDER PIPELINE + RFQ", "GROUP BUYING + ORDER CYCLES"] },
   roaster_business: { flag: "MOST ROASTERS", features: ["EVERYTHING IN PRO", "EMAIL CAMPAIGNS + AUTOMATIONS", "LICENSE COMPLIANCE (DISTILLERS)", "MULTI-SEAT"] },
   roaster_scale: { flag: "MULTI-FACILITY", features: ["EVERYTHING IN BUSINESS", "SEVERAL FACILITIES, ONE ACCOUNT", "TEAM SEATS", "CUSTOM VOLUME"] },
@@ -369,6 +370,9 @@ function PlansSection() {
           </p>
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink md:text-xs">
             SHOPS &amp; BARS — FULL TOOL STACK INCLUDED FOR VERIFIED BUYERS ON BUSINESS
+          </p>
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink md:text-xs">
+            CUPPER PRO SAMPLES ARE FUNDED BY THE LISTING ROASTER OR SHOP AS THEIR MARKETING — AUCTUM NEVER SUBSIDIZES THE PRODUCT
           </p>
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink md:text-xs">
             SHOP PRICES ARE PER LOCATION · FOUNDING PLANS: THE FIRST {FOUNDING.seats} PAYING MEMBERS, LOCKED {FOUNDING.lockMonths} MONTHS
