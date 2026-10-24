@@ -63,3 +63,7 @@ No number appears in lesson content. Lessons cite `{{policy.<key>}}` tokens, whi
 - Human audio for A/B/C/E (addendum §9.4). Device TTS is used everywhere today, which is the primary modality for Track D.
 - Assessor headcount (§12.2): Track A practicals need a current `CUPPER_TIER_1` holder. If there is only one Q-Grader, Track A cannot certify anyone else.
 - Surfaces not yet built for these gates: sample pull, cabinet log, destruction witness, Tier 2 disposition, OCR acceptance and collector partner status. The Learn page lists each as "gate defined · surface not built yet".
+
+## Data model notes
+
+- **Aroma vs fragrance (recorded 2026-10-24, cupping-surfaces track).** The legacy `cupping_scores` scorecard captures `fragrance` and `aroma` as **separate** columns, while the social cupping-group form (`cupping_group_scores`, submitted through `cupping_submit`) scores `fragrance` only — no `aroma` field. When a table closes, `cupping_group_close` writes one panel row into `cupping_scores` with `aroma := fragrance` (a copy, not a measurement), so the two fields are silently conflated in the public record. Neither schema was changed in that track; a future track should reconcile — e.g. capture aroma separately on the group form, or drop the unused `aroma` column from the base card — and backfill or flag the copied rows. Note also the two authorities differ by design and stay separate: Intake QC (`quality_inspections.cup_score`, CUPPER_TIER_2-gated) is the money-adjacent path; social cupping scores are public and never feed the QC verdict.
