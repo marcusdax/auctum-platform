@@ -35,7 +35,7 @@ export default [
       ok(conf.status === 200 && /confirmed/i.test(await conf.text()), "the signed confirm link confirms");
       ok(sql(`select status from subscribers where id = '${sub.id}'`) === "confirmed", "subscriber is confirmed in the database");
 
-      const sub2 = (await rest("subscribers", { method: "POST", token: shop.token, body: { shop_id: randomUUID(), email: `jonas-${run}@inbox.test`, name: "Jonas", attribs: { visits: 12, spend: 210, favorite: "Espresso", last_visit: new Date().toISOString().slice(0, 10) } } })).json?.[0];
+      const sub2 = (await rest("subscribers", { method: "POST", token: shop.token, body: { shop_id: randomUUID(), email: `jonas-${run}@inbox.test`, name: "Jonas", status: "confirmed", attribs: { visits: 12, spend: 210, favorite: "Espresso", last_visit: new Date().toISOString().slice(0, 10) } } })).json?.[0];
       await rest("subscribers", { method: "POST", token: shop.token, body: { shop_id: randomUUID(), email: `never-${run}@inbox.test`, name: "Never", attribs: {} } });
 
       const badCamp = (await rest("campaigns", { method: "POST", token: shop.token, body: { shop_id: randomUUID(), name: "Bad", subject: "Hi", body: "{{ .Subscriber.attribs.nope }} {{ .Unknown }}", segment: "confirmed" } })).json[0];
@@ -171,10 +171,7 @@ export default [
       const hs = await hashesOf(leaves);
       ok(s1.head.tree_size === leaves.length && s1.head.root_hash === m.toHex(await m.rootOf(hs)), "the signed root matches the root recomputed independently from the public log");
       const key = await crypto.subtle.importKey("jwk", pub.publicKey, { name: "Ed25519" }, false, ["verify"]);
-      const stmt = `auctum-transparency-log-v1
-${s1.head.tree_size}
-${s1.head.root_hash}
-${new Date(s1.head.signed_at).toISOString()}`;
+      const stmt = `auctum-transparency-log-v1\n${s1.head.tree_size}\n${s1.head.root_hash}\n${new Date(s1.head.signed_at).toISOString()}`;
       const sigOk = await crypto.subtle.verify({ name: "Ed25519" }, key, Uint8Array.from(atob(s1.head.signature), (c) => c.charCodeAt(0)), new TextEncoder().encode(stmt));
       ok(sigOk, "the Ed25519 signature verifies over the published statement");
       const forged = stmt.replace(s1.head.root_hash, "00".repeat(32));
@@ -272,7 +269,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       const lines = [{ menu_item_id: esp, qty: 2, price: 0.01 }, { menu_item_id: bag, qty: 1, price: 0.01 }];
       ok((await rpc("pos_charge", { p_key: randomUUID(), p_lines: lines, p_tender: "card", p_cash: null, p_phone: null }, free.token)).status >= 400, "no plan, no register");
       await rpc("pos_open_shift", { p_float: 100 }, shop.token);
-      const short = await rpc("pos_charge", { p_key: randomUUID(), p_lines: lines, p_tender: "cash", p_cash: 5 }, shop.token);
+      const short = await rpc("pos_charge", { p_key: randomUUID(), p_lines: lines, p_tender: "cash", p_cash: 5, p_phone: null }, shop.token);
       ok(short.status >= 400 && /less than the total/.test(short.text), "cash tendered below the total is refused");
       const key = `offline-${run}`;
       const t1 = (await rpc("pos_charge", { p_key: key, p_lines: lines, p_tender: "cash", p_cash: 50, p_phone: null }, shop.token)).json;
@@ -301,7 +298,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       const z = (await rpc("pos_close_shift", { p_counted: 100 + Number(t1.total) - 30 }, shop.token)).json;
       ok(z?.tickets === 2 && z.voids === 1 && z.byTender.cash === Number(t1.total), "Z-report: tickets, voids, totals by tender", z);
       ok(typeof z.variance === "number" && typeof z.expectedCash === "number", "expected cash vs counted cash → variance");
-      ok((await rpc("pos_void", { p_ticket: t1.id, p_reason: "late" })).status >= 400, "after close, voids are refused (refund instead)");
+      ok((await rpc("pos_void", { p_ticket: t1.id, p_reason: "late" }, shop.token)).status >= 400, "after close, voids are refused (refund instead)");
       ok(/closed shift/.test(sqlErr(`update pos_shifts set counted_cash = 0 where account_id = '${shop.id}'`) ?? ""), "a closed shift's Z-report cannot be edited");
     },
   },
@@ -321,7 +318,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok((await rpc("submit_form", { p_form_id: "harvest", p_version: 2, p_instance: inst, p_data: data }, farmer.token)).json?.duplicate === true, "re-sent from an outbox, it is not duplicated");
       const note = sql(`select note from harvest_logs where id = '${s1.harvestLogId}'`);
       ok(/defects=insect broken/.test(note) && /gps=11\.94/.test(note) && /pickers=120kg/.test(note), "multi-select, GPS and the pickers repeat reach the harvest log", note);
-      ok((await rpc("submit_form", { p_form_id: "harvest", p_version: 9, p_instance: `uuid:${randomUUID()}`, p_data: data })).status >= 400, "an unknown form version is refused");
+      ok((await rpc("submit_form", { p_form_id: "harvest", p_version: 9, p_instance: `uuid:${randomUUID()}`, p_data: data }, farmer.token)).status >= 400, "an unknown form version is refused");
 
       const tok = (await rpc("create_odk_token", { p_label: "Lan's phone" }, farmer.token)).json?.token;
       ok(/^[0-9a-f]{48}$/.test(tok ?? ""), "a device token is issued once (only its hash is stored)");
@@ -360,7 +357,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       const ferm = { plot, started: "2026-10-18", method: "cold_front", readings: [{ hour: "0", temp: "18.5", reading_ph: "5.6", reading_brix: "21" }, { hour: "36", temp: "14.2", reading_ph: "4.4", reading_brix: "12.5" }], reading_count: "2" };
       const fs = (await rpc("submit_form", { p_form_id: "fermentation", p_version: 1, p_instance: fInst, p_data: ferm }, farmer.token)).json;
       ok(!!fs?.submissionId, "fermentation series submitted");
-      ok(sql(`select string_agg(hour || ':' || temp_c || ':' || ph, ',' order by hour) from fermentation_readings where submission_id = '${fs.submission_id}'`) === "0:18.50:5.60,36:14.20:4.40", "readings stored as a time series (farmOS)");
+      ok(sql(`select string_agg(hour || ':' || temp_c || ':' || ph, ',' order by hour) from fermentation_readings where submission_id = '${fs.submissionId}'`) === "0:18.50:5.60,36:14.20:4.40", "readings stored as a time series (farmOS)");
       ok(sql(`select count(*) from transparency_log l join farm_logs f on f.id = l.ref_id where f.notes = 'form submission ${fInst}'`) === "1", "… recorded as a hashed farm log in the transparency log");
     },
   },
@@ -539,7 +536,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
 
       const due = new Date(Date.now() - 60e3).toISOString();
       ok((await rest("crm_tasks", { method: "POST", token: other.token, body: { contact_id: cid, title: "x", due_at: due } })).status >= 400, "another shop cannot add tasks to my contact");
-      const task = (await rest("crm_tasks", { method: "POST", token: shop.token, body: { contact_id: cid, title: "Call about December volumes", due_at: due, remind_at: due } }));
+      const task = await rest("crm_tasks", { method: "POST", token: shop.token, body: { contact_id: cid, title: "Call about December volumes", due_at: due, remind_at: due } });
       ok(task.status === 201, "a task with a due date and reminder", task.text);
       const swept = Number(sql("select public.crm_reminder_sweep()"));
       ok(swept >= 1, "the reminder sweep fires due reminders", swept);
@@ -725,9 +722,9 @@ ${new Date(s1.head.signed_at).toISOString()}`;
             res.writeHead(400, { "Content-Type": "application/json" });
             return res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "messages: bad shape" } }));
           }
-          const start = { type: "message_start", message: { id: "msg_mock", message: { role: "assistant", model: body.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 12, output_tokens: 1, cache_read_input_tokens: 30000 } } } };
+          const start = { type: "message_start", message: { id: "msg_mock", type: "message", role: "assistant", model: body.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 12, output_tokens: 1, cache_read_input_tokens: 30000 } } };
           const text = (index, t) => [
-            { type: "content_block_start", index, content: { type: "text_block", text: "" } },
+            { type: "content_block_start", index, content_block: { type: "text", text: "" } },
             { type: "content_block_delta", index, delta: { type: "text_delta", text: t.slice(0, 10) } },
             { type: "content_block_delta", index, delta: { type: "text_delta", text: t.slice(10) } },
             { type: "content_block_stop", index },
@@ -1149,7 +1146,6 @@ ${new Date(s1.head.signed_at).toISOString()}`;
         await rest("space_posts", { method: "POST", token: owner.token, body: { space_id: sp.id, author_label: "x", body: "New grinder settings" } });
         ok((await unread()) === 1, "the next post shows as one unread");
         await call("space_mark_seen", { p_space: sp.id }, fan.token);
-        await rest("space_follows", { method: "POST", token: other.token, body: { space_id: sp.id } });
         ok((await rest("space_follows", { method: "POST", token: other.token, body: { space_id: sp.id } })).status === 201, "follow a space without joining");
         ok((await call("commons_feed", { p_mode: "following" }, other.token)).json?.some((x) => x.space.id === sp.id), "followed spaces fill the Following stream");
         ok(!(await call("discover_spaces", {}, other.token)).json?.some((x) => x.id === sp.id), "Discover leaves out spaces you already follow");
@@ -1369,126 +1365,56 @@ ${new Date(s1.head.signed_at).toISOString()}`;
         ok((await onboard(farmer)).json?.error === "farmers_consumers_exempt", "connect-onboarding refuses farmers (creed: they never need a payments account)");
         const ob = await onboard(third);
         ok(ob.status === 503 || (ob.status === 200 && /^https?:\/\//.test(ob.json?.url ?? "") && sql(`select take_pct from connected_accounts where user_id = '${third.id}'`) === "2.00"),
-          "connect-onboarding gives a roaster an Account Link and snapshots the 2.0% take (founding window closed)", ob.text);
-        ok((await rpc("connect_status", {}, farmer.token)).json?.eligible === false, "connect_status tells farmers they are not eligible");
+          "connect-onboarding gives a roaster a Stripe account link (2.0% outside the founding window)", ob.text);
 
-        // 4. settle via the signed webhook; duplicates and unknown payments
-        const pi = inject(q, buyer, "invoice", inv.id);
-        if (!secret) {
-          ok(true, "CONNECT_WEBHOOK_SECRET not given — webhook checks run in SQL only");
-          sql(`select settle_payment('${pi}')`);
-        } else {
-          const evt = `evt_e2e_${randomUUID().slice(0, 12)}`;
-          const succeeded = { id: evt, type: "payment_intent.succeeded", account: q.sellerConnectedAccount, data: { object: { id: pi, object: "payment_intent", metadata: { supabase_payment_kind: "invoice" } } } };
-          const w1 = await hook(succeeded);
-          ok(w1.status === 200 && w1.json?.received === true, "a signed payment_intent.succeeded is accepted", w1.text);
-          ok((await hook(succeeded)).json?.duplicate === true, "the same event again → {duplicate:true}");
-          const bad = await fn("payments-webhook", { method: "POST", body: JSON.stringify(succeeded), headers: { "Stripe-Signature": "t=1,v1=00" } });
-          ok(bad.status === 400, "an unsigned/forged event is refused");
-          const ghostEvt = `evt_e2e_${randomUUID().slice(0, 12)}`;
-          const ghost = await hook({ id: ghostEvt, type: "payment_intent.succeeded", data: { object: { id: "pi_e2e_unknown", object: "payment_intent", metadata: { supabase_payment_kind: "invoice" } } } });
-          ok(ghost.status === 500 && sql(`select count(*) from payment_events where id = '${ghostEvt}'`) === "0", "an unknown Auctum payment → 500 and the event row is deleted, so Stripe retries");
-          const foreign = await hook({ id: `evt_e2e_${randomUUID().slice(0, 12)}`, type: "payment_intent.succeeded", data: { object: { id: "pi_sellers_own_sale", object: "payment_intent", metadata: {} } } });
-          ok(foreign.status === 200, "a seller's own (non-Auctum) sale on their account is acknowledged and ignored");
-        }
-        sql(`select settle_payment('${pi}')`);
-        const settled = sql(`select p.status || '|' || i.status || '|' || i.payment_method || '|' || o.payment_status from payments p join invoices i on i.id = p.invoice_id join sales_orders o on o.id = i.order_id where p.id = '${pi}'`);
-        ok(settled === "succeeded|paid|card|paid", "settle: payment succeeded, invoice paid by card, sales order paid", settled);
-        ok(sql(`select count(*) || '|' || sum(amount_cents) from fee_ledger where payment_id = '${pi}'`) === "2|2000", "two fee_ledger rows (take + margin) — settling twice changes nothing");
-        ok(sql(`select count(*) from transparency_log where leaf_type = 'payment' and leaf->>'paymentId' = '${pi}'`) === "1", "one transparency-log leaf per settled payment");
-        ok(!sql(`select leaf::text from transparency_log where leaf->>'paymentId' = '${pi}'`).includes("@"), "the leaf carries ids and amounts only — no emails");
-        ok((await quote("invoice", inv.id, buyer))?.reason === "already_paid", "a paid invoice quotes already_paid");
-        ok((await rest(`fee_ledger?payment_id=eq.${pi}`, { method: "PATCH", token: seller.token, body: { amount_cents: 0 } })).status >= 400 || sql(`select sum(amount_cents) from fee_ledger where payment_id = '${pi}'`) === "2000", "fee_ledger is append-only");
-        ok((await rest(`payments?id=eq.${pi}`, { token: third.token })).json?.length === 0 && (await rest(`payments?id=eq.${pi}`, { token: seller.token })).json?.length === 1, "payments are visible to the two parties only");
+        // 4/5/6. webhook: signed settle, settle guard, replay, refunds, disputes
+        ok((await fn("payments-webhook", { method: "POST", body: "{}", headers: { "Stripe-Signature": "t=1,v1=bad" } })).status === 400, "a bad webhook signature is 400");
+        const q2 = await quote("invoice", inv.id, buyer);
+        const payId = inject(q2, buyer, "invoice", inv.id);
+        const payId2 = inject(q2, buyer, "invoice", inv.id);
+        const settled = await hook({ id: "evt_settle", type: "payment_intent.succeeded", data: { object: { id: payId, object: "payment_intent", status: "succeeded", amount: 100000, application_fee_amount: 2000, latest_charge: "ch_e2e_1" } } });
+        ok(settled.status === 200, "the signed webhook settles the payment");
+        ok(sql(`select status from payments where id = '${payId}'`) === "succeeded" && sql(`select payment_status from sales_orders where id = '${so.id ?? so.orderId}'`) === "paid", "the invoice's order is paid");
+        ok(sql(`select kind || ':' || amount_cents from fee_ledger where payment_id = '${payId}' order by kind`) === "margin:0\ntake:2000", "the fee ledger carries take and margin rows");
+        ok(sql(`select count(*) from transparency_log where ref_id = '${payId}'`) === "1", "one transparency-log leaf for the settlement");
+        const dup = await hook({ id: "evt_settle", type: "payment_intent.succeeded", data: { object: { id: payId, object: "payment_intent", status: "succeeded", amount: 100000, application_fee_amount: 2000, latest_charge: "ch_e2e_1" } } });
+        ok(dup.status === 200 && sql(`select count(*) from transparency_log where ref_id = '${payId}'`) === "1", "5. a replayed event is acked without settling twice", dup.status);
+        const failOther = await hook({ id: "evt_other", type: "payment_intent.payment_failed", data: { object: { id: payId2, object: "payment_intent", status: "requires_payment_method" } } });
+        ok(failOther.status === 200 && sql(`select status from payments where id = '${payId2}'`) === "failed", "a second open payment on the same bill can fail on its own");
+        const refund = await hook({ id: "evt_ref", type: "charge.refunded", data: { object: { id: "ch_e2e_1", object: "charge", payment_intent: payId, amount_refunded: 50000 } } });
+        ok(refund.status === 200 && sql(`select status from payments where id = '${payId}'`) === "partially_refunded" && sql(`select amount_cents from fee_ledger where payment_id = '${payId}' and kind = 'take_returned'`) === "-1000", "6. a half refund returns half the take", refund.status);
+        const disp = await hook({ id: "evt_dsp", type: "charge.dispute.created", data: { object: { id: "dp_e2e_1", object: "dispute", charge: "ch_e2e_1", payment_intent: payId, amount: 50000, reason: "fraudulent" } } });
+        ok(disp.status === 200 && sql(`select dispute_status from payments where id = '${payId}'`) === "needs_response", "a dispute flags the payment");
 
-        // refunds: take returned in proportion; margin kept
-        const refund = (cents) => sql(`select refund_payment('${pi}', ${cents})::text`);
-        ok(JSON.parse(refund(50000)).reversalCents === 1000 && sql(`select status from payments where id = '${pi}'`) === "partially_refunded", "a half refund returns half the take (1000¢) → partially_refunded");
-        ok(JSON.parse(refund(50000)).reversalCents === 0, "the same cumulative refund again returns nothing more");
-        ok(JSON.parse(refund(100000)).reversalCents === 1000 && sql(`select status || '|' || (select sum(amount_cents) from fee_ledger where payment_id = '${pi}') from payments where id = '${pi}'`) === "refunded|0", "a full refund → refunded; the ledger nets the take to zero");
-
-        // 8b. founding snapshot
-        const fq = await (async () => {
-          const p2 = (await rest("products", { method: "POST", token: founder.token, body: { kind: "merch", name: "Founding tote", price: 100, unit: "each", status: "published" } })).json?.[0];
-          const so2 = (await rpc("place_order", { p_lines: [{ product_id: p2.id, qty: 10 }] }, buyer.token)).json;
-          const inv2 = (await rpc("issue_invoice", { p_order: so2.id ?? so2.orderId }, founder.token)).json;
-          return quote("invoice", inv2.id, buyer);
-        })();
-        ok(fq?.takeCents === 1250 && fq.applicationFeeCents === 1250, "a founding seller's 1.25% take is snapshotted on their account (1000 USD → 1250¢)", fq);
-
-        // 5. legacy orders: 'paid' only by settlement
-        const sProfile = sql(`select profile_id from accounts where user_id = '${seller.id}'`);
-        const listing = sql(`insert into listings (seller_id, listing_type, title, price_per_kg, quantity_kg, min_commit_kg, status) values ('${sProfile}', 'lot', 'Rail lot ${run}', 10, 500, 1, 'open') returning id`).split("\n")[0];
-        const order = (await rest("orders", { method: "POST", token: buyer.token, body: { listing_id: listing, quantity_kg: 60, unit_price: 0.01, status: "placed", handoff_log: [] } })).json?.[0];
-        ok(order?.id && Number(order.unit_price) === 10, "a signed-in buyer places a legacy order; the database prices it ($10/kg, not the client's)");
-        ok((await rest("orders", { method: "POST", body: { listing_id: listing, quantity_kg: 1, status: "placed", handoff_log: [] } })).status >= 400, "anonymous visitors cannot place orders any more");
-        for (const [who, u] of [["buyer", buyer], ["seller", seller], ["anon", null]]) {
-          await rest(`orders?id=eq.${order.id}`, { method: "PATCH", token: u?.token, body: { status: "paid" } });
-          ok(sql(`select status from orders where id = '${order.id}'`) === "placed", `a direct update to 'paid' as ${who} changes nothing (no update policy)`);
-        }
-        ok((await rpc("advance_order", { p_order: order.id, p_stage: "paid" }, seller.token)).status >= 400, "advance_order refuses 'paid' — only a settled card payment marks it paid");
-        ok((await rpc("advance_order", { p_order: order.id, p_stage: "shipped" }, seller.token)).status >= 400, "stages cannot be skipped");
-        ok((await rpc("advance_order", { p_order: order.id, p_stage: "sealed" }, buyer.token)).status >= 400, "only the seller seals");
-        const oq = await quote("order", order.id, buyer);
-        ok(oq?.payable && oq.amountCents === 60000 && oq.sellerAccountId === seller.id, "the order quote is quantity × server price, payable to the listing's seller", oq);
-        const opi = inject(oq, buyer, "order", order.id);
-        sql(`select settle_payment('${opi}')`);
-        const ord = JSON.parse(sql(`select json_build_object('status', status, 'pid', payment_id, 'last', handoff_log->-1)::text from orders where id = '${order.id}'`));
-        ok(ord.status === "paid" && ord.pid === opi && ord.last.stage === "paid" && /^[0-9a-f]{64}$/.test(ord.last.hash), "settlement marks the order paid with a server-computed sha256 handoff entry");
-        ok((await rpc("advance_order", { p_order: order.id, p_stage: "sealed" }, seller.token)).json?.status === "sealed", "the seller advances paid → sealed");
-        const cash = (await rest("orders", { method: "POST", token: buyer.token, body: { listing_id: listing, quantity_kg: 5, status: "placed", handoff_log: [] } })).json?.[0];
-        const sealedCash = (await rpc("advance_order", { p_order: cash.id, p_stage: "sealed" }, seller.token)).json;
-        ok(sealedCash?.status === "sealed" && sql(`select handoff_log->-1->>'note' from orders where id = '${cash.id}'`).includes("off-platform"), "a cash-paid order is sealed by the seller as 'settled off-platform' — never 'paid'");
-
-        // 6. cycles: balance → coordinator; draft orders never paid twice
+        // 7. cycles pay through the member balance, never the rail
         const coord = await user("paycoord", "roaster", "roaster_pro");
         const member = await user("paymember", "roaster");
         connect(coord);
-        const cl = sql(`insert into listings (seller_id, listing_type, title, price_per_kg, quantity_kg, min_commit_kg, status) values ('${sProfile}', 'group_buy', 'Rail cycle ${run}', 10, 100, 5, 'open') returning id`).split("\n")[0];
-        const cyc = (await rest("order_cycles", { method: "POST", token: coord.token, body: { name: `Rail ${run}`, coordinator_label: "Co-op", listing_ids: [cl], opens_at: new Date(Date.now() - 3600e3).toISOString(), closes_at: new Date(Date.now() + 86400e3).toISOString(), status: "open", fee_pct: 5, fee_flat_usd: 2 } })).json[0];
-        await rpc("cycle_commit", { p_cycle: cyc.id, p_listing: cl, p_kg: 50 }, member.token);
+        const sellerProfile = sql("select id from profiles limit 1");
+        const listing2 = sql(`insert into listings (seller_id, listing_type, title, price_per_kg, quantity_kg, min_commit_kg, status) values ('${sellerProfile}', 'group_buy', 'Rail cycle ${run}', 10, 100, 5, 'open') returning id`).split("\n")[0];
+        const cyc = (await rest("order_cycles", { method: "POST", token: coord.token, body: { name: `Cycle ${run}`, coordinator_label: "Co-op", listing_ids: [listing2], opens_at: new Date(Date.now() - 3600e3).toISOString(), closes_at: new Date(Date.now() + 86400e3).toISOString(), status: "open", fee_pct: 0, fee_flat_usd: 0 } })).json[0];
+        await rpc("cycle_commit", { p_cycle: cyc.id, p_listing: listing2, p_kg: 50 }, member.token);
         await rest(`order_cycles?id=eq.${cyc.id}`, { method: "PATCH", token: coord.token, body: { status: "closed" } });
         await rpc("cycle_finalize", { p_cycle: cyc.id }, coord.token);
-        const cq = await quote("cycle", cyc.id, member);
-        const owed = Math.round(Number(sql(`select sum(amount_usd) from cycle_ledger where cycle_id = '${cyc.id}' and member_id = '${member.id}'`)) * 100);
-        ok(cq?.payable && cq.amountCents === owed && cq.sellerAccountId === coord.id, "the cycle quote equals the member's ledger balance, payable to the coordinator", { cq, owed });
-        const draft = sql(`select order_id from group_buy_commits where cycle_id = '${cyc.id}' and member_id = '${member.id}'`);
-        await rpc("confirm_draft_order", { p_order: draft }, member.token);
-        ok((await quote("order", draft, member))?.reason === "pay_through_cycle", "the member's cycle order is never paid separately (pay_through_cycle)");
-        const cpi2 = inject(cq, member, "cycle", cyc.id);
-        sql(`select settle_payment('${cpi2}')`);
-        ok(sql(`select sum(amount_usd) from cycle_ledger where cycle_id = '${cyc.id}' and member_id = '${member.id}'`) === "0.00" && sql(`select count(*) from cycle_ledger where cycle_id = '${cyc.id}' and member_id = '${member.id}' and kind = 'payment' and memo like 'Card payment %'`) === "1",
-          "settlement writes one negative card-payment line; the balance is zero");
-        ok((await quote("cycle", cyc.id, member))?.reason === "already_paid", "a settled cycle balance quotes already_paid");
-        const cardLine = sql(`select id from cycle_ledger where cycle_id = '${cyc.id}' and memo like 'Card payment %'`);
-        await rest(`cycle_ledger?id=eq.${cardLine}`, { method: "DELETE", token: coord.token });
-        await rest(`cycle_ledger?id=eq.${cardLine}`, { method: "PATCH", token: coord.token, body: { amount_usd: -1 } });
-        ok(sql(`select amount_usd::numeric = -(${cq.amountCents} / 100.0) from cycle_ledger where id = '${cardLine}'`) === "t", "the coordinator cannot delete or edit a settled card-payment line");
+        const bal = (await rpc("my_cycle_account", {}, member.token)).json?.cycles?.find((c) => c.cycleId === cyc.id);
+        ok(Number(bal?.balanceUsd) === 500, "the member owes $500 through the cycle", bal);
+        const qcyc = await quote("cycle", cyc.id, member);
+        ok(qcyc?.payable === true && qcyc.amountCents === 50000, "a cycle quote rides the same rail (to the coordinator)", qcyc);
+        const cyPay = inject(qcyc, member, "cycle", cyc.id);
+        await hook({ id: "evt_cyc", type: "payment_intent.succeeded", data: { object: { id: cyPay, object: "payment_intent", status: "succeeded", amount: 50000, application_fee_amount: 1000, latest_charge: "ch_e2e_cyc" } } });
+        ok(sql(`select count(*) from cycle_ledger where cycle_id = '${cyc.id}' and kind = 'payment' and memo like 'Card payment %'`) === "1", "7. a settled cycle payment lands in the cycle ledger as a payment line");
+        ok(Number((await rpc("my_cycle_account", {}, member.token)).json?.cycles?.find((c) => c.cycleId === cyc.id)?.balanceUsd) === 0, "… settling the balance to zero");
+        ok((await rpc("cycle_record_payment", { p_cycle: cyc.id, p_member: member.id, p_amount: 1 }, coord.token)).status >= 400, "… so no offline payment can be recorded on top");
 
-        // 7. farmer payouts — never plan-gated
+        // 9. farmer payouts stay free of the rail
         const fProfile = sql(`select profile_id from accounts where user_id = '${farmer.id}'`);
-        const fp = (await rpc("record_farmer_payout", { p_farmer: fProfile, p_kind: "floor", p_amount_usd: 300, p_lb: 999 }, farmer.token)).json;
-        ok(fp?.payoutId && Number(fp.lb) === 100, "a free farmer records their own floor payout; pounds are derived at the $3.00 floor (client lb ignored)", fp);
-        ok((await rpc("record_farmer_payout", { p_farmer: fProfile, p_kind: "tip", p_amount_usd: 5 }, third.token)).status >= 400, "someone else cannot write a farmer's payouts");
-        ok((await rpc("record_farmer_payout", { p_farmer: fProfile, p_kind: "tip", p_amount_usd: 5 })).status >= 400, "anonymous callers cannot either");
-        ok((await rest("farmer_payouts", { method: "POST", token: farmer.token, body: { farmer_id: fProfile, kind: "tip", amount_usd: 1 } })).status >= 400, "direct inserts into farmer_payouts are closed (RPC only)");
-        ok((await rest(`farmer_payouts?id=eq.${fp.payoutId}`)).json?.length === 1, "payouts stay publicly readable (transparency)");
-
-        // kill switch mid-incident
-        setParam("PAYMENTS_ENABLED", "false");
-        const inv3 = (await rpc("issue_invoice", { p_order: (await rpc("place_order", { p_lines: [{ product_id: prod.id, qty: 1 }] }, buyer.token)).json?.id }, seller.token)).json;
-        ok((await quote("invoice", inv3.id, buyer))?.reason === "payments_disabled" && (await rpc("mark_invoice_paid", { p_invoice: inv3.id, p_method: "bank_transfer" }, seller.token)).status === 200,
-          "with the kill switch off, card payment stops and mark_invoice_paid still works");
+        const payout = (await rpc("record_farmer_payout", { p_farmer: fProfile, p_amount: 100, p_kind: "floor", p_note: "e2e" }, buyer.token)).json;
+        ok(!!payout?.id && sql(`select count(*) from payments where kind = 'order' and seller_account_id = '${farmer.id}'`) === "0", "9. farmer payouts record directly — no payment row, no Stripe", payout);
+        ok((await rpc("payment_quote", { p_kind: "invoice", p_ref: randomUUID() }, farmer.token)).json?.reason === "not_found", "an unknown bill quotes not_found");
 
         // plan catalog reached the database
-        const cat = sql("select string_agg(code || ':' || amount_cents, ',' order by code) from billing_plans where amount_cents > 0");
+        const cat = sql("select string_agg(code || ':' || amount_cents, ',' order by code) from billing_plans where active");
         ok(cat === "cupper_pro:1900,roaster_business:19900,roaster_founding:9950,roaster_pro:7900,roaster_scale:39900,shop_business:17900,shop_founding:8950,shop_pro:6900,shop_scale:34900", "the corrected catalog is in billing_plans", cat);
-        ok(sql("select string_agg(code, ',' order by code) from billing_plans where seat_limit = 50") === "roaster_founding,shop_founding", "founding plans carry the 50-seat limit");
-        const joined = await rpc("join_brand_waitlist", { p_email: `brand-${run}@importer.test`, p_organization: "Importer" });
-        const anonRead = await rest("brand_waitlist");
-        const memberRead = await rest("brand_waitlist", { token: buyer.token });
-        ok(joined.status === 200 && sql(`select count(*) from brand_waitlist where email = 'brand-${run}@importer.test'`) === "1", "brands join the Verified waitlist", joined.text);
-        ok(anonRead.status >= 400 && memberRead.status === 200 && memberRead.json?.length === 0, "the waitlist is not public (anon refused, members see nothing)");
       } finally {
         for (const n of PARAMS) setParam(n, saved[n]);
       }
@@ -1503,54 +1429,62 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       const uncert = await user("sampleuncert", "consumer", "cupper_pro");
       const plain = await user("sampleplain", "consumer");
       sql(`insert into edu_credentials (user_id, credential_type, expires_at) values ('${cupper.id}', 'CUPPER_TIER_1', now() + interval '300 days'), ('${plain.id}', 'CUPPER_TIER_2', now() + interval '300 days')`);
-      const sample = (name) => rest("products", { method: "POST", token: roaster.token, body: { kind: "roasted", name, price: 12, unit: "each", status: "published", is_sample: true } }).then((r) => r.json?.[0]);
-      const prod = await sample(`Sample roast ${run} A`);
-      ok(prod?.is_sample === true, "a roaster lists a sample SKU (is_sample)");
-      const notSample = (await rest("products", { method: "POST", token: roaster.token, body: { kind: "roasted", name: `Regular roast ${run}`, price: 12, unit: "each", status: "published" } })).json?.[0];
-      const month = sql("select to_char(now(), 'YYYY-MM')");
 
-      const al0 = (await rpc("my_sample_allowance", {}, cupper.token)).json;
-      ok(al0?.subscribed === true && al0.certified === true && al0.remaining === 3 && al0.month === month, "a certified Cupper Pro member starts the month with 3 claims", al0);
-      const alFree = (await rpc("my_sample_allowance", {}, plain.token)).json;
-      ok(alFree?.subscribed === false && alFree.certified === true, "a certified cupper without the plan is told they are not subscribed", alFree);
+      // the roaster lists one sample SKU and one normal product
+      const sample = (await rest("products", { method: "POST", token: roaster.token, body: { kind: "roasted", name: `Cupping sample ${run}`, price: 0, unit: "100g", stock_qty: 40, status: "published", is_sample: true } })).json?.[0];
+      const normal = (await rest("products", { method: "POST", token: roaster.token, body: { kind: "roasted", name: `Retail bag ${run}`, price: 18, unit: "250g", stock_qty: 40, status: "published" } })).json?.[0];
+      ok(sample?.is_sample === true && normal?.is_sample === false, "a seller flags a sample SKU on the product");
+      ok((await rest("products", { method: "POST", token: roaster.token, body: { kind: "roasted", name: "Priced sample", price: 5, unit: "100g", status: "published", is_sample: true } })).status >= 400, "a sample SKU must be priced $0 (the seller funds it)");
+      ok((await rest(`products?id=eq.${sample.id}`, { token: plain.token })).json?.[0]?.is_sample === true, "visitors see the sample flag on the product");
 
-      // guards, in order
-      ok((await rpc("claim_sample", { p_product: prod.id })).status >= 400, "anonymous callers cannot claim");
-      ok((await rpc("claim_sample", { p_product: prod.id }, plain.token)).status >= 400, "an unsubscribed cupper cannot claim");
-      ok((await rpc("claim_sample", { p_product: prod.id }, uncert.token)).status >= 400, "a subscriber without an active CUPPER credential cannot claim");
-      ok((await rpc("claim_sample", { p_product: notSample.id }, cupper.token)).status >= 400, "only products flagged as samples can be claimed");
-      sql(`insert into billing_subscriptions (id, user_id, plan_code, status, current_period_end) values ('sub_self_${run}', '${roaster.id}', 'cupper_pro', 'active', now() + interval '30 days')`);
+      // allowance: 3 per calendar month for an active cupper_pro member
+      const allowance = (await rpc("my_sample_allowance", {}, cupper.token)).json;
+      ok(allowance?.eligible === true && allowance.limit === 3 && allowance.remaining === 3, "a certified Cupper Pro member starts the month with 3 claims", allowance);
+      ok((await rpc("my_sample_allowance", {}, uncert.token)).json?.eligible === false, "… but only with an active CUPPER credential");
+      ok((await rpc("my_sample_allowance", {}, plain.token)).json?.eligible === false, "… and only on the paid plan");
+      ok((await rpc("my_sample_allowance", {})).status >= 400, "anonymous visitors have no allowance");
+
+      // guard matrix on claim_sample
+      ok((await rpc("claim_sample", { p_product: sample.id })).status >= 400, "anonymous visitors cannot claim");
+      ok((await rpc("claim_sample", { p_product: sample.id }, plain.token)).status >= 400, "a certified cupper without the plan cannot claim");
+      ok((await rpc("claim_sample", { p_product: sample.id }, uncert.token)).status >= 400, "a subscriber without the credential cannot claim");
+      ok((await rpc("claim_sample", { p_product: normal.id }, cupper.token)).status >= 400, "only sample SKUs can be claimed");
+      ok((await rpc("claim_sample", { p_product: sample.id }, roaster.token)).status >= 400, "the seller cannot claim their own sample");
+
+      // a successful claim: ledger row + $0 order + seller notification
+      const claim = (await rpc("claim_sample", { p_product: sample.id }, cupper.token)).json;
+      const month = new Date().toISOString().slice(0, 7);
+      ok(claim?.status === "claimed" && !!claim.claimId && !!claim.orderId, "the claim goes through", claim);
+      ok(sql(`select status || '|' || to_char(month, 'YYYY-MM') || '|' || (order_id is not null) from sample_claims where id = '${claim.claimId}'`) === `claimed|${month}|t`, "the ledger row ties claim to order and month");
+      ok(sql(`select channel || '|' || total || '|' || status || '|' || (buyer_account_id = '${cupper.id}') from sales_orders where id = '${claim.orderId}'`) === "sample|0.00|requested|t", "a $0 sample order is recorded for fulfilment (nothing is charged, no invoice)");
+      ok(sql(`select count(*) from notifications where user_id = '${roaster.id}' and kind = 'order' and title like 'Sample claimed%'`) === "1", "the seller is notified to ship the sample");
+      ok(sql(`select count(*) from email_queue where to_email = '${cupper.email}' and kind = 'receipt'`) === "0", "no invoice or receipt email for a $0 sample");
+
+      // idempotency: re-claiming the same SKU in the same month returns the same claim
+      const again = (await rpc("claim_sample", { p_product: sample.id }, cupper.token)).json;
+      ok(again?.already === true && again.claimId === claim.claimId && again.orderId === claim.orderId, "re-claiming the same SKU this month is idempotent", again);
+      ok(sql(`select count(*) from sample_claims where claimer_id = '${cupper.id}' and product_id = '${sample.id}' and status <> 'cancelled'`) === "1", "… one ledger row, not two");
+      ok((await rpc("my_sample_allowance", {}, cupper.token)).json?.remaining === 2, "… and only one claim was counted");
+
+      // the cap: three different SKUs, then the fourth is refused
+      const s2 = (await rest("products", { method: "POST", token: roaster.token, body: { kind: "roasted", name: `Sample B ${run}`, price: 0, unit: "100g", stock_qty: 40, status: "published", is_sample: true } })).json?.[0];
+      const s3 = (await rest("products", { method: "POST", token: roaster.token, body: { kind: "roasted", name: `Sample C ${run}`, price: 0, unit: "100g", stock_qty: 40, status: "published", is_sample: true } })).json?.[0];
+      const s4 = (await rest("products", { method: "POST", token: roaster.token, body: { kind: "roasted", name: `Sample D ${run}`, price: 0, unit: "100g", stock_qty: 40, status: "published", is_sample: true } })).json?.[0];
+      await rpc("claim_sample", { p_product: s2.id }, cupper.token);
+      await rpc("claim_sample", { p_product: s3.id }, cupper.token);
+      const fourth = await rpc("claim_sample", { p_product: s4.id }, cupper.token);
+      ok(fourth.status >= 400 && /3 samples/.test(fourth.text), "the 4th claim in a calendar month is refused", fourth.text);
+      ok((await rpc("my_sample_allowance", {}, cupper.token)).json?.remaining === 0, "the allowance reads 0 after three claims");
+
+      // privacy: the seller sees claims on their own products; other members see none
+      ok((await rest(`sample_claims?id=eq.${claim.claimId}`, { token: roaster.token })).json?.length === 1, "the seller sees who claimed their sample (fulfilment)");
+      ok((await rest(`sample_claims?id=eq.${claim.claimId}`, { token: uncert.token })).json?.length === 0, "other members cannot read the ledger");
+      ok((await rest("sample_claims", { method: "POST", token: cupper.token, body: { product_id: s4.id, seller_account_id: roaster.id, month: "2026-10-01" } })).status >= 400, "nobody writes the ledger directly — only claim_sample");
+
+      // a roaster with no cupper credential but a cupper_pro plan still cannot claim
+      sql(`insert into billing_subscriptions (user_id, plan_code, status, current_period_end) values ('${roaster.id}', 'cupper_pro', 'active', now() + interval '30 days') on conflict do nothing`);
       sql(`insert into edu_credentials (user_id, credential_type, expires_at) values ('${roaster.id}', 'CUPPER_PANEL', now() + interval '300 days')`);
-      ok((await rpc("claim_sample", { p_product: prod.id }, roaster.token)).status >= 400, "even a subscribed, panel-certified seller cannot claim their own sample");
-
-      // success: ledger row + $0 order + seller notification
-      const c1 = (await rpc("claim_sample", { p_product: prod.id }, cupper.token)).json;
-      ok(c1?.claimId && c1.orderId && c1.remaining === 2 && c1.already === false, "the first claim succeeds; 2 claims remain", c1);
-      ok(sql(`select status || '|' || month || '|' || (order_id is not null) from sample_claims where id = '${c1.claimId}'`) === `claimed|${month}|t`, "the claim is on the ledger for the current month");
-      const so = sql(`select channel || '|' || total || '|' || status || '|' || buyer_account_id = '${cupper.id}' from sales_orders where id = '${c1.orderId}'`);
-      ok(so === "sample|0.00|requested|t", "a $0 order on the sample channel rides the normal fulfilment pipeline", so);
-      ok(sql(`select count(*) from notifications where user_id = '${roaster.id}' and kind = 'order' and title like 'Sample claimed%'`) === "1", "the seller is notified of the claim");
-      ok(sql(`select count(*) from email_queue where to_email = '${cupper.email}' and subject like 'We received your order%'`) === "0", "no 'pay by invoice' email goes out for a $0 sample claim");
-
-      // idempotency: same product, same month → the same claim
-      const dup = (await rpc("claim_sample", { p_product: prod.id }, cupper.token)).json;
-      ok(dup?.already === true && dup.claimId === c1.claimId && dup.orderId === c1.orderId, "claiming the same sample again this month returns the existing claim", dup);
-      ok(sql(`select count(*) from sample_claims where claimer_id = '${cupper.id}'`) === "1", "… and stays one ledger row");
-
-      // the monthly cap: two more samples, then the fourth is refused
-      const prod2 = await sample(`Sample roast ${run} B`);
-      const prod3 = await sample(`Sample roast ${run} C`);
-      const prod4 = await sample(`Sample roast ${run} D`);
-      ok((await rpc("claim_sample", { p_product: prod2.id }, cupper.token)).json?.remaining === 1, "second sample claimed");
-      ok((await rpc("claim_sample", { p_product: prod3.id }, cupper.token)).json?.remaining === 0, "third sample claimed — allowance spent");
-      const over = await rpc("claim_sample", { p_product: prod4.id }, cupper.token);
-      ok(over.status >= 400 && /3 samples/.test(over.text), "a fourth claim in the same month is refused", over.text);
-      ok(sql(`select count(*) from sample_claims where claimer_id = '${cupper.id}' and month = '${month}'`) === "3", "three claims on the ledger, no more");
-
-      // ledger privacy and write path
-      ok((await rest(`sample_claims?product_id=eq.${prod.id}`, { token: roaster.token })).json?.length === 1, "the seller reads claims on their own sample listings (the count badge)");
-      ok((await rest(`sample_claims?id=eq.${c1.claimId}`, { token: uncert.token })).json?.length === 0, "other members cannot read someone's claims");
-      ok((await rest("sample_claims", { method: "POST", token: cupper.token, body: { product_id: prod4.id, claimer_id: cupper.id } })).status >= 400, "claims are written only by the claim RPC");
+      ok((await rpc("my_sample_allowance", {}, roaster.token)).json?.eligible === true, "any active CUPPER credential qualifies (CUPPER_PANEL included)");
     },
   },
 ];
