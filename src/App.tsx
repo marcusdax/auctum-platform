@@ -14,6 +14,7 @@ import Feed from "@/pages/Feed";
 import Biz from "@/pages/Biz";
 import Market from "@/pages/Market";
 import Funnel from "@/pages/Funnel";
+import Admin from "@/pages/Admin";
 import { usePartnerAttribution } from "@/lib/usePartnerAttribution";
 import Learn from "@/pages/Learn";
 import Account from "@/pages/Account";
@@ -77,6 +78,7 @@ export default function App() {
         <Route path="/app/biz" element={<Biz />} />
         <Route path="/app/market" element={<Market />} />
         <Route path="/app/funnel" element={<Funnel />} />
+        <Route path="/app/admin" element={<Admin />} />
         <Route path="/funnel" element={<Navigate to="/app/funnel" replace />} />
         <Route path="/app/learn" element={<Learn />} />
         <Route path="/app/settings" element={<Settings />} />
