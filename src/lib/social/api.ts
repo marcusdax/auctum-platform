@@ -75,8 +75,15 @@ export async function setFollowSpace(spaceId: string, on: boolean, userId: strin
 }
 export async function createSpace(input: { name: string; description: string; scope: "all" | "trade" | "farmer"; policy: "open" | "invite" }) {
   const slug = `${input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "space"}-${Math.random().toString(36).slice(2, 6)}`;
+  // the owner is the creating member's own profile (accounts.profile_id, same resolution as
+  // GoogleSync / farmertools) — never a placeholder uuid; the space_stamp trigger re-derives it
+  // server-side from the account, so a missing profile fails loudly instead of writing a wrong owner
+  const { data: auth } = await supabase.auth.getUser();
+  const ownerProfileId = auth.user
+    ? ((await supabase.from("accounts").select("profile_id").eq("user_id", auth.user.id).maybeSingle()).data as { profile_id: string | null } | null)?.profile_id ?? null
+    : null;
   const { data, error } = await supabase.from("spaces")
-    .insert({ slug, name: input.name.trim(), description: input.description.trim(), persona_scope: input.scope, join_policy: input.policy, owner_profile_id: crypto.randomUUID() })
+    .insert({ slug, name: input.name.trim(), description: input.description.trim(), persona_scope: input.scope, join_policy: input.policy, owner_profile_id: ownerProfileId })
     .select("slug").single();
   if (error) throw new Error(errText(error));
   return (data as { slug: string }).slug;

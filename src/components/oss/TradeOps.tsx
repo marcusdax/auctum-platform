@@ -245,6 +245,14 @@ export function QualityInspectionPanel() {
         <div className="sm:col-span-4">
           <CupGateNote gate={gate} />
         </div>
+        <div className="sm:col-span-4">
+          <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+            PUBLIC PATH (SOCIAL — NOT QC AUTHORITY) —{" "}
+            <Link to={`/app/feed?tab=spaces&cup=${f.lot_id}`} className="underline">CUP THIS LOT AT A PUBLIC CUPPING TABLE →</Link>{" "}
+            CERTIFIED CUPPERS SCORE IT TOGETHER AND THE PANEL RESULT JOINS THE LOT'S PUBLIC RECORD; THE CUP SCORE ABOVE
+            STAYS CUPPER_TIER_2-GATED AND FEEDS THE ACCEPT / HOLD / REJECT VERDICT — THE TWO PATHS NEVER MERGE.
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-4">
           {v && (
             <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: v.verdict === "accepted" ? "var(--status-verified)" : v.verdict === "hold" ? "var(--status-review)" : "var(--status-flagged)" }}>

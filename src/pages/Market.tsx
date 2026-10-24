@@ -91,7 +91,7 @@ function Countdown({ deadline }: { deadline: string | null }) {
   const d = Math.floor(diff / 86400_000);
   const h = Math.floor((diff % 86400_000) / 3600_000);
   const m = Math.floor((diff % 3600_000) / 60_000);
-  const s = Math.floor((diff % 60_000) / 1000);
+  const s = Math.floor((diff % 3600_000) / 1000);
   const pad = (n: number) => String(n).padStart(2, "0");
   return (
     <span className="font-mono text-2xl font-semibold tabular-nums text-ink md:text-3xl">
@@ -189,6 +189,9 @@ function LotDrawerBody({ lot, accent, onOffer }: { lot: MarketLot; accent: strin
         </button>
         <GhostButton>ADD TO GROUP BUY</GhostButton>
         <GhostButton>FOLLOW SELLER</GhostButton>
+        {/* social cupping — the deep link convenes a public table pre-tagged with this lot
+            (certified-cupper gate applies at the destination); never a paid placement */}
+        <GhostButton to={`/app/feed?tab=spaces&cup=${lot.id}`}>CUP THIS LOT</GhostButton>
       </div>
 
       <p className="caption mt-6">ORDER PIPELINE · PLACED → PAID → SEALED → SHIPPED → DELIVERED</p>
@@ -952,7 +955,7 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
                       onChange={(e) =>
                         setSt((s) => ({
                           ...s,
-                          mix: { ...s.mix, [l.id]: Math.max(0, Math.min(100, parseInt(e.target.value || "0", 10))) },
+                          mix: { ...s, [l.id]: Math.max(0, Math.min(100, parseInt(e.target.value || "0", 10))) },
                         }))
                       }
                       className="w-20 border border-[var(--hairline)] bg-transparent px-2 py-1 text-right font-mono text-sm text-ink focus:outline-none"

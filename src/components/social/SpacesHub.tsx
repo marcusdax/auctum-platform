@@ -1,7 +1,8 @@
 /**
  * SPACES tab (HumHub model, rebuilt natively): your spaces with unread counts and live badges,
  * Discover, new spaces, cupping tables, and a space's page with streams, composer and stream.
- * URL: ?tab=spaces&space=<slug>[&stream=<slug>][&tag=<topic>][&post=<id>][&invite=<code>]
+ * URL: ?tab=spaces&space=<slug>[&stream=<slug>][&tag=<topic>][&post=<id>][&invite=<code>][&cup=<lotId>]
+ * — &cup= pre-tags the convene-a-cupping-table form with that lot (deep link from lot surfaces).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -273,6 +274,7 @@ export default function SpacesHub({ accent }: { accent: string }) {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const slug = params.get("space");
+  const cupLot = params.get("cup"); // deep link: pre-tag the convene form with this lot
   const [mine, setMine] = useState<SpaceSummary[]>([]);
   const [discover, setDiscover] = useState<SpaceSummary[]>([]);
   const [tables, setTables] = useState<CuppingGroup[]>([]);
@@ -280,7 +282,7 @@ export default function SpacesHub({ accent }: { accent: string }) {
   const open = (s: string | null) => {
     const next = new URLSearchParams(params);
     next.set("tab", "spaces");
-    if (s) next.set("space", s); else ["space", "stream", "tag", "post", "invite"].forEach((k) => next.delete(k));
+    if (s) next.set("space", s); else ["space", "stream", "tag", "post", "invite", "cup"].forEach((k) => next.delete(k));
     setParams(next);
     window.scrollTo({ top: 0 });
   };
@@ -339,9 +341,16 @@ export default function SpacesHub({ accent }: { accent: string }) {
         <section>
           <p className="kicker">CUPPING TABLES</p>
           <p className="mt-1 text-sm text-slate">Certified cuppers score a lot together. Results go to the farmer's and roaster's spaces when they accept.</p>
-          <div className="mt-3"><NewCuppingGroup accent={accent} onCreated={(g) => g.space && open(g.space.slug)} /></div>
+          <div className="mt-3"><NewCuppingGroup accent={accent} presetLot={cupLot} onCreated={(g) => g.space && open(g.space.slug)} /></div>
           <div className="mt-3 grid gap-3 md:grid-cols-2">{tables.map((g) => <CuppingCard key={g.id} group={g} accent={accent} onChange={() => void load()} />)}</div>
           {tables.length === 0 && <Cap className="mt-2">NO OPEN TABLES RIGHT NOW.</Cap>}
+        </section>
+      )}
+
+      {!user && cupLot && (
+        <section>
+          <p className="kicker">CUPPING TABLES</p>
+          <p className="mt-1 text-sm text-slate"><Link to="/account" className="underline">Sign in</Link> to convene a cupping table for this lot — certified cuppers score it together and the panel result joins the lot's public record.</p>
         </section>
       )}
 
