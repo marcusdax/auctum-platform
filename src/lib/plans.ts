@@ -12,6 +12,7 @@ import type { PersonaTier } from "@/lib/fallback-data";
 export type PlanCode =
   | "farmer_free"
   | "consumer_free"
+  | "cupper_pro"
   | "roaster_pro"
   | "roaster_business"
   | "roaster_scale"
@@ -69,11 +70,24 @@ const SHOP_BUSINESS = [...SHOP_TOOLS, "biz:orders", "biz:products", ...SHOP_BUSI
 const ROASTER_BUSINESS = [...ROASTER_PRO_TOOLS, "tool:compliance-license", "seats:multi", ...ROASTER_PRO_BIZ, "biz:campaigns", "biz:automations"];
 /** Scale = Business + multi-seat and multi-location (SPEC §5.1). */
 const SCALE_EXTRAS = ["seats:multi", "locations:multi"];
+/** Cupper Pro: the sample-claim entitlement (3 sample packages per calendar month, claimed by
+ *  certified cuppers; samples are funded by the listing roaster/shop as a marketing cost). */
+export const CUPPER_PRO_FEATURES = ["cupping:samples"];
 const uniq = (xs: string[]) => [...new Set(xs)];
 
 export const PLANS: Plan[] = [
   { code: "farmer_free", persona_tier: "farmer", name: "Farmer", amount_cents: 0, interval: "month", rank: 0, blurb: "Free forever — every farmer tool, your products and orders, buyers CRM and buyer updates, Learn, Feed, Trust.", features: [...FARMER_TOOLS, ...FARMER_BIZ_FEATURES] },
   { code: "consumer_free", persona_tier: "consumer", name: "Cupper", amount_cents: 0, interval: "month", rank: 0, blurb: "Free — Trust home, scan-to-story, follow, Feed, Learn.", features: [] },
+  {
+    code: "cupper_pro",
+    persona_tier: "consumer",
+    name: "Cupper Pro",
+    amount_cents: 1900,
+    interval: "month",
+    rank: 1,
+    blurb: "For certified cuppers — claim 3 sample packages a month, funded by the listing roaster or shop as their marketing. Everything in the free Cupper plan stays free.",
+    features: CUPPER_PRO_FEATURES,
+  },
   {
     code: "roaster_pro",
     persona_tier: "roaster",
