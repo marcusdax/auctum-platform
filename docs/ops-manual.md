@@ -165,6 +165,7 @@ Local auth emails are captured by Mailpit at http://127.0.0.1:54324. Webhooks ca
 - **No credential gates a floor payment.** `PRODUCER_ONBOARDED` is advisory. Education data never feeds Trust.
 - Drift data (`edu_calibration_points`, restricted events) is readable only by the person and QC managers.
 - Answer keys live in `edu_assessment_keys`. No client role can read that table, and grading happens in `edu_submit_attempt`.
+- QC managers edit lesson text and attach lesson media from the Learn page itself; their operating guide is [course-authoring.md](course-authoring.md).
 
 ### Changing content or a threshold
 Edit `curriculum.ts` or `policy.ts`, then run `npm run gen:education` and `npm test`. For a project that already has the migration applied, write a new dated migration from the generator's output, or re-run the seeds section, which is idempotent (`on conflict … do update`). When you change a course's substance, bump its `content_version`: every credential earned on the old version turns `stale`, and the scan emits `credential.stale` once.
@@ -188,7 +189,7 @@ Migrations `20261023000000_tenant_rls.sql` → `20261109000000_social.sql` add t
 | Function | JWT | What it does | Secrets |
 |---|---|---|---|
 | `email-worker` | verified (service key or signed-in owner) | Claims queued email (opt-in, campaign, automation, receipt, notification), renders, sends | `EMAIL_PROVIDER` (`resend` \| `postmark` \| `log`), `RESEND_API_KEY` or `POSTMARK_SERVER_TOKEN`, `EMAIL_FROM`, `EMAIL_LINK_SECRET`, `EMAIL_LINK_BASE` |
-| `email-link` | `--no-verify-jwt` | Signed confirm / unsubscribe (RFC 8058 POST) / open pixel / click redirect | `EMAIL_LINK_SECRET` |
+| `email-link` | `--no-verify-jwt` (POST checks caller) | Signed confirm / unsubscribe (RFC 8058 POST) / open pixel / click redirect | `EMAIL_LINK_SECRET` |
 | `tree-head` | `--no-verify-jwt` (POST checks caller) | Signs RFC 6962 tree heads (Ed25519), optional witness | `TREE_HEAD_SIGNING_SEED`, optional `TREE_HEAD_WITNESS_URL`, `GITHUB_WITNESS_REPO`, `GITHUB_TOKEN` |
 | `odk` | `--no-verify-jwt` (device token in path) | OpenRosa formList / form XML / submission for ODK Collect | — |
 | `google-reviews` | verified | OAuth connect, sync now, disconnect; `sync_all` for the scheduler (service key only) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (never set `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` in production — they exist for the local mock) |
