@@ -35,7 +35,7 @@ export default [
       ok(conf.status === 200 && /confirmed/i.test(await conf.text()), "the signed confirm link confirms");
       ok(sql(`select status from subscribers where id = '${sub.id}'`) === "confirmed", "subscriber is confirmed in the database");
 
-      const sub2 = (await rest("subscribers", { method: "POST", token: shop.token, body: { shop_id: randomUUID(), email: `jonas-${run}@inbox.test`, name: "Jonas", status: "confirmed", attribs: { visits: 12, spend: 210, favorite: "Espresso", last_visit: new Date().toISOString().slice(0, 10) } } })).json?.[0];
+      const sub2 = (await rest("subscribers", { method: "POST", token: shop.token, body: { shop_id: randomUUID(), email: `jonas-${run}@inbox.test`, name: "Jonas", attribs: { visits: 12, spend: 210, favorite: "Espresso", last_visit: new Date().toISOString().slice(0, 10) } } })).json?.[0];
       await rest("subscribers", { method: "POST", token: shop.token, body: { shop_id: randomUUID(), email: `never-${run}@inbox.test`, name: "Never", attribs: {} } });
 
       const badCamp = (await rest("campaigns", { method: "POST", token: shop.token, body: { shop_id: randomUUID(), name: "Bad", subject: "Hi", body: "{{ .Subscriber.attribs.nope }} {{ .Unknown }}", segment: "confirmed" } })).json[0];
@@ -142,7 +142,7 @@ export default [
       const refCard = (await rest(`loyalty_cards?holder=eq.Amara Okafor`, { token: shop.token })).json[0];
       ok(refCard?.stamps === 1, "the referrer's card gains a stamp (created if they had none)", refCard);
       await rest("stamp_events", { method: "POST", token: shop.token, body: { card_id: card.id, delta: 1, staff: "till", nonce: `r2-${run}` } });
-      ok((await rest(`loyalty_cards?id=eq.${refCard.id}`, { token: shop.token })).json?.length === 1 && (await rest(`loyalty_cards?id=eq.${refCard.id}`, { token: shop.token })).json[0].stamps === 1, "the reward is paid once");
+      ok((await rest(`loyalty_cards?id=eq.${refCard.id}`, { token: shop.token })).json[0].stamps === 1, "the reward is paid once");
       ok(sql(`select count(*) from referral_events where code_id = (select id from referral_codes where code = '${code}')`) === "1", "one referral row in total");
     },
   },
@@ -337,7 +337,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
       ok((await fetch(`${base}/submission`, { method: "HEAD" })).status === 204, "OpenRosa pre-flight");
 
       const devInst = `uuid:${randomUUID()}`;
-      const xml = `<?xml version='1.0' ?><data id="harvest" version="2" xmlns:jr="http://openrosa.org/javarosa"><plot>${plot}</plot><harvest_date>2026-10-21</harvest_date><stage>cherry</stage><weight_kg>310</weight_kg><brix>22</brix><ph>4.6</ph><temp_c>24</temp_c><moisture_pct>11.4</moisture_pct><defects/><gps>11.95 108.45 1490 4</gps><photo>scale.jpg</photo><pickers><picker_name>Hoa</picker_name><picker_kg>150</picker_kg></pickers><pickers><picker_name>Tuan</picker_name><picker_kg>160</picker_kg></pickers><pickers_kg>310</pickers_kg><green_lb/><floor_usd/><note>from Collect</note><meta><instanceID>${devInst}</instanceID></meta></data>`;
+      const xml = `<?xml version='1.0' ?><data id="harvest" version="2" xmlns:jr="http://openrosa.org/javarosa"><plot>${plot}</plot><harvest_date>2026-10-21</harvest_date><stage>cherry</stage><weight_kg>310</weight_kg><brix>22</brix><ph>4.6</ph><temp_c>24</temp_c><moisture_pct/><defects/><gps>11.95 108.45 1490 4</gps><photo>scale.jpg</photo><pickers><picker_name>Hoa</picker_name><picker_kg>150</picker_kg></pickers><pickers><picker_name>Tuan</picker_name><picker_kg>160</picker_kg></pickers><pickers_kg>310</pickers_kg><green_lb/><floor_usd/><note>from Collect</note><meta><instanceID>${devInst}</instanceID></meta></data>`;
       const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
       const post = () => {
         const fd = new FormData();
@@ -539,7 +539,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
 
       const due = new Date(Date.now() - 60e3).toISOString();
       ok((await rest("crm_tasks", { method: "POST", token: other.token, body: { contact_id: cid, title: "x", due_at: due } })).status >= 400, "another shop cannot add tasks to my contact");
-      const task = await rest("crm_tasks", { method: "POST", token: shop.token, body: { contact_id: cid, title: "Call about December volumes", due_at: due, remind_at: due } });
+      const task = (await rest("crm_tasks", { method: "POST", token: shop.token, body: { contact_id: cid, title: "Call about December volumes", due_at: due, remind_at: due } }));
       ok(task.status === 201, "a task with a due date and reminder", task.text);
       const swept = Number(sql("select public.crm_reminder_sweep()"));
       ok(swept >= 1, "the reminder sweep fires due reminders", swept);
