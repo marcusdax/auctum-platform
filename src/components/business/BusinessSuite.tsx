@@ -2,11 +2,12 @@
  * BUSINESS SUITE — sell, fulfil, invoice and win customers inside Auctum, for every persona.
  *
  *  ProductsManager   products with photos, price, stock and a Market gate (coffee needs a
- *                    verified lot); promote a product to the Feed            (Mercur vendor panel)
+ *                    verified lot); sample SKUs (is_sample) are claimable at $0 by Cupper Pro
+ *                    certified cuppers; promote a product to the Feed       (Mercur vendor panel)
  *  SalesOrders       the seller's orders: confirm → ship → deliver → complete, stock on
  *                    confirm, numbered invoices and payments, customer emails (Invoice Ninja / Crater)
  *  BuyerOrders       what the member has ordered from others, with invoices  (Spree account)
- *  NetworkCatalog    every published product on the network: order or contact the seller
+ *  NetworkCatalog    every published product on the network: order, claim a sample or contact the seller
  *  VendorsTool       a shop's roasters and suppliers: contacts, reorders, purchase history
  *                    (InvenTree supplier parts)
  *  FeedForSale       promoted products in the Feed with Order / Contact seller (Chatwoot-style lead capture)
@@ -35,6 +36,8 @@ export interface Product {
   image_urls: string[]; status: "draft" | "published" | "archived"; created_at: string;
   /** retail barcode (GTIN-8/12/13/14) — printed QR codes become GS1 Digital Links */
   gtin?: string | null;
+  /** sample SKU — Cupper Pro members (certified cuppers) claim one at $0; the seller funds it as marketing */
+  is_sample?: boolean;
 }
 interface OrderLine { product_id?: string; name: string; unit: string; qty: number; unit_price: number; amount: number }
 export interface SalesOrder {
@@ -89,11 +92,12 @@ function useLots(persona: Persona) {
   return lots;
 }
 
-const blank = (persona: Persona) => ({ id: "", kind: KINDS[persona][0][0], name: "", description_md: "", unit: persona === "shop" ? "each" : "kg", price: "", currency: "USD", stock_qty: "", min_order_qty: "1", lot_id: "", gtin: "", image_urls: [] as string[], status: "draft" as Product["status"] });
+const blank = (persona: Persona) => ({ id: "", kind: KINDS[persona][0][0], name: "", description_md: "", unit: persona === "shop" ? "each" : "kg", price: "", currency: "USD", stock_qty: "", min_order_qty: "1", lot_id: "", gtin: "", image_urls: [] as string[], status: "draft" as Product["status"], is_sample: false });
 
 export function ProductsManager({ persona, accent }: { persona: Persona; accent: string }) {
   const { user } = useAuth();
   const [rows, setRows] = useState<Product[]>([]);
+  const [claims, setClaims] = useState<Record<string, number>>({});
   // ?kind=cherry&name=… (from Market → Cherry Bulk → Offer cherry) starts a pre-filled listing
   const [f, setF] = useState(() => {
     const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
@@ -108,7 +112,15 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
   const load = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase.from("products").select("*").eq("account_id", user.id).order("created_at", { ascending: false });
-    setRows((data as Product[]) ?? []);
+    const ps = (data as Product[]) ?? [];
+    setRows(ps);
+    // claim counts on my sample listings (seller-side read of the sample_claims ledger)
+    const ids = ps.filter((p) => p.is_sample).map((p) => p.id);
+    if (!ids.length) return setClaims({});
+    const { data: cs } = await supabase.from("sample_claims").select("product_id").in("product_id", ids).neq("status", "cancelled");
+    const counts: Record<string, number> = {};
+    for (const c of (cs as { product_id: string }[]) ?? []) counts[c.product_id] = (counts[c.product_id] ?? 0) + 1;
+    setClaims(counts);
   }, [user]);
   useEffect(() => {
     void load();
@@ -144,6 +156,7 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
     const row = {
       kind: f.kind, name: f.name.trim(), description_md: f.description_md, unit: f.unit, price, currency: f.currency.toUpperCase(),
       stock_qty: f.stock_qty === "" ? null : Number(f.stock_qty), min_order_qty: Number(f.min_order_qty) || 1, lot_id: f.lot_id || null, gtin: gtin || null, image_urls: f.image_urls, status,
+      is_sample: f.is_sample,
     };
     setBusy(true);
     const { error } = f.id ? await supabase.from("products").update(row).eq("id", f.id) : await supabase.from("products").insert(row);
@@ -153,7 +166,7 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
     setF(blank(persona));
     void load();
   };
-  const edit = (p: Product) => setF({ id: p.id, kind: p.kind, name: p.name, description_md: p.description_md, unit: p.unit, price: String(p.price), currency: p.currency, stock_qty: p.stock_qty == null ? "" : String(p.stock_qty), min_order_qty: String(p.min_order_qty), lot_id: p.lot_id ?? "", gtin: p.gtin ?? "", image_urls: p.image_urls, status: p.status });
+  const edit = (p: Product) => setF({ id: p.id, kind: p.kind, name: p.name, description_md: p.description_md, unit: p.unit, price: String(p.price), currency: p.currency, stock_qty: p.stock_qty == null ? "" : String(p.stock_qty), min_order_qty: String(p.min_order_qty), lot_id: p.lot_id ?? "", gtin: p.gtin ?? "", image_urls: p.image_urls, status: p.status, is_sample: p.is_sample ?? false });
   const promote = async (p: Product) => {
     const text = window.prompt(`Post about ${p.name} in the Feed (who it's for, what makes it special):`, "");
     if (!text) return;
@@ -191,6 +204,10 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
             </Sel>
           </Lbl>
         </div>
+        <label className="mt-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
+          <input type="checkbox" checked={f.is_sample} onChange={(e) => setF({ ...f, is_sample: e.target.checked })} aria-label="List as a sample SKU" />
+          SAMPLE SKU — CUPPER PRO MEMBERS (CERTIFIED CUPPERS) CLAIM ONE AT $0 · YOU FUND IT AS MARKETING
+        </label>
         {isGtin(f.gtin.replace(/\s|-/g, "")) && (
           <p className="mt-2 break-all font-mono text-[10px] uppercase tracking-[0.1em] text-slate">
             GS1 DIGITAL LINK — {digitalLink(window.location.origin, f.gtin.replace(/\s|-/g, ""), lotCodeOfName(lots.find((l) => l.id === f.lot_id)?.name))}
@@ -226,7 +243,7 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
           head={["", "PRODUCT", "PRICE", "STOCK", "STATUS", ""]}
           rows={rows.map((p) => [
             p.image_urls[0] ? <img key="i" src={p.image_urls[0]} alt="" className="h-9 w-9 object-cover" /> : "—",
-            <span key="n">{p.name}<span className="block font-mono text-[9px] uppercase text-slate">{p.kind.replace("_", " ")}</span></span>,
+            <span key="n">{p.name}<span className="block font-mono text-[9px] uppercase text-slate">{p.kind.replace("_", " ")}</span>{p.is_sample ? <span className="block font-mono text-[9px] uppercase" style={{ color: accent }}>SAMPLE SKU · {claims[p.id] ?? 0} CLAIMED</span> : null}</span>,
             `${money(p.price, p.currency)}/${p.unit}`,
             p.stock_qty == null ? "—" : `${p.stock_qty} ${p.unit}`,
             <Pill key="s" s={p.status} />,
@@ -514,6 +531,37 @@ export function ContactSeller({ productId, profileId, accent, label = "CONTACT S
   );
 }
 
+interface SampleAllowance { signed_in: boolean; subscribed: boolean; certified: boolean; month: string; used: number; remaining: number }
+
+/** Cupper Pro sample claim on a sample SKU: eligible certified cuppers claim at $0 (3 per calendar
+ *  month); everyone else sees why not — sign in, earn the credential, or subscribe. */
+function ClaimBox({ p, accent }: { p: Product; accent: string }) {
+  const { user } = useAuth();
+  const [allow, setAllow] = useState<SampleAllowance | null>(null);
+  const [state, setState] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    void supabase.rpc("my_sample_allowance").then(({ data }) => setAllow((data as SampleAllowance) ?? null));
+  }, [user]);
+  if (!user) return <Link to={`/account?next=${encodeURIComponent(location.pathname + location.search)}`} className="font-mono text-[10px] uppercase underline" style={{ color: accent }}>SIGN IN TO CLAIM A SAMPLE</Link>;
+  if (user.id === p.account_id || !allow) return null;
+  const claim = async () => {
+    const { data, error } = await supabase.rpc("claim_sample", { p_product: p.id });
+    if (error) return setState(errText(error).toUpperCase());
+    const d = data as { already: boolean; remaining: number };
+    setState(d.already ? "ALREADY CLAIMED THIS MONTH" : `SAMPLE CLAIMED — ${d.remaining} OF 3 LEFT THIS MONTH`);
+    setAllow({ ...allow, used: allow.used + (d.already ? 0 : 1), remaining: d.remaining });
+  };
+  if (!allow.certified) return <span className="font-mono text-[9px] uppercase text-slate">SAMPLE CLAIMS ARE FOR CERTIFIED CUPPERS — EARN A CUPPER CREDENTIAL IN LEARN</span>;
+  if (!allow.subscribed) return <Link to="/account?mode=signup&persona=consumer&plan=cupper_pro" className="font-mono text-[10px] uppercase underline" style={{ color: accent }}>CUPPER PRO $19/MO — CLAIM 3 SAMPLES A MONTH →</Link>;
+  return (
+    <span className="flex flex-wrap items-center gap-1">
+      <Btn accent={accent} solid disabled={allow.remaining < 1 || !!state} onClick={() => void claim()}>CLAIM SAMPLE · {allow.remaining} OF 3 LEFT</Btn>
+      {state && <span className="w-full font-mono text-[9px] uppercase text-slate">{state}</span>}
+    </span>
+  );
+}
+
 function OrderBox({ p, accent, channel }: { p: Product; accent: string; channel: "market" | "feed" | "storefront" }) {
   const { user } = useAuth();
   const [qty, setQty] = useState(String(p.min_order_qty));
@@ -550,11 +598,12 @@ export function ProductCard({ p, seller, accent, channel }: { p: Product; seller
     <article className="flex flex-col border border-[var(--hairline)]">
       {p.image_urls[0] ? <img src={p.image_urls[0]} alt="" loading="lazy" className="h-40 w-full object-cover" /> : <div className="h-2" style={{ background: accent }} />}
       <div className="flex flex-1 flex-col gap-1 p-3">
-        <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{p.kind.replace("_", " ")} · {p.persona}{seller ? ` · ${seller}` : ""}{p.lot_id ? " · ✓ VERIFIED LOT" : ""}</p>
+        <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{p.kind.replace("_", " ")} · {p.persona}{seller ? ` · ${seller}` : ""}{p.lot_id ? " · ✓ VERIFIED LOT" : ""}{p.is_sample ? " · SAMPLE" : ""}</p>
         <h4 className="font-display text-lg leading-tight text-ink">{p.name}</h4>
         {p.description_md && <p className="line-clamp-3 text-sm text-slate">{p.description_md}</p>}
         <p className="font-mono text-sm font-semibold text-ink">{money(p.price, p.currency)} / {p.unit}{p.stock_qty != null ? <span className="ml-2 text-[10px] font-normal text-slate">{p.stock_qty} {p.unit} AVAILABLE</span> : null}</p>
         <div className="mt-auto space-y-1 pt-2">
+          {p.is_sample && <ClaimBox p={p} accent={accent} />}
           <OrderBox p={p} accent={accent} channel={channel} />
           <ContactSeller productId={p.id} accent={accent} />
         </div>
