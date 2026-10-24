@@ -4,18 +4,33 @@
 --
 --   enroll    partner_enroll()            member with funnel:referral gets a code  → /?via=CODE
 --   attribute partner_attribute(code)     the new member's browser carried the code; once per member, never self
---   qualify   trigger on billing_subscriptions: first active/trialing→active PAID plan marks the referral qualified
---   credit    only if partner_program_settings.reward_credit_cents is set (NULL by default — no rate is invented);
---             credits are a ledger (partner_credits); applying them to Stripe invoices is a later step.
+--   qualify   trigger on billing_invoices (mirrored by stripe-webhook from invoice.paid): the referral qualifies on
+--             the referred account's SECOND paid (amount > 0) invoice
+--   credit    one month of the referred plan: billing_plans.amount_cents x subscription quantity (shop plans are per
+--             location), capped at $399 per referral and 12 credited referrals per partner per calendar year
+--             (approved program terms, stored in partner_program_settings). Credits are a ledger (partner_credits);
+--             applying them to Stripe invoices is a later step.
+--   discount  the referred account gets 15% off its first month: create-checkout-session attaches a once-duration
+--             Stripe coupon and records it on partner_referrals.
 begin;
 
 /* ------------------------------------------------------------- settings */
 create table if not exists public.partner_program_settings (
   id boolean primary key default true check (id),
-  reward_credit_cents integer check (reward_credit_cents is null or reward_credit_cents > 0), -- NULL = rewards not configured
+  reward_mode text not null default 'one_month_plan' check (reward_mode in ('one_month_plan', 'fixed')),
+  reward_credit_cents integer check (reward_credit_cents is null or reward_credit_cents > 0), -- only for reward_mode = 'fixed'
+  reward_cap_cents integer check (reward_cap_cents is null or reward_cap_cents > 0),
+  max_credited_per_year integer check (max_credited_per_year is null or max_credited_per_year > 0),
+  qualify_after_paid_invoices integer not null default 2 check (qualify_after_paid_invoices between 1 and 12),
+  referee_discount_pct integer check (referee_discount_pct is null or referee_discount_pct between 1 and 100),
+  referee_discount_months integer not null default 1 check (referee_discount_months between 1 and 12),
+  stripe_coupon_id text, -- once-duration coupon for the referee discount; created by create-checkout-session if NULL
   updated_at timestamptz not null default now()
 );
-insert into public.partner_program_settings (id) values (true) on conflict (id) do nothing;
+-- Approved program terms (Marcus, 2026-10-24): one month of plan price, $399 cap, 12 per partner per calendar year,
+-- qualify on the 2nd paid invoice, 15% off the referred account's first month.
+insert into public.partner_program_settings (id, reward_mode, reward_cap_cents, max_credited_per_year, qualify_after_paid_invoices, referee_discount_pct, referee_discount_months)
+values (true, 'one_month_plan', 39900, 12, 2, 15, 1) on conflict (id) do nothing;
 alter table public.partner_program_settings enable row level security;
 drop policy if exists partner_settings_read on public.partner_program_settings;
 create policy partner_settings_read on public.partner_program_settings for select to anon, authenticated using (true);
@@ -38,7 +53,12 @@ create table if not exists public.partner_referrals (
   referee_user_id uuid not null unique references auth.users (id) on delete cascade, -- a member is referred once
   status text not null default 'pending' check (status in ('pending', 'qualified', 'void')),
   plan_code text,
+  quantity integer,
   landing_path text,
+  paid_invoices integer not null default 0,
+  referee_discount_pct integer,          -- discount granted at checkout (recorded, not inferred)
+  referee_discount_at timestamptz,
+  stripe_coupon_id text,
   created_at timestamptz not null default now(),
   qualified_at timestamptz
 );
@@ -53,6 +73,8 @@ create table if not exists public.partner_credits (
   referral_id uuid unique references public.partner_referrals (id) on delete set null,
   amount_cents integer not null check (amount_cents <> 0),
   note text not null default '',
+  status text not null default 'credited' check (status in ('credited', 'reversed')),
+  reviewed_by uuid references auth.users (id),
   created_at timestamptz not null default now()
 );
 alter table public.partner_credits enable row level security;
@@ -116,8 +138,14 @@ language sql stable security definer set search_path = public as $$
     'code', (select code from partners where user_id = auth.uid()),
     'pending', (select count(*) from partner_referrals where partner_user_id = auth.uid() and status = 'pending'),
     'qualified', (select count(*) from partner_referrals where partner_user_id = auth.uid() and status = 'qualified'),
-    'credit_cents', (select coalesce(sum(amount_cents), 0) from partner_credits where user_id = auth.uid()),
-    'reward_credit_cents', (select reward_credit_cents from partner_program_settings where id)
+    'credit_cents', (select coalesce(sum(amount_cents), 0) from partner_credits where user_id = auth.uid() and status = 'credited'),
+    'credited_this_year', (select count(*) from partner_credits where user_id = auth.uid() and status = 'credited'
+                             and created_at >= date_trunc('year', now())),
+    'terms', (select jsonb_build_object('reward_mode', reward_mode, 'reward_credit_cents', reward_credit_cents,
+                'reward_cap_cents', reward_cap_cents, 'max_credited_per_year', max_credited_per_year,
+                'qualify_after_paid_invoices', qualify_after_paid_invoices,
+                'referee_discount_pct', referee_discount_pct, 'referee_discount_months', referee_discount_months)
+              from partner_program_settings where id)
   ) where auth.uid() is not null;
 $$;
 
@@ -125,27 +153,69 @@ grant execute on function public.partner_enroll() to authenticated;
 grant execute on function public.partner_attribute(text, text) to authenticated;
 grant execute on function public.partner_summary() to authenticated;
 
-/* ------------------------------------------------------------- qualify on first paid plan */
+/* ------------------------------------------------------------- paid-invoice mirror (service role only) */
+create table if not exists public.billing_invoices (
+  id text primary key, -- Stripe invoice id
+  user_id uuid not null references auth.users (id) on delete cascade,
+  subscription_id text,
+  plan_code text references public.billing_plans (code),
+  quantity integer not null default 1,
+  amount_paid_cents integer not null default 0,
+  paid_at timestamptz not null default now()
+);
+create index if not exists billing_invoices_user on public.billing_invoices (user_id, paid_at);
+alter table public.billing_invoices enable row level security;
+drop policy if exists billing_invoices_own on public.billing_invoices;
+create policy billing_invoices_own on public.billing_invoices for select to authenticated using (user_id = auth.uid());
+
+/* ------------------------------------------------------------- reward math (pure, testable in SQL) */
+-- one month of the plan x quantity, capped; NULL when the yearly cap is reached or nothing is configured.
+create or replace function public.partner_reward_cents(p_plan_cents integer, p_quantity integer, p_credited_this_year integer)
+returns integer language sql stable set search_path = public as $$
+  select case
+    when s.max_credited_per_year is not null and p_credited_this_year >= s.max_credited_per_year then null
+    when s.reward_mode = 'fixed' then s.reward_credit_cents
+    when coalesce(p_plan_cents, 0) <= 0 then null
+    else least(p_plan_cents * greatest(coalesce(p_quantity, 1), 1), coalesce(s.reward_cap_cents, 2147483647))
+  end
+  from public.partner_program_settings s where s.id;
+$$;
+
+/* ------------------------------------------------------------- qualify on the Nth paid invoice */
 create or replace function public.partner_qualify() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare r partner_referrals; v_amount integer; v_paid boolean;
+declare r partner_referrals; st partner_program_settings; v_paid integer; v_plan integer; v_year integer; v_amount integer;
 begin
-  if new.status <> 'active' then return new; end if;
-  select coalesce(amount_cents, 0) > 0 into v_paid from billing_plans where code = new.plan_code;
-  if not coalesce(v_paid, false) then return new; end if;
+  if coalesce(new.amount_paid_cents, 0) <= 0 then return new; end if;
   select * into r from partner_referrals where referee_user_id = new.user_id and status = 'pending' for update;
   if r.id is null then return new; end if;
-  update partner_referrals set status = 'qualified', qualified_at = now(), plan_code = new.plan_code where id = r.id;
+  select * into st from partner_program_settings where id;
+  select count(*) into v_paid from billing_invoices where user_id = new.user_id and amount_paid_cents > 0;
+  update partner_referrals set paid_invoices = v_paid, plan_code = coalesce(new.plan_code, plan_code), quantity = new.quantity where id = r.id;
+  if v_paid < coalesce(st.qualify_after_paid_invoices, 2) then return new; end if;
+  update partner_referrals set status = 'qualified', qualified_at = now() where id = r.id;
   insert into funnel_events (account_id, stage, source, ref) values (r.partner_user_id, 'referral', 'partner_qualified', new.plan_code);
-  select reward_credit_cents into v_amount from partner_program_settings where id;
-  if v_amount is not null then
+  select amount_cents into v_plan from billing_plans where code = new.plan_code;
+  select count(*) into v_year from partner_credits where user_id = r.partner_user_id and status = 'credited'
+    and created_at >= date_trunc('year', now());
+  v_amount := public.partner_reward_cents(v_plan, new.quantity, v_year);
+  if v_amount is not null and v_amount > 0 then
     insert into partner_credits (user_id, referral_id, amount_cents, note)
-    values (r.partner_user_id, r.id, v_amount, 'referral qualified: ' || new.plan_code) on conflict (referral_id) do nothing;
+    values (r.partner_user_id, r.id, v_amount, 'referral qualified: ' || coalesce(new.plan_code, '?') || ' x' || new.quantity)
+    on conflict (referral_id) do nothing;
   end if;
   return new;
 end $$;
-drop trigger if exists partner_qualify on public.billing_subscriptions;
-create trigger partner_qualify after insert or update of status on public.billing_subscriptions
+drop trigger if exists partner_qualify on public.billing_invoices;
+create trigger partner_qualify after insert on public.billing_invoices
   for each row execute function public.partner_qualify();
+
+-- service role (create-checkout-session) records the referee discount it attached
+create or replace function public.partner_record_discount(p_user uuid, p_pct integer, p_coupon text) returns void
+language sql security definer set search_path = public as $$
+  update partner_referrals set referee_discount_pct = p_pct, referee_discount_at = now(), stripe_coupon_id = p_coupon
+  where referee_user_id = p_user and status = 'pending' and referee_discount_at is null;
+$$;
+revoke execute on function public.partner_record_discount(uuid, integer, text) from public, anon, authenticated;
 
 commit;

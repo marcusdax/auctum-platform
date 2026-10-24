@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { fmtMoney } from "@/lib/plans";
-import { REFERRAL_DISCLOSURE, partnerLink, rewardLabel } from "@/lib/partner";
+import { DEFAULT_TERMS, REFERRAL_DISCLOSURE, partnerLink, rewardLabel } from "@/lib/partner";
 import type { PartnerSummary } from "@/lib/partner";
 
 const btn = "border px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] disabled:opacity-40";
@@ -51,7 +51,7 @@ export default function PartnerPanel({ compact = false }: { compact?: boolean })
   return (
     <section aria-label="AUCTUM referrals" className={compact ? "border border-[var(--hairline)] p-4" : "mt-8 border border-[var(--hairline)] p-6"}>
       <p className="kicker">REFER A BUSINESS TO AUCTUM</p>
-      <p className="mt-2 text-sm text-slate">{rewardLabel(s?.reward_credit_cents, fmtMoney)}</p>
+      <p className="mt-2 text-sm text-slate">{rewardLabel(s?.terms ?? DEFAULT_TERMS, fmtMoney)}</p>
       {!member ? (
         <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">
           <Link to="/account?mode=signup" className="text-oxblood underline underline-offset-2">SIGN IN</Link> TO GET YOUR REFERRAL LINK

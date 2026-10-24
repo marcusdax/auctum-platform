@@ -49,15 +49,40 @@ Deno.serve(async (req) => {
 
   const customer = await ensureCustomer(stripe, user.id, user.email);
   const origin = allowedOrigin(body.origin ?? req.headers.get("origin"));
+  // partner program: a referred account (pending referral, no discount yet) gets the referee discount on its first
+  // month via a once-duration coupon. Stripe Checkout cannot combine `discounts` with promotion codes.
+  let coupon: string | null = null;
+  let discountPct: number | null = null;
+  const { data: ref } = await db.from("partner_referrals").select("id, referee_discount_at").eq("referee_user_id", user.id).eq("status", "pending").maybeSingle();
+  if (ref && !ref.referee_discount_at) {
+    const { data: terms } = await db.from("partner_program_settings").select("referee_discount_pct, referee_discount_months, stripe_coupon_id").eq("id", true).maybeSingle();
+    if (terms?.referee_discount_pct) {
+      discountPct = terms.referee_discount_pct as number;
+      coupon = (terms.stripe_coupon_id as string | null) ?? null;
+      if (!coupon) {
+        const months = (terms.referee_discount_months as number) ?? 1;
+        const c = await stripe.coupons.create({
+          percent_off: discountPct,
+          ...(months > 1 ? { duration: "repeating" as const, duration_in_months: months } : { duration: "once" as const }),
+          name: `AUCTUM referral ${discountPct}% off`,
+          metadata: { source: "partner_program" },
+        });
+        coupon = c.id;
+        await db.from("partner_program_settings").update({ stripe_coupon_id: coupon }).eq("id", true);
+      }
+    }
+  }
+
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer,
     client_reference_id: user.id,
     line_items: [{ price: plan.stripe_price_id, quantity: locations, ...(perLocation ? { adjustable_quantity: { enabled: true, minimum: 1, maximum: 99 } } : {}) }],
-    allow_promotion_codes: true,
+    ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
     subscription_data: { metadata: { supabase_user_id: user.id, plan_code: plan.code } },
     success_url: `${origin}/account?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/account?checkout=cancelled`,
   });
+  if (coupon && discountPct) await db.rpc("partner_record_discount", { p_user: user.id, p_pct: discountPct, p_coupon: coupon });
   return json({ url: session.url });
 });

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { captureFromUrl, normalizeCode, partnerLink, rewardLabel, REFERRAL_DISCLOSURE, PARTNER_WINDOW_DAYS } from "../src/lib/partner.ts";
+import { captureFromUrl, normalizeCode, partnerLink, rewardLabel, rewardCents, DEFAULT_TERMS, REFERRAL_DISCLOSURE, PARTNER_WINDOW_DAYS } from "../src/lib/partner.ts";
 
 const fmt = (c: number) => `$${c / 100}`;
 const sql = readFileSync(new URL("../supabase/migrations/20261128000000_partner_program.sql", import.meta.url), "utf8");
@@ -27,13 +27,39 @@ test("capture: first click wins inside the window, expires after it", () => {
   assert.equal(captureFromUrl("https://auctum.coffee/?ref=SHOPCODE", null, now), null, "shop ?ref= is not a partner code");
 });
 
-test("no invented rate: reward copy only names an amount the setting holds", () => {
-  assert.match(rewardLabel(null, fmt), /not yet announced/);
-  assert.match(rewardLabel(0, fmt), /not yet announced/);
-  assert.equal(rewardLabel(2500, fmt).startsWith("$25 plan credit"), true);
-  assert.match(sql, /reward_credit_cents integer check/);
-  assert.doesNotMatch(sql, /insert into public\.partner_program_settings \(id, reward/);
+test("reward copy states the approved terms, and only configured ones", () => {
+  const l = rewardLabel(DEFAULT_TERMS, fmt);
+  assert.match(l, /one month of the referred account's plan/);
+  assert.match(l, /second paid invoice/);
+  assert.match(l, /capped at \$399 per referral/);
+  assert.match(l, /up to 12 credited referrals per calendar year/);
+  assert.match(l, /15% off its first month/);
+  assert.match(rewardLabel({ ...DEFAULT_TERMS, reward_mode: "fixed", reward_credit_cents: null }, fmt), /not yet announced/);
+  const none = rewardLabel({ ...DEFAULT_TERMS, referee_discount_pct: null, reward_cap_cents: null }, fmt);
+  assert.doesNotMatch(none, /% off|capped/);
   assert.match(REFERRAL_DISCLOSURE, /Referral link/);
+});
+
+test("reward math: one month x locations, $399 cap, 12 per year", () => {
+  assert.equal(rewardCents(DEFAULT_TERMS, 4900, 1, 0), 4900);
+  assert.equal(rewardCents(DEFAULT_TERMS, 4900, 3, 0), 14700, "per-location shop plans use quantity");
+  assert.equal(rewardCents(DEFAULT_TERMS, 19900, 3, 0), 39900, "cap");
+  assert.equal(rewardCents(DEFAULT_TERMS, 4900, 1, 11), 4900);
+  assert.equal(rewardCents(DEFAULT_TERMS, 4900, 1, 12), null, "yearly cap reached");
+  assert.equal(rewardCents(DEFAULT_TERMS, 0, 1, 0), null, "free plan earns nothing");
+});
+
+test("migration seeds the approved terms and qualifies on the 2nd paid invoice", () => {
+  assert.match(sql, /values \(true, 'one_month_plan', 39900, 12, 2, 15, 1\)/);
+  assert.match(sql, /create trigger partner_qualify after insert on public\.billing_invoices/);
+  assert.match(sql, /v_paid < coalesce\(st\.qualify_after_paid_invoices, 2\)/);
+  assert.match(sql, /least\(p_plan_cents \* greatest\(coalesce\(p_quantity, 1\), 1\), coalesce\(s\.reward_cap_cents/);
+  assert.match(sql, /date_trunc\('year', now\(\)\)/);
+  const checkout = readFileSync(new URL("../supabase/functions/create-checkout-session/index.ts", import.meta.url), "utf8");
+  assert.match(checkout, /discounts: \[\{ coupon \}\]/);
+  assert.match(checkout, /partner_record_discount/);
+  const hook = readFileSync(new URL("../supabase/functions/stripe-webhook/index.ts", import.meta.url), "utf8");
+  assert.match(hook, /case "invoice\.paid"/);
 });
 
 test("migration is additive and enforces funnel features server-side", () => {
