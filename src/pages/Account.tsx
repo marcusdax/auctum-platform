@@ -11,6 +11,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BILLING_ERRORS, billingRedirect, useAuth } from "@/lib/auth";
 import { PLANS, fmtPrice, paidPlansFor, planByCode } from "@/lib/plans";
 import type { PersonaTier } from "@/lib/fallback-data";
+import PartnerPanel from "@/components/billing/PartnerPanel";
 
 const TIERS: { key: PersonaTier; label: string; color: string; promise: string }[] = [
   { key: "farmer", label: "Farmer", color: "var(--c-farmer)", promise: "Grow more, sell higher, learn free" },
@@ -308,7 +309,12 @@ export default function Account() {
       <p className="kicker">YOUR ACCOUNT</p>
       <hr className="rule mt-4 mb-8" />
       <h1 className="statement mb-10 text-4xl text-ink md:text-6xl">{user ? "Your desk, your plan." : "One account. Every tier."}</h1>
-      {loading ? <p className="font-mono text-xs uppercase tracking-[0.18em] text-slate">OPENING…</p> : user ? <MemberPanel /> : <AuthForms />}
+      {loading ? <p className="font-mono text-xs uppercase tracking-[0.18em] text-slate">OPENING…</p> : user ? (
+        <>
+          <MemberPanel />
+          <PartnerPanel />
+        </>
+      ) : <AuthForms />}
     </main>
   );
 }

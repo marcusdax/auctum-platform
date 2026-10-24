@@ -472,6 +472,22 @@ function CtaSection() {
   );
 }
 
+/** Partner band — the referral program is not a plan and has no price card (Sales Funnel Phase 2). */
+function PartnerBand() {
+  return (
+    <section className="border-b border-[var(--hairline)] bg-[var(--parchment-deep)]" aria-label="Refer a business">
+      <div className="mx-auto flex max-w-[1296px] flex-col gap-4 px-4 py-12 md:flex-row md:items-center md:justify-between md:px-8">
+        <div>
+          <p className="kicker">NOT A PLAN · INCLUDED ON EVERY PLAN</p>
+          <h2 className="mt-2 font-display text-2xl text-ink md:text-3xl">Refer a farm, roaster or shop to AUCTUM.</h2>
+          <p className="mt-2 max-w-xl text-slate">Every member gets a referral link from their account. Refer a paying account and earn AUCTUM plan credit equal to one month of their plan, credited after their second paid invoice (capped at $399 per referral, up to 12 per calendar year). The account you refer gets 15% off its first month.</p>
+        </div>
+        <GhostButton to="/account">GET YOUR REFERRAL LINK</GhostButton>
+      </div>
+    </section>
+  );
+}
+
 export default function Pricing() {
   return (
     <>
@@ -480,6 +496,7 @@ export default function Pricing() {
       <LadderSection />
       <WorkedReceipt />
       <PlansSection />
+      <PartnerBand />
       <FaqSection />
       <CtaSection />
     </>

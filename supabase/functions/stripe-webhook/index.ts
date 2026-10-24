@@ -1,5 +1,5 @@
 // Stripe -> Postgres sync. Configure the endpoint in Stripe with these events:
-//   checkout.session.completed, customer.subscription.created|updated|deleted, price.created|updated
+//   checkout.session.completed, customer.subscription.created|updated|deleted, price.created|updated, invoice.paid
 // Deployed with verify_jwt = false (Stripe signs requests; we verify the signature instead).
 import Stripe from "npm:stripe@17.7.0";
 import { admin, json } from "../_shared/billing.ts";
@@ -106,6 +106,24 @@ Deno.serve(async (req) => {
       case "customer.subscription.deleted":
         await syncSubscription(event.data.object as Stripe.Subscription);
         break;
+      case "invoice.paid": {
+        // paid-invoice mirror: the partner program qualifies a referral on the referred account's 2nd paid invoice
+        const inv = event.data.object as Stripe.Invoice;
+        if (!inv.id || !inv.customer) break;
+        const customerId = typeof inv.customer === "string" ? inv.customer : inv.customer.id;
+        const userId = await userForCustomer(customerId);
+        if (!userId) break;
+        const line = inv.lines?.data?.[0] as unknown as { price?: { id?: string; metadata?: Record<string, string> }; quantity?: number } | undefined;
+        const anyInv = inv as unknown as { subscription?: string | { id: string } | null };
+        const subId = typeof anyInv.subscription === "string" ? anyInv.subscription : anyInv.subscription?.id ?? null;
+        const planCode = await planCodeFor(line?.price?.id ?? null, line?.price?.metadata?.plan_code);
+        const { error } = await db.from("billing_invoices").upsert(
+          { id: inv.id, user_id: userId, subscription_id: subId, plan_code: planCode, quantity: line?.quantity ?? 1, amount_paid_cents: inv.amount_paid ?? 0, paid_at: ts(inv.status_transitions?.paid_at) ?? new Date().toISOString() },
+          { onConflict: "id", ignoreDuplicates: true },
+        );
+        if (error) throw new Error(`invoice upsert failed: ${error.message}`);
+        break;
+      }
       case "price.created":
       case "price.updated": {
         const p = event.data.object as Stripe.Price;
