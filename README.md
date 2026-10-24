@@ -133,6 +133,7 @@ Members create an account at **`/account`** (email + password, choosing their pe
 |---|---|---|
 | Farmer | Free forever | Every farmer tool, Learn, Feed, Trust |
 | Cupper (consumer) | Free | Trust home, scan-to-story, follow, Feed, Learn |
+| Cupper Pro (consumer) | $19/mo | For certified cuppers — 3 sample packages a month, claimed at $0 from participating roasters and shops (the seller funds samples as marketing) |
 | Roaster Pro | $79/mo | 10 roaster tools |
 | Roaster Business | $199/mo | Pro + email campaigns and automations, License Compliance (distillers), multi-seat |
 | Roaster Scale | $399/mo | Business + multi-facility; custom volume |
