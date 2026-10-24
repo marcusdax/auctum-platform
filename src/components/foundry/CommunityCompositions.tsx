@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { supabase } from "@/lib/supabase";
 import { Dial } from "@/components/foundry/Dial";
+import { MenuCards } from "@/components/foundry/MenuCards";
 import {
   COMMUNITY_SHARE_KG,
   MODES,
@@ -167,7 +168,7 @@ function CompositionCard({ c, accent, onJoined }: { c: Composition; accent: stri
   return (
     <article className="border border-[var(--hairline)] bg-[var(--parchment)] p-5" aria-labelledby={`cc-${c.id}`}>
       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-        COMMUNITY COMPOSITION · {c.tier} · {MODES.find((m) => m.key === c.mode)?.label.toUpperCase()} MODE{c.localOnly ? " · DRAFT (THIS DEVICE)" : ""}
+        {c.example ? "EXAMPLE POOL — ILLUSTRATIVE, NOT A LIVE LOT" : "COMMUNITY COMPOSITION"} · {c.tier} · {MODES.find((m) => m.key === c.mode)?.label.toUpperCase()} MODE{c.localOnly ? " · DRAFT (THIS DEVICE)" : ""}
       </p>
       <h3 id={`cc-${c.id}`} className="mt-1 font-display text-2xl leading-tight text-ink">{c.title}</h3>
       <p className="mt-2 text-sm text-ink">{c.description}</p>
@@ -179,7 +180,7 @@ function CompositionCard({ c, accent, onJoined }: { c: Composition; accent: stri
         ))}
       </div>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] underline" style={{ color: accent }}>
-        {open ? "HIDE PROFILE" : `ALL ${PROCESS_DIALS.length} DIALS + JOIN`}
+        {open ? "HIDE PROFILE" : `ALL ${PROCESS_DIALS.length} DIALS${c.example ? "" : " + JOIN"}`}
       </button>
       <p className="sr-only">{PROCESS_DIALS.map((d) => `${d.label} ${formatDial(d, c.dials[d.key] ?? d.default)}`).join("; ")}</p>
 
@@ -193,7 +194,7 @@ function CompositionCard({ c, accent, onJoined }: { c: Composition; accent: stri
         </div>
       </div>
       <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink">
-        {c.committedKg.toLocaleString()}/{c.targetKg.toLocaleString()} KG FILLED ({pct}%) · {c.roasters} ROASTERS · CLOSES IN {days} DAYS
+        {c.example ? `${c.targetKg.toLocaleString()} KG TARGET · EXAMPLE ONLY` : `${c.committedKg.toLocaleString()}/${c.targetKg.toLocaleString()} KG FILLED (${pct}%) · ${c.roasters} ROASTERS · CLOSES IN ${days} DAYS`}
       </p>
 
       <table className="mt-3 w-full border-y border-[var(--hairline)]">
@@ -208,7 +209,8 @@ function CompositionCard({ c, accent, onJoined }: { c: Composition; accent: stri
       </table>
       <p className="mt-1 text-[11px] text-slate">Pools to the {c.tier} minimum ({TIERS[c.tier].minimum}). Scenario pricing; binding price is confirmed when the pool fills.</p>
 
-      {open && <JoinPanel c={c} accent={accent} onJoined={(kg, share, ok) => onJoined(c.id, kg, `${kg} KG (${share} KG SHARES) COMMITTED${ok ? " ✓" : " — HELD ON THIS DEVICE UNTIL THE MIGRATION IS APPLIED"}`)} />}
+      {c.example && <p className="mt-2 text-[11px] text-slate">Shows how a pool card works. It takes no commitments; real pools appear here when a roaster shares one from Flavor Foundry.</p>}
+      {open && !c.example && <JoinPanel c={c} accent={accent} onJoined={(kg, share, ok) => onJoined(c.id, kg, `${kg} KG (${share} KG SHARES) COMMITTED${ok ? " ✓" : " — HELD ON THIS DEVICE UNTIL THE MIGRATION IS APPLIED"}`)} />}
     </article>
   );
 }
@@ -244,6 +246,7 @@ export function CommunityCompositions({ accent = "var(--c-roaster)" }: { accent?
           />
         ))}
       </div>
+      <MenuCards accent={accent} />
     </div>
   );
 }

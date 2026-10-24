@@ -287,6 +287,8 @@ export interface Composition {
   roasters: number;
   deadline: string;
   localOnly?: boolean;
+  /** illustrative card only — no live pool behind it, takes no commitments */
+  example?: boolean;
 }
 
 /** Per-kg share price. Assumption: the pooled lot is priced as one lot at its target (same quote() stack), the
@@ -336,7 +338,8 @@ export function shareRfqLink(c: Composition, kg: number): string {
 }
 
 const seed = (over: DialValues): DialValues => ({ ...defaultValues(), ...over });
+/** Illustrative example pools (labelled as such in the UI; no real commitments). */
 export const SEED_COMPOSITIONS: Composition[] = [
-  { id: "cc-white-peach", title: "White Peach Geisha, Pichia-accented", description: "A stone-fruit lot built on a washed Geisha base with a lactic accent; jasmine top note, silky body.", directions: "50 kg shares suit a seasonal single-origin; 25 kg for a limited release. Execution starts when the pool fills.", dials: seed({ temp: 19, hours: 48, inoculum: 2 }), mode: "accent", tier: "HOUSE", targetKg: 300, committedKg: 175, roasters: 5, deadline: "2026-11-21T23:59:00Z" },
-  { id: "cc-koji-cocoa", title: "Koji Cocoa Natural", description: "Koji-spore natural with long rest — cocoa, dried fig, rum-raisin depth for espresso.", directions: "Best as an espresso component. Commit by the deadline; unfilled pools roll to the next harvest window.", dials: seed({ inoculum: 3, hours: 96, rest: 60 }), mode: "sequential", tier: "SEMI", targetKg: 600, committedKg: 250, roasters: 7, deadline: "2026-12-05T23:59:00Z" },
+  { id: "cc-white-peach", example: true, title: "Example — White Peach Geisha, Pichia-accented", description: "A stone-fruit lot built on a washed Geisha base with a lactic accent; jasmine top note, silky body.", directions: "50 kg shares suit a seasonal single-origin; 25 kg for a limited release. Execution starts when the pool fills.", dials: seed({ temp: 19, hours: 48, inoculum: 2 }), mode: "accent", tier: "HOUSE", targetKg: 300, committedKg: 0, roasters: 0, deadline: "2026-11-21T23:59:00Z" },
+  { id: "cc-koji-cocoa", example: true, title: "Example — Koji Cocoa Natural", description: "Koji-spore natural with long rest — cocoa, dried fig, rum-raisin depth for espresso.", directions: "Best as an espresso component. Commit by the deadline; unfilled pools roll to the next harvest window.", dials: seed({ inoculum: 3, hours: 96, rest: 60 }), mode: "sequential", tier: "SEMI", targetKg: 600, committedKg: 0, roasters: 0, deadline: "2026-12-05T23:59:00Z" },
 ];
