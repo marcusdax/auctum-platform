@@ -93,10 +93,10 @@ This regenerates the SQL. For a project that already has the tables, write a new
    | Roaster Business | $199 | `roaster_business` |
    | Roaster Scale | $399 | `roaster_scale` |
    | Founding Roaster (24 mo) | $99.50 | `roaster_founding` |
-   | Shop Pro | $69 per location | `shop_pro` |
-   | Shop Business | $179 per location | `shop_business` |
-   | Shop Scale | $349 per location | `shop_scale` |
-   | Founding Shop (24 mo) | $89.50 per location | `shop_founding` |
+   | Shop Pro | $69 | `shop_pro` |
+   | Shop Business | $179 | `shop_business` |
+   | Shop Scale | $349 | `shop_scale` |
+   | Founding Shop (24 mo) | $89.50 | `shop_founding` |
    Shop prices are per location: Checkout lets the buyer set the quantity. **Archive** (never delete) the old $49 / $149 prices — subscribers on them keep billing until they change plan. Enable the **Customer Portal** and allow switching between plans within a persona.
 4. **Secrets:**
    ```bash
@@ -108,7 +108,7 @@ This regenerates the SQL. For a project that already has the tables, write a new
    supabase functions deploy customer-portal
    supabase functions deploy stripe-webhook --no-verify-jwt
    ```
-6. **Webhook endpoint** in Stripe: `https://<project-ref>.supabase.co/functions/v1/stripe-webhook`, events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `price.created`, `price.updated`. Prices created **after** this point map themselves to plans; for prices created earlier, run `update billing_plans set stripe_price_id = 'price_…' where code = '…'` or edit the price's metadata in Stripe (triggers `price.updated`).
+6. **Webhook endpoint** in Stripe: `https://<project-ref>.supabase.co/functions/v1/stripe-webhook`, events `checkout.session.completed`, `checkout.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `price.created`, `price.updated`. Prices created **after** this point map themselves to plans; for prices created earlier, run `update billing_plans set stripe_price_id = 'price_…' where code = '…'` or edit the price's metadata in Stripe (triggers `price.updated`).
 7. **Test:** Stripe test card `4242 4242 4242 4242`; after checkout `/account` shows the plan within seconds; the tools unlock.
 
 ### How access is decided
@@ -165,6 +165,7 @@ Local auth emails are captured by Mailpit at http://127.0.0.1:54324. Webhooks ca
 - **No credential gates a floor payment.** `PRODUCER_ONBOARDED` is advisory. Education data never feeds Trust.
 - Drift data (`edu_calibration_points`, restricted events) is readable only by the person and QC managers.
 - Answer keys live in `edu_assessment_keys`. No client role can read that table, and grading happens in `edu_submit_attempt`.
+- QC managers edit lesson text and attach lesson media from the Learn page itself; their operating guide is [course-authoring.md](course-authoring.md).
 
 ### Changing content or a threshold
 Edit `curriculum.ts` or `policy.ts`, then run `npm run gen:education` and `npm test`. For a project that already has the migration applied, write a new dated migration from the generator's output, or re-run the seeds section, which is idempotent (`on conflict … do update`). When you change a course's substance, bump its `content_version`: every credential earned on the old version turns `stale`, and the scan emits `credential.stale` once.
@@ -188,13 +189,13 @@ Migrations `20261023000000_tenant_rls.sql` → `20261109000000_social.sql` add t
 | Function | JWT | What it does | Secrets |
 |---|---|---|---|
 | `email-worker` | verified (service key or signed-in owner) | Claims queued email (opt-in, campaign, automation, receipt, notification), renders, sends | `EMAIL_PROVIDER` (`resend` \| `postmark` \| `log`), `RESEND_API_KEY` or `POSTMARK_SERVER_TOKEN`, `EMAIL_FROM`, `EMAIL_LINK_SECRET`, `EMAIL_LINK_BASE` |
-| `email-link` | `--no-verify-jwt` | Signed confirm / unsubscribe (RFC 8058 POST) / open pixel / click redirect | `EMAIL_LINK_SECRET` |
-| `tree-head` | `--no-verify-jwt` (POST checks caller) | Signs RFC 6962 tree heads (Ed25519), optional witness | `TREE_HEAD_SIGNING_SEED`, optional `TREE_HEAD_WITNESS_URL`, `GITHUB_WITNESS_REPO`, `GITHUB_TOKEN` |
+| `email-link` | `--no-verify-jwt` (POST checks caller) | Signed confirm / unsubscribe (RFC 8058 POST) / open pixel / click redirect | `EMAIL_LINK_SECRET`, `EMAIL_LINK_BASE` |
+| `tree-head` | `--no-verify-jwt` | Signs RFC 6962 tree heads (Ed25519), optional witness | `TREE_HEAD_SIGNING_SEED`, optional `TREE_HEAD_WITNESS_URL`, `GITHUB_WITNESS_REPO`, `GITHUB_TOKEN` |
 | `odk` | `--no-verify-jwt` (device token in path) | OpenRosa formList / form XML / submission for ODK Collect | — |
-| `google-reviews` | verified | OAuth connect, sync now, disconnect; `sync_all` for the scheduler (service key only) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (never set `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` in production — they exist for the local mock) |
+| `google-reviews` | verified | OAuth connect, sync now, disconnect; sync_all for the scheduler (service key only) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (never set `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` in production — they exist for the local mock) |
 | `copartner` | verified (signed-in members) | The Auctum Copartner (AI expert guide): streams Claude Opus 5.5 answers; tools run in the browser as the member; daily per-member limit | `ANTHROPIC_API_KEY`; optional `COPARTNER_MODEL` (default `claude-opus-5-5`), `COPARTNER_EFFORT` (default `medium`), `COPARTNER_DAILY_LIMIT` (default 150 requests/member/day) |
-| `review-widget` | `--no-verify-jwt` | Public review widget: iframe HTML, `&format=js`, `&format=json` | `SITE_URL` |
-| `pos-ingest` | `--no-verify-jwt` (POS link token as Bearer) | Imports till sales from a linked POS by SKU or barcode; resending a sale never double-counts | — |
+| `review-widget` | `--no-verify-jwt` | Public review widget: iframe HTML, `&format=js` | `SITE_URL` |
+| `pos-ingest` | `--no-verify-jwt` (POST checks caller) | Imports till sales from a linked POS by SKU or barcode; resending a sale never double-counts | — |
 | `media` | verified (signed-in members) | Spaces video and live on Cloudflare Stream: one-time direct upload URLs, processing status, live inputs (keys only to the host), live status and replays, ending a broadcast | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_TOKEN` (or Settings → Platform keys). Never set `CLOUDFLARE_API_BASE` on a hosted project — it exists for the local mock |
 | `platform-check` | verified (platform admins only) | Reports which integration keys the functions use and where each comes from (function secret or Settings); never returns a value | — |
 
@@ -240,10 +241,10 @@ Two modes share one floating launcher (drag it anywhere; it snaps to the nearest
 Local test of the free assistant: `npm run build && npx wrangler dev` (the AI binding always uses Cloudflare, so it needs `wrangler login`).
 
 - Knowledge bank: `docs/copartner/expert-profiles.md` (the owner-supplied expert profiles, one copy each, trade advice framed as lawful optimization) and `docs/copartner/platform-notes.md`, plus the README, persona guides, embedding status and the live tool/tab registry. After changing any of them run `node scripts/gen-copartner-knowledge.mjs`, then redeploy `copartner` and the Worker (`npx wrangler deploy`) — both read the generated chunks (`npm test` fails if the generated file is stale).
-- Cost control: a first question costs roughly 8k input tokens (persona + core + retrieved knowledge) instead of ~40k, follow-ups read the cached prefix; `copartner_usage` records requests and tokens per member per day, and `COPARTNER_DAILY_LIMIT` caps requests. Watch it with `select day, count(*) members, sum(requests), sum(output_tokens) from copartner_usage group by day order by day desc;`.
+- Cost control: a first question costs roughly 8k input tokens (persona + core + retrieved knowledge) instead of ~40k, follow-ups read the cached prefix; `copartner_usage` records requests and tokens per member per day, and `COPARTNER_DAILY_LIMIT` caps requests. Watch it with `select day, count(*) members, sum(output_tokens) from copartner_usage group by day order by day desc;`.
 - Without `ANTHROPIC_API_KEY` (and no backup) the panel says the Copartner is not switched on yet; nothing else changes.
-- **Backup model.** When Claude is unavailable — no key, credit exhausted (spend limit reached), rate-limited, overloaded or down — the same turn goes to a backup model over an OpenAI-compatible API, and the panel says so. Genuine request errors are not retried on the backup; the next turn tries Claude again. Set `FALLBACK_AI_API_KEY` and optionally `FALLBACK_AI_PROVIDER` (`gemini` default, `groq`, `openrouter`, `custom` + `FALLBACK_AI_BASE_URL`), `FALLBACK_AI_MODEL`, `FALLBACK_AI_FULL_KNOWLEDGE` (send the expert profiles; default on for Gemini, off for Groq/OpenRouter whose free daily token budgets are small), `FALLBACK_AI_MAX_TOKENS` (default 16000). The backup has no web search.
-- **Gemini free tier terms:** Google may use free-tier prompts and answers to improve its products (humans may review them), and its terms allow only *paid* Gemini services for apps serving users in the EEA, Switzerland or the UK. For those members, either enable billing on the Gemini project (paid tier, not used for training) or use `FALLBACK_AI_PROVIDER=groq`.
+- **Backup model.** When Claude is unavailable — no key, credit exhausted (spend limit reached), rate-limited, overloaded or down — the same turn goes to a backup model over an OpenAI-compatible API, and the panel says so. Genuine request errors are not retried on the backup; the next turn tries Claude again. Set `FALLBACK_AI_API_KEY` and optionally `FALLBACK_AI_PROVIDER` (`gemini` default, `groq`, `openrouter`, `custom` + `FALLBACK_AI_BASE_URL`, `FALLBACK_AI_MODEL` (default `gemini-3.0-flash`), `FALLBACK_AI_MAX_TOKENS` (default 16000)). The backup has no web search.
+- **Gemini free tier terms:** Google may use free-tier prompts and answers to improve its products (humans may review them), and its terms allow only *paid* Gemini services for apps serving users in the EEA, Switzerland or the UK. For those members, either enable billing on the Gemini project (paid tier, not used for training) or set `FALLBACK_AI_PROVIDER=groq`.
 
 ### Scheduled jobs (pg_cron)
 
@@ -290,7 +291,7 @@ npx supabase migration up --local
 npx supabase functions serve --env-file supabase/functions/.env   # EMAIL_PROVIDER=log for local
 SERVICE_ROLE_KEY=<service key> node scripts/platform-e2e.mjs http://127.0.0.1:54321 <anon key> supabase_db_<project> [section]
 ```
-Sections: `tenancy email referrals trillian commerce pos odk farmos learn cycles spaces crm lms reviews copartner business settings social` — 461 checks. The `social` section starts a mock Cloudflare Stream API on port 54396; the local functions `.env` points `CLOUDFLARE_API_BASE` at `http://host.docker.internal:54396/client/v4` with dummy `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_STREAM_TOKEN`. The `reviews` section starts a mock Google server on port 54399; for it, the local functions `.env` points `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` at `http://host.docker.internal:54399` with dummy client credentials. Never copy those lines to a hosted project.
+Sections: `tenancy email referrals trillian commerce pos odk farmos learn cycles spaces crm lms reviews copartner business settings social` — 461 checks. The `social` section starts a mock Cloudflare Stream API on port 54396; the local functions `.env` points `CLOUDFLARE_API_BASE` at `http://host.docker.internal:54396/client/v4` with dummy `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_STREAM_TOKEN`. The `reviews` section starts a mock Google server on port 54399; for it, the local functions `.env` points `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_OAUTH_TOKEN_BASE` at `http://host.docker.internal:54399` with dummy client credentials. Never copy those lines to a hosted project.
 
 ---
 
@@ -371,9 +372,9 @@ To reset a browser's local mirror: DevTools → Application → Local Storage �
      using (shop_id in (select id from profiles where user_id = auth.uid()))
      with check (shop_id in (select id from profiles where user_id = auth.uid()));
    ```
-3. Keep **public read** only where the product promises it: `trust_badges`, `lots`, `price_benchmarks`, `certificates`, `tree_heads`, published `story_entries`, `reviews`, `profiles`.
+3. Keep **public read** only where the product promises it: `trust_badges`, `lots`, `price_benchmarks`, `certificates`, `tree_heads`, `published story_entries`, `reviews`, `profiles`.
 4. Make `tree_heads`, `trust_badges` and `certificates` **append-only** (no update/delete policies) — the transparency log depends on it.
-5. Personal data: `subscribers`, `crm_contacts`, `loyalty_cards`, `referral_*` hold emails and phone numbers — restrict them to the owning shop, honour unsubscribe, and keep opt-in records.
+5. Personal data: `subscribers`, `crm_contacts`, `loyalty_*`, `referral_*` hold emails and phone numbers — restrict them to the owning shop, honour unsubscribe, and keep opt-in records.
 6. Never put a Supabase **service-role** key in the frontend.
 
 Open-source licensing: AGPL/GPL projects are reimplemented as patterns only; do not paste code from them into this repo.
@@ -494,19 +495,19 @@ Design and amendments: `docs/payments/SPRINT-PLAN.md`. Migrations `2026111900000
 |---|---|---|
 | `PAYMENTS_ENABLED` | `false` | Kill switch. Off → quotes say `payments_disabled`; invoices fall back to mark-paid. |
 | `MARKETPLACE_TAKE_PCT` | `2.0` | Take for sellers who connect while the founding window is closed (snapshotted per seller). |
-| `FOUNDING_TAKE_PCT` | `1.25` | Take snapshotted while `FOUNDING_WINDOW_OPEN=true`. |
-| `FOUNDING_WINDOW_OPEN` | `true` | Close it when the founding cohort is full. |
-| `PAYMENTS_PLATFORM_MARGIN_BPS` | `0` | Founder decision; adds to the application fee. |
-| `PAYMENTS_PROCESSING_FEE_PCT` / `_FLAT_CENTS` | `2.9` / `30` | Shown to buyers only (Stripe charges the seller). |
+| `FOUNDING_TAKE_PCT` | `1.25` | Take snapshotted while `FOUNDING_WINDOW_OPEN=true` |
+| `FOUNDING_WINDOW_OPEN` | `true` | Close it when the founding cohort is full |
+| `PAYMENTS_PLATFORM_MARGIN_BPS` | `0` | Founder decision; adds to the application fee |
+| `PAYMENTS_PROCESSING_FEE_PCT` / `_FLAT_CENTS` | `2.9` / `30` | Shown to buyers only (Stripe charges the seller) |
 | `STRIPE_PUBLISHABLE_KEY`, `STRIPE_CONNECT_WEBHOOK_SECRET` | — | Browser key; Connect endpoint signing secret. |
 
 Defaults live in one place: `payment_param()` in `20261120000000_payments_rail.sql`.
 
 ### Connect webhook
-Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a **Connect** endpoint; deploy with `--no-verify-jwt`. Events: `payment_intent.succeeded`, `payment_intent.processing`, `payment_intent.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`, `account.updated`, `payout.paid`, `payout.failed`. Local testing: `stripe listen --forward-connect-to localhost:54321/functions/v1/payments-webhook` (stripe/stripe-cli).
+Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a **Connect** endpoint; deploy with `--no-verify-jwt`. Events: `payment_intent.succeeded`, `payment_intent.processing`, `payment_intent.payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `account.updated`, `payout.paid`, `payout.failed`. Local testing: `stripe listen --forward-connect-to-events payment_intent.succeeded,payment_intent.processing,payment_intent.payment_failed,charge.refunded,charge.dispute.created,charge.dispute.updated,charge.dispute.closed,account.updated,payout.paid,payout.failed --skip-verify` with the Stripe CLI, or `node scripts/payments-webhook-tester.mjs`.
 
 ### Go-live checklist
-1. Connect platform profile, KYC and branding in Stripe; register the Connect webhook; set the keys above (test mode first).
+1. Connect platform profile, KYC and branding; register the Connect webhook; set the keys above (test mode first).
 2. Decide `PAYMENTS_PLATFORM_MARGIN_BPS`.
 3. Create the eight live plan prices (section 2b) and archive the old ones.
 4. Onboard one seller to `charges_enabled`, run a $1 live charge and a refund, then set `PAYMENTS_ENABLED=true`.
@@ -517,7 +518,7 @@ Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a 
 - **Founding cohort:** checkout closes each founding plan at `billing_plans.seat_limit` (50). After month 24, set `active = false` on `*_founding` and move remaining founding subscribers to `*_business` prices in the Customer Portal.
 - **Kill switch mid-incident:** set `PAYMENTS_ENABLED=false` (Settings); open payments still settle when Stripe reports them; nothing new is charged.
 - **Disputes:** sellers respond in their own Stripe dashboard; Auctum flags the payment and emails both parties. A lost dispute returns Auctum's take.
-- **Founding take:** `select user_id, take_pct, founding_member from connected_accounts order by created_at;`
+- **Farmer payouts:** `farmer_payouts` is append-only through `record_farmer_payout`; a mistaken payout is reversed by a second row with a negative amount, never by editing the first.
 
 ### Tests
 `npm test` (`plans.test.ts`, `payments.test.ts`) and `platform-e2e.mjs … payments` — with stripe-mock (`docker run -p 12111:12111 stripe/stripe-mock:v0.206.0`) and the local functions env `STRIPE_API_HOST=host.docker.internal:12111`; pass `CONNECT_WEBHOOK_SECRET` to the harness to exercise the signed webhook.
@@ -528,6 +529,6 @@ Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a 
 | `orders` | open (follow-up: party-only) | insert: signed-in users; update/delete: none — `advance_order`, `confirm_draft_order`, `settle_payment` |
 | `farmer_payouts` | public (transparency) | `record_farmer_payout` only |
 | `cycle_ledger` | member / coordinator | coordinator edits offline lines; settled **card-payment** lines are locked (trigger) |
-| `payments`, `fee_ledger` | the two parties | service role only; `fee_ledger` append-only |
+| `payments`, `fee_ledger` | the two parties | service role only |
 | `connected_accounts`, `payouts` | the seller | service role only |
 | `payment_events` | nobody | service role only |
