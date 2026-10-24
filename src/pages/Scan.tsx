@@ -14,6 +14,8 @@ import PillarBar from "@/components/proof/PillarBar";
 import { CountUp, FadeUp } from "@/components/proof/motion";
 import { EASE, sharePctForScore } from "@/components/proof/utils";
 import { fetchCuppingScores, fetchLotByCode, fetchTrustBadges, slugify } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
+import { isCertifiedCupper } from "@/lib/social/api";
 import {
   recordScanEvent,
   resolveProfileId,
@@ -381,6 +383,54 @@ function PeopleSection({ lot, badges }: { lot: Lot; badges: TrustBadge[] }) {
   );
 }
 
+/* ---------------- S3b — cup this lot (social cupping entry) ---------------- */
+
+function CupLotSection({ lot }: { lot: Lot }) {
+  const { user } = useAuth();
+  const [certified, setCertified] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setCertified(null);
+      return;
+    }
+    let alive = true;
+    void isCertifiedCupper(user.id)
+      .then((c) => alive && setCertified(c))
+      .catch(() => alive && setCertified(false));
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  return (
+    <section aria-label="Cup this lot" className="mt-14">
+      <div className="border border-[var(--hairline)] bg-[var(--parchment)]">
+        <span className="block h-0.5 w-full bg-[var(--c-consumer)]" aria-hidden="true" />
+        <div className="p-6">
+          <h2 className="font-display text-3xl italic text-ink">Cup this lot.</h2>
+          <p className="mt-3 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate md:text-[11px]">
+            CERTIFIED CUPPERS CONVENE A PUBLIC TABLE — SCORES STAY BLIND UNTIL CLOSE; THE PANEL RESULT JOINS THE LOT'S
+            PUBLIC RECORD WHEN THE FARMER AND ROASTER ACCEPT. SOCIAL SCORES, NOT QC AUTHORITY.
+          </p>
+          <div className="mt-5">
+            {!user && <GhostButton accent="var(--c-consumer)" to="/account">SIGN IN TO CUP</GhostButton>}
+            {user && certified && (
+              <GhostButton accent="var(--c-consumer)" to={`/app/feed?tab=spaces&cup=${lot.id}`}>CUP THIS LOT</GhostButton>
+            )}
+            {user && certified === false && (
+              <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+                CERTIFIED CUPPERS CONVENE CUPPING TABLES.{" "}
+                <Link to="/app/learn" className="underline">EARN A CUPPER CREDENTIAL IN LEARN →</Link>
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ---------------- S4 — Tip the Farmer ---------------- */
 
 const RAILS: { id: TipRail; label: string }[] = [
@@ -722,6 +772,7 @@ export default function ScanPage() {
       <AutopsySection lot={lot} />
       <PeopleSection lot={lot} badges={orderedBadges} />
       <LotPlots lotId={lot.id} />
+      <CupLotSection lot={lot} />
       <TipSection lot={lot} />
       <ChainCtaSection lot={lot} badges={orderedBadges} />
 
