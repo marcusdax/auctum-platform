@@ -57,6 +57,7 @@ const PATTERN_BY_SLUG: Record<string, string> = {
   "counterparty-score": "EVIDENCE-WEIGHTED SCORING",
   "cooperative-purchase": "ORDER-CYCLE AGGREGATION",
   "marketing-composer": "LEDGER-TIED COMPOSER",
+  "fermentation-lab": "FIELD-CAPTURE LEDGER",
 };
 
 export function PatternCaption({ toolSlug, className = "" }: { toolSlug: string; className?: string }) {

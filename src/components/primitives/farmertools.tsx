@@ -36,6 +36,8 @@ import {
   LocalOnlyNote,
 } from "@/components/primitives/biztools";
 
+import { FermentationLab } from "@/components/foundry/FermentationLab";
+
 const GREEN = "var(--c-farmer)";
 const FLOOR = FARMER_ECONOMICS.floorPerLb;
 
@@ -589,6 +591,7 @@ function LearnCatalogTool() {
 /* ================================================================== */
 
 export const FARMER_TOOLS: Record<string, FC> = {
+  "fermentation-lab": FermentationLab,
   "price-benchmark": PriceBenchmarkTool,
   "income-guarantee-tracker": IncomeGuaranteeTool,
   "learn-catalog": LearnCatalogTool,

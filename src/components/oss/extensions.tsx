@@ -8,6 +8,8 @@ import { ToolTabs } from "@/components/oss/kit";
 import { CommunityShares } from "@/components/foundry/CommunityCompositions";
 import { FarmLogs, OdkForm, PlotGeo } from "@/components/oss/FarmerOps";
 import { ArtisanImport, CroasterLive, RecipeDiff } from "@/components/oss/RoastProfiles";
+import { CustomLotPipeline } from "@/components/foundry/CustomLots";
+import { CooperativePurchaseTool } from "@/components/primitives/roastertools";
 import { FlavorFoundry } from "@/components/foundry/FlavorFoundry";
 import { INTAKE_LOTS, OrderCycles, PriceLists, QualityInspectionPanel, RfqBoard } from "@/components/oss/TradeOps";
 import { GreenInventory } from "@/components/oss/Commerce";
@@ -55,11 +57,12 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
     <ToolTabs accent={accent} tabs={[["VERSIONS", base], ["FLAVOR FOUNDRY", <FlavorFoundry key="ff" />], ["ARTISAN IMPORT", <ArtisanImport key="a" />], ["CROASTER LIVE", <CroasterLive key="c" />], ["DIFF", <RecipeDiff key="d" />]]} />
   ),
   "lot-verify": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["BADGE LEDGER", base], ["INTAKE QC", <QualityInspectionPanel key="q" />], ["GREEN INVENTORY", <GreenInventory key="g" lots={INTAKE_LOTS} />]]} />,
-  "order-pipeline": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PIPELINE", base], ["RFQ", <RfqBoard key="r" />], ["COMMUNITY SHARES", <CommunityShares key="cs" />]]} />,
+  "order-pipeline": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PIPELINE", base], ["RFQ", <RfqBoard key="r" />], ["CUSTOM LOTS", <CustomLotPipeline key="cl" accent={accent} />], ["COMMUNITY SHARES", <CommunityShares key="cs" />]]} />,
   "menu-builder": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["PRICE LISTS", <PriceLists key="p" />]]} />,
   "cooperative-purchase": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["GROUP BUYS", base], ["ORDER CYCLES", <OrderCycles key="c" accent={accent} />], ["MY ACCOUNT", <MyCycleAccount key="m" accent={accent} />]]} />,
 
   /* SHOP */
+  "procurement-ledger": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PURCHASE BOOK", base], ["CO-OP PURCHASE", <CooperativePurchaseTool key="cp" accent={accent} tier="shop" />], ["CUSTOM LOTS", <CustomLotPipeline key="cl" accent={accent} scope="mine" />]]} />,
   "menu-engineering": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["MATRIX", base], ["RECIPE COSTING", <RecipeCosting key="r" />]]} />,
   loyalty: ({ accent, base }) => (
     <ToolTabs accent={accent} tabs={[["MEMBERS & POINTS", base], ["PUNCH CARDS", <PunchCards key="p" />], ["REFERRALS", <Referrals key="r" />]]} />

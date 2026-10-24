@@ -93,7 +93,7 @@ export interface Listing {
 
 export interface Course {
   id: string;
-  track: "A" | "B" | "C" | "D" | "E" | "F";
+  track: "A" | "B" | "C" | "D" | "E" | "F" | "G";
   slug: string;
   title: string;
   credential: string;
