@@ -70,7 +70,7 @@ export function buildTrackA(): CourseSeed {
         ['a', 'The highest of three cups'],
         ['b', 'The median of five cups'],
         ['c', 'The average of three cups at half-point precision'],
-        ['d', 'The lead cupper’s score, rounded up'],
+        ['d', 'The lead cupper\u2019s score, rounded up'],
       ], 'c'),
       choice('Why are cup scores never rounded to integers?', [
         ['a', 'Rounding is slower to compute'],
@@ -98,12 +98,12 @@ export function buildTrackA(): CourseSeed {
       numeric('Reference 86.50, observed 84.00. Enter the absolute delta.', '2.50', PASS_THRESHOLDS.repricingExactness),
     ])),
     module('A7 · Cupping inside an exception', 'cupping-sop§6', [
-      lesson('Single vs. panel, blind against the retained sample', 35, 'cupping-sop§6', EXPANDED_D_MISSING_FIX['Single vs. panel, blind against the retained sample']),
+      lesson('Single vs. panel, blind against the retained sample', 35, 'cupping-sop§6', EXPANDED_A['Single vs. panel, blind against the retained sample']),
     ], assessment('scenario', 'A7 exception cupping scenarios', 'scenarioPass', [
       choice('A Tier 2 exception cupping requires…', [
         ['a', 'A single credentialed cupper'],
         ['b', 'A panel and blind presentation against the retained sample'],
-        ['c', 'The supplier’s own QC report'],
+        ['c', 'The supplier\u2019s own QC report'],
         ['d', 'Two warehouse coordinators'],
       ], 'b'),
       choice('When is your exception cup score binding?', [
