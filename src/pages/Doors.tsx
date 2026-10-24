@@ -498,6 +498,44 @@ function ConsumerDoor() {
             Consumers never see business tools. They inherit the receipts.
           </p>
         </div>
+
+        {/* cupping — participate, get tagged into the verified record, and Cupper Pro */}
+        <div className="mt-6 border border-[var(--hairline)] p-5 md:p-6">
+          <div className="flex items-center gap-3">
+            <svg viewBox="0 0 120 120" width="20" height="20" fill="none" stroke={c} strokeWidth="5" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" strokeDasharray="10 12" />
+              <path d="M60 24 L68 52 L60 60 L52 52 Z" fill={c} stroke="none" />
+              <line x1="60" y1="60" x2="60" y2="96" />
+            </svg>
+            <p className="font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink">
+              CUP IT YOURSELF. GET WRITTEN IN.
+            </p>
+          </div>
+          <p className="deck mt-4 text-base">
+            Earn a cupping credential free in Learn, and you can convene a public cupping table on any lot — a real,
+            scheduled cupping event, open to the other certified cuppers who join it. Scores stay blind until the
+            table closes, the same SCA protocol a roaster's own QC desk uses.
+          </p>
+          <p className="deck mt-3 text-base">
+            Closing the table doesn't just score the coffee — it writes it in. The result publishes to the table's
+            own space, and once the farmer and the roaster each accept it, it's tagged straight into <em>their</em>{" "}
+            verified spaces too. It also lands on the lot's own public ledger: the same scorecard — total, the ten
+            SCA attributes, who cupped it — that anyone scanning the bag can read on its page, forever.
+          </p>
+          <p className="deck mt-3 text-base">
+            <strong className="text-ink">Cupper Pro</strong> ($19/mo) is for cuppers who want to taste more:
+            everything above, plus up to 3 sample packages a month from roasters and shops on the platform, free
+            with the plan.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <GhostButton to="/app/feed?tab=spaces" accent={c}>
+              CONVENE A TABLE
+            </GhostButton>
+            <GhostButton to="/pricing" accent={c}>
+              CUPPER PRO
+            </GhostButton>
+          </div>
+        </div>
       </div>
     </ChapterShell>
   );
