@@ -88,3 +88,77 @@ export const FLAG_LABEL: Record<string, string> = {
   duplicate_card: "Card already used by another referred member",
   duplicate_household: "Household already referred",
 };
+
+/* ---------------------------------------------------------------- phase 2 · house box */
+export const BOX_PICKUP_WINDOW_DAYS = 14;
+export const BOX_ONTIME_TARGET_PCT = 90;
+export const BOX_SHIP_FEE_MAX_CENTS = 2500;
+export const BOX_MAX_ITEMS = 4;
+export const PICKUP_CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
+export const PICKUP_QR_PREFIX = "AUCTUM-BOX:";
+
+export type ShipmentStatus = "pickup_ready" | "picked_up" | "ship_requested" | "ship_paid" | "shipped" | "delivered" | "missed" | "canceled";
+export const SHIPMENT_LABEL: Record<ShipmentStatus, string> = {
+  pickup_ready: "Ready for pickup",
+  picked_up: "Picked up",
+  ship_requested: "Shipping requested, pay to confirm",
+  ship_paid: "Shipping paid, packing",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  missed: "Missed",
+  canceled: "Canceled",
+};
+
+/** First day of the month, as YYYY-MM-DD (the box's month key). */
+export function monthKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+}
+
+/** Pickup due date: opens + window days, as YYYY-MM-DD. */
+export function pickupDueOn(opensOn: string, windowDays = BOX_PICKUP_WINDOW_DAYS): string {
+  const d = new Date(`${opensOn}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + windowDays);
+  return d.toISOString().slice(0, 10);
+}
+
+/** What staff type or scan: accepts "abc 234", "AUCTUM-BOX:ABC234" etc. Mirrors box_confirm_pickup. */
+export function normalizePickupCode(raw: string | null | undefined): string {
+  const up = (raw ?? "").trim().toUpperCase().replace(/^AUCTUM-BOX:/, "");
+  return up.replace(/[^A-Z0-9]/g, "");
+}
+export const isPickupCode = (code: string) => PICKUP_CODE_RE.test(code);
+export const pickupQrPayload = (code: string) => `${PICKUP_QR_PREFIX}${code}`;
+
+export interface SlotForStats { method: "pickup" | "ship"; status: ShipmentStatus; picked_up_at: string | null; pickup_due_on: string }
+export interface OntimeStats { eligible: number; on_time: number; late: number; missed: number; pct: number | null }
+
+/** On-time pickup rate. Mirrors SQL box_ontime_stats: pickup slots that are collected or past due. */
+export function ontimeStats(slots: SlotForStats[], today: string): OntimeStats {
+  const s = slots.filter((x) => x.method === "pickup" && x.status !== "canceled" && (x.picked_up_at != null || x.pickup_due_on < today));
+  const onTime = s.filter((x) => x.picked_up_at != null && x.picked_up_at.slice(0, 10) <= x.pickup_due_on).length;
+  const late = s.filter((x) => x.picked_up_at != null && x.picked_up_at.slice(0, 10) > x.pickup_due_on).length;
+  return { eligible: s.length, on_time: onTime, late, missed: s.length - onTime - late, pct: s.length ? Math.round((1000 * onTime) / s.length) / 10 : null };
+}
+export const meetsOntimeTarget = (pct: number | null, target = BOX_ONTIME_TARGET_PCT) => pct != null && pct >= target;
+
+export interface ShipTo { name: string; line1: string; line2?: string; city: string; region?: string; postal: string; country?: string }
+/** Same minimum as box_request_shipping. */
+export function shipToProblem(a: Partial<ShipTo>): string | null {
+  if ((a.name ?? "").trim().length < 2 || (a.line1 ?? "").trim().length < 3 || (a.city ?? "").trim().length < 2 || (a.postal ?? "").trim().length < 3) {
+    return "Add a name, street, city and postal code.";
+  }
+  return null;
+}
+
+export interface BoxItem { source: "product" | "menu_item" | "recipe" | "custom"; ref_id?: string | null; name: string; grams?: number }
+export function boxItemsProblem(items: BoxItem[]): string | null {
+  if (items.length < 1 || items.length > BOX_MAX_ITEMS) return `A box holds 1 to ${BOX_MAX_ITEMS} coffees.`;
+  if (items.some((i) => i.name.trim().length < 2 || i.name.trim().length > 80)) return "Each coffee needs a name.";
+  return null;
+}
+export function shipFeeProblem(cents: number | null, max = BOX_SHIP_FEE_MAX_CENTS): string | null {
+  if (cents == null) return null;
+  if (!Number.isInteger(cents) || cents < 100) return "Shipping fee must be at least $1.";
+  if (cents > max) return `Shipping fee is capped at ${(max / 100).toFixed(2)} USD.`;
+  return null;
+}

@@ -8,7 +8,7 @@
 import { supabase } from "@/lib/supabase";
 import { paymentsRedirect } from "@/lib/auth";
 
-export type PaymentKind = "order" | "invoice" | "cycle";
+export type PaymentKind = "order" | "invoice" | "cycle" | "shipment";
 
 export interface PaymentQuote {
   ok: boolean;

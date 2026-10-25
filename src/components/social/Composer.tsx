@@ -1,7 +1,7 @@
-/** Post composer: text with @mentions and #topics, up to 10 photos, one video, go live, attach a lot, convene a cupping table. */
-import { useEffect, useRef, useState } from "react";
+/** Post composer: text with @mentions and #topics, up to 10 photos, one video, in-app camera (photo or QR scan), go live, attach a lot, convene a cupping table. */
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Coffee, ImagePlus, Radio, Video, X } from "lucide-react";
+import { Camera, Coffee, ImagePlus, Radio, Video, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import {
@@ -10,6 +10,9 @@ import {
 import { Avatar } from "@/components/social/ui";
 import { Err } from "@/components/oss/kit";
 import { NewCuppingGroup } from "@/components/social/CuppingGroups";
+import { parseQrPayload, qrPostText } from "@/lib/qr";
+
+const CameraCapture = lazy(() => import("@/components/camera/CameraCapture"));
 
 type Lot = { id: string; name: string; origin: string | null };
 
@@ -27,6 +30,7 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
   const [stream, setStream] = useState<string | null>(defaultStream);
   const [lots, setLots] = useState<Lot[]>([]);
   const [lot, setLot] = useState<string>("");
+  const [camera, setCamera] = useState(false);
   const [mentions, setMentions] = useState<MemberCard[]>([]);
   const [suggest, setSuggest] = useState<MemberCard[]>([]);
   const [liveTitle, setLiveTitle] = useState<string | null>(null);
@@ -81,6 +85,16 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
       </div>
     );
   }
+
+  // a scanned AUCTUM lot QR attaches the lot; circle/profile/links are added to the text; pickup codes are private
+  const onScanned = (raw: string) => {
+    const p = parseQrPayload(raw, window.location.origin);
+    if (!p) return;
+    if (p.kind === "box") return setErr("That is a private circle pickup code — it is not added to posts.");
+    if (p.kind === "lot" && lots.some((l) => l.id === p.lot)) { setLot(p.lot); setErr(null); return; }
+    const t = qrPostText(p, window.location.origin);
+    if (t) setText((x) => (x.trim() ? `${x.trimEnd()} ${t}` : t));
+  };
 
   const addPhotos = async (files: FileList | null) => {
     if (!files) return;
@@ -243,12 +257,24 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
         </div>
       )}
 
+      {camera && (
+        <Suspense fallback={<p className="mt-2 text-sm text-slate">Opening camera…</p>}>
+          <CameraCapture title="CAMERA · TAKE A PHOTO OR SCAN A QR" onClose={() => setCamera(false)}
+            onPhoto={(b) => { setCamera(false); const dt = new DataTransfer(); dt.items.add(new File([b], `camera-${Date.now()}.jpg`, { type: "image/jpeg" })); void addPhotos(dt.files); }}
+            onCode={(raw) => { setCamera(false); onScanned(raw); }} />
+        </Suspense>
+      )}
+
       <div className="mt-3 flex items-center gap-1 border-t border-[var(--hairline)] pt-2">
         <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} />
         <input ref={videoInput} type="file" accept="video/*" hidden onChange={(e) => { void addVideo(e.target.files?.[0]); e.target.value = ""; }} />
         <button type="button" onClick={() => { setFocus(true); photoInput.current?.click(); }} disabled={images.length >= 10}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate hover:bg-[var(--hairline)] hover:text-ink disabled:opacity-40">
           <ImagePlus size={16} style={{ color: "#3f7d4e" }} /> PHOTO
+        </button>
+        <button type="button" onClick={() => { setFocus(true); setCamera((v) => !v); }} disabled={images.length >= 10}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate hover:bg-[var(--hairline)] hover:text-ink disabled:opacity-40">
+          <Camera size={16} style={{ color: "#3f7d4e" }} /> CAMERA
         </button>
         <button type="button" onClick={() => { setFocus(true); if (videoOn) videoInput.current?.click(); else setErr("video is not switched on yet — a platform admin adds the Cloudflare Stream keys in Settings"); }}
           disabled={!!video || videoPct !== null}
