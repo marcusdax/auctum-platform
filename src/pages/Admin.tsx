@@ -481,6 +481,86 @@ function Circles() {
   );
 }
 
+/* ------------------------------------------------------------- affiliates (Funnel Phase 3) */
+function Affiliates() {
+  const { data, err, reload } = useRpc("admin_affiliate_overview");
+  const [e, setE] = useState<string | null>(null);
+  const run = async (fn: string, args: Record<string, unknown>, confirmText?: string) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    const m = await call(fn, args);
+    setE(m);
+    if (!m) reload();
+  };
+  if (err) return <Err e={err} />;
+  if (!data) return <p className="text-sm text-slate">Loading…</p>;
+  const s = data.settings ?? {};
+  const toggle = (k: string, label: string) => (
+    <label className="flex items-center gap-2 text-sm text-ink">
+      <input type="checkbox" checked={!!s[k]} onChange={(ev) => void run("admin_affiliate_settings", { p: { [k]: ev.target.checked } }, `${label}: turn ${ev.target.checked ? "on" : "off"}? This is a placeholder decision for Marcus.`)} />
+      {label}
+    </label>
+  );
+  return (
+    <>
+      <Card title="SETTINGS · PLACEHOLDERS PENDING DECISION">
+        <Err e={e} />
+        <div className="grid gap-2">
+          {toggle("auctum_earns_enabled", "AUCTUM earns third-party affiliate fees (shows AUCTUM ref links in the directory)")}
+          {toggle("creator_partners_enabled", "Creator partner applications open (cuppers / educators)")}
+          {toggle("creator_requires_review", "Creator applications need admin review")}
+        </div>
+        <p className="mt-2 text-sm text-slate">Max links per member: {s.max_links_per_user} · Default disclosure: “{s.default_disclosure}”. Creators earn under the approved partner terms (Partner program section).</p>
+      </Card>
+      <Card title="PARTNER DIRECTORY">
+        <ul>
+          {(data.programs ?? []).map((p: Json) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] py-2 text-sm">
+              <span><a className="underline" href={p.apply_url} target="_blank" rel="noopener noreferrer">{p.name}</a> · {p.category} · {(p.personas ?? []).join(", ")}{p.auctum_ref_url ? " · AUCTUM ref set" : ""} · checked {p.checked_at ? String(p.checked_at).slice(0, 10) : "never"}</span>
+              <span className="flex gap-2">
+                <button className={btn} onClick={() => void run("admin_affiliate_program", { p: { ...p, checked: true } })}>MARK CHECKED</button>
+                <button className={btn} onClick={() => void run("admin_affiliate_program", { p: { ...p, active: !p.active } })}>{p.active ? "HIDE" : "SHOW"}</button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card title="CREATOR APPLICATIONS · PENDING FIRST">
+        <ul>
+          {(data.applications ?? []).length === 0 && <li className="text-sm text-slate">None yet.</li>}
+          {(data.applications ?? []).map((a: Json) => (
+            <li key={a.user_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] py-2 text-sm">
+              <span>{a.email} · {a.pitch}{a.audience_url ? <> · <a className="underline" href={a.audience_url} target="_blank" rel="noopener noreferrer">audience</a></> : null}</span>
+              <span className="flex gap-2">
+                <span className="font-mono text-[10px] uppercase text-slate">{a.status}</span>
+                {a.status !== "approved" && <button className={btn} onClick={() => void run("admin_affiliate_application", { p_user: a.user_id, p_action: "approve" }, "Approve and issue a creator partner link?")}>APPROVE</button>}
+                {a.status !== "rejected" && <button className={btn} onClick={() => void run("admin_affiliate_application", { p_user: a.user_id, p_action: "reject" })}>REJECT</button>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card title="MEMBER AFFILIATE LINKS">
+        <ul>
+          {(data.links ?? []).length === 0 && <li className="text-sm text-slate">None yet.</li>}
+          {(data.links ?? []).map((l: Json) => (
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] py-2 text-sm">
+              <span>{l.email} · {l.label} · <span className="break-all font-mono text-[10px]">{l.url}</span> · {l.clicks} clicks{l.public ? "" : " · private"}</span>
+              <span className="flex gap-2">
+                <span className="font-mono text-[10px] uppercase text-slate">{l.status}</span>
+                {l.status === "active" ? (
+                  <button className={btn} onClick={() => { const r = window.prompt("Reason for hiding (shown to the member)"); if (r != null) void run("admin_affiliate_link", { p_link: l.id, p_action: "hide", p_reason: r }); }}>HIDE</button>
+                ) : (
+                  <button className={btn} onClick={() => void run("admin_affiliate_link", { p_link: l.id, p_action: "restore" })}>RESTORE</button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </>
+  );
+}
+
 /* ------------------------------------------------------------- page */
 export default function Admin() {
   const { user, loading } = useAuth();
@@ -511,6 +591,7 @@ export default function Admin() {
         {section === "curriculum" && <Curriculum />}
         {section === "partners" && <Partners />}
         {section === "circles" && <Circles />}
+        {section === "affiliates" && <Affiliates />}
         {section === "plans" && <Plans />}
         {section === "moderation" && <Moderation />}
         {section === "users" && <Users />}
