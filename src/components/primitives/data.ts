@@ -91,6 +91,7 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "roaster-customer-feed", name: "Customer Feed", desc: "Customers, campaigns, automated updates.", ownerTier: "roaster", tag: "NEW" },
     { slug: "sales-orders", name: "Sales Orders & Invoices", desc: "Wholesale and retail orders, invoices.", ownerTier: "roaster", tag: "NEW" },
     { slug: "roaster-products", name: "Products & Storefront", desc: "Your coffees and merch, for sale.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "roaster-circle", name: "Cupper Pro Circle", desc: "Your roastery's cupping circle — share link, members, staff, referral credit.", ownerTier: "roaster", tag: "NEW" },
   ],
   shop: [
     { slug: "menu-engineering", name: "Menu Engineering", desc: "Margin per SKU, engineered.", ownerTier: "shop" },
@@ -107,6 +108,7 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "procurement-ledger", name: "Procurement Ledger", desc: "Every sack in, written down.", ownerTier: "shop" },
     { slug: "online-store", name: "Online Store", desc: "Retail bags and merch, online orders.", ownerTier: "shop", tag: "NEW" },
     { slug: "vendors", name: "Vendors", desc: "Your roasters and suppliers, reorders.", ownerTier: "shop", tag: "NEW" },
+    { slug: "shop-circle", name: "Cupper Pro Circle", desc: "Your shop's cupping circle — share link, members, staff, referral credit.", ownerTier: "shop", tag: "NEW" },
   ],
 };
 
