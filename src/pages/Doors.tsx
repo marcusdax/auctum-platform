@@ -11,6 +11,7 @@ import { CONSUMER_CHIPS, toolsForTier } from "@/components/doors/registry";
 import { fetchTools } from "@/lib/supabase";
 import { FALLBACK_TOOLS } from "@/lib/fallback-data";
 import type { Tool } from "@/lib/fallback-data";
+import { DoorNew } from "@/components/NewFeatures";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -281,6 +282,7 @@ function FarmerDoor({ tools }: { tools: Tool[] }) {
           deck="Mobile-first, offline-first, one-thumb. The field is the office; the ledger travels in a pocket."
         />
         <BenefitRows benefits={FARMER_BENEFITS} />
+        <DoorNew door="farmer" color={c} />
         <ToolChips tools={tools} color={c} />
         <p className="caption mt-6">BUILT FOR 390PX · OFFLINE PRE-CACHE · IDEMPOTENT SYNC</p>
         <div className="mt-8">
@@ -336,6 +338,7 @@ function RoasterDoor({ farmerTools, roasterTools }: { farmerTools: Tool[]; roast
           deck="Desktop and tablet. Everything the farmer had, plus the tools of transformation."
         />
         <BenefitRows benefits={ROASTER_BENEFITS} />
+        <DoorNew door="roaster" color={c} />
       </div>
       <div className="lg:col-span-6">
         <motion.div
@@ -419,6 +422,7 @@ function ShopDoor({
           deck="Desktop, POS, and mobile. Fourteen tools inherited. Twelve of your own."
         />
         <BenefitRows benefits={SHOP_BENEFITS} />
+        <DoorNew door="shop" color={c} />
         <div className="mt-10">
           <GhostButton to="/app?tier=shop" accent={c}>
             ENTER AS SHOP
@@ -493,6 +497,7 @@ function ConsumerDoor() {
           deck="Mobile-first, QR-native. Your first tab is Trust — the answer to 'why should I trust this coffee?'"
         />
         <BenefitRows benefits={CONSUMER_BENEFITS} />
+        <DoorNew door="consumer" color={c} />
         <div className="mt-10">
           <GhostButton to="/app?tier=consumer" accent={c}>
             ENTER AS CONSUMER

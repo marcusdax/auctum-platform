@@ -16,6 +16,7 @@ import { fetchLots, fetchTrustBadges, fetchToolsByTier } from "@/lib/supabase";
 import { FALLBACK_LOTS, FALLBACK_TRUST_BADGES, FALLBACK_TOOLS } from "@/lib/fallback-data";
 import type { Lot, TrustBadge, Tool } from "@/lib/fallback-data";
 import ReferralClaim from "@/components/ReferralClaim";
+import { NewOnAuctum } from "@/components/NewFeatures";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -432,6 +433,7 @@ export default function Home() {
       <DescentChapter />
       <Evidence lots={lots} badges={badges} />
       <InheritanceTeaser farmerTools={farmerTools} roasterTools={roasterTools} shopTools={shopTools} />
+      <NewOnAuctum />
       <ClosingCTA />
     </>
   );

@@ -1,0 +1,54 @@
+/**
+ * What's new on AUCTUM: one list that the home hub, the Doors, the Today page, the footer and Pricing all read,
+ * so a feature is described once, in one voice, and only where it is built.
+ * Rules: every `to` is a real route in App.tsx (scripts/newFeatures.test.ts checks); never the admin console;
+ * anything switched off says so in `note` and is never advertised as available.
+ * README.md "What's new" must be updated with every PR.
+ */
+export type Door = "farmer" | "roaster" | "shop" | "consumer";
+
+export interface NewFeature {
+  id: string;
+  name: string;
+  line: string;          // one sentence, platform voice
+  doors: Door[];         // persona doors it belongs behind
+  to: string;            // in-app route (deep link)
+  plan: string;          // what plan includes it, per src/lib/plans.ts
+  note?: string;         // honest caveat for anything gated or off
+}
+
+export const NEW_FEATURES: NewFeature[] = [
+  { id: "flavor-foundry", name: "Flavor Foundry", line: "Author the lot itself: nine dials become a recipe version and an RFQ to the farms that can grow it.",
+    doors: ["roaster", "farmer"], to: "/app/market?tier=roaster&tab=foundry", plan: "Market, every plan" },
+  { id: "community-compositions", name: "Community Compositions", line: "Recipes the network has composed, with menu recipe cards you can cup, brew and pour from.",
+    doors: ["roaster", "shop", "consumer"], to: "/app/market?tab=community", plan: "Market, every plan" },
+  { id: "artisan-import", name: "Artisan .alog import", line: "Drop an Artisan roast log in and it becomes a versioned recipe, curve and all.",
+    doors: ["roaster"], to: "/app/biz?tier=roaster&tool=recipe-versioning&tab=artisan-import", plan: "Roaster Pro and up" },
+  { id: "co-op-purchase", name: "Co-op purchase & custom lots", line: "Buy a custom lot together: the pipeline runs from composition to co-op purchase to delivery.",
+    doors: ["roaster"], to: "/app/biz?tier=roaster&tool=order-pipeline&tab=custom-lots", plan: "Roaster Pro and up" },
+  { id: "fermentation-lab", name: "Fermentation Lab", line: "Run a Field Manual process step by step: readings and camera photos post to the ledger and the feed.",
+    doors: ["farmer"], to: "/app/biz?tier=farmer&tool=fermentation-lab", plan: "Free for farmers" },
+  { id: "qc-sop", name: "QC SOP forms", line: "Each fermentation step closes with a QC form, so the lot's verification is a procedure, not a promise.",
+    doors: ["farmer", "roaster"], to: "/app/biz?tier=farmer&tool=fermentation-lab", plan: "Free for farmers" },
+  { id: "group-sells", name: "Custom lot group sells", line: "A finished custom lot sells in shares against a countdown; the clock is on the page.",
+    doors: ["farmer", "roaster", "shop"], to: "/app/market?tab=groupsell", plan: "Market, every plan" },
+  { id: "track-g", name: "Track G · Fermentation Processing", line: "A free, optional Learn track on Field Manual processes and ledger QC.",
+    doors: ["farmer", "roaster"], to: "/app/learn", plan: "Free in Learn" },
+  { id: "sales-funnel", name: "Sales Funnel", line: "Attract, capture, nurture, convert, retain, refer: one board for the whole loop.",
+    doors: ["farmer", "roaster", "shop"], to: "/app/funnel", plan: "Board and referral free; capture on Pro; nurture and attribution on Business" },
+  { id: "partner-program", name: "Partner program", line: "Refer a business with your link; qualified referrals become credit on your AUCTUM bill.",
+    doors: ["farmer", "roaster", "shop", "consumer"], to: "/app/funnel?stage=referral", plan: "Every plan", note: "Bill credit only; no cash payouts yet." },
+  { id: "affiliate-links", name: "Affiliate links & Partner Directory", line: "Show the gear and services you use on your profile, and browse the programs each door already relies on; every link says who earns.",
+    doors: ["farmer", "roaster", "shop", "consumer"], to: "/app/settings?section=affiliate", plan: "Every plan",
+    note: "AUCTUM earns nothing from directory links. Creator applications open later." },
+  { id: "circles", name: "Cupper Pro Circles", line: "A shop location or roastery runs a cupping circle at /c/your-name. Anyone joins; certified cuppers score.",
+    doors: ["shop", "roaster", "consumer"], to: "/app/circle", plan: "Every plan", note: "Credit to the owner's bill only." },
+  { id: "house-box", name: "House box", line: "Each month the circle's owner builds a box from its own menu. Members pick it up with a QR code, or pay for shipping themselves.",
+    doors: ["shop", "roaster", "consumer"], to: "/app/circle", plan: "Free for members; the owner covers the coffee" },
+  { id: "pickup-scanner", name: "Pickup scanner", line: "Staff scan a member's pickup QR with the device camera, or type the code.",
+    doors: ["shop", "roaster"], to: "/app/circle", plan: "Circle owners and staff" },
+  { id: "feed-camera", name: "Feed camera", line: "Take a photo straight into a post, or scan a lot, circle or profile QR to attach it.",
+    doors: ["farmer", "roaster", "shop", "consumer"], to: "/app/feed", plan: "Every plan" },
+];
+
+export const featuresFor = (door: Door) => NEW_FEATURES.filter((f) => f.doors.includes(door));
