@@ -434,6 +434,53 @@ function Curriculum() {
   );
 }
 
+/* ------------------------------------------------------------- circles (phase 1 review) */
+const CIRCLE_FLAG_LABEL: Record<string, string> = {
+  staff_self_referral: "staff self-referral", duplicate_card: "card reused", duplicate_household: "household reused",
+};
+function Circles() {
+  const { data, err, reload } = useRpc("admin_circles_overview");
+  const [e, setE] = useState<string | null>(null);
+  const act = async (id: string, action: "release" | "void") => {
+    const m = await call("admin_circle_review", { p_referral: id, p_action: action, p_note: "" });
+    setE(m);
+    if (!m) reload();
+  };
+  if (err) return <Err e={err} />;
+  if (!data) return <p className="text-sm text-slate">Loading…</p>;
+  return (
+    <>
+      <Card title="CIRCLES">
+        <p className="text-sm text-slate">Reward {fmtMoney(data.settings?.reward_cents ?? 0)} per referral on the 2nd paid invoice · switch cooldown {data.settings?.switch_cooldown_days} days · cash payouts off (bill credit only).</p>
+        <ul className="mt-3">
+          {(data.circles ?? []).map((c: Json) => (
+            <li key={c.id} className="flex justify-between border-t border-[var(--hairline)] py-2 text-sm">
+              <span><a className="underline" href={`/c/${c.slug}`}>{c.name}</a> · {c.owner_type === "shop_location" ? `shop${c.location_label ? ` (${c.location_label})` : ""}` : "roaster"} · {c.owner_email}</span>
+              <span className="font-mono text-[10px] uppercase text-slate">{c.members} MEMBERS · {c.referrals} REFERRALS · {c.status}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card title="CIRCLE REFERRALS · HELD FIRST">
+        <Err e={e} />
+        <ul>
+          {(data.referrals ?? []).map((r: Json) => (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] py-2 text-sm">
+              <span>{r.referee_email} → /c/{r.circle_slug} · {r.status} · paid invoices {r.paid_invoices}{r.credit ? ` · credit ${fmtMoney(r.credit.amount_cents)} ${r.credit.status}` : ""}
+                {(r.flags ?? []).length > 0 && <span className="ml-2 text-oxblood">flags: {(r.flags as string[]).map((f) => CIRCLE_FLAG_LABEL[f] ?? f).join(", ")}</span>}</span>
+              <span className="flex gap-2">
+                <span className="font-mono text-[10px] uppercase text-slate">{r.review_status}</span>
+                {r.review_status === "held" && <button className={btn} onClick={() => void act(r.id, "release")}>RELEASE</button>}
+                {r.review_status !== "void" && <button className={btn} onClick={() => void act(r.id, "void")}>VOID</button>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </>
+  );
+}
+
 /* ------------------------------------------------------------- page */
 export default function Admin() {
   const { user, loading } = useAuth();
@@ -463,6 +510,7 @@ export default function Admin() {
         </nav>
         {section === "curriculum" && <Curriculum />}
         {section === "partners" && <Partners />}
+        {section === "circles" && <Circles />}
         {section === "plans" && <Plans />}
         {section === "moderation" && <Moderation />}
         {section === "users" && <Users />}
