@@ -22,6 +22,10 @@ Auctum connects the four parties in a coffee's life — **farmers → roasters/d
 - [Project structure](#project-structure)
 - [Documentation](#documentation)
 - [Open-source credits and licensing](#open-source-credits-and-licensing)
+- [Recent platform features (PRs #4–#10)](#recent-platform-features-prs-4-10)
+- [Tests, build and deploy](#tests-build-and-deploy)
+- [Migrations](#migrations)
+- [Environment variables](#environment-variables)
 - [Status and known limits](#status-and-known-limits)
 
 ---
@@ -284,7 +288,93 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 
 ---
 
+## Recent platform features (PRs #4–#10)
+
+### Flavor Foundry and Community Compositions (#4)
+- **Flavor Foundry** (roaster tool, `src/components/foundry/FlavorFoundry.tsx`, `src/lib/foundry.ts`): nine process dials plus roast dials from the Flavor Foundry Menu, a transparent heuristic flavor prediction (labelled as such), three composition modes with their MOQs. A Foundry profile is saved as a `recipe_versions` row. Migration `20261125000000_flavor_foundry.sql`.
+- **Community Compositions** (Market, `CommunityCompositions.tsx`, `src/lib/community.ts`): pooled Foundry lots sold in 25/50 kg shares with read-only dials, join and share-from-Foundry, and shares in the Order Pipeline. Migration `20261125000001_community_compositions.sql`.
+
+### Menu recipe cards and Artisan `.alog` import (#5)
+- **Menu recipe cards** under Community Compositions (`MenuCards.tsx`): 56 outcome archetypes and 9 Field Manual recipes, generated from the menu document by `scripts/gen-menu-cards.py` into `src/lib/menuCards.generated.ts`. Seed pools are labelled as illustrative examples.
+- **Artisan `.alog` import** (`src/lib/alog.ts`, Roast Profiles): accepts `.alog` and `.json`, with fallbacks for computed blocks (CHARGE/TP/DRY/FCs/DROP), metadata, BOM/NaN handling and a field-mapping preview. Tests: `scripts/alog.test.ts` with `scripts/fixtures/sample-roast.alog`.
+
+### Custom lot pipeline (#6)
+- **Custom lot states** (`src/lib/customLot.ts`): committed → harvest → fermentation → drying/milling → shipped → received → roast linked. Shown in the roaster Order Pipeline, the shop Procurement Ledger and Market › My orders.
+- **Co-op purchase** for shops (Procurement Ledger › Co-op purchase), priced in $/kg and $/lb.
+- **Fermentation Lab** (farmer tool, `FermentationLab.tsx`, `src/lib/fermentLab.ts`): Field Manual step wizard, camera capture, pH/Brix/temperature/time readings to the ledger and Feed, and QC SOP check forms (photo required) that gate the move from fermentation to drying.
+- **Custom lot sells** (Market): farmer group sells with live harvest/readiness countdowns and kg available/committed.
+- **Track G — Fermentation Processing** (G1–G5) in Learn, including ledger QC verification.
+- Migrations: `20261126000000_custom_lot_pipeline.sql`, `20261126000001_education_track_g.sql`.
+
+### Sales Funnel (#7) and partner program (#8)
+- **Phase 1**: `/app/funnel` board (top-nav tab) across attract → capture → nurture → convert → retain → referral, persona-aware, counted from existing tables (`src/lib/funnel.ts`, `src/pages/Funnel.tsx`); `funnel:*` plan features (`20261127000000_funnel_features.sql`). Signed-out visitors see labelled example data.
+- **Phase 2 — partner program** (`20261128000000_partner_program.sql`, `src/lib/partner.ts`): partner links use `?via=CODE` (the shop customer program keeps `?ref=`). Approved terms: credit equal to one month of the referred plan × locations, qualifying on the referred account's **2nd paid invoice** (mirrored from Stripe `invoice.paid` into `billing_invoices`), capped at $399 per referral and 12 credited referrals per year. The referred account gets **15% off its first month** via a once-duration Stripe coupon in `create-checkout-session`. Credits live in the `partner_credits` ledger; there is also a funnel event ledger (`funnel_events`).
+
+### Admin console (#9)
+- Hidden route **`/app/admin`** (not in any nav). Authority is server-side only: `public.platform_admins` + `public.is_platform_admin()`. Every `admin_*` RPC is security definer, re-checks admin status and writes `admin_audit`.
+- Sections: Curriculum maker, Partner program, Circles, Plans & features, Moderation, Users & roles, Platform health.
+- Grant the first admin manually from the SQL editor (service role): `select public.grant_admin('<sign-in email>');` No email is hardcoded. Migration `20261129000000_admin_console.sql`.
+
+### Cupper Pro Circles — phase 1 (#10)
+- **Circles** owned by a shop location or a roaster org (`owner_type` + `owner_id`), with the same rules for both (`src/lib/circles.ts`, `src/pages/Circle.tsx`, `20261130000000_circles_phase1.sql`).
+- **`/c/:slug`**: public circle landing and join. Joining requires accepting the current terms, which disclose the one-home-circle / 90-day switch rule and refund terms.
+- **`/app/circle`**: the member's home circle and role, plus an owner console with the shareable link and disclosure, stats, a staff list and create-circle for shop/roaster accounts.
+- **Roles**: anyone can join; certified cuppers (`is_certified_cupper`) submit official scores, everyone else is an observer/taster.
+- **Referral credit**: joining through a circle link creates a `partner_referrals` row with `circle_id`. The circle owner earns a fixed **$19** credit at the member's 2nd paid Cupper Pro invoice, with no yearly cap; the referring owner keeps it if the member switches. The member gets the existing 15% first-month discount. Credit is **bill-only** (`circle_settings.cash_payouts_enabled` is pinned false); `cash_eligible_at` records a 60-day hold for a later payouts phase.
+- **Fraud flags**: staff self-referral (owner-listed `circle_staff`); one-per-card (the `stripe-webhook` stores a SHA-256 of the Stripe card fingerprint via service-role-only `circle_record_fingerprint`); a household hook (same RPC, nothing calls it yet). Flagged referrals and their credit are held.
+- **Admin › Circles**: lists circles and circle referrals (held first), with Release / Void via `admin_circle_review` (audited).
+
+---
+
+## Tests, build and deploy
+
+```bash
+npm ci
+npm run dev                          # http://localhost:5173
+npx node@22 --test scripts/*.test.ts # pure-logic unit tests (Node 22 runs the .ts tests directly)
+npm run build                        # tsc -b && vite build into dist/
+```
+
+**Deploy:** pushing to `main` triggers **Cloudflare Workers Builds** for the `auctum-web` Worker (`wrangler.jsonc`: static `dist/` assets plus the `/api` assistant in `worker/index.ts`). Edge Functions deploy separately, e.g. `supabase functions deploy stripe-webhook --project-ref <ref>`.
+
+## Migrations
+
+SQL migrations live in `supabase/migrations/` (timestamped, additive and idempotent). Recent ones:
+
+| Migration | Adds |
+|---|---|
+| `20261123000000_cupping_surfaces_rls.sql` | Cupping/social RLS tightening |
+| `20261124000000_catalog_sync.sql` | Plan catalog replay (adds `cupper_pro`) |
+| `20261124000001_cupping_groups_for_lot.sql` | Cupping groups per lot |
+| `20261125000000_flavor_foundry.sql` | Flavor Foundry |
+| `20261125000001_community_compositions.sql` | Community Compositions |
+| `20261126000000_custom_lot_pipeline.sql` | Custom lot pipeline, Fermentation Lab, group sells |
+| `20261126000001_education_track_g.sql` | Track G curriculum |
+| `20261127000000_funnel_features.sql` | `funnel:*` plan features |
+| `20261128000000_partner_program.sql` | Partner program, `billing_invoices`, funnel ledger |
+| `20261129000000_admin_console.sql` | Admin console RPCs and audit |
+| `20261130000000_circles_phase1.sql` | Cupper Pro Circles phase 1 |
+
+As of 2026-10-25 every migration above is recorded in the hosted project's `supabase_migrations.schema_migrations`.
+
+**How they are applied:** direct Postgres ports are blocked from the build box, so migrations go through the Supabase Management API. POST the file as `{"query": ...}` (e.g. `jq -n --rawfile q <file> '{query:$q}'`) to `https://api.supabase.com/v1/projects/<ref>/database/query` with a personal access token in the `Authorization: Bearer` header. Then record it with `insert into supabase_migrations.schema_migrations (version, name) values ('<timestamp>', '<name>') on conflict do nothing;`. `supabase db push` or the SQL editor also work where reachable.
+
+## Environment variables
+
+Names only — set values in the hosting dashboards, never in the repo.
+
+- **Web app (Vite):** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_GOOGLE_CLIENT_ID`
+- **Edge Functions:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_API_HOST`, `EMAIL_LINK_BASE`, `EMAIL_LINK_SECRET`, `ANTHROPIC_BASE_URL`, `COPARTNER_MODEL`, `COPARTNER_DEEP_MODEL`, `COPARTNER_EFFORT`, `COPARTNER_SKIP_SECONDS`, `FALLBACK_AI_BASE_URL`, `FALLBACK_AI_FULL_KNOWLEDGE`, `FALLBACK_AI_MAX_TOKENS`, `GOOGLE_BUSINESS_API_BASE`, `GOOGLE_OAUTH_TOKEN_URL`, `GITHUB_TOKEN`, `GITHUB_WITNESS_REPO`, `TREE_HEAD_SIGNING_SEED`, `TREE_HEAD_WITNESS_URL`, `CLOUDFLARE_API_BASE`
+- **Tooling (local / CI):** `SUPABASE_ACCESS_TOKEN` for the Management API and `supabase functions deploy`
+
+---
+
 ## Status and known limits
+
+- **Stripe webhook must send `invoice.paid`**, along with checkout and subscription events. Without it, partner and circle referrals never qualify.
+- **Credits are a ledger only**: `partner_credits` (including circle credit) is not yet applied to Stripe customer balances automatically.
+- **Circles phase 1 is not browser-tested.** There is no shop-location entity (a location is a label); staff are added by user id; household de-dup has no data source; card fingerprinting is skipped when an invoice has no payment intent; there are no circle Feed spaces, events or sample boxes yet.
+- The Flavor Foundry → Circles features listed above are verified by unit tests and the build, not end-to-end in a browser, unless noted in their PRs.
 
 - Runs on **seeded demonstration data** (The Ledger Café, Meridian Roast Works, four seeded farms).
 - Business tables are owner-scoped by RLS with plan checks in the database (`tenant_can`); sample rows stay readable and read-only. The hosted project needs migrations up to `20261105000000_google_reviews.sql` applied before this applies there ([Ops Manual §2d](docs/ops-manual.md#2d-platform-services)).
