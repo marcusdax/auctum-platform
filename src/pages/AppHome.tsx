@@ -831,6 +831,22 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
         </ul>
       </Block>
 
+      {/* cupping circle — members-facing entry into /app/circle */}
+      <Block title="MY CUPPING CIRCLE" className="mt-12" delay={0.3}>
+        <Link
+          to="/app/circle"
+          className="group flex items-center gap-4 border-y border-[var(--hairline)] py-3 transition-colors hover:bg-[var(--parchment-deep)]"
+        >
+          <span className="font-display text-lg text-ink">Your home circle</span>
+          <span className="ml-auto hidden font-mono text-[10px] uppercase tracking-[0.14em] text-slate sm:block">
+            CUPPER PRO · SCORES &amp; TASTER NOTES
+          </span>
+          <span className="font-mono text-sm text-ink transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true">
+            →
+          </span>
+        </Link>
+      </Block>
+
       {/* discovery rail — verified receipt cards, 5/5 first */}
       <Block title="DISCOVERY — VERIFIED FIRST" className="mt-12" delay={0.34}>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

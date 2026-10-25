@@ -81,6 +81,7 @@ export default function App() {
         <Route path="/app/funnel" element={<Funnel />} />
         <Route path="/app/admin" element={<Admin />} />
         <Route path="/app/circle" element={<CircleHome />} />
+        <Route path="/circle" element={<Navigate to="/app/circle" replace />} />
         <Route path="/c/:slug" element={<CircleLanding />} />
         <Route path="/funnel" element={<Navigate to="/app/funnel" replace />} />
         <Route path="/app/learn" element={<Learn />} />

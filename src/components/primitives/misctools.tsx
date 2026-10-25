@@ -9,10 +9,11 @@
  * Every tool reads its real Supabase table(s), degrades to the bundled
  * fallback constants, and every write is optimistic with a mono
  * "LOCAL ONLY — WILL SYNC" note on failure. All numbers in IBM Plex Mono,
- * 2px corners, hairline borders, no emoji, no outbound links.
+ * 2px corners, hairline borders, no emoji, no outbound links (in-app links only).
  */
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { insertRow } from "@/lib/store";
 import type { InventoryMove, PosSale } from "@/lib/oss-seeds";
@@ -944,7 +945,33 @@ const SeoPagesTool: FC = () => {
 /* Registry — keyed by tool slug; wired into Biz.tsx at merge          */
 /* ================================================================== */
 
+/** Cupper Pro Circle — entry card into /app/circle (the owner console lives there). */
+function CircleEntry({ accent }: { accent: string }) {
+  return (
+    <div className="border border-[var(--hairline)] p-5">
+      <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ color: accent }}>
+        CUPPER PRO CIRCLES
+      </p>
+      <p className="mt-2 text-sm text-ink">
+        Run a cupping circle for your regulars and staff: one shareable link, certified cuppers score, everyone else tastes.
+        Members who join through your link and go Cupper Pro earn you bill credit.
+      </p>
+      <Link
+        to="/app/circle"
+        className="mt-4 inline-block font-mono text-[11px] font-medium uppercase tracking-[0.14em] underline"
+        style={{ color: accent }}
+      >
+        OPEN MY CIRCLE →
+      </Link>
+    </div>
+  );
+}
+const RoasterCircleTool: FC = () => <CircleEntry accent={ROASTER} />;
+const ShopCircleTool: FC = () => <CircleEntry accent={SHOP} />;
+
 export const MISC_TOOLS: Record<string, FC> = {
+  "roaster-circle": RoasterCircleTool,
+  "shop-circle": ShopCircleTool,
   "lot-verify": LotVerifyTool,
   "pos-integration": PosIntegrationTool,
   "seo-pages": SeoPagesTool,

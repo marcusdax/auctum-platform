@@ -190,7 +190,8 @@ export const fmtPlanPrice = (p: Plan) => (p.amount_cents === 0 ? "$0" : `${fmtMo
 export const foundingFor = (tier: PersonaTier) => PLANS.find((p) => p.persona_tier === tier && p.founding);
 
 /** Free features every visitor has (farmer tools are free forever). */
-export const FREE_FEATURES = new Set<string>(FARMER_TOOLS);
+/** Circle entry cards only link to /app/circle (gated by its own RPCs), so they are open to every plan. */
+export const FREE_FEATURES = new Set<string>([...FARMER_TOOLS, "tool:roaster-circle", "tool:shop-circle"]);
 
 /** Customer-feed sub-tabs that need Shop Business. */
 export const SUBTAB_FEATURE: Record<string, string> = {
