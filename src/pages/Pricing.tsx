@@ -10,6 +10,7 @@ import AccordionItem from "@/components/proof/Accordion";
 import PillarBar from "@/components/proof/PillarBar";
 import { CountUp, FadeUp, WordReveal } from "@/components/proof/motion";
 import { EASE } from "@/components/proof/utils";
+import { NEW_FEATURES } from "@/lib/newFeatures";
 
 /* ============================== S1 — Header ============================== */
 
@@ -473,6 +474,25 @@ function CtaSection() {
 }
 
 /** Partner band — the referral program is not a plan and has no price card (Sales Funnel Phase 2). */
+function IncludedNew() {
+  return (
+    <section className="border-b border-[var(--hairline)]" aria-label="New tools and where they are included">
+      <div className="mx-auto max-w-[1296px] px-4 py-12 md:px-8">
+        <p className="kicker">NEW TOOLS · NO NEW CARD</p>
+        <h2 className="mt-2 font-display text-2xl text-ink md:text-3xl">What the new tools cost: nothing beyond the plan they sit on.</h2>
+        <ul className="mt-6 grid gap-x-8 md:grid-cols-2">
+          {NEW_FEATURES.map((f) => (
+            <li key={f.id} className="flex items-baseline justify-between gap-4 border-b border-[var(--hairline)] py-2">
+              <span className="text-ink">{f.name}</span>
+              <span className="text-right font-mono text-[11px] uppercase tracking-[0.12em] text-slate">{f.plan}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 function PartnerBand() {
   return (
     <section className="border-b border-[var(--hairline)] bg-[var(--parchment-deep)]" aria-label="Refer a business">
@@ -496,6 +516,7 @@ export default function Pricing() {
       <LadderSection />
       <WorkedReceipt />
       <PlansSection />
+      <IncludedNew />
       <PartnerBand />
       <FaqSection />
       <CtaSection />

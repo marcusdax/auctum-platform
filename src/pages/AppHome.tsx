@@ -22,6 +22,7 @@ import AppScaffold from "@/components/app/AppScaffold";
 import KpiStrip from "@/components/app/KpiStrip";
 import type { Kpi } from "@/components/app/KpiStrip";
 import { usePersona, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
+import { NewForYou } from "@/components/NewFeatures";
 import { useLots, useTrustBadges, useTools } from "@/components/app/useAuctumData";
 import ReceiptLotCard from "@/components/ReceiptLotCard";
 import TrustStrip from "@/components/TrustStrip";
@@ -889,6 +890,7 @@ export default function AppHome() {
             {tier === "roaster" && <RoasterToday lots={lots} badges={badges} tools={tools} />}
             {tier === "shop" && <ShopToday lots={lots} badges={badges} tools={tools} />}
             {tier === "consumer" && <ConsumerToday lots={lots} badges={badges} />}
+            <NewForYou tier={tier} />
           </motion.div>
         </AnimatePresence>
       </main>

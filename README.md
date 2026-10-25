@@ -288,7 +288,9 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 
 ---
 
-## Recent platform features (PRs #4–#10)
+## Recent platform features (PRs #4–#14)
+
+> **Rule:** every PR updates this README: add or edit the section for what changed, plus Tests/Migrations/Status if they moved.
 
 ### Flavor Foundry and Community Compositions (#4)
 - **Flavor Foundry** (roaster tool, `src/components/foundry/FlavorFoundry.tsx`, `src/lib/foundry.ts`): nine process dials plus roast dials from the Flavor Foundry Menu, a transparent heuristic flavor prediction (labelled as such), three composition modes with their MOQs. A Foundry profile is saved as a `recipe_versions` row. Migration `20261125000000_flavor_foundry.sql`.
@@ -323,6 +325,26 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 - **Referral credit**: joining through a circle link creates a `partner_referrals` row with `circle_id`. The circle owner earns a fixed **$19** credit at the member's 2nd paid Cupper Pro invoice, with no yearly cap; the referring owner keeps it if the member switches. The member gets the existing 15% first-month discount. Credit is **bill-only** (`circle_settings.cash_payouts_enabled` is pinned false); `cash_eligible_at` records a 60-day hold for a later payouts phase.
 - **Fraud flags**: staff self-referral (owner-listed `circle_staff`); one-per-card (the `stripe-webhook` stores a SHA-256 of the Stripe card fingerprint via service-role-only `circle_record_fingerprint`); a household hook (same RPC, nothing calls it yet). Flagged referrals and their credit are held.
 - **Admin › Circles**: lists circles and circle referrals (held first), with Release / Void via `admin_circle_review` (audited).
+
+### Circles nav and tool entries (#11)
+- Nav links and tool entries (`tool:roaster-circle`, `tool:shop-circle`, free on every plan) pointing at `/app/circle`.
+
+### Partner Directory and disclosed affiliate links (#12)
+- **Partner Directory** in the Sales Funnel: programs each door already relies on, linked directly. `auctum_earns_enabled` is **false** by default, so AUCTUM earns nothing from directory links.
+- **Affiliate links** (`/app/settings?section=affiliate`): members list the gear and services they use on their profile (up to 12), each with a disclosure saying who earns.
+- **Creator partner applications** are built but closed (`creator_partners_enabled` false, review required when opened). Not advertised as available.
+- Migration `20261201000000_affiliate_directory.sql`.
+
+### Cupper Pro Circles phase 2: house box, camera scanner and feed camera (#13)
+- **House box**: each month the circle owner builds a box from its menu (`src/components/circles/HouseBox.tsx`). Members confirm and pick up with a QR code, or choose shipping and pay it themselves (payment kind `shipment`).
+- **Pickup scanner**: owners/staff scan a member's pickup QR with the device camera (`src/components/camera/CameraCapture.tsx`, BarcodeDetector with a jsQR fallback) or type the code; `box_confirm_pickup` records it.
+- **Feed camera**: the post composer has a CAMERA button for photos, and scans lot/circle/profile QR codes to attach them; pickup codes are refused (`src/lib/qr.ts`).
+- Migration `20261202000000_circles_phase2_house_box.sql`. Tests `scripts/circles-box.test.ts`, `scripts/qr.test.ts`.
+
+### New features surfaced across the hub (#14)
+- One list, `src/lib/newFeatures.ts`, describes every new tool once (name, line, persona doors, deep link, plan per `src/lib/plans.ts`, honest caveats).
+- Shown on **Home** (`NEW ON THE LEDGER`, before the closing CTA), each **Door** (`NEW BEHIND THIS DOOR`), the **Today** page (`NEW FOR YOU`, per persona), and **Pricing** (`NEW TOOLS · NO NEW CARD`, no new plan card). Footer gains FUNNEL and CIRCLES.
+- `scripts/newFeatures.test.ts` checks every link is a real route, nothing links the admin console, and nothing claims earning for switched-off programs.
 
 ---
 
