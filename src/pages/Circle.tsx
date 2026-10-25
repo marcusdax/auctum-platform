@@ -1,5 +1,6 @@
 /**
- * Cupper Pro Shop Circles, Phase 1 (supabase/migrations/20261130000000_circles_phase1.sql).
+ * Cupper Pro Shop Circles, Phase 1 (supabase/migrations/20261130000000_circles_phase1.sql)
+ * and Phase 2 house box (components/circles/HouseBox.tsx).
  *   /c/:slug     public circle landing + join (accept the 90-day switch and refund terms first)
  *   /app/circle  member's home circle, and the owner console for shop locations / roaster orgs
  * The browser only asks; circle_join / circle_create enforce every rule server-side.
@@ -14,6 +15,7 @@ import {
   CIRCLE_JOIN_DISCLOSURE, CIRCLE_SHARE_DISCLOSURE, CIRCLE_TERMS_VERSION, ROLE_LABEL, circleLink, normalizeSlug, ownerTypeFor, slugFromName,
 } from "@/lib/circles";
 import type { CircleRole } from "@/lib/circles";
+import { MemberBox, OwnerBoxConsole } from "@/components/circles/HouseBox";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const btn = "border border-[var(--hairline)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-ink hover:border-ink disabled:opacity-40";
@@ -120,6 +122,7 @@ function OwnerConsole({ circle }: { circle: Json }) {
         <button className={btn} disabled={!staff.trim()} onClick={() => void setStaffMember(false)}>REMOVE</button>
       </div>
       {err && <p role="alert" className="mt-2 text-sm text-oxblood">{err}</p>}
+      <OwnerBoxConsole circle={circle} />
     </section>
   );
 }
@@ -166,6 +169,7 @@ export default function CircleHome() {
                 <p className="mt-2 text-sm text-slate">You have not joined a circle. Ask your coffee shop or roaster for their circle link.</p>
               )}
             </section>
+            {home && <MemberBox />}
             {(mine?.owned ?? []).map((c: Json) => <OwnerConsole key={c.id} circle={c} />)}
             {ownerType && (
               <section className="mt-6 border border-[var(--hairline)] p-5">

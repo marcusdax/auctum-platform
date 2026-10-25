@@ -14,6 +14,7 @@ import {
   ADMIN_SECTIONS, MODERATION_QUEUES, TRACKS, checkProblems, dollarsToCents, normalizeCheck, rate, sectionFrom, slugify, validFeature,
 } from "@/lib/admin";
 import type { CheckItem, ModerationQueue } from "@/lib/admin";
+import { AdminBoxes } from "@/components/circles/HouseBox";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -440,6 +441,7 @@ const CIRCLE_FLAG_LABEL: Record<string, string> = {
 };
 function Circles() {
   const { data, err, reload } = useRpc("admin_circles_overview");
+  const boxes = useRpc("admin_boxes_overview");
   const [e, setE] = useState<string | null>(null);
   const act = async (id: string, action: "release" | "void") => {
     const m = await call("admin_circle_review", { p_referral: id, p_action: action, p_note: "" });
@@ -460,6 +462,9 @@ function Circles() {
             </li>
           ))}
         </ul>
+      </Card>
+      <Card title="HOUSE BOXES · ON-TIME PICKUP">
+        {boxes.err ? <Err e={boxes.err} /> : <AdminBoxes data={boxes.data} />}
       </Card>
       <Card title="CIRCLE REFERRALS · HELD FIRST">
         <Err e={e} />
