@@ -6,6 +6,7 @@
 export const ADMIN_SECTIONS = [
   ["curriculum", "Curriculum maker"],
   ["partners", "Partner program"],
+  ["circles", "Circles"],
   ["plans", "Plans & features"],
   ["moderation", "Moderation"],
   ["users", "Users & roles"],

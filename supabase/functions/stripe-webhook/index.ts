@@ -36,6 +36,27 @@ async function userForCustomer(customerId: string, metaUser?: string | null): Pr
   return null;
 }
 
+// Circles phase 1 fraud hook: record a hash of the paying card's Stripe fingerprint (never the raw value) so a card
+// reused across referred accounts holds the referral for admin review. Best effort; never blocks the invoice mirror.
+async function recordCardFingerprint(inv: Stripe.Invoice, userId: string) {
+  try {
+    const key = Deno.env.get("STRIPE_SECRET_KEY");
+    const anyInv = inv as unknown as { payment_intent?: string | { id: string } | null };
+    const piId = typeof anyInv.payment_intent === "string" ? anyInv.payment_intent : anyInv.payment_intent?.id;
+    if (!key || !piId) return;
+    const stripe = new Stripe(key, { apiVersion: "2025-02-24.acacia" });
+    const pi = await stripe.paymentIntents.retrieve(piId, { expand: ["latest_charge"] });
+    const charge = pi.latest_charge as Stripe.Charge | null;
+    const fp = charge && typeof charge !== "string" ? charge.payment_method_details?.card?.fingerprint : null;
+    if (!fp) return;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`auctum-circles:${fp}`));
+    const hash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    await admin().rpc("circle_record_fingerprint", { p_user: userId, p_kind: "card", p_hash: hash });
+  } catch (_e) {
+    // fingerprinting is advisory; admins can still review referrals by hand
+  }
+}
+
 async function syncSubscription(sub: Stripe.Subscription) {
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   const userId = await userForCustomer(customerId, sub.metadata?.supabase_user_id);
@@ -117,6 +138,7 @@ Deno.serve(async (req) => {
         const anyInv = inv as unknown as { subscription?: string | { id: string } | null };
         const subId = typeof anyInv.subscription === "string" ? anyInv.subscription : anyInv.subscription?.id ?? null;
         const planCode = await planCodeFor(line?.price?.id ?? null, line?.price?.metadata?.plan_code);
+        await recordCardFingerprint(inv, userId); // before the mirror insert, so qualification sees any hold
         const { error } = await db.from("billing_invoices").upsert(
           { id: inv.id, user_id: userId, subscription_id: subId, plan_code: planCode, quantity: line?.quantity ?? 1, amount_paid_cents: inv.amount_paid ?? 0, paid_at: ts(inv.status_transitions?.paid_at) ?? new Date().toISOString() },
           { onConflict: "id", ignoreDuplicates: true },

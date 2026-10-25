@@ -7,8 +7,8 @@ const sql = readFileSync(new URL("../supabase/migrations/20261129000000_admin_co
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const nav = readFileSync(new URL("../src/components/AppNav.tsx", import.meta.url), "utf8");
 
-test("six sections; unknown section falls back to health", () => {
-  assert.equal(ADMIN_SECTIONS.length, 6);
+test("seven sections; unknown section falls back to health", () => {
+  assert.equal(ADMIN_SECTIONS.length, 7);
   assert.equal(sectionFrom("plans"), "plans");
   assert.equal(sectionFrom("nope"), "health");
   assert.equal(sectionFrom(null), "health");

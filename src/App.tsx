@@ -15,6 +15,7 @@ import Biz from "@/pages/Biz";
 import Market from "@/pages/Market";
 import Funnel from "@/pages/Funnel";
 import Admin from "@/pages/Admin";
+import CircleHome, { CircleLanding } from "@/pages/Circle";
 import { usePartnerAttribution } from "@/lib/usePartnerAttribution";
 import Learn from "@/pages/Learn";
 import Account from "@/pages/Account";
@@ -79,6 +80,8 @@ export default function App() {
         <Route path="/app/market" element={<Market />} />
         <Route path="/app/funnel" element={<Funnel />} />
         <Route path="/app/admin" element={<Admin />} />
+        <Route path="/app/circle" element={<CircleHome />} />
+        <Route path="/c/:slug" element={<CircleLanding />} />
         <Route path="/funnel" element={<Navigate to="/app/funnel" replace />} />
         <Route path="/app/learn" element={<Learn />} />
         <Route path="/app/settings" element={<Settings />} />
