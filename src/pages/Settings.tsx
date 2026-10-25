@@ -4,6 +4,7 @@
  *  Profile        photo, logo, names, bio, location, website and social links
  *  Contact        phone (optionally public), timezone, default currency
  *  Website        links and embed snippets (review widget, storefront)
+ *  Affiliate      disclosed third-party affiliate links on the public profile (Funnel Phase 3)
  *  Email          notification email, reply-to for customer emails
  *  Getting paid   payment instructions printed on invoices; Stripe checkout status
  *  Plan           current plan, manage billing
@@ -25,6 +26,8 @@ import { PLANS, fmtPlanPrice, planByCode } from "@/lib/plans";
 import ConnectCard from "@/components/payments/ConnectCard";
 import { downloadText } from "@/lib/zip";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
+import { DEFAULT_AFFILIATE_SETTINGS, affiliateUrlOk, canAddLink } from "@/lib/affiliate";
+import type { AffiliateLink, AffiliateProgram, AffiliateSettings } from "@/lib/affiliate";
 
 const errText = (e: { message?: string } | null) => e?.message?.replace(/^.*?:\s*/, "") ?? "unreachable";
 
@@ -32,6 +35,7 @@ const SECTIONS: [string, string][] = [
   ["profile", "PROFILE"],
   ["contact", "CONTACT & PHONE"],
   ["website", "WEBSITE & LINKS"],
+  ["affiliate", "AFFILIATE LINKS"],
   ["map", "MAP LOCATION"],
   ["email", "EMAIL & NOTIFICATIONS"],
   ["paid", "GETTING PAID"],
@@ -232,6 +236,75 @@ function WebsiteSection({ accent, profile, reload }: { accent: string; profile: 
           </div>
         ))}
       </div>
+    </Section>
+  );
+}
+
+function AffiliateSection({ accent }: { accent: string }) {
+  const [links, setLinks] = useState<AffiliateLink[] | null>(null);
+  const [settings, setSettings] = useState<AffiliateSettings>(DEFAULT_AFFILIATE_SETTINGS);
+  const [programs, setPrograms] = useState<AffiliateProgram[]>([]);
+  const [f, setF] = useState({ label: "", url: "", program: "", disclosure: "" });
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const [m, p] = await Promise.all([supabase.rpc("affiliate_mine"), supabase.from("affiliate_programs").select("*").order("sort")]);
+    if (m.error) return setErr("AFFILIATE LINKS AREN'T ON THIS PROJECT YET");
+    setLinks((m.data?.links as AffiliateLink[]) ?? []);
+    if (m.data?.settings) setSettings(m.data.settings as AffiliateSettings);
+    if (!p.error) setPrograms(p.data as AffiliateProgram[]);
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const add = async () => {
+    setErr(null);
+    setMsg(null);
+    if (!affiliateUrlOk(f.url)) return setErr("LINK MUST BE A FULL https:// ADDRESS");
+    const { error } = await supabase.rpc("affiliate_link_save", { p_id: null, p_label: f.label, p_url: f.url.trim(), p_program: f.program || null, p_disclosure: f.disclosure || null, p_public: true });
+    if (error) return setErr(errText(error).toUpperCase());
+    setF({ label: "", url: "", program: "", disclosure: "" });
+    setMsg("LINK ADDED — IT SHOWS ON YOUR PUBLIC PAGE WITH ITS DISCLOSURE");
+    void load();
+  };
+  const update = async (l: AffiliateLink, pub: boolean) => {
+    const { error } = await supabase.rpc("affiliate_link_save", { p_id: l.id, p_label: l.label, p_url: l.url, p_program: l.program_id, p_disclosure: l.disclosure, p_public: pub });
+    if (error) setErr(errText(error).toUpperCase());
+    void load();
+  };
+  const remove = async (id: string) => {
+    const { error } = await supabase.rpc("affiliate_link_delete", { p_id: id });
+    if (error) setErr(errText(error).toUpperCase());
+    void load();
+  };
+  return (
+    <Section title="AFFILIATE LINKS" note="Your own links into third-party programs (Amazon Associates, Kit, Shopify…). They show on your public page with a disclosure. AUCTUM never changes or tags them. Find programs in Funnel → Partner Directory.">
+      {links === null ? <p className="text-sm text-slate">Loading…</p> : (
+        <>
+          <Table head={["LINK", "CLICKS", "VISIBLE", ""]} empty="NO AFFILIATE LINKS YET." rows={links.map((l) => [
+            <span key="l"><span className="text-ink">{l.label}</span><br /><span className="break-all font-mono text-[10px] text-slate">{l.url}</span>{l.status === "hidden" && <span className="block text-xs text-oxblood">Hidden by AUCTUM{l.hidden_reason ? `: ${l.hidden_reason}` : ""}</span>}</span>,
+            String(l.clicks),
+            <button key="v" type="button" className="font-mono text-[10px] uppercase underline" style={{ color: accent }} onClick={() => void update(l, !l.public)}>{l.public ? "PUBLIC" : "PRIVATE"}</button>,
+            <button key="d" type="button" className="font-mono text-[10px] uppercase underline text-slate" onClick={() => void remove(l.id)}>REMOVE</button>,
+          ])} />
+          {canAddLink(links.length, settings) ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <Lbl label="LABEL"><In value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="My grinder pick" /></Lbl>
+              <Lbl label="LINK"><In value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder="https://amzn.to/…" inputMode="url" /></Lbl>
+              <Lbl label="PROGRAM (OPTIONAL)">
+                <Sel value={f.program} onChange={(e) => setF({ ...f, program: e.target.value })}>
+                  <option value="">Other / not listed</option>
+                  {programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </Sel>
+              </Lbl>
+              <Lbl label="DISCLOSURE"><In value={f.disclosure} onChange={(e) => setF({ ...f, disclosure: e.target.value })} placeholder={settings.default_disclosure} /></Lbl>
+              <div><Btn accent={accent} solid disabled={f.label.trim().length < 2 || !f.url} onClick={() => void add()}>ADD LINK</Btn></div>
+            </div>
+          ) : <p className="mt-3 text-sm text-slate">You've reached the limit of {settings.max_links_per_user} links.</p>}
+        </>
+      )}
+      <Receipt msg={msg} accent={accent} />
+      <Err msg={err} />
     </Section>
   );
 }
@@ -710,6 +783,7 @@ export default function Settings() {
             {current === "profile" && <ProfileSection key={account.user_id + (profile?.id ?? "")} accent={accent} account={account} profile={profile} reload={() => void load()} />}
             {current === "contact" && <ContactSection accent={accent} account={account} reload={() => void load()} />}
             {current === "website" && <WebsiteSection key={profile?.id} accent={accent} profile={profile} reload={() => void load()} />}
+            {current === "affiliate" && <AffiliateSection accent={accent} />}
             {current === "map" && <Section title="MAP LOCATION" note="Where you appear on the member map (Market → Map), and how precisely."><MapSettings accent={accent} profileId={account.profile_id} persona={account.persona_tier} /></Section>}
             {current === "email" && <EmailSection accent={accent} account={account} reload={() => void load()} />}
             {current === "paid" && <PaidSection accent={accent} account={account} reload={() => void load()} />}
