@@ -4,16 +4,17 @@
  *   OwnerBoxConsole build the monthly box from the owner's menu, confirm pickups by code/QR, add tracking, on-time metric
  * Every write is a security-definer RPC; the browser only asks.
  */
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import PayButton from "@/components/payments/PayButton";
 import { supabase } from "@/lib/supabase";
 import { fmtMoney } from "@/lib/plans";
 import {
-  BOX_MAX_ITEMS, BOX_ONTIME_TARGET_PCT, SHIPMENT_LABEL, boxItemsProblem, meetsOntimeTarget, monthKey, normalizePickupCode,
+  BOX_MAX_ITEMS, BOX_ONTIME_TARGET_PCT, isPickupCode, SHIPMENT_LABEL, boxItemsProblem, meetsOntimeTarget, monthKey, normalizePickupCode,
   pickupQrPayload, shipFeeProblem, shipToProblem, type BoxItem, type ShipTo, type ShipmentStatus,
 } from "@/lib/circles";
 
+const CameraCapture = lazy(() => import("@/components/camera/CameraCapture"));
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const btn = "border border-[var(--hairline)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-ink hover:border-ink disabled:opacity-40";
 const input = "w-full border border-[var(--hairline)] bg-transparent px-2 py-1 text-sm text-ink";
@@ -108,6 +109,7 @@ export function OwnerBoxConsole({ circle }: { circle: Json }) {
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  const [scanning, setScanning] = useState(false);
   const [draft, setDraft] = useState({ month: monthKey(new Date()), title: "", notes: "", ship: "" });
   const [items, setItems] = useState<BoxItem[]>([]);
   const [custom, setCustom] = useState("");
@@ -132,8 +134,8 @@ export function OwnerBoxConsole({ circle }: { circle: Json }) {
     if (b && publish) await run("box_publish", { p_box: b.id }, (r) => `Published · ${r.slots} member slots`);
     if (b) setItems([]);
   };
-  const confirm = () => {
-    const c = normalizePickupCode(code);
+  const confirm = (raw = code) => {
+    const c = normalizePickupCode(raw);
     void run("box_confirm_pickup", { p_circle: circle.id, p_code: c }, (r) =>
       r.ok ? `Picked up · ${r.member}` : r.reason === "already_picked_up" ? `Already picked up by ${r.member}` : `${r.member} chose shipping`);
     setCode("");
@@ -147,8 +149,15 @@ export function OwnerBoxConsole({ circle }: { circle: Json }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <input className={`${input} max-w-[200px] font-mono uppercase`} placeholder="Pickup code or QR text" value={code} onChange={(e) => setCode(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && code.trim() && confirm()} />
-        <button className={btn} disabled={!code.trim()} onClick={confirm}>CONFIRM PICKUP</button>
+        <button className={btn} disabled={!code.trim()} onClick={() => confirm()}>CONFIRM PICKUP</button>
+        <button className={btn} onClick={() => { setMsg(null); setScanning(true); }}>SCAN QR</button>
       </div>
+      {scanning && (
+        <Suspense fallback={<p className="mt-2 text-sm text-slate">Opening camera…</p>}>
+          <CameraCapture title="SCAN MEMBER PICKUP QR" onClose={() => setScanning(false)}
+            onCode={(raw) => { setScanning(false); const c = normalizePickupCode(raw); if (isPickupCode(c)) confirm(c); else setErr("That QR is not an AUCTUM pickup code."); }} />
+        </Suspense>
+      )}
       {msg && <p className="mt-2 text-sm text-ink">{msg}</p>}
 
       <div className="mt-4">
