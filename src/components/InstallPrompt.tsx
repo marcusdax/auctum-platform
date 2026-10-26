@@ -90,3 +90,27 @@ export default function InstallPrompt({ tone = "light" }: { tone?: "light" | "da
     </div>
   );
 }
+
+/** Bare PWA "Install app" button (same captured prompt as above), for the /download page.
+ *  Renders nothing when the browser has not offered an install prompt or the app is already installed. */
+export function InstallAppButton({ className = "" }: { className?: string }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const l = () => tick((n) => n + 1);
+    listeners.add(l);
+    return () => { listeners.delete(l); };
+  }, []);
+  if (!deferred || isStandalone()) return null;
+  const install = async () => {
+    if (!deferred) return;
+    await deferred.prompt();
+    await deferred.userChoice;
+    deferred = null;
+    tick((n) => n + 1);
+  };
+  return (
+    <button type="button" onClick={install} className={`border border-[var(--ink)] px-4 py-2 font-mono text-xs uppercase tracking-[0.12em] ${className}`}>
+      Install app
+    </button>
+  );
+}

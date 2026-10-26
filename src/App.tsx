@@ -23,6 +23,7 @@ import Copartner from "@/components/copartner/Copartner";
 import Settings from "@/pages/Settings";
 import MapPage from "@/pages/MapPage";
 import DigitalLink from "@/pages/DigitalLink";
+import Download from "@/pages/Download";
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -73,6 +74,7 @@ export default function App() {
         <Route path="/market" element={<Navigate to="/app/market" replace />} />
         <Route path="/learn" element={<Navigate to="/app/learn" replace />} />
         <Route path="/stack" element={<Navigate to="/" replace />} />
+        <Route path="/download" element={<Download />} />
         <Route path="/account" element={<Account />} />
         <Route path="/app" element={<AppHome />} />
         <Route path="/app/feed" element={<Feed />} />

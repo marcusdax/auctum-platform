@@ -431,6 +431,20 @@ AUCTUM is installable as a PWA (Android, desktop Chrome/Edge, iOS Safari).
 
 Wrap the PWA with Bubblewrap / PWABuilder as a TWA for Google Play. Required future step: publish `public/.well-known/assetlinks.json` with the Android package name and the signing key SHA-256 fingerprint so Chrome verifies the domain and hides the URL bar.
 
+## App download (auctum.coffee/download)
+
+[`/download`](https://auctum.coffee/download) is the public "Get the AUCTUM app" page (`src/pages/Download.tsx`), linked from the marketing nav, footer, Today (`/app`) and the What's new list:
+
+- **Android:** direct download of the signed TWA APK at [`/downloads/auctum.apk`](https://auctum.coffee/downloads/auctum.apk) (served by `public/_headers` as `application/vnd.android.package-archive`, `attachment; filename="AUCTUM.apk"`; requires Android 7.0+, user allows "install from this source"). The PWA "Install app" button is offered alongside.
+- **iPhone:** Safari → Share → Add to Home Screen.
+- **Desktop:** QR code to `https://auctum.coffee/download` (generated with `qrcode`).
+
+`public/downloads/*.apk` is explicitly un-ignored in `.gitignore` (android/.gitignore ignores `*.apk` only inside `android/`).
+
+**Google Play submission is tabled for now** — the APK on the site is the distribution channel.
+
+**When bumping `appVersionCode`** in `android/twa-manifest.json`, rebuild + re-sign the APK and recopy it to `public/downloads/auctum.apk`, or the site keeps serving the old build.
+
 ## Android app (Google Play, Trusted Web Activity)
 
 `android/` is a [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) TWA wrapper around the live PWA

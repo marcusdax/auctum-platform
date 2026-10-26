@@ -880,6 +880,7 @@ export default function AppHome() {
     <AppScaffold primitive={primitive}>
       <main className="mx-auto max-w-[1296px] px-4 pb-16 pt-20 md:px-12 md:pt-16">
         <InstallPrompt />
+        <p className="-mt-2 mb-4 font-mono text-[11px] uppercase tracking-[0.14em]"><Link to="/download" className="text-ink hover:text-oxblood">Download app →</Link></p>
         <AnimatePresence mode="wait">
           <motion.div
             key={tier}

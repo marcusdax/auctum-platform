@@ -49,6 +49,8 @@ export const NEW_FEATURES: NewFeature[] = [
     doors: ["shop", "roaster"], to: "/app/circle", plan: "Circle owners and staff" },
   { id: "feed-camera", name: "Feed camera", line: "Take a photo straight into a post, or scan a lot, circle or profile QR to attach it.",
     doors: ["farmer", "roaster", "shop", "consumer"], to: "/app/feed", plan: "Every plan" },
+  { id: "android-app", name: "AUCTUM for Android", line: "Download the signed Android app straight from the site, or add AUCTUM to any home screen.",
+    doors: ["farmer", "roaster", "shop", "consumer"], to: "/download", plan: "Every plan", note: "Direct APK download; Google Play listing is not live yet." },
 ];
 
 export const featuresFor = (door: Door) => NEW_FEATURES.filter((f) => f.doors.includes(door));
