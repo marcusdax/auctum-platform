@@ -84,5 +84,5 @@ test("migration 4: orders are private; spaces_read membership fixed", () => {
   assert.match(m4, /buyer_id = public\.auth_profile_id\(\)/);
   assert.match(m4, /l\.seller_id = public\.auth_profile_id\(\)/);
   assert.match(m4, /m\.space_id = spaces\.id/);
-  assert.doesNotMatch(m4, /m\.space_id = m\.id/);
+  assert.doesNotMatch(m4.replace(/--.*$/gm, ""), /m\.space_id = m\.id/);
 });
