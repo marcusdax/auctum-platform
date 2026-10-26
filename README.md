@@ -245,7 +245,7 @@ Apply `supabase/migrations/20261020_oss_patterns.sql` to the Supabase project (S
 
 ```
 src/
-  pages/                 Route pages (Home, Doors, Trust, Pricing, Stack, AppHome, Feed, Biz, Market, Learn, Profile, Scan)
+  pages/                 Route pages (Home = Open the box, Story = former homepage, Doors, Trust, Pricing, Stack, AppHome, Feed, Biz, Market, Learn, Profile, Scan)
   components/
     primitives/          Biz tool implementations (farmer/roaster/shop/misc), drawers, data hooks, curriculum
     oss/                 Open-source-pattern modules mounted as tool sub-tabs (+ extensions.tsx registry)
@@ -345,7 +345,7 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 
 ### New features surfaced across the hub (#14)
 - One list, `src/lib/newFeatures.ts`, describes every new tool once (name, line, persona doors, deep link, plan per `src/lib/plans.ts`, honest caveats).
-- Shown on **Home** (`NEW ON THE LEDGER`, before the closing CTA), each **Door** (`NEW BEHIND THIS DOOR`), the **Today** page (`NEW FOR YOU`, per persona), and **Pricing** (`NEW TOOLS · NO NEW CARD`, no new plan card). Footer gains FUNNEL and CIRCLES.
+- Shown on **Home** (`/`, between *Facts you can check* and the closing CTA) and **Story** (`/story`) (`NEW ON THE LEDGER`), each **Door** (`NEW BEHIND THIS DOOR`), the **Today** page (`NEW FOR YOU`, per persona), and **Pricing** (`NEW TOOLS · NO NEW CARD`, no new plan card). Footer gains FUNNEL and CIRCLES.
 - `scripts/newFeatures.test.ts` checks every link is a real route, nothing links the admin console, and nothing claims earning for switched-off programs.
 
 ### Phase 1 — identity and data safety
@@ -357,6 +357,17 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 - **Orders privacy.** Orders used to be world-readable. Now only the buyer, the account that placed the order (or the order-cycle owner), the listing's seller and admins can read one. Service-role paths such as webhooks and edge functions, and the `SECURITY DEFINER` RPCs, are unchanged. `spaces_read` now actually matches space members.
 
 ---
+
+## Homepage: "Open the box" (`/`)
+
+The top of the sales funnel for visitors who have never heard of AUCTUM, adapted from the brochure (`/guides/brochure.pdf`).
+
+- **Routing:** signed-out visitors get the page; signed-in members hitting `/` are redirected to their persona home `/app` (`homeRoute` in `src/lib/openBox.ts`).
+- **Sections:** hook hero (*Your coffee business, in a box.*, "Open your box", "Download the brochure") → *Which door is yours?* picker (Farmer, Roaster, Café/Shop, Cupper + Partner/affiliate guide link) that opens the box with six tools, real prices from `src/lib/plans.ts`, the founding offer and why it pays → *Better together* farm→roastery→café→cup flow → *Facts you can check* ($3.00/lb floor, $0 to join for farmers and cuppers, no ads, verifiable ledger; no invented stats or testimonials) → `NEW ON THE LEDGER` → close (sign-up with the persona preselected, brochure + persona guide PDFs, share link + QR, /funnel, /circles, /download, /guides).
+- **Shareable:** the chosen door is in the URL, `/?door=farmer|roaster|shop|cupper` (aliases `cafe`, `consumer`).
+- **Motion:** framer-motion; `prefers-reduced-motion` gets fades only.
+- **Images:** responsive WebP copies in `public/openbox/` (640/1280 px), lazy-loaded below the hero. **SEO:** title, description, canonical, Open Graph and Twitter card in `index.html`; OG image `public/og-image.jpg` (1200×630).
+- **The previous homepage** (word hero, creed, ladder, pillars, descent, evidence lots, inheritance) moved intact to **`/story`** ("OUR STORY" in the footer, linked from the Facts section).
 
 ## Tests, build and deploy
 

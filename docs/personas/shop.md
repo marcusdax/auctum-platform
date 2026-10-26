@@ -176,3 +176,7 @@ Connect Stripe in Settings → Getting paid to take card payments on your invoic
 ## Sample data and the full guide
 The CRM has **Load sample data**: three sample contacts at different stages. **Remove sample data** deletes exactly those rows, and samples never tick your checklist.
 The illustrated guide is at **auctum.coffee/guides/shop.pdf** (all guides: **auctum.coffee/guides**). Empty tools link to it.
+
+## Share your door
+
+The homepage opens this persona's box directly at `https://auctum.coffee/?door=shop` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.

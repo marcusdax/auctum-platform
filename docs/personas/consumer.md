@@ -81,3 +81,7 @@ Market → MAP shows farms, roasters and cafés. Filter to verified origins to s
 
 ## Sample data and the full guide
 The illustrated guide is at **auctum.coffee/guides/cupper.pdf** (all guides: **auctum.coffee/guides**). Empty tools link to it.
+
+## Share your door
+
+The homepage opens this persona's box directly at `https://auctum.coffee/?door=cupper` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.

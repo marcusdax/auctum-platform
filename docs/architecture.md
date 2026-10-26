@@ -25,7 +25,8 @@ A single-page React application served as static files. All data access goes fro
 
 | Route | Page | Notes |
 |---|---|---|
-| `/` | Home | Marketing |
+| `/` | Home ("Open the box") | Top-of-funnel marketing for signed-out visitors; `?door=` picks a persona; signed-in → `/app` |
+| `/story` | Story | Former homepage (creed, ladder, evidence, inheritance) |
 | `/doors` | Doors | Four persona chapters |
 | `/trust` | Trust | Badges, ledger, chain verifier, transparency log |
 | `/pricing` | Pricing | Floor, ladder, plans |
