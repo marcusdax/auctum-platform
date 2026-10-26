@@ -1,3 +1,4 @@
+import { NO_BUSINESS, useBusinessId } from "@/lib/owner";
 /**
  * SHOP · loyalty extensions
  *
@@ -42,6 +43,7 @@ interface Token {
 }
 
 export function PunchCards() {
+  const bizId = useBusinessId(SHOP_ID);
   const cards = useTable<LoyaltyCard>("loyalty_cards", SEED_LOYALTY_CARDS, { column: "created_at" });
   const events = useTable<StampEvent>("stamp_events", SEED_STAMP_EVENTS, { column: "created_at" });
   const [phone, setPhone] = useState("");
@@ -59,7 +61,7 @@ export function PunchCards() {
     return () => clearInterval(t);
   }, [token]);
 
-  const mine = cards.rows.filter((c) => c.shop_id === SHOP_ID);
+  const mine = cards.rows.filter((c) => c.shop_id === bizId);
   const card = mine.find((c) => c.id === cardId) ?? null;
 
   const lookup = async (e: React.FormEvent) => {
@@ -75,7 +77,8 @@ export function PunchCards() {
       return;
     }
     if (!holder.trim()) return setErr("NEW NUMBER — ADD THE HOLDER'S NAME TO OPEN A CARD.");
-    const row = await cards.insert({ shop_id: SHOP_ID, phone: phone.trim(), holder: holder.trim(), stamps: 0, reward_threshold: 9, rewards_issued: 0, created_at: new Date().toISOString() });
+    if (!bizId) return setErr(NO_BUSINESS);
+    const row = await cards.insert({ shop_id: bizId, phone: phone.trim(), holder: holder.trim(), stamps: 0, reward_threshold: 9, rewards_issued: 0, created_at: new Date().toISOString() });
     setCardId(row.id);
     setHolder("");
     setMsg(`CARD OPENED — ${row.holder.toUpperCase()} · 0 / 9`);
@@ -222,6 +225,7 @@ export function PunchCards() {
 const SHARE_PATH = "/scan/26-007";
 
 export function Referrals() {
+  const bizId = useBusinessId(SHOP_ID);
   const codes = useTable<ReferralCode>("referral_codes", SEED_REFERRAL_CODES, { column: "created_at" });
   const evs = useTable<ReferralEvent>("referral_events", SEED_REFERRAL_EVENTS, { column: "created_at" });
   const cards = useTable<LoyaltyCard>("loyalty_cards", SEED_LOYALTY_CARDS);
@@ -231,7 +235,7 @@ export function Referrals() {
   const [msg, setMsg] = useState<string | null>(null);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
 
-  const mine = codes.rows.filter((c) => c.shop_id === SHOP_ID);
+  const mine = codes.rows.filter((c) => c.shop_id === bizId);
   const stats = useMemo(
     () =>
       Object.fromEntries(
@@ -253,7 +257,8 @@ export function Referrals() {
     const base = cf.name.trim().split(/\s+/)[0].toUpperCase().normalize("NFD").replace(/[^A-Z]/g, "").slice(0, 8) || "FRIEND";
     let code = `LEDGER-${base}`;
     if (mine.some((c) => c.code === code)) code = `${code}-${newId().slice(0, 4).toUpperCase()}`;
-    await codes.insert({ shop_id: SHOP_ID, referrer_name: cf.name.trim(), referrer_phone: cf.phone.trim(), code, created_at: new Date().toISOString() });
+    if (!bizId) return setErr(NO_BUSINESS);
+    await codes.insert({ shop_id: bizId, referrer_name: cf.name.trim(), referrer_phone: cf.phone.trim(), code, created_at: new Date().toISOString() });
     setCf({ name: "", phone: "" });
     setMsg(`CODE ${code} ISSUED`);
   };

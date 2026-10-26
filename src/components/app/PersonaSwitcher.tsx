@@ -1,19 +1,22 @@
-import { usePersona, TIER_COLORS, TIER_LABELS, TIER_ORDER } from "@/components/app/persona";
+import { usePersona, usePersonaSwitch, TIER_COLORS, TIER_LABELS, TIER_ORDER } from "@/components/app/persona";
 
 /**
- * Demo persona switcher (design.md §6 / app.md S0) — four mono chips with
- * tier-color dots, pinned top-right of the app canvas.
+ * Admin-only "View as" persona switcher — four mono chips with tier-color dots,
+ * pinned top-right of the app canvas. Renders nothing for members and signed-out
+ * visitors: their persona comes from their account (src/lib/persona.ts).
  */
 export default function PersonaSwitcher({ className = "" }: { className?: string }) {
   const [tier, setTier] = usePersona();
+  const { canSwitch } = usePersonaSwitch();
+  if (!canSwitch) return null;
   return (
     <div
       className={`z-40 flex items-center gap-1 border border-[var(--hairline)] bg-[var(--parchment)] p-1 ${className}`}
       role="group"
-      aria-label="Demo persona switcher"
+      aria-label="Admin: view as persona"
     >
       <span className="hidden px-2 font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate sm:inline">
-        DEMO
+        VIEW AS
       </span>
       {TIER_ORDER.map((t) => {
         const active = t === tier;

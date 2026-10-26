@@ -16,6 +16,8 @@ export interface Profile {
   tier_rank: number;
   region: string;
   bio: string;
+  /** seeded sample / demo-login profile (profiles.is_demo) — only admins receive these from the DB */
+  is_demo?: boolean;
 }
 
 export interface Tool {

@@ -26,7 +26,7 @@ function Dots({ n }: { n: number | null }) {
 
 function ArchetypeCard({ a, accent }: { a: MenuArchetype; accent: string }) {
   const [open, setOpen] = useState(false);
-  const foundryLink = `/app/biz?tier=roaster&tool=recipe-versioning&tab=flavor-foundry`;
+  const foundryLink = `/app/biz?tool=recipe-versioning&tab=flavor-foundry`;
   return (
     <article className="border border-[var(--hairline)] bg-[var(--parchment)] p-5" aria-labelledby={`menu-${a.code}`}>
       <p className={cap}>

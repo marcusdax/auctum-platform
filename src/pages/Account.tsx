@@ -227,10 +227,10 @@ function MemberPanel() {
           <p className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-oxblood">Billing tables aren't on this project yet — apply supabase/migrations/20261021000000_auth_billing.sql.</p>
         )}
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link to={`/app/biz?tier=${persona}`} className={btn} style={{ borderColor: tier.color, color: tier.color }}>
+          <Link to={`/app/biz`} className={btn} style={{ borderColor: tier.color, color: tier.color }}>
             OPEN MY DESK →
           </Link>
-          <Link to={`/app/settings?tier=${persona}`} className={btn} style={{ borderColor: "var(--ink)", color: "var(--ink)" }}>
+          <Link to={`/app/settings`} className={btn} style={{ borderColor: "var(--ink)", color: "var(--ink)" }}>
             SETTINGS
           </Link>
           {current && (

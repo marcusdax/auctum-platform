@@ -30,6 +30,10 @@ interface AuthState {
   session: Session | null;
   loading: boolean;
   entitlements: Entitlements;
+  /** platform_admins member (is_platform_admin()); false while loading or signed out */
+  isAdmin: boolean;
+  /** the signed-in account's own profile id (accounts.profile_id) — owner of everything this member writes */
+  profileId: string | null;
   refreshEntitlements: () => Promise<void>;
   signUp: (input: { email: string; password: string; persona: PersonaTier; displayName: string; businessName?: string }) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
@@ -47,12 +51,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [entitlements, setEntitlements] = useState<Entitlements>(DEMO);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [profileId, setProfileId] = useState<string | null>(null);
 
   const loadEntitlements = useCallback(async (s: Session | null) => {
     if (!s) {
       setEntitlements(DEMO);
+      setIsAdmin(false);
+      setProfileId(null);
       return;
     }
+    // identity: admin flag + own profile id (both read-only; RLS / SECURITY DEFINER on the server)
+    void supabase.rpc("is_platform_admin").then(
+      ({ data }) => setIsAdmin(data === true),
+      () => setIsAdmin(false)
+    );
+    void supabase
+      .from("accounts")
+      .select("profile_id")
+      .eq("user_id", s.user.id)
+      .maybeSingle()
+      .then(
+        ({ data }) => setProfileId((data as { profile_id: string | null } | null)?.profile_id ?? null),
+        () => setProfileId(null)
+      );
     try {
       const { data, error } = await supabase.rpc("my_entitlements");
       if (error || !data) throw error ?? new Error("no data");
@@ -87,6 +109,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       loading,
       entitlements,
+      isAdmin,
+      profileId,
       refreshEntitlements: () => loadEntitlements(session),
       async signUp({ email, password, persona, displayName, businessName }) {
         const { data, error } = await supabase.auth.signUp({
@@ -117,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return FREE_FEATURES.has(feature) || entitlements.features.has(feature) || (biz !== null && entitlements.features.has(biz));
       },
     }),
-    [session, loading, entitlements, loadEntitlements]
+    [session, loading, entitlements, isAdmin, profileId, loadEntitlements]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

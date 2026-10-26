@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import { useTable } from "@/lib/store";
 import { MENU, SEED_POS_SALES, type PosSale } from "@/lib/oss-seeds";
 import { ModeNote } from "@/components/oss/kit";
@@ -64,28 +65,34 @@ const FALLBACK_SHOP: ShopProfile = {
   reputation_score: 4.9,
 };
 
-/** The shop persona these tools manage: The Ledger Café (seeded owner of menu_items etc.). */
+/**
+ * The shop these tools manage. Signed in: the member's own profile — never a
+ * seeded sample (Phase 1, decision 3). Signed out: the sample café (preview).
+ */
 function useShopProfile(): ShopProfile {
+  const { user, profileId } = useAuth();
   const [shop, setShop] = useState<ShopProfile>(FALLBACK_SHOP);
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
+        if (user) {
+          if (!profileId) return;
+          const { data } = await supabase
+            .from("profiles")
+            .select("id,display_name,business_name,location,country,reputation_score")
+            .eq("id", profileId)
+            .maybeSingle();
+          if (!cancelled && data) setShop(data as ShopProfile);
+          else if (!cancelled) setShop({ ...FALLBACK_SHOP, id: profileId, display_name: "Your shop", business_name: null, location: null, country: null, reputation_score: null });
+          return;
+        }
         const { data, error } = await supabase
           .from("profiles")
           .select("id,display_name,business_name,location,country,reputation_score")
           .eq("business_name", "The Ledger Café")
           .maybeSingle();
-        if (!cancelled && !error && data) {
-          setShop(data as ShopProfile);
-          return;
-        }
-        const { data: anyShop } = await supabase
-          .from("profiles")
-          .select("id,display_name,business_name,location,country,reputation_score")
-          .eq("persona_tier", "shop")
-          .limit(1);
-        if (!cancelled && anyShop && anyShop.length) setShop(anyShop[0] as ShopProfile);
+        if (!cancelled && !error && data) setShop(data as ShopProfile);
       } catch {
         /* fallback stands */
       }
@@ -93,7 +100,7 @@ function useShopProfile(): ShopProfile {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user, profileId]);
   return shop;
 }
 

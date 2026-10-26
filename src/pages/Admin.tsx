@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { fmtMoney } from "@/lib/plans";
 import {
-  ADMIN_SECTIONS, MODERATION_QUEUES, TRACKS, checkProblems, dollarsToCents, normalizeCheck, rate, sectionFrom, slugify, validFeature,
+  ADMIN_SECTIONS, MODERATION_QUEUES, PURGE_DEMO_CONFIRM, TRACKS, checkProblems, dollarsToCents, normalizeCheck, rate, sectionFrom, slugify, validFeature,
 } from "@/lib/admin";
 import type { CheckItem, ModerationQueue } from "@/lib/admin";
 import { AdminBoxes } from "@/components/circles/HouseBox";
@@ -51,6 +51,53 @@ const Card = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="mt-6 border border-[var(--hairline)] p-5"><p className="kicker">{title}</p><div className="mt-3">{children}</div></section>
 );
 const Err = ({ e }: { e: string | null }) => (e ? <p role="alert" className="mt-2 text-sm text-oxblood">{e}</p> : null);
+
+/* ------------------------------------------------------------- demo data */
+function DemoData() {
+  const { data: summary, err, reload } = useRpc<Record<string, number>>("admin_demo_summary");
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [e, setE] = useState<string | null>(null);
+  const purge = async () => {
+    setBusy(true);
+    setE(null);
+    const { data, error } = await supabase.rpc("admin_purge_demo", { p_confirm: typed });
+    setBusy(false);
+    if (error) return setE(error.message);
+    setMsg(`Purged: ${Object.entries((data ?? {}) as Record<string, number>).map(([k, v]) => `${k} ${v}`).join(" · ")}`);
+    setTyped("");
+    reload();
+  };
+  return (
+    <>
+      <Card title="DEMO DATA (HIDDEN FROM MEMBERS, LABELLED DEMO FOR ADMINS)">
+        <Err e={err} />
+        {summary ? (
+          <ul className="grid grid-cols-2 gap-1 text-sm md:grid-cols-4">
+            {Object.entries(summary).map(([k, v]) => (
+              <li key={k}><span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">{k}</span> <span className="text-ink">{v}</span></li>
+            ))}
+          </ul>
+        ) : !err && <p className="text-sm text-slate">Loading…</p>}
+      </Card>
+      <Card title="DELETE ALL DEMO DATA">
+        <p className="text-sm text-slate">
+          Removes the seed profiles and everything they own, sample tenant rows, and the demo logins' content. Demo login accounts stay (hidden). The transparency log is never modified; purged hashed rows and orphaned log leaves are recorded in demo_purge_tombstones. Irreversible.
+        </p>
+        <label className="mt-3 block text-sm text-ink">
+          Type <span className="font-mono">{PURGE_DEMO_CONFIRM}</span> to confirm
+          <input className={input} value={typed} onChange={(ev) => setTyped(ev.target.value)} aria-label="Confirm demo purge" />
+        </label>
+        <button className={`${btn} mt-3 text-oxblood`} disabled={busy || typed !== PURGE_DEMO_CONFIRM} onClick={() => void purge()}>
+          {busy ? "Deleting…" : "Delete all demo data"}
+        </button>
+        <Err e={e} />
+        {msg && <p className="mt-2 text-sm text-ink">{msg}</p>}
+      </Card>
+    </>
+  );
+}
 
 /* ------------------------------------------------------------- 6. health */
 function Health() {
@@ -601,6 +648,7 @@ export default function Admin() {
         {section === "moderation" && <Moderation />}
         {section === "users" && <Users />}
         {section === "health" && <Health />}
+        {section === "demo" && <DemoData />}
       </>
     );
 

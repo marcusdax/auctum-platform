@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { SUPABASE_URL, supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { NO_BUSINESS, useBusinessId } from "@/lib/owner";
 import { BUILT_IN_FORMS, HARVEST_FORM, type FormDefinition } from "@/lib/forms";
 import { toXForm } from "@/lib/xform";
 import { PlotMapSvg, farmosExport } from "@/components/oss/PlotMap";
@@ -40,19 +41,22 @@ interface Plot {
 }
 
 function usePlots() {
+  // members see and log against their own plots only; signed out, the sample farms (preview)
+  const bizId = useBusinessId(FARMER_HIEU);
+  const sample = bizId === FARMER_HIEU;
   const [plots, setPlots] = useState<Plot[]>([]);
   const [live, setLive] = useState(false);
   const reload = useCallback(async () => {
     try {
       const { data, error } = await supabase.from("plots").select("*");
       if (!error && data) {
-        setPlots(data as Plot[]);
+        setPlots(sample ? (data as Plot[]) : (data as Plot[]).filter((p) => p.owner_id === bizId));
         setLive(true);
       }
     } catch {
       /* offline */
     }
-  }, []);
+  }, [bizId, sample]);
   useEffect(() => {
     void reload();
   }, [reload]);
@@ -197,6 +201,7 @@ function ConnectCollect() {
 
 export function OdkForm() {
   const { plots } = usePlots();
+  const bizId = useBusinessId(FARMER_HIEU);
   const online = useOnline();
   const { user } = useAuth();
   const live = !!user;
@@ -296,7 +301,7 @@ export function OdkForm() {
     const plot = plots.find((p) => p.id === v.plot);
     const payload = {
       plot_id: v.plot,
-      owner_id: plot?.owner_id ?? null,
+      owner_id: plot?.owner_id ?? bizId,
       harvest_date: v.harvest_date,
       weight_kg: Number(v.weight_kg),
       moisture_pct: n("moisture_pct"),
@@ -507,6 +512,7 @@ interface HarvestRow {
 export function FarmLogs() {
   const logs = useTable<FarmLog>("farm_logs", SEED_FARM_LOGS, { column: "timestamp" });
   const { plots } = usePlots();
+  const bizId = useBusinessId(FARMER_HIEU);
   const [harvests, setHarvests] = useState<HarvestRow[]>([]);
   const [filter, setFilter] = useState<"all" | FarmLog["log_type"] | "harvest">("all");
   const [f, setF] = useState({ log_type: "observation" as FarmLog["log_type"], name: "", plot_id: "", quantity: "", unit: "", status: "done" as FarmLog["status"], timestamp: new Date().toISOString().slice(0, 10), notes: "" });
@@ -536,7 +542,8 @@ export function FarmLogs() {
     setErr(null);
     if (!f.name.trim() || !f.timestamp) return setErr("A NAME AND A DATE ARE REQUIRED.");
     if (f.quantity !== "" && Number.isNaN(Number(f.quantity))) return setErr("QUANTITY MUST BE A NUMBER.");
-    await logs.insert({ plot_id: f.plot_id || null, owner_id: plots.find((p) => p.id === f.plot_id)?.owner_id ?? FARMER_HIEU, log_type: f.log_type, name: f.name.trim(), quantity: f.quantity === "" ? null : Number(f.quantity), unit: f.unit.trim() || null, status: f.status, timestamp: new Date(f.timestamp).toISOString(), notes: f.notes.trim() || null });
+    if (!bizId) return setErr(NO_BUSINESS);
+    await logs.insert({ plot_id: f.plot_id || null, owner_id: bizId, log_type: f.log_type, name: f.name.trim(), quantity: f.quantity === "" ? null : Number(f.quantity), unit: f.unit.trim() || null, status: f.status, timestamp: new Date(f.timestamp).toISOString(), notes: f.notes.trim() || null });
     setF({ ...f, name: "", quantity: "", unit: "", notes: "" });
   };
 
@@ -689,6 +696,7 @@ export function polygonStats(ring: Pos[]): { lat: number; lng: number; ha: numbe
 
 export function PlotGeo() {
   const { plots, live, reload } = usePlots();
+  const bizId = useBusinessId(FARMER_HIEU);
   const [raw, setRaw] = useState("");
   const [meta, setMeta] = useState({ name: "", variety: "", altitude: "" });
   const [err, setErr] = useState<string | null>(null);
@@ -744,8 +752,9 @@ export function PlotGeo() {
     } else return setErr(`UNSUPPORTED GEOMETRY ${geom.type.toUpperCase()} — USE POINT OR POLYGON.`);
     if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) return setErr("COORDINATES OUT OF RANGE — GEOJSON IS [LONGITUDE, LATITUDE].");
     if (!meta.name.trim()) return setErr("NAME THE PLOT.");
+    if (!bizId) return setErr(NO_BUSINESS);
     try {
-      const { error } = await supabase.from("plots").insert({ owner_id: FARMER_HIEU, name: meta.name.trim(), geo_lat: Math.round(lat * 1e6) / 1e6, geo_lng: Math.round(lng * 1e6) / 1e6, altitude_m: meta.altitude === "" ? null : Number(meta.altitude), area_ha: ha, variety: meta.variety.trim() || null, boundary });
+      const { error } = await supabase.from("plots").insert({ owner_id: bizId, name: meta.name.trim(), geo_lat: Math.round(lat * 1e6) / 1e6, geo_lng: Math.round(lng * 1e6) / 1e6, altitude_m: meta.altitude === "" ? null : Number(meta.altitude), area_ha: ha, variety: meta.variety.trim() || null, boundary });
       if (error) throw error;
       await reload();
       setMsg(`PLOT ${meta.name.toUpperCase()} ADDED — ${lat.toFixed(5)}, ${lng.toFixed(5)}${ha != null ? ` · ${ha} HA` : ""}`);

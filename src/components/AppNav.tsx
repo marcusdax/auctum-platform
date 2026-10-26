@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { Settings, ChevronUp } from "lucide-react";
 import type { PersonaTier } from "@/lib/fallback-data";
+import { usePersona, usePersonaSwitch } from "@/components/app/persona";
 
 const TIER_COLORS: Record<PersonaTier, string> = {
   farmer: "var(--c-farmer)",
@@ -47,10 +48,12 @@ export function PillarWatermark({ primitive }: { primitive: keyof typeof PILLAR_
  * §5.2 AppNav — the five primitives plus SALES FUNNEL (approved 2026-10-24), locked at six icons.
  * Desktop: left rail. Mobile: bottom bar, 56px tall; six equal columns keep each target ≥ 60px wide
  * at 360px, and labels shrink to 7px tracking so FUNNEL fits. Do not add a seventh — nest instead.
- * Includes the demo persona switcher (design.md §6).
+ * The persona chip shows the signed-in account's persona; only platform admins
+ * can open it as a "View as" switcher (src/lib/persona.ts).
  */
 export default function AppNav() {
-  const [tier, setTier] = useState<PersonaTier>("farmer");
+  const [tier, setTier] = usePersona();
+  const { canSwitch } = usePersonaSwitch();
   const [personaMenu, setPersonaMenu] = useState(false);
   const accent = TIER_COLORS[tier];
 
@@ -111,22 +114,23 @@ export default function AppNav() {
     <>
       {/* desktop left rail */}
       <nav className="fixed bottom-0 left-0 top-0 z-50 hidden w-[72px] flex-col pt-safe border-r border-[var(--hairline)] bg-[var(--parchment)] md:flex">
-        {/* persona chip + demo switcher */}
+        {/* persona chip (account persona); admins can open "View as" */}
         <div className="relative border-b border-[var(--hairline)] p-2">
           <button
             type="button"
-            onClick={() => setPersonaMenu((v) => !v)}
-            className="flex w-full flex-col items-center gap-1 px-1 py-2"
-            aria-label="Persona — open switcher"
+            onClick={() => canSwitch && setPersonaMenu((v) => !v)}
+            disabled={!canSwitch}
+            className="flex w-full flex-col items-center gap-1 px-1 py-2 disabled:cursor-default"
+            aria-label={canSwitch ? "Persona — admin view as" : `Persona: ${TIER_LABELS[tier]}`}
           >
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: accent }} />
             <span className="font-mono text-[8px] font-medium uppercase tracking-[0.14em] text-ink">
               {TIER_LABELS[tier]}
             </span>
           </button>
-          {personaMenu && (
+          {canSwitch && personaMenu && (
             <div className="absolute left-full top-0 z-50 ml-2 w-44 border border-[var(--hairline)] bg-[var(--parchment)] p-2">
-              <p className="caption mb-2">DEMO PERSONA</p>
+              <p className="caption mb-2">VIEW AS (ADMIN)</p>
               {(Object.keys(TIER_LABELS) as PersonaTier[]).map((t) => (
                 <button
                   key={t}

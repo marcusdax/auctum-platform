@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
+import { NO_BUSINESS, useBusinessId } from "@/lib/owner";
 import { useTable } from "@/lib/store";
 import { buildZip, downloadBytes, downloadText } from "@/lib/zip";
 import {
@@ -54,26 +55,32 @@ const FALLBACK_MENU: MenuRow[] = [
 ];
 
 function useMenu() {
-  const [items, setItems] = useState<MenuRow[]>(FALLBACK_MENU);
+  const bizId = useBusinessId(SHOP_ID);
+  const sample = bizId === SHOP_ID; // signed out: the sample café's menu (labelled preview)
+  const [items, setItems] = useState<MenuRow[]>(sample ? FALLBACK_MENU : []);
   const [live, setLive] = useState(false);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
+    if (!bizId) return;
     void (async () => {
       try {
-        const { data, error } = await supabase.from("menu_items").select("*").eq("shop_id", SHOP_ID).eq("active", true);
-        if (!cancelled && !error && data?.length) {
-          setItems(data as MenuRow[]);
+        const { data, error } = await supabase.from("menu_items").select("*").eq("shop_id", bizId).eq("active", true);
+        if (!cancelled && !error && (data?.length || !sample)) {
+          setItems((data ?? []) as MenuRow[]);
           setLive(true);
+          setLoadedFor(bizId);
         }
       } catch {
-        /* fallback menu */
+        /* fallback menu (signed out) / empty (member) */
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
-  return { items, setItems, live };
+  }, [bizId, sample]);
+  // members never see the sample menu, even before their own has loaded
+  return { items: sample || loadedFor === bizId ? items : [], setItems, live };
 }
 
 /* ================================================================== */
@@ -205,12 +212,13 @@ export function RecipeCosting() {
 const REORDER_POINT: Record<string, number> = { ea: 12, kg: 3, l: 10, g: 2000, ml: 5000 };
 
 export function Inventory() {
+  const bizId = useBusinessId(SHOP_ID);
   const moves = useTable<InventoryMove>("inventory_moves", SEED_INVENTORY_MOVES, { column: "created_at" });
   const [f, setF] = useState({ sku: "", label: "", kind: "receive" as InventoryMove["kind"], qty: "", unit: "ea", note: "" });
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  const mine = moves.rows.filter((m) => m.shop_id === SHOP_ID);
+  const mine = moves.rows.filter((m) => m.shop_id === bizId);
   const onHand = useMemo(() => {
     const map = new Map<string, { sku: string; label: string; unit: string; qty: number; received: number; last: string }>();
     for (const m of mine) {
@@ -235,7 +243,8 @@ export function Inventory() {
     const unit = known?.unit ?? f.unit;
     const signed = f.kind === "receive" ? q : f.kind === "adjust" ? q : -q;
     if (f.kind !== "receive" && f.kind !== "adjust" && (known?.qty ?? 0) + signed < 0) return setErr(`ONLY ${known?.qty ?? 0} ${unit.toUpperCase()} ON HAND — A MOVE CANNOT TAKE STOCK NEGATIVE.`);
-    await moves.insert({ shop_id: SHOP_ID, sku, label, kind: f.kind, qty: signed, unit, note: f.note.trim() || null, created_at: new Date().toISOString() });
+    if (!bizId) return setErr(NO_BUSINESS);
+    await moves.insert({ shop_id: bizId, sku, label, kind: f.kind, qty: signed, unit, note: f.note.trim() || null, created_at: new Date().toISOString() });
     setF({ sku: "", label: "", kind: "receive", qty: "", unit: "ea", note: "" });
     setMsg(`${f.kind.toUpperCase()} ${q} ${unit.toUpperCase()} · ${sku} — POSTED`);
   };
@@ -559,6 +568,7 @@ export function parseGoogleExport(text: string): ParsedReview[] {
 }
 
 export function GoogleImport() {
+  const bizId = useBusinessId(SHOP_ID);
   const sources = useTable<ReviewSource>("review_sources", SEED_REVIEW_SOURCES);
   const [raw, setRaw] = useState("");
   const [parsed, setParsed] = useState<ParsedReview[] | null>(null);
@@ -589,11 +599,15 @@ export function GoogleImport() {
     setErr(null);
     let done = 0;
     let failed = 0;
+    if (!bizId) {
+      setBusy(false);
+      return setErr(NO_BUSINESS);
+    }
     for (const r of fresh) {
       try {
         const { data, error } = await supabase
           .from("reviews")
-          .insert({ reviewer_id: SHOP_ID, target_profile_id: SHOP_ID, rating: r.rating, body: `${r.text}${r.text ? " " : ""}— ${r.author} (Google)`, source: "google", created_at: r.at })
+          .insert({ reviewer_id: bizId, target_profile_id: bizId, rating: r.rating, body: `${r.text}${r.text ? " " : ""}— ${r.author} (Google)`, source: "google", created_at: r.at })
           .select("id")
           .maybeSingle();
         if (error || !data) throw new Error(error?.message ?? "no row");

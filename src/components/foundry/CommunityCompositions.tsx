@@ -228,7 +228,7 @@ export function CommunityCompositions({ accent = "var(--c-roaster)" }: { accent?
         tier minimum the lot executes at origin; every share is verified, shipped and invoiced on its own.
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
-        <Link to="/app/biz?tier=roaster&tool=recipe-versioning&tab=flavor-foundry" className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+        <Link to="/app/biz?tool=recipe-versioning&tab=flavor-foundry" className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
           START ONE FROM A FOUNDRY PROFILE →
         </Link>
       </div>

@@ -7,7 +7,14 @@
  * so each executor validates what it uses and returns a readable error instead of guessing.
  */
 import { supabase } from "@/lib/supabase";
-import { SHOP_ID } from "@/lib/oss-seeds";
+import { myProfileId } from "@/lib/owner";
+
+/** The member's own business profile — Copartner never writes under a sample business. */
+async function ownShopId(): Promise<string> {
+  const id = await myProfileId();
+  if (!id) throw new InputError("your account has no business profile yet — finish Settings → Profile first");
+  return id;
+}
 
 export type ToolInput = Record<string, unknown>;
 export interface ToolSpec {
@@ -144,7 +151,7 @@ export const TOOLS: Record<string, ToolSpec> = {
     run: async (i) => {
       const send_at = when(i, "send_at", false);
       const row = await db(supabase.from("campaigns").insert({
-        shop_id: SHOP_ID, name: s(i, "name", true, 200), subject: s(i, "subject", true, 300), body: s(i, "body", true, 50000),
+        shop_id: await ownShopId(), name: s(i, "name", true, 200), subject: s(i, "subject", true, 300), body: s(i, "body", true, 50000),
         segment: oneOf(i, "segment", ["confirmed", "rfm:champions", "rfm:loyal", "rfm:at_risk", "rfm:new"] as const, "confirmed"),
         status: send_at ? "scheduled" : "draft", send_at: send_at ?? null, sent_count: 0,
       }).select("id,name,status,send_at").single());
@@ -157,7 +164,7 @@ export const TOOLS: Record<string, ToolSpec> = {
     run: async (i) => {
       const nodes = automationSteps(i.steps);
       const row = await db(supabase.from("automations").insert({
-        shop_id: SHOP_ID, name: s(i, "name", true, 200), trigger: oneOf(i, "trigger", ["subscribed", "first_visit", "lapsed_30d"] as const), nodes, active: i.active === true,
+        shop_id: await ownShopId(), name: s(i, "name", true, 200), trigger: oneOf(i, "trigger", ["subscribed", "first_visit", "lapsed_30d"] as const), nodes, active: i.active === true,
       }).select("id,name,trigger,active").single());
       return { created: row, steps: nodes.length };
     },
@@ -179,7 +186,7 @@ export const TOOLS: Record<string, ToolSpec> = {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new InputError("email is not an email address");
       const fav = s(i, "favorite", false, 100);
       const row = await db(supabase.from("subscribers").insert({
-        shop_id: SHOP_ID, email, name: s(i, "name", true, 200), status: "unconfirmed",
+        shop_id: await ownShopId(), email, name: s(i, "name", true, 200), status: "unconfirmed",
         attribs: { visits: 0, spend: 0, ...(fav ? { favorite: fav } : {}), last_visit: new Date().toISOString().slice(0, 10) },
       }).select("id,email,status").single());
       return { created: row, next: "A confirmation email is queued; they are mailed only after confirming." };
@@ -195,7 +202,7 @@ export const TOOLS: Record<string, ToolSpec> = {
       const attribs = i.attribs && typeof i.attribs === "object" && !Array.isArray(i.attribs) ? i.attribs : {};
       const now = new Date().toISOString();
       const row = await db(supabase.from("crm_contacts").insert({
-        shop_id: SHOP_ID, name: s(i, "name", true, 200), phone: phone ?? null, email: email ?? null, company: s(i, "company", false, 200) ?? null,
+        shop_id: await ownShopId(), name: s(i, "name", true, 200), phone: phone ?? null, email: email ?? null, company: s(i, "company", false, 200) ?? null,
         stage: oneOf(i, "stage", ["first_visit", "regular", "advocate", "wholesale_lead"] as const, "first_visit"), attribs, last_activity_at: now,
       }).select("id,name,stage").single());
       return { created: row };

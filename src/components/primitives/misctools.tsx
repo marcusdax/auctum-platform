@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import { insertRow } from "@/lib/store";
 import type { InventoryMove, PosSale } from "@/lib/oss-seeds";
 import {
@@ -526,6 +527,7 @@ interface SaleRecord {
 const money = (n: number) => `$${n.toFixed(2)}`;
 
 const PosIntegrationTool: FC = () => {
+  const { user, profileId } = useAuth();
   const [shop, setShop] = useState<ShopProfile>(FALLBACK_SHOP);
   const [items, setItems] = useState<PosMenuItem[]>(FALLBACK_POS_MENU);
   const [ticket, setTicket] = useState<Record<string, number>>({});
@@ -536,13 +538,13 @@ const PosIntegrationTool: FC = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      let shopRow: ShopProfile = FALLBACK_SHOP;
+      // members ring up on their own shop (never the sample café); signed out, the sample (preview)
+      if (user && !profileId) return;
+      let shopRow: ShopProfile = user && profileId ? { ...FALLBACK_SHOP, id: profileId, display_name: "Your shop", business_name: null } : FALLBACK_SHOP;
+      if (user) setItems([]);
       try {
-        const { data, error: err } = await supabase
-          .from("profiles")
-          .select("id,display_name,business_name")
-          .eq("business_name", "The Ledger Café")
-          .maybeSingle();
+        const q = supabase.from("profiles").select("id,display_name,business_name");
+        const { data, error: err } = await (user && profileId ? q.eq("id", profileId) : q.eq("business_name", "The Ledger Café")).maybeSingle();
         if (!err && data) shopRow = data as ShopProfile;
       } catch {
         /* fallback shop stands */
@@ -555,7 +557,7 @@ const PosIntegrationTool: FC = () => {
           .select("*")
           .eq("shop_id", shopRow.id)
           .eq("active", true);
-        if (!cancelled && !err && data && data.length) setItems(data as PosMenuItem[]);
+        if (!cancelled && !err && data && (data.length || user)) setItems(data as PosMenuItem[]);
       } catch {
         /* fallback menu stands */
       }
@@ -563,7 +565,7 @@ const PosIntegrationTool: FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user, profileId]);
 
   const lines = useMemo(
     () =>

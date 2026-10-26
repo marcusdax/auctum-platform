@@ -1,8 +1,8 @@
 /**
  * Primitives group — shared app-surface chrome for /app/* pages.
  * AppSurface renders the existing <AppNav />, the pillar watermark, a folio
- * mark, and a page-local demo-persona chip row (the AppNav switcher is
- * nav-local state; pages sync tier through ?tier=).
+ * mark, and — for platform admins only — a "View as" persona chip row.
+ * Members always see their own account persona (src/lib/persona.ts).
  */
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -10,6 +10,7 @@ import AppNav, { PillarWatermark } from "@/components/AppNav";
 import FolioMark from "@/components/FolioMark";
 import { TIER_COLOR, TIER_LABEL } from "@/components/primitives/data";
 import type { PersonaTier } from "@/components/primitives/data";
+import { usePersonaSwitch } from "@/components/app/persona";
 
 /* ---------------- AppSurface ---------------- */
 
@@ -23,6 +24,7 @@ interface AppSurfaceProps {
 }
 
 export default function AppSurface({ folio, section, pillar, tier, onTier, children }: AppSurfaceProps) {
+  const { canSwitch } = usePersonaSwitch();
   return (
     <div className="relative min-h-[100dvh] bg-[var(--parchment)]">
       <AppNav />
@@ -30,9 +32,10 @@ export default function AppSurface({ folio, section, pillar, tier, onTier, child
       <FolioMark folio={folio} section={section} />
       <div className="px-4 pb-24 pt-12 md:pl-[104px] md:pr-12 md:pt-16">
         <div className="mx-auto max-w-[1296px]">
-          {/* demo persona chips — drive tier variants (AppNav switcher is nav-local) */}
+          {/* admin-only "View as" chips — members never see a persona switcher */}
+          {canSwitch && (
           <div className="mb-10 flex flex-wrap items-center gap-3">
-            <span className="caption">DEMO PERSONA</span>
+            <span className="caption">VIEW AS (ADMIN)</span>
             {(["farmer", "roaster", "shop", "consumer"] as PersonaTier[]).map((t) => (
               <button
                 key={t}
@@ -50,6 +53,7 @@ export default function AppSurface({ folio, section, pillar, tier, onTier, child
               </button>
             ))}
           </div>
+          )}
           {children}
         </div>
       </div>

@@ -22,6 +22,8 @@ export interface MapPin {
   lots: { id: string; name: string; origin: string | null }[];
   products: number;
   reputation: number | null;
+  /** seeded sample profile — map_pins() returns these to admins only */
+  demo?: boolean;
 }
 
 export type MapFocus = { kind: "profile" | "lot" | "q"; value: string };
@@ -58,7 +60,8 @@ export async function fetchPins(): Promise<{ pins: MapPin[]; live: boolean }> {
   if (cache && Date.now() - cache.at < 60_000) return cache;
   try {
     const { data, error } = await supabase.rpc("map_pins");
-    if (!error && Array.isArray(data) && data.length) {
+    // an empty live map is the truth (demo pins are hidden from members); bundled pins only when the RPC is unreachable
+    if (!error && Array.isArray(data)) {
       cache = { at: Date.now(), pins: data as MapPin[], live: true };
       return cache;
     }

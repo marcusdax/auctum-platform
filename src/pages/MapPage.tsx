@@ -9,6 +9,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { LocateFixed, Search, ShieldCheck } from "lucide-react";
 import AppSurface from "@/components/primitives/chrome";
 import { usePersona } from "@/components/app/persona";
+import DemoPill from "@/components/app/DemoPill";
 import { useAuth } from "@/lib/auth";
 import { PERSONA_PIN, fetchPins, parseFocus, resolveFocus, type MapPin } from "@/lib/map";
 import { MapFallback, PinCard } from "@/components/map/Location";
@@ -127,7 +128,7 @@ export function MemberMap() {
                   <button type="button" onClick={() => setSel(p)} className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-[var(--parchment-deep)]">
                     <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: PERSONA_PIN[p.persona].color }} aria-hidden="true" />
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-ink">{p.name}{p.verified ? " ✓" : ""}</span>
+                      <span className="block text-sm font-semibold text-ink">{p.name}{p.verified ? " ✓" : ""}{p.demo && <DemoPill />}</span>
                       <span className="block text-xs text-slate">{p.place}</span>
                     </span>
                   </button>

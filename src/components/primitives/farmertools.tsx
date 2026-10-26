@@ -535,7 +535,7 @@ function LearnCatalogTool() {
                 {c.credentialType ? ` · ${c.credentialType}${c.isGating ? "" : " (ADVISORY)"}` : " · NO CREDENTIAL"}
               </p>
               {enrolled ? (
-                <Link to={`/app/learn?tier=farmer&module=${c.modules[0].code}`} className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: GREEN }}>
+                <Link to={`/app/learn?module=${c.modules[0].code}`} className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: GREEN }}>
                   ENROLLED ✓ · {pct}% · CONTINUE →
                 </Link>
               ) : user && edu.mode === "live" ? (
@@ -549,7 +549,7 @@ function LearnCatalogTool() {
                   {pending === c.id ? "WRITING…" : "ENROLL →"}
                 </button>
               ) : (
-                <Link to={user ? `/app/learn?tier=farmer&module=${c.modules[0].code}` : "/account?next=%2Fapp%2Fbiz%3Ftier%3Dfarmer%26tool%3Dlearn-catalog"} className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] underline" style={{ color: GREEN }}>
+                <Link to={user ? `/app/learn?module=${c.modules[0].code}` : "/account?next=%2Fapp%2Fbiz%3Ftool%3Dlearn-catalog"} className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] underline" style={{ color: GREEN }}>
                   {user ? "OPEN →" : "SIGN IN TO ENROLL →"}
                 </Link>
               )}
@@ -560,7 +560,7 @@ function LearnCatalogTool() {
                 const minutes = m.lessons.reduce((n, l) => n + l.estMinutes, 0);
                 return (
                   <li key={m.id}>
-                    <Link to={`/app/learn?tier=farmer&module=${m.code}`} className="flex items-center gap-3 py-2 hover:bg-[var(--parchment-deep)]">
+                    <Link to={`/app/learn?module=${m.code}`} className="flex items-center gap-3 py-2 hover:bg-[var(--parchment-deep)]">
                       <span className="w-8 shrink-0 font-mono text-[10px] text-slate">{m.code}</span>
                       <span className="min-w-0 flex-1 truncate text-sm text-ink">{m.title}</span>
                       <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">

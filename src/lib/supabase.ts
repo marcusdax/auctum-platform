@@ -37,10 +37,15 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 /**
  * Generic guarded table fetch. Returns fallback on error or empty rows.
  */
-async function guarded<T>(table: string, fallback: T[]): Promise<T[]> {
+/**
+ * Read a table, falling back to bundled fixtures when it is unreachable.
+ * `emptyIsReal`: an empty live answer is the truth (e.g. demo rows hidden by RLS),
+ * not a reason to show fixtures.
+ */
+async function guarded<T>(table: string, fallback: T[], opts: { emptyIsReal?: boolean } = {}): Promise<T[]> {
   try {
     const { data, error } = await supabase.from(table).select("*");
-    if (error || !data || data.length === 0) return fallback;
+    if (error || !data || (data.length === 0 && !opts.emptyIsReal)) return fallback;
     return data as T[];
   } catch {
     return fallback;
@@ -67,6 +72,7 @@ interface LiveProfileRow {
   bio: string | null;
   location: string | null;
   country: string | null;
+  is_demo?: boolean | null;
 }
 
 /**
@@ -75,10 +81,11 @@ interface LiveProfileRow {
  * them); live rows are appended under their own derived handles.
  */
 async function fetchLiveProfiles(): Promise<Profile[]> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id,display_name,persona_tier,tier_rank,business_name,bio,location,country");
-  if (error || !data) return [];
+  // RLS hides is_demo profiles from everyone but admins (20261204000000); is_demo drives the admin DEMO label.
+  let res = await supabase.from("profiles").select("id,display_name,persona_tier,tier_rank,business_name,bio,location,country,is_demo");
+  if (res.error?.code === "42703") res = await supabase.from("profiles").select("id,display_name,persona_tier,tier_rank,business_name,bio,location,country"); // migration not applied yet
+  const { data, error } = res;
+  if (error || !data) throw error ?? new Error("profiles unavailable");
   return (data as LiveProfileRow[]).map((r) => ({
     id: r.id,
     handle: slugify(r.display_name),
@@ -87,29 +94,30 @@ async function fetchLiveProfiles(): Promise<Profile[]> {
     tier_rank: r.tier_rank ?? 1,
     region: [r.location, r.country].filter(Boolean).join(", ") || "—",
     bio: r.bio ?? r.business_name ?? "",
+    is_demo: r.is_demo === true,
   }));
 }
 
-/** profiles (persona_tier, tier_rank) — bundled story profiles + live profiles */
+/**
+ * profiles — the live table is the source of truth. The bundled story profiles
+ * are an offline fallback only (database unreachable); they no longer override
+ * or pad live rows, so hidden demo profiles stay hidden (Phase 1, decision 2).
+ */
 export async function fetchProfiles(): Promise<Profile[]> {
   try {
-    const live = await fetchLiveProfiles();
-    const known = new Set(FALLBACK_PROFILES.map((p) => p.handle));
-    return [...FALLBACK_PROFILES, ...live.filter((p) => !known.has(p.handle))];
+    return await fetchLiveProfiles();
   } catch {
     return FALLBACK_PROFILES;
   }
 }
 
-/** A handle that matches nothing returns null — never someone else's profile. */
+/** A handle that matches nothing returns null — never someone else's profile, never a fixture over a live row. */
 export async function fetchProfileByHandle(handle: string): Promise<Profile | null> {
   const h = slugify(handle);
-  const story = FALLBACK_PROFILES.find((p) => p.handle === h);
-  if (story) return story;
   try {
     return (await fetchLiveProfiles()).find((p) => p.handle === h) ?? null;
   } catch {
-    return null;
+    return FALLBACK_PROFILES.find((p) => p.handle === h) ?? null;
   }
 }
 
@@ -352,12 +360,12 @@ export async function fetchReviews(subjectHandle?: string): Promise<Review[]> {
 
 /** feed_posts */
 export async function fetchFeedPosts(): Promise<FeedPost[]> {
-  return guarded<FeedPost>("feed_posts", FALLBACK_FEED_POSTS);
+  return guarded<FeedPost>("feed_posts", FALLBACK_FEED_POSTS, { emptyIsReal: true });
 }
 
 /** listings (lot / group_buy / cherry_bulk / custom_lot) */
 export async function fetchListings(): Promise<Listing[]> {
-  return guarded<Listing>("listings", FALLBACK_LISTINGS);
+  return guarded<Listing>("listings", FALLBACK_LISTINGS, { emptyIsReal: true });
 }
 
 /** courses */

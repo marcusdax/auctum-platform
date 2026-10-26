@@ -14,6 +14,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { NO_BUSINESS, useBusinessId } from "@/lib/owner";
 import { useTable } from "@/lib/store";
 import {
   ROASTER_ID,
@@ -150,7 +151,7 @@ function CupGateNote({ gate }: { gate: ReadinessAction | null | "unavailable" })
     <div className="border-l-2 py-1 pl-3" style={{ borderColor: color }}>
       <p className="text-sm text-ink">{gate.sentence}</p>
       {gate.remedy && (
-        <Link to={`/app/learn?tier=roaster&module=${gate.remedy.module}`} className="mt-1 inline-block font-mono text-[9px] uppercase tracking-[0.12em] underline" style={{ color }}>
+        <Link to={`/app/learn?module=${gate.remedy.module}`} className="mt-1 inline-block font-mono text-[9px] uppercase tracking-[0.12em] underline" style={{ color }}>
           OPEN {gate.remedy.module} NOW ({gate.remedy.minutes} MIN) →
         </Link>
       )}
@@ -295,6 +296,7 @@ export function QualityInspectionPanel() {
 /* ================================================================== */
 
 export function RfqBoard() {
+  const bizId = useBusinessId(ROASTER_ID);
   const rfqs = useTable<Rfq>("rfqs", SEED_RFQS, { column: "created_at" });
   const quotes = useTable<RfqQuote>("rfq_quotes", SEED_RFQ_QUOTES, { column: "created_at" });
   const [sel, setSel] = useState<string>(SEED_RFQS[0].id);
@@ -328,7 +330,8 @@ export function RfqBoard() {
     const qty = Number(rf.qty);
     if (!rf.title.trim() || !rf.spec.trim() || !(qty > 0) || !rf.needed) return setErr("TITLE, SPEC, QUANTITY AND NEED-BY DATE ARE REQUIRED.");
     if (rf.needed <= new Date().toISOString().slice(0, 10)) return setErr("NEED-BY DATE MUST BE IN THE FUTURE.");
-    const row = await rfqs.insert({ buyer_id: ROASTER_ID, title: rf.title.trim(), spec: rf.spec.trim(), qty_kg: qty, needed_by: rf.needed, status: "open", awarded_quote_id: null, created_at: new Date().toISOString() });
+    if (!bizId) return setErr(NO_BUSINESS);
+    const row = await rfqs.insert({ buyer_id: bizId, title: rf.title.trim(), spec: rf.spec.trim(), qty_kg: qty, needed_by: rf.needed, status: "open", awarded_quote_id: null, created_at: new Date().toISOString() });
     setSel(row.id);
     setRf({ title: "", spec: "", qty: "", needed: "" });
     setMsg("RFQ PUBLISHED TO VERIFIED SUPPLIERS");
@@ -465,6 +468,7 @@ const FALLBACK_CATALOG: CatalogItem[] = [
 ];
 
 export function PriceLists() {
+  const bizId = useBusinessId(ROASTER_ID);
   const lists = useTable<PriceList>("price_lists", SEED_PRICE_LISTS, { column: "created_at" });
   const catalog = useLiveList<CatalogItem>("roaster_catalog_items", "id,name,price_per_kg,status", FALLBACK_CATALOG);
   const [group, setGroup] = useState("shop");
@@ -472,7 +476,7 @@ export function PriceLists() {
   const [nf, setNf] = useState({ name: "", group: "", pct: "", min: "" });
   const [err, setErr] = useState<string | null>(null);
 
-  const mine = lists.rows.filter((l) => l.owner_id === ROASTER_ID);
+  const mine = lists.rows.filter((l) => l.owner_id === bizId);
   const kg = Number(qty) || 0;
   /** Medusa rule: the best active list for the customer's group whose minimum is met. */
   const applicable = mine.filter((l) => l.active && l.customer_group === group && kg >= Number(l.min_kg)).sort((a, b) => Number(b.discount_pct) - Number(a.discount_pct))[0];
@@ -483,7 +487,8 @@ export function PriceLists() {
     const pct = Number(nf.pct);
     const min = Number(nf.min || 0);
     if (!nf.name.trim() || !nf.group.trim() || !(pct >= 0 && pct <= 60) || min < 0) return setErr("NAME, GROUP, A 0–60% DISCOUNT AND A MINIMUM ≥ 0 ARE REQUIRED.");
-    await lists.insert({ owner_id: ROASTER_ID, name: nf.name.trim(), customer_group: nf.group.trim().toLowerCase(), discount_pct: pct, min_kg: min, active: true, created_at: new Date().toISOString() });
+    if (!bizId) return setErr(NO_BUSINESS);
+    await lists.insert({ owner_id: bizId, name: nf.name.trim(), customer_group: nf.group.trim().toLowerCase(), discount_pct: pct, min_kg: min, active: true, created_at: new Date().toISOString() });
     setNf({ name: "", group: "", pct: "", min: "" });
   };
 
