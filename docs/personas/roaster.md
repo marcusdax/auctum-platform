@@ -140,3 +140,7 @@ Settings → Getting paid → **CONNECT STRIPE**. You get your own Stripe accoun
 ## Sample data and the full guide
 Roast profiles has **Load sample data**: one sample recipe with two versions so you can try the diff and Flavor Foundry. **Remove sample data** deletes exactly those rows. Samples never reach your public log or your checklist.
 The illustrated guide is at **auctum.coffee/guides/roaster.pdf** (all guides: **auctum.coffee/guides**). Empty tools link to it.
+
+## Share your door
+
+The homepage opens this persona's box directly at `https://auctum.coffee/?door=roaster` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.

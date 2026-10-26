@@ -4,6 +4,7 @@ import { captureRef } from "@/lib/referral";
 import Lenis from "lenis";
 import Layout from "@/components/Layout";
 import Home from "@/pages/Home";
+import Story from "@/pages/Story";
 import Doors from "@/pages/Doors";
 import Trust from "@/pages/Trust";
 import Pricing from "@/pages/Pricing";
@@ -72,6 +73,7 @@ export default function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/story" element={<Story />} />
         <Route path="/doors" element={<Doors />} />
         <Route path="/trust" element={<Trust />} />
         <Route path="/pricing" element={<Pricing />} />
