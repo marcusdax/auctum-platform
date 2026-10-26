@@ -4,7 +4,8 @@
 -- pickup slot with a short code / QR; staff confirm the pickup in store. A member can instead pay for shipping
 -- through the existing card rail (new payment kind 'shipment', direct charge on the owner's connected account).
 -- Exit test: 90% of pickup boxes collected by the due date (box_ontime_stats).
--- Writes go through security-definer RPCs only. Written for review; NOT applied.
+-- Writes go through security-definer RPCs only. Applied and live on hosted (verified 2026-10-26); tables
+-- are empty until a circle owner builds its first box.
 
 begin;
 

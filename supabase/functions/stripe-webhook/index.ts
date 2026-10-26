@@ -52,7 +52,7 @@ async function recordCardFingerprint(inv: Stripe.Invoice, userId: string) {
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`auctum-circles:${fp}`));
     const hash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
     await admin().rpc("circle_record_fingerprint", { p_user: userId, p_kind: "card", p_hash: hash });
-  } catch (_e) {
+  } catch {
     // fingerprinting is advisory; admins can still review referrals by hand
   }
 }
