@@ -390,7 +390,7 @@ SQL migrations live in `supabase/migrations/` (timestamped, additive and idempot
 | `20261205000000_admin_purge_demo.sql` | `admin_demo_summary` / `admin_purge_demo` and `demo_purge_tombstones` (Phase 1) |
 | `20261206000000_public_write_tightening.sql` | Closes open public write policies (Phase 1) |
 | `20261207000000_orders_read_privacy.sql` | Orders readable only by buyer, writing account, listing seller and admins; `spaces_read` membership fix (Phase 1) |
-| `20261208000000_onboarding.sql` | `onboarding_steps`, `my_onboarding()` for the getting-started checklist; `menu_items` read/owner-write policies (Phase 3) |
+| `20261208000000_onboarding.sql` | `onboarding_steps`, `my_onboarding()` for the getting-started checklist; `menu_items` owner write (incl. delete) and anon write grants removed (Phase 3) |
 
 As of 2026-10-26 every migration above is recorded in the hosted project's `supabase_migrations.schema_migrations`.
 
@@ -517,7 +517,7 @@ Play-installed app shows a browser URL bar. Verify with
   - **Partner** (only with a creator partner row or application): partner link, link copied*, first referral, payouts. (*manual steps)
 - **Post-signup landing.** Email confirmation returns to `/account?welcome=1`, and signing in goes straight to the persona home (`/app`), unless a `?next=` or a pending plan checkout says otherwise (`landingAfterAuth`, `src/lib/gate.ts`). Pricing stays one tap away (checklist step and the More menu). The home waits for the account persona instead of flashing the farmer home.
 - **Empty states, no sample flash.** One `ToolEmpty` component (`src/components/app/ToolEmpty.tsx`): what the tool is for plus an "Add your first …" action, or a loading skeleton while rows load. `useTable` starts empty instead of with seed rows. Used in farm logs, loyalty and referrals, campaigns, automations, CRM, QC, RFQs, price lists, order cycles, recipe costing, inventory, Google reviews, menu, loyalty members, story ledger, POS, roast profiles and the Funnel board. The Funnel board no longer shows example numbers to members.
-- **Menu items work.** `menu_items` had RLS enabled with no policies, so no shop could read or add a menu item. Phase 3 adds a read policy (demo-hidden), owner-only writes and an **Add item** form in Menu Engineering.
+- **Add menu items.** There was no screen to create a menu item, so the shop checklist step had nowhere to go. Menu Engineering now has an **Add item** form; the migration adds an owner-only write policy (including delete) and removes anon write grants on `menu_items`.
 - **Roast profiles** list only your own recipes (they were reading everyone's), with an "Add your first recipe" step. **Load sample profile** stays and only parses the bundled `.alog` into the preview; nothing is saved until you chain it.
 - **My circle on phones**: a small **More** button above the six-item bottom bar opens My circle, Map, Account & billing, Settings, Pricing and Get the app.
 - Tests: `scripts/onboarding.test.ts`.

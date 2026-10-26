@@ -70,8 +70,8 @@ $$;
 revoke all on function public.my_onboarding() from public, anon;
 grant execute on function public.my_onboarding() to authenticated;
 
--- menu_items had RLS on and no policies, so no member could read or add a menu item ("Add your menu items").
--- Menus are public (they show on the shop's profile and the register); only the owning shop writes.
+-- menu_items: consolidate owner writes (adds owner DELETE alongside the existing insert/update policies) and
+-- remove anon write grants. Reads stay public, still filtered by the RESTRICTIVE demo_hidden policy.
 drop policy if exists menu_items_read on public.menu_items;
 create policy menu_items_read on public.menu_items for select using (public.demo_visible(shop_id));
 drop policy if exists menu_items_owner_write on public.menu_items;

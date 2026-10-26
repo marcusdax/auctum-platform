@@ -80,7 +80,7 @@ test("member tools never start from sample rows", () => {
   assert.ok(!/stageCounts\(live \?\? EXAMPLE_SOURCE\)/.test(read("src/pages/Funnel.tsx")));
 });
 
-test("migration is idempotent and locks down menu_items writes", () => {
+test("migration is idempotent and tightens menu_items writes", () => {
   assert.match(migration, /create table if not exists public\.onboarding_steps/);
   assert.match(migration, /drop policy if exists menu_items_owner_write/);
   assert.match(migration, /revoke insert, update, delete, truncate on public\.menu_items from anon/);
