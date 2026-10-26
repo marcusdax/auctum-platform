@@ -8,6 +8,7 @@
  * primary actions, IBM Plex Mono for every number, farmer green as an
  * accent only (strips, hairlines, small text — never a fill), 2px corners.
  */
+import { markStep } from "@/lib/onboardingClient";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { FC } from "react";
@@ -66,6 +67,7 @@ function PriceBenchmarkTool() {
   const [payouts, setPayouts] = useState<FarmerPayout[]>(FALLBACK_FARMER_PAYOUTS);
   const [live, setLive] = useState(false);
   const [stamp, setStamp] = useState<string | null>(null);
+  useEffect(() => { void markStep("price_check"); }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -228,7 +230,7 @@ function PriceBenchmarkTool() {
 const KINDS = ["floor", "share", "tip"] as const;
 
 function IncomeGuaranteeTool() {
-  const [payouts, setPayouts] = useState<FarmerPayout[]>(FALLBACK_FARMER_PAYOUTS);
+  const [payouts, setPayouts] = useState<FarmerPayout[]>([]);
   const [live, setLive] = useState(false);
   const [form, setForm] = useState({ kind: "floor", amount: "", memo: "" });
   const [error, setError] = useState<string | null>(null);

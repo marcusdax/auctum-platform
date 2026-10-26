@@ -113,7 +113,7 @@ This regenerates the SQL. For a project that already has the tables, write a new
 
 ### How access is decided
 - `my_entitlements()` returns the member's persona, active plans (`active`/`trialing` and not past the period end) and features. Free farmer features are granted to everyone.
-- Signed-out visitors get **demo mode** (every tool on seeded data, labelled). Signed-in members are gated by features. If the billing migration is missing, the app treats members as farmer-free and says so on `/account`.
+- Signed-out visitors get **read-only previews** of Market, Learn and Map (real public data only) and a members-only gate on every tool; there is no signed-out demo mode. Signed-in members are gated by features. If the billing migration is missing, the app treats members as farmer-free and says so on `/account`.
 - One live subscription per persona: switching Pro ↔ Business goes through the Customer Portal (`already_subscribed` otherwise).
 - Webhook events are idempotent (`billing_events`); a failed event is forgotten so Stripe's retry is processed.
 
@@ -424,7 +424,8 @@ Open-source licensing: AGPL/GPL projects are reimplemented as patterns only; do 
 5. `docker compose up -d --build`, then smoke test:
    - `/healthz` → ok
    - `/trust` → transparency log shows live leaves; inclusion proof passes; tamper demo fails
-   - `/app/biz?tier=farmer|roaster|shop` → every tool and sub-tab opens, no console errors
+   - signed out: `/market`, `/learn`, `/map`, `/funnel`, `/circles` load; `/app/biz` shows the members-only gate
+   - signed in as each demo persona: `/app` shows that persona's home and checklist; `/app/biz` → every tool and sub-tab opens, no console errors
    - `/scan/26-007` → shows LOT 26-007 (not a demo lot)
    - `/p/no-such-party` → "No party on the ledger"
 6. **UI audit is clean** (`scripts/ui-audit.mjs`, below): no dead links, unwired buttons, broken deep links, crashing tabs, failing API calls or serious accessibility problems.

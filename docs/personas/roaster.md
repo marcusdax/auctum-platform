@@ -17,9 +17,9 @@
 | **Roaster Scale** | $399/mo | Business + multi-facility; custom volume |
 | **Founding Roaster (24 mo)** | $99.50/mo | Roaster Business at half price for the first 50 paying members, locked 24 months |
 
-**Subscribe** opens Stripe checkout; **Manage billing** on `/account` switches plans or cancels. Without a plan, tools show **UNLOCK WITH …**; signed-out visitors can try every tool in demo mode.
+**Subscribe** opens Stripe checkout; **Manage billing** on `/account` switches plans or cancels. Without a plan, tools show **UNLOCK WITH …**; signed-out visitors can preview Market, Learn and Map read-only; the tools themselves need an account.
 
-Open your desk (`/app/biz?tier=roaster`). It shows:
+Open your desk (`/app/biz`). Your tools start empty — each one says what it is for and offers "Add your first …". Your home (`/app`) has a **Getting started** checklist: profile, plan, green lot, first roast profile, catalog item, wholesale price list, start your circle, Stripe payouts. It shows:
 
 - **The Inherited Layer pill** — *"You inherited 6 farmer tools."* Expand it to view farmer tools **read-only** (inherited ≠ owned). This is how you see the farm side of your supply chain.
 - **Native — 8 roaster tools.** Type `/` to focus the tool filter.

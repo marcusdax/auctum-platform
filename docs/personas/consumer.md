@@ -8,6 +8,9 @@ Consumers inherit **transparency, not tools** — you'll never see business tool
 
 ---
 
+## 0. Getting started
+Create a free account as a **Consumer / cupper**. After you confirm your email you land on your home with a **Getting started** checklist: complete your profile, follow 3 producers, make your first feed post, scan or verify a lot, join a circle from a café's link (see `/circles`), earn a cupping credential, and submit your first cupping score. Steps tick themselves as you do them; you can collapse or dismiss the card. On a phone, **More** (above the bottom bar) opens **My circle**, the map, your account and pricing. Market, Learn and Map can be previewed without an account.
+
 ## 1. Scan a bag or table card
 
 1. Point your phone camera at the **QR code** on the bag, cup sleeve or table tent.

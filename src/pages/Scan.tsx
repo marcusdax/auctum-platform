@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { markStep } from "@/lib/onboardingClient";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReferralClaim from "@/components/ReferralClaim";
@@ -669,6 +670,7 @@ function ChainCtaSection({ lot, badges }: { lot: Lot; badges: TrustBadge[] }) {
 
 export default function ScanPage() {
   const { lot: lotParam = "" } = useParams();
+  useEffect(() => { if (lotParam) void markStep("scan"); }, [lotParam]);
   const [lot, setLot] = useState<Lot | null>(null);
   const [missing, setMissing] = useState(false);
   const [badges, setBadges] = useState<TrustBadge[]>([]);

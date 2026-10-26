@@ -6,6 +6,7 @@
  * see clearly labelled EXAMPLE DATA. Partner programs and affiliate links
  * arrive in later phases (blueprint Phases 2–3).
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppScaffold from "@/components/app/AppScaffold";
@@ -50,6 +51,8 @@ async function loadLive(): Promise<FunnelSource> {
   return { contactsByStage: { first_visit, regular, advocate, wholesale_lead }, subscribers, deliveriesEngaged, loyaltyCards, referralsConverted };
 }
 
+const ZERO_SOURCE: FunnelSource = { contactsByStage: { first_visit: 0, regular: 0, advocate: 0, wholesale_lead: 0 }, subscribers: 0, deliveriesEngaged: 0, loyaltyCards: 0, referralsConverted: 0 };
+
 export default function Funnel() {
   const [tier] = usePersona();
   const [params] = useSearchParams();
@@ -68,8 +71,10 @@ export default function Funnel() {
     };
   }, [member]);
 
-  const example = !live;
-  const counts = useMemo(() => stageCounts(live ?? EXAMPLE_SOURCE), [live]);
+  // members never see the example numbers — not even while their own counts load (Phase 3)
+  const example = !member && !live;
+  const counts = useMemo(() => stageCounts(live ?? (member ? ZERO_SOURCE : EXAMPLE_SOURCE)), [live, member]);
+  const empty = member && !!live && FUNNEL_STAGES.every((s) => counts[s] === 0);
   const rates = stepRates(counts);
   const weak = weakestStage(counts);
   const focus = (FUNNEL_STAGES as readonly string[]).includes(params.get("stage") ?? "") ? (params.get("stage") as FunnelStage) : null;
@@ -92,6 +97,18 @@ export default function Funnel() {
               </Link>
             )}
           </p>
+        )}
+
+        {member && !live && !failed && <div className="mt-6"><ToolEmpty loading what="" action="" /></div>}
+        {member && failed && <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">LIVE COUNTS COULD NOT BE READ — TRY AGAIN SHORTLY.</p>}
+        {empty && (
+          <div className="mt-6">
+            <ToolEmpty
+              what="Your funnel fills in as you use the tools below — add customers, collect subscribers, run a loyalty card. Every count is your own data."
+              action="Add your first customer"
+              to={tier === "farmer" ? "/app/biz?tool=buyers-crm" : tier === "roaster" ? "/app/biz?tool=roaster-customer-feed" : "/app/biz?tool=customer-feed"}
+            />
+          </div>
         )}
 
         {/* stage strip */}

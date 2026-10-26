@@ -1,5 +1,6 @@
 /** Shared recipe + recipe_versions loader for the recipe-versioning tabs (Artisan, Croaster, Diff, Flavor Foundry). */
 import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 
 export interface Recipe {
@@ -22,30 +23,43 @@ export interface Version {
   localOnly?: boolean;
 }
 
-const FALLBACK_RECIPES: Recipe[] = [{ id: "f9842538-bf69-4f96-92b2-e0f60c1b59ad", name: "R-23 Cold-Front Honey — Roast Profile" }];
 
 export function useRecipeData() {
-  const [recipes, setRecipes] = useState<Recipe[]>(FALLBACK_RECIPES);
+  // members see only their own recipes (recipes are publicly readable for the Trust log; Phase 3)
+  const { profileId } = useAuth();
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [versions, setVersions] = useState<Version[]>([]);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let cancelled = false;
+    if (!profileId) return;
     void (async () => {
       try {
-        const [r, v] = await Promise.all([
-          supabase.from("recipes").select("id,name"),
-          supabase.from("recipe_versions").select("*").order("version", { ascending: true }),
-        ]);
+        const r = await supabase.from("recipes").select("id,name").eq("owner_id", profileId).order("created_at");
+        const ids = ((r.data as Recipe[] | null) ?? []).map((x) => x.id);
+        const v = ids.length
+          ? await supabase.from("recipe_versions").select("*").in("recipe_id", ids).order("version", { ascending: true })
+          : { data: [], error: null };
         if (cancelled) return;
-        if (!r.error && r.data?.length) setRecipes(r.data as Recipe[]);
+        if (!r.error && r.data) setRecipes(r.data as Recipe[]);
         if (!v.error && v.data) setVersions(v.data as Version[]);
       } catch {
-        /* fallback recipe stands */
+        /* offline: nothing to show */
+      } finally {
+        if (!cancelled) setLoaded(true);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
-  return { recipes, versions, setVersions };
+  }, [profileId]);
+  const createRecipe = async (name: string): Promise<string | null> => {
+    if (!profileId || !name.trim()) return null;
+    const { data, error } = await supabase.from("recipes").insert({ name: name.trim(), owner_id: profileId }).select("id,name").single();
+    if (error || !data) return null;
+    setRecipes((rs) => [...rs, data as Recipe]);
+    return (data as Recipe).id;
+  };
+  return { recipes, versions, setVersions, loaded, createRecipe };
 }
 

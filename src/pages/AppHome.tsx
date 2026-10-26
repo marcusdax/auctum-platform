@@ -21,6 +21,8 @@ import {
 import AppScaffold from "@/components/app/AppScaffold";
 import KpiStrip from "@/components/app/KpiStrip";
 import type { Kpi } from "@/components/app/KpiStrip";
+import { useAuth } from "@/lib/auth";
+import GettingStarted from "@/components/onboarding/GettingStarted";
 import { usePersona, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
 import { NewForYou } from "@/components/NewFeatures";
 import { useLots, useTrustBadges, useTools } from "@/components/app/useAuctumData";
@@ -868,6 +870,9 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
 
 export default function AppHome() {
   const [tier] = usePersona();
+  const { user, entitlements } = useAuth();
+  // the account persona arrives a moment after the session: wait for it rather than flashing the farmer home
+  const personaPending = !!user && entitlements.mode === "demo";
   const lots = useLots();
   const badges = useTrustBadges();
   const tools = useTools();
@@ -881,6 +886,13 @@ export default function AppHome() {
       <main className="mx-auto max-w-[1296px] px-4 pb-16 pt-20 md:px-12 md:pt-16">
         <InstallPrompt />
         <p className="-mt-2 mb-4 font-mono text-[11px] uppercase tracking-[0.14em]"><Link to="/download" className="text-ink hover:text-oxblood">Download app →</Link></p>
+        {personaPending ? (
+          <div data-testid="home-loading" aria-busy="true" className="space-y-4">
+            {[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse bg-[var(--parchment-deep)]" />)}
+          </div>
+        ) : (
+        <>
+        <GettingStarted persona={tier} />
         <AnimatePresence mode="wait">
           <motion.div
             key={tier}
@@ -896,6 +908,8 @@ export default function AppHome() {
             <NewForYou tier={tier} />
           </motion.div>
         </AnimatePresence>
+        </>
+        )}
       </main>
     </AppScaffold>
   );

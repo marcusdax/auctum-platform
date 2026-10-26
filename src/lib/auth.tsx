@@ -118,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           password,
           options: {
             data: { persona_tier: persona, display_name: displayName, business_name: businessName ?? null },
-            emailRedirectTo: `${window.location.origin}/account`,
+            emailRedirectTo: `${window.location.origin}/account?welcome=1`,
           },
         });
         return { error: error?.message ?? null, needsConfirmation: !error && !data.session };

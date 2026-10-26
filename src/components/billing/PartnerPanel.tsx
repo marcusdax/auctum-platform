@@ -2,6 +2,7 @@
  * AUCTUM platform referral panel (Sales Funnel Phase 2): enroll, copy your ?via= link, see pending /
  * qualified referrals and your plan-credit balance. Used on /account and the Funnel tab's Referral stage.
  */
+import { markStep } from "@/lib/onboardingClient";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
@@ -65,7 +66,7 @@ export default function PartnerPanel({ compact = false }: { compact?: boolean })
             <button
               type="button"
               className={btn}
-              onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}
+              onClick={() => { void markStep("link_copied"); void navigator.clipboard?.writeText(link).then(() => setCopied(true)); }}
             >
               {copied ? "COPIED" : "COPY LINK"}
             </button>

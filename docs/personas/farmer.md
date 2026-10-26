@@ -14,10 +14,10 @@ Tap **Hỏi Auctum / Ask Auctum** (the round button; drag it wherever you like).
 
 1. Create a free account at **`/account`** → **Create account** → **Farmer** (name, farm, email, password). There is nothing to pay — no plan, no card.
 2. Open the platform and choose **Enter the platform**, or go to `/app`.
-3. Use the **persona switcher** (top of the app) and choose **Farmer**. The address bar shows `?tier=farmer`.
+3. Sign up as a **Farmer**. Your persona comes from your account, and after you confirm your email you land on your Farmer home with a **Getting started** checklist (profile, first plot, harvest, first lot, price check, a Learn module, your farm on the map). Each step ticks itself when you do it.
 4. The five icons on the left (bottom on a phone) are your primitives: **Feed · Trust · Biz · Market · Learn**.
 
-> First visit tip: `/app/learn?tier=farmer&first=1` opens Learn with the "start with Track D" welcome.
+> First visit tip: `/app/learn?first=1` opens Learn with the "start with Track D" welcome. Learn, Market and Map can be previewed without an account.
 
 ---
 
