@@ -211,7 +211,8 @@ export async function flushLocal(table: string): Promise<number> {
  * `mode` tells the UI whether it is looking at Postgres or the local mirror.
  */
 export function useTable<T extends Row>(table: string, seed: T[], order?: { column: string; ascending?: boolean }) {
-  const [rows, setRows] = useState<T[]>(seed);
+  // start empty, never with the seed: members must not see sample rows flash before their own load (Phase 3)
+  const [rows, setRows] = useState<T[]>([]);
   const [mode, setMode] = useState<StoreMode>("LOCAL");
   const [loaded, setLoaded] = useState(false);
 

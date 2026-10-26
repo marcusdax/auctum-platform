@@ -12,6 +12,7 @@
  *     upcoming → open → closed → finalized windows over listings; on
  *     finalize, every commitment becomes a ledger charge and balances settle.
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { NO_BUSINESS, useBusinessId } from "@/lib/owner";
@@ -198,6 +199,7 @@ export function QualityInspectionPanel() {
 
   return (
     <div>
+      {(!qis.loaded || qis.rows.length === 0) && <ToolEmpty loading={!qis.loaded} what="Record moisture, water activity and defects for each lot before it ships." action="Log your first inspection" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>GREEN INTAKE INSPECTION — ACCEPTANCE CRITERIA ENFORCED</Cap>
         <ModeNote mode={qis.mode} table="quality_inspections" />
@@ -368,6 +370,7 @@ export function RfqBoard() {
 
   return (
     <div>
+      {(!rfqs.loaded || rfqs.rows.length === 0) && <ToolEmpty loading={!rfqs.loaded} what="Requests for quote: post what you need, compare suppliers' quotes side by side." action="Post your first RFQ" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>REQUEST FOR QUOTATION → SUPPLIER QUOTES → AWARD</Cap>
         <ModeNote mode={rfqs.mode} table="rfqs" />
@@ -497,6 +500,7 @@ export function PriceLists() {
 
   return (
     <div>
+      {(!lists.loaded || lists.rows.length === 0) && <ToolEmpty loading={!lists.loaded} what="Wholesale price lists by customer group, with discounts and minimums." action="Create your first price list" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>PRICE LISTS — CUSTOMER GROUPS · MINIMUMS · BEST LIST WINS</Cap>
         <ModeNote mode={lists.mode} table="price_lists" />
@@ -673,6 +677,7 @@ export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
 
   return (
     <div>
+      {(!cycles.loaded || cycles.rows.length === 0) && <ToolEmpty loading={!cycles.loaded} what="Order cycles collect commitments from buyers on a schedule, then close and fulfil together." action="Open your first order cycle" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>ORDER CYCLES — WINDOWED AGGREGATION · SHARED-LEDGER SETTLEMENT</Cap>
         <ModeNote mode={cycles.mode} table="order_cycles" />

@@ -10,6 +10,7 @@
  *  PlotGeo   (farmOS + TerraTrac geodata): export plots as GeoJSON; import a
  *            GeoJSON Point or Polygon (centroid + area in ha) as a new plot.
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { SUPABASE_URL, supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -551,6 +552,7 @@ export function FarmLogs() {
 
   return (
     <div>
+      {(!logs.loaded || logs.rows.length === 0) && <ToolEmpty loading={!logs.loaded} what="Your field log — picking, fermentation and drying readings, each one hash-chained to your lot." action="Add your first log entry" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>FARM RECORDS — EVERY LOG TYPE, ONE TIMELINE</Cap>
         <ModeNote mode={logs.mode} table="farm_logs" />

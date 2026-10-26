@@ -37,3 +37,15 @@ export function gateCopyFor(pathname: string): GateCopy {
   if (p.startsWith("/app/admin")) return { title: "Admin console", what: "Platform administration for Auctum staff." };
   return { title: "Your Auctum workspace", what: "Your Today page, tools and records — set up for your persona as soon as you sign in." };
 }
+
+/**
+ * Where a member lands right after signing in or confirming their email (Phase 3).
+ * A same-site /app `next` wins; a pending plan checkout or Stripe return keeps them on /account;
+ * otherwise their persona home (/app), where the getting-started checklist sits.
+ */
+export function landingAfterAuth(params: URLSearchParams): string | null {
+  const next = params.get("next");
+  if (next && /^\/app(\/|\?|$)/.test(next)) return next;
+  if (params.get("plan") || params.get("checkout")) return null;
+  return "/app";
+}

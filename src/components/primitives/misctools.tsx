@@ -11,6 +11,7 @@
  * "LOCAL ONLY — WILL SYNC" note on failure. All numbers in IBM Plex Mono,
  * 2px corners, hairline borders, no emoji, no outbound links (in-app links only).
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
@@ -216,7 +217,7 @@ function toCupView(c: LiveCupping): CupView | null {
   };
 }
 
-const FALLBACK_CUP_VIEWS: CupView[] = FALLBACK_CUPPING_SCORES.map((c) => ({
+export const FALLBACK_CUP_VIEWS: CupView[] = FALLBACK_CUPPING_SCORES.map((c) => ({
   id: c.id,
   lotId: c.lot_id,
   panelist: c.panelist,
@@ -238,11 +239,11 @@ const VERDICT_COLOR: Record<VerdictKind, string> = {
 };
 
 const LotVerifyTool: FC = () => {
-  const [lots, setLots] = useState<LotView[]>(FALLBACK_LOT_VIEWS);
+  const [lots, setLots] = useState<LotView[]>([]);
   const [badgeRows, setBadgeRows] = useState<ChainRow[]>([]);
   const [badgesLive, setBadgesLive] = useState(false);
-  const [cups, setCups] = useState<CupView[]>(FALLBACK_CUP_VIEWS);
-  const [selId, setSelId] = useState<string>(FALLBACK_LOT_VIEWS[0]?.id ?? "");
+  const [cups, setCups] = useState<CupView[]>([]);
+  const [selId, setSelId] = useState<string>("");
   const [code, setCode] = useState("");
   const [codeMsg, setCodeMsg] = useState<string | null>(null);
 
@@ -503,7 +504,7 @@ interface PosMenuItem {
   active: boolean;
 }
 
-const FALLBACK_POS_MENU: PosMenuItem[] = [
+export const FALLBACK_POS_MENU: PosMenuItem[] = [
   { id: "fb-esp-014", shop_id: FALLBACK_SHOP.id, sku: "ESP-014", name: "Cold-Front Robusta Espresso", category: "espresso", listing_id: null, price: 4.5, active: true },
   { id: "fb-flt-014", shop_id: FALLBACK_SHOP.id, sku: "FLT-014", name: "Cold-Front Flat White", category: "milk", listing_id: null, price: 5.5, active: true },
   { id: "fb-pou-007", shop_id: FALLBACK_SHOP.id, sku: "POU-007", name: "Lạc Dương Pour-Over", category: "filter", listing_id: null, price: 7.0, active: true },
@@ -529,7 +530,7 @@ const money = (n: number) => `$${n.toFixed(2)}`;
 const PosIntegrationTool: FC = () => {
   const { user, profileId } = useAuth();
   const [shop, setShop] = useState<ShopProfile>(FALLBACK_SHOP);
-  const [items, setItems] = useState<PosMenuItem[]>(FALLBACK_POS_MENU);
+  const [items, setItems] = useState<PosMenuItem[]>([]);
   const [ticket, setTicket] = useState<Record<string, number>>({});
   const [sales, setSales] = useState<SaleRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -631,6 +632,7 @@ const PosIntegrationTool: FC = () => {
 
   return (
     <div>
+      {items.length === 0 && <ToolEmpty what="The register: ring up menu items and every sale lands in your ledger." action="Add your first menu item" />}
       <p className="caption">
         REGISTER — {shop.business_name ?? shop.display_name} · {items.length} ACTIVE ITEMS · TAX 8.75%
       </p>
@@ -767,8 +769,8 @@ function clamp160(s: string): string {
 
 const SeoPagesTool: FC = () => {
   const [listings, setListings] = useState<LiveListingRow[]>([]);
-  const [lots, setLots] = useState<LotView[]>(FALLBACK_LOT_VIEWS);
-  const [cups, setCups] = useState<CupView[]>(FALLBACK_CUP_VIEWS);
+  const [lots, setLots] = useState<LotView[]>([]);
+  const [cups, setCups] = useState<CupView[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {

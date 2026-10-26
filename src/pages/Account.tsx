@@ -12,6 +12,7 @@ import { BILLING_ERRORS, billingRedirect, useAuth } from "@/lib/auth";
 import { PLANS, fmtPrice, paidPlansFor, planByCode } from "@/lib/plans";
 import type { PersonaTier } from "@/lib/fallback-data";
 import PartnerPanel from "@/components/billing/PartnerPanel";
+import { landingAfterAuth } from "@/lib/gate";
 
 const TIERS: { key: PersonaTier; label: string; color: string; promise: string }[] = [
   { key: "farmer", label: "Farmer", color: "var(--c-farmer)", promise: "Grow more, sell higher, learn free" },
@@ -31,6 +32,7 @@ function isTier(v: string | null): v is PersonaTier {
 function AuthForms() {
   const { signIn, signUp, resetPassword } = useAuth();
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup" | "reset">(params.get("mode") === "signup" ? "signup" : "signin");
   const plan = planByCode(params.get("plan") ?? "");
   const [persona, setPersona] = useState<PersonaTier>(isTier(params.get("persona")) ? (params.get("persona") as PersonaTier) : plan?.persona_tier ?? "farmer");
@@ -66,7 +68,9 @@ function AuthForms() {
     }
     const r = await signIn(email, f.password);
     setBusy(false);
-    if (r.error) setErr(r.error === "Invalid login credentials" ? "Email or password is incorrect." : r.error);
+    if (r.error) return setErr(r.error === "Invalid login credentials" ? "Email or password is incorrect." : r.error);
+    const landing = landingAfterAuth(params);
+    if (landing) navigate(landing, { replace: true });
   };
 
   return (
@@ -298,12 +302,13 @@ export default function Account() {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const next = params.get("next");
-  // only same-site app paths — never an absolute URL from the query string
-  const safeNext = next && /^\/app(\/|\?|$)/.test(next) ? next : null;
+  // only same-site app paths — never an absolute URL from the query string.
+  // Fresh sign-in / email confirmation (?welcome=1) → persona home with the checklist (Phase 3).
+  const fresh = params.has("next") || params.get("welcome") === "1";
+  const landing = fresh ? landingAfterAuth(params) : null;
   useEffect(() => {
-    if (user && safeNext) navigate(safeNext, { replace: true });
-  }, [user, safeNext, navigate]);
+    if (user && landing) navigate(landing, { replace: true });
+  }, [user, landing, navigate]);
   return (
     <main className="mx-auto max-w-[1296px] px-4 pb-24 pt-28 md:px-8">
       <p className="kicker">YOUR ACCOUNT</p>

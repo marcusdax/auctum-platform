@@ -11,6 +11,7 @@ import { NO_BUSINESS, useBusinessId } from "@/lib/owner";
  *    events, reward on first purchase, fraud guards (self-referral, one
  *    reward per referee, unknown codes).
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { Link } from "react-router-dom";
@@ -126,6 +127,7 @@ export function PunchCards() {
 
   return (
     <div>
+      {(!cards.loaded || cards.rows.length === 0) && <ToolEmpty loading={!cards.loaded} what="Digital stamp cards for your regulars: a phone number, a stamp per visit, a reward at the threshold." action="Add your first loyalty card" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>PUNCH CARDS — PHONE IS THE CARD · NO APP · ONE-TIME STAMP TOKENS</Cap>
         <ModeNote mode={cards.mode} table="loyalty_cards" />
@@ -306,6 +308,7 @@ export function Referrals() {
 
   return (
     <div>
+      {(!codes.loaded || codes.rows.length === 0) && <ToolEmpty loading={!codes.loaded} what="Referral codes your regulars hand to friends; each redemption is recorded." action="Create your first referral code" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>REFERRALS — CODES · ATTRIBUTION · REWARD ON CONVERSION · FRAUD GUARDS</Cap>
         <ModeNote mode={codes.mode} table="referral_codes" />

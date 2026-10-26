@@ -33,13 +33,13 @@ A single-page React application served as static files. All data access goes fro
 | `/01/*` | DigitalLink | GS1 Digital Link → `/scan/:lot` or the product on the network |
 | `/stack` | Redirect | → `/` (page removed) |
 | `/app` | AppHome | Persona "Today" |
-| `/app/feed` · `/app/biz` · `/app/market` · `/app/learn` | Primitives | Persona from `?tier=` |
+| `/app/feed` · `/app/biz` · `/app/market` · `/app/learn` | Primitives | Persona from the account (admins may "View as") |
 | `/p/:handle` | Profile | Public profile |
 | `/scan/:lot` | Scan | No-login scan-to-story |
 | `/market`, `/learn` | Redirects | → `/app/...` |
 | `*` | Not found | |
 
-Persona state lives in the URL (`?tier=farmer|roaster|shop|consumer`) so links are shareable and the switcher changes every page instantly.
+Persona comes from the signed-in account (`accounts.persona_tier`, via `my_entitlements`). Only platform admins see a "View as" switcher, which uses `?tier=`. Signed-out visitors get read-only previews of `/market`, `/learn` and `/map`; every other `/app/*` route shows the members-only gate (`RequireMember`, `src/lib/gate.ts`). Public marketing pages `/funnel` and `/circles` explain the sales funnel and Cupper Pro Circles. New members land on their persona home with a getting-started checklist (`my_onboarding()`).
 
 ## Tool registry and extensions
 

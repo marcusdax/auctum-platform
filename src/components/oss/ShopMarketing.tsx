@@ -10,6 +10,7 @@
  *  CRM         (twentyhq/twenty, krayin/laravel-crm)  stage pipeline with
  *              per-stage rotting windows, activity timeline, stage moves.
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTable } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
@@ -310,6 +311,7 @@ export function Campaigns() {
 
   return (
     <div>
+      {(!camps.loaded || camps.rows.length === 0) && <ToolEmpty loading={!camps.loaded} what="Email campaigns to your subscribers, by segment, with opens and clicks tracked." action="Write your first campaign" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
           <Btn accent={SHOP} solid={view === "campaigns"} onClick={() => setView("campaigns")}>
@@ -665,6 +667,7 @@ export function Automations() {
 
   return (
     <div>
+      {(!autos.loaded || autos.rows.length === 0) && <ToolEmpty loading={!autos.loaded} what="Automations send the right email when something happens — a first visit, a lapsed regular." action="Add your first automation" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>AUTOMATIONS — TRIGGER → ACTIONS · DECISIONS · WAITS</Cap>
         <ModeNote mode={autos.mode} table="automations" />
@@ -907,6 +910,7 @@ export function Crm() {
 
   return (
     <div>
+      {(!contacts.loaded || contacts.rows.length === 0) && <ToolEmpty loading={!contacts.loaded} what="Your customer and buyer list: stages, notes, tasks and quotes in one place." action="Add your first customer" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>CUSTOMER PIPELINE — {mine.length} CONTACTS · {mine.filter(rotting).length} ROTTING</Cap>
         <ModeNote mode={contacts.mode} table="crm_contacts" />

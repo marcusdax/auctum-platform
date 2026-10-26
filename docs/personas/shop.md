@@ -16,11 +16,11 @@
 3. **Subscribe** opens secure Stripe checkout; after paying you return to `/account` and the tools unlock within seconds.
 4. **Manage billing** (on `/account`) changes plan, updates your card, shows invoices or cancels.
 
-Without a plan, tools show **UNLOCK WITH SHOP PRO** and open an upgrade card. Before you sign in you can explore every tool in **demo mode** on sample data.
+Without a plan, tools show **UNLOCK WITH SHOP PRO** and open an upgrade card. Before you sign in you can preview Market, Learn and Map read-only; the business tools need an account. After sign-up you land on your Shop home with a **Getting started** checklist: profile, plan, menu items, first customers, loyalty card, table QR, start your circle, first campaign.
 
 ---
 
-Your desk (`/app/biz?tier=shop`) has **12 native tools**, plus two Inherited Layer pills showing the **14 farmer and roaster tools** read-only — so you can see the evidence behind everything you buy.
+Your desk (`/app/biz`) has **12 native tools**, plus two Inherited Layer pills showing the **14 farmer and roaster tools** read-only — so you can see the evidence behind everything you buy.
 
 ---
 

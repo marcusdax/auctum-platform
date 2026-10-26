@@ -13,6 +13,7 @@
  *  GoogleImport   (Google Business Profile → reviews): imports a real GBP
  *                 export (API JSON or CSV), deduped on the Google review id.
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
 import { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
@@ -131,6 +132,7 @@ export function RecipeCosting() {
 
   return (
     <div>
+      {(!lines.loaded || lines.rows.length === 0) && <ToolEmpty loading={!lines.loaded} what="Cost every drink from its ingredients so you know each item's margin." action="Add your first recipe line" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>PLATE / CUP COSTING — RECIPE CARD → COST PER UNIT → FOOD COST %</Cap>
         <ModeNote mode={lines.mode} table="recipe_lines" />
@@ -251,6 +253,7 @@ export function Inventory() {
 
   return (
     <div>
+      {(!moves.loaded || moves.rows.length === 0) && <ToolEmpty loading={!moves.loaded} what="Stock in, stock out and waste, so you know what's on the shelf." action="Record your first stock move" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>STOCK — ON HAND = Σ MOVES · POS POSTS RETAIL SALES AUTOMATICALLY</Cap>
         <ModeNote mode={moves.mode} table="inventory_moves" />
@@ -626,6 +629,7 @@ export function GoogleImport() {
 
   return (
     <div>
+      {(!sources.loaded || sources.rows.length === 0) && <ToolEmpty loading={!sources.loaded} what="Bring in your Google reviews so they sit next to your verified lots." action="Import your first reviews" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>IMPORT YOUR GOOGLE BUSINESS PROFILE REVIEWS — DEDUPED ON GOOGLE'S REVIEW ID</Cap>
         <ModeNote mode={sources.mode} table="review_sources" />

@@ -390,8 +390,9 @@ SQL migrations live in `supabase/migrations/` (timestamped, additive and idempot
 | `20261205000000_admin_purge_demo.sql` | `admin_demo_summary` / `admin_purge_demo` and `demo_purge_tombstones` (Phase 1) |
 | `20261206000000_public_write_tightening.sql` | Closes open public write policies (Phase 1) |
 | `20261207000000_orders_read_privacy.sql` | Orders readable only by buyer, writing account, listing seller and admins; `spaces_read` membership fix (Phase 1) |
+| `20261208000000_onboarding.sql` | `onboarding_steps`, `my_onboarding()` for the getting-started checklist; `menu_items` owner write (incl. delete) and anon write grants removed (Phase 3) |
 
-As of 2026-10-25 every migration above is recorded in the hosted project's `supabase_migrations.schema_migrations`.
+As of 2026-10-26 every migration above is recorded in the hosted project's `supabase_migrations.schema_migrations`.
 
 **How they are applied:** direct Postgres ports are blocked from the build box, so migrations go through the Supabase Management API. POST the file as `{"query": ...}` (e.g. `jq -n --rawfile q <file> '{query:$q}'`) to `https://api.supabase.com/v1/projects/<ref>/database/query` with a personal access token in the `Authorization: Bearer` header. Then record it with `insert into supabase_migrations.schema_migrations (version, name) values ('<timestamp>', '<name>') on conflict do nothing;`. `supabase db push` or the SQL editor also work where reachable.
 
@@ -412,8 +413,8 @@ Names only — set values in the hosting dashboards, never in the repo.
 - **Circles phase 1 is not browser-tested.** There is no shop-location entity (a location is a label); staff are added by user id; household de-dup has no data source; card fingerprinting is skipped when an invoice has no payment intent; there are no circle Feed spaces, events or sample boxes yet.
 - The Flavor Foundry → Circles features listed above are verified by unit tests and the build, not end-to-end in a browser, unless noted in their PRs.
 
-- Runs on **seeded demonstration data** (The Ledger Café, Meridian Roast Works, four seeded farms).
-- Business tables are owner-scoped by RLS with plan checks in the database (`tenant_can`); sample rows stay readable and read-only. The hosted project needs migrations up to `20261105000000_google_reviews.sql` applied before this applies there ([Ops Manual §2d](docs/ops-manual.md#2d-platform-services)).
+- **Members start empty.** Seeded demonstration businesses (The Ledger Café, Meridian Roast Works, four seeded farms) are flagged `is_demo` and visible only to admins. Signed-out visitors get read-only previews of Market, Learn and Map with real public data only.
+- Business tables are owner-scoped by RLS with plan checks in the database (`tenant_can`); sample rows are readable only by admins. The hosted project needs migrations up to `20261105000000_google_reviews.sql` applied before this applies there ([Ops Manual §2d](docs/ops-manual.md#2d-platform-services)).
 - Checkout is live only after Stripe keys and Edge Functions are configured ([Ops Manual §2b](docs/ops-manual.md#2b-accounts-and-billing)).
 - Email (opt-in, campaigns, automations, receipts, quotes, notifications) is sent by the `email-worker` function once an email provider key is set; until then it runs with the `log` provider.
 - Google review sync needs a Google OAuth client approved for the Business Profile API.
@@ -506,3 +507,17 @@ Play-installed app shows a browser URL bar. Verify with
 - **Marketing pages**: `/funnel` (SALES FUNNEL: the six stages and the tools for each; `/sales-funnel` redirects here) and `/circles` (CIRCLES: the share-one-link loop, house box and owner credit, with facts read from `src/lib/circles.ts`). Neither page links into `/app`, and each has a single sign-up CTA. The in-app board stays at `/app/funnel`.
 - AppNav rail has a **My circle** link to `/app/circle`. Footer, Doors and the new-features list point visitors at public pages or sign-up.
 - Tests: `scripts/gate.test.ts`.
+
+### Phase 3: getting started
+- **Getting-started checklist** on every persona home (`src/components/onboarding/GettingStarted.tsx`, steps in `src/lib/onboarding.ts`). It shows progress (x of n), each step links to its tool, it can be collapsed or dismissed (per browser), and it hides when complete. Ticks come from real activity via `public.my_onboarding()`. Steps with no data source (price check run, table QR printed, partner link copied, lot scanned) are recorded in `public.onboarding_steps` when you do them.
+  - **Farmer:** profile, first plot, harvest, first lot, price check*, Learn module, farm on the map.
+  - **Roaster:** profile, plan, green lot, first roast profile, catalog item, wholesale price list, circle, Stripe payouts.
+  - **Shop:** profile, plan, menu items, first customers, loyalty card, table QR*, circle, first campaign.
+  - **Consumer / cupper:** profile, follow 3 producers, first feed post, scan a lot*, join a circle, cupping credential, first cupping score.
+  - **Partner** (only with a creator partner row or application): partner link, link copied*, first referral, payouts. (*manual steps)
+- **Post-signup landing.** Email confirmation returns to `/account?welcome=1`, and signing in goes straight to the persona home (`/app`), unless a `?next=` or a pending plan checkout says otherwise (`landingAfterAuth`, `src/lib/gate.ts`). Pricing stays one tap away (checklist step and the More menu). The home waits for the account persona instead of flashing the farmer home.
+- **Empty states, no sample flash.** One `ToolEmpty` component (`src/components/app/ToolEmpty.tsx`): what the tool is for plus an "Add your first …" action, or a loading skeleton while rows load. `useTable` starts empty instead of with seed rows. Used in farm logs, loyalty and referrals, campaigns, automations, CRM, QC, RFQs, price lists, order cycles, recipe costing, inventory, Google reviews, menu, loyalty members, story ledger, POS, roast profiles and the Funnel board. The Funnel board no longer shows example numbers to members.
+- **Add menu items.** There was no screen to create a menu item, so the shop checklist step had nowhere to go. Menu Engineering now has an **Add item** form; the migration adds an owner-only write policy (including delete) and removes anon write grants on `menu_items`.
+- **Roast profiles** list only your own recipes (they were reading everyone's), with an "Add your first recipe" step. **Load sample profile** stays and only parses the bundled `.alog` into the preview; nothing is saved until you chain it.
+- **My circle on phones**: a small **More** button above the six-item bottom bar opens My circle, Map, Account & billing, Settings, Pricing and Get the app.
+- Tests: `scripts/onboarding.test.ts`.
