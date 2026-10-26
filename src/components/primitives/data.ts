@@ -7,7 +7,6 @@
  * 6/8/12 registry lives here and live rows are merged onto it by slug.
  */
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import {
   FALLBACK_LOTS,
@@ -37,22 +36,8 @@ export const TIER_LABEL: Record<PersonaTier, string> = {
   consumer: "CONSUMER",
 };
 
-/* ------------------------------------------------------------------ */
-/* Persona — driven by ?tier= (the AppNav switcher is nav-local state) */
-/* ------------------------------------------------------------------ */
-
-export function usePersona(): [PersonaTier, (t: PersonaTier) => void] {
-  const [params, setParams] = useSearchParams();
-  const raw = params.get("tier");
-  const tier: PersonaTier =
-    raw === "roaster" || raw === "shop" || raw === "consumer" || raw === "farmer" ? raw : "roaster";
-  const setTier = (t: PersonaTier) => {
-    const next = new URLSearchParams(params);
-    next.set("tier", t);
-    setParams(next, { replace: true });
-  };
-  return [tier, setTier];
-}
+/* Persona — one hook for the whole app (account-derived; admin-only "View as"). */
+export { usePersona } from "@/components/app/persona";
 
 /* ------------------------------------------------------------------ */
 /* Tools — locked registry (biz.md S3), merged with live `tools` rows  */

@@ -1,6 +1,6 @@
 /**
  * /app — App shell + persona "Today" dashboards (app.md).
- * Four variants driven by the demo persona state (?tier=): Farmer
+ * Four variants driven by the account persona (usePersona; admins may "View as"): Farmer
  * (mobile-first, offline-first), Roaster (pipeline), Shop (margin desk),
  * Consumer (Trust-home). One platform, four lenses — only accent + content
  * swap on persona change; layout stays identical in structure.
@@ -102,10 +102,10 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
   ];
 
   const actions = [
-    { label: "LOG HARVEST", icon: Sprout, to: "/app/biz?tier=farmer&tool=harvest-log" },
-    { label: "PLOT MAP", icon: Map, to: "/app/biz?tier=farmer&tool=plot-map" },
-    { label: "PRICE CHECK", icon: CloudUpload, to: "/app/biz?tier=farmer&tool=price-benchmark" },
-    { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST LOGIN", to: "/app/learn?tier=farmer&first=1" },
+    { label: "LOG HARVEST", icon: Sprout, to: "/app/biz?tool=harvest-log" },
+    { label: "PLOT MAP", icon: Map, to: "/app/biz?tool=plot-map" },
+    { label: "PRICE CHECK", icon: CloudUpload, to: "/app/biz?tool=price-benchmark" },
+    { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST LOGIN", to: "/app/learn?first=1" },
   ];
 
   /* floor tracker geometry — scale $2.50 … $4.50 */
@@ -134,7 +134,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
         </p>
         {!synced && (
           <Link
-            to={queued.harvest ? "/app/biz?tier=farmer&tool=harvest-log&tab=odk-form" : "/app/learn?tier=farmer"}
+            to={queued.harvest ? "/app/biz?tool=harvest-log&tab=odk-form" : "/app/learn"}
             className="shrink-0 border border-[var(--parchment)] px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment"
           >
             SYNC NOW →
@@ -673,7 +673,7 @@ function ShopToday({
                     @{r.author} · HASH {r.hash}
                   </p>
                   <Link
-                    to="/app/biz?tier=shop&tool=review-aggregation"
+                    to="/app/biz?tool=review-aggregation"
                     className="mt-1 inline-block font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
                     style={{ color: accent }}
                   >
@@ -685,7 +685,7 @@ function ShopToday({
           </Block>
           <Block delay={0.32}>
             <Link
-              to="/app/biz?tier=shop&tool=qr-generator"
+              to="/app/biz?tool=qr-generator"
               className="flex w-full items-center justify-center gap-2 border px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
               style={{ borderColor: accent, color: accent }}
             >

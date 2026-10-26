@@ -118,6 +118,12 @@ export async function loadRows<T extends Row>(
       /* fall through to local */
     }
   }
+  // Signed-in members never get sample rows from the local mirror (Phase 1, decision 3):
+  // only their own not-yet-synced writes. Signed out, the mirror is the labelled preview.
+  if (await sessionUserId()) {
+    const pending = new Set(readPending(table));
+    return { rows: (readLocal<T>(table) ?? []).filter((r) => pending.has(r.id)), mode: "LOCAL" };
+  }
   const local = readLocal<T>(table);
   if (local) return { rows: local, mode: "LOCAL" };
   writeLocal(table, seed);

@@ -53,6 +53,8 @@ Each tier **inherits** the tools of the tiers upstream of it (read-only, shown a
 | **Shop / Bar** | navy `#1a3a6b` | Buy verified, tell the story, keep the margin | 12 | 6 farmer + 8 roaster tools |
 | **Consumer** | purple `#5b3a8b` | Know where it came from, who made it, that it's real | — (transparency, not tools) | Trust only |
 
+**Which persona you see (Phase 1):** your persona comes from your account (`accounts.persona_tier`). In-app links carry no `?tier=`, and `?tier=` is ignored for members. Only platform admins get a persona switcher, labelled **VIEW AS (ADMIN)**. Signed-out visitors can still preview a persona with `?tier=`. The rule lives in `src/lib/persona.ts` (`resolvePersona`), and a single `usePersona()` hook uses it.
+
 Persona how-to guides: [Farmer](docs/personas/farmer.md) · [Roaster/Distiller](docs/personas/roaster.md) · [Shop/Bar](docs/personas/shop.md) · [Consumer](docs/personas/consumer.md).
 
 ---
@@ -346,6 +348,14 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 - Shown on **Home** (`NEW ON THE LEDGER`, before the closing CTA), each **Door** (`NEW BEHIND THIS DOOR`), the **Today** page (`NEW FOR YOU`, per persona), and **Pricing** (`NEW TOOLS · NO NEW CARD`, no new plan card). Footer gains FUNNEL and CIRCLES.
 - `scripts/newFeatures.test.ts` checks every link is a real route, nothing links the admin console, and nothing claims earning for switched-off programs.
 
+### Phase 1 — identity and data safety
+- **Persona from the account.** See *The four personas*. The two `usePersona` hooks are now one, and the three public switchers (AppNav chip, AppSurface chip row, PersonaSwitcher) render only for admins.
+- **Tools start empty.** When you're signed in, every business tool writes as your own profile (`useBusinessId`, `src/lib/owner.ts`). Tools never write under The Ledger Café, Meridian Roast Works or a seed farmer, and feed posts are authored by your own profile. If you have no profile yet, tools refuse to write. Signed-in lists show only your rows. Sample rows are no longer mixed in from the local mirror.
+- **Demo data (`is_demo`).** The 12 seed profiles and the 11 demo login accounts are flagged in `profiles.is_demo` and `accounts.is_demo`. RLS (RESTRICTIVE `demo_hidden` policies plus `map_pins()`) hides them and their content from everyone except admins, so they don't appear on the map, in lists, in directories, on `/p/` pages or in the feed. Admins see an oxblood **DEMO** label. Referral code `DEMOAFF1` is paused.
+- **Delete all demo data.** Admin console → *Demo data*. You type `DELETE DEMO DATA` to confirm, which runs the `admin_purge_demo` RPC. See [docs/demo-data.md](docs/demo-data.md) for how it treats the hash-chained trust log: `transparency_log` is never modified, and purged rows are recorded as tombstones.
+- **Tenant RLS.** On the 24 tenant tables, sample rows (`account_id is null`) were readable by anyone. Now only admins can read them. Members read only their own rows. Open `with check (true)` write policies on profiles, plots, harvest logs, listings, reviews, menu items and the roaster catalog now require writing as your own profile.
+- **Orders privacy.** Orders used to be world-readable. Now only the buyer, the account that placed the order (or the order-cycle owner), the listing's seller and admins can read one. Service-role paths such as webhooks and edge functions, and the `SECURITY DEFINER` RPCs, are unchanged. `spaces_read` now actually matches space members.
+
 ---
 
 ## Tests, build and deploy
@@ -376,6 +386,10 @@ SQL migrations live in `supabase/migrations/` (timestamped, additive and idempot
 | `20261128000000_partner_program.sql` | Partner program, `billing_invoices`, funnel ledger |
 | `20261129000000_admin_console.sql` | Admin console RPCs and audit |
 | `20261130000000_circles_phase1.sql` | Cupper Pro Circles phase 1 |
+| `20261204000000_identity_demo_flags_tenant_rls.sql` | `is_demo` flags, demo hiding, `DEMOAFF1` paused, tenant RLS, rehoming real rows saved under sample businesses (Phase 1) |
+| `20261205000000_admin_purge_demo.sql` | `admin_demo_summary` / `admin_purge_demo` and `demo_purge_tombstones` (Phase 1) |
+| `20261206000000_public_write_tightening.sql` | Closes open public write policies (Phase 1) |
+| `20261207000000_orders_read_privacy.sql` | Orders readable only by buyer, writing account, listing seller and admins; `spaces_read` membership fix (Phase 1) |
 
 As of 2026-10-25 every migration above is recorded in the hosted project's `supabase_migrations.schema_migrations`.
 

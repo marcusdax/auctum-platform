@@ -13,6 +13,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
+import { useBusinessId } from "@/lib/owner";
+import { FARMER_HIEU } from "@/lib/oss-seeds";
 import { sha256Hex } from "@/lib/hash";
 
 /* ================================================================== */
@@ -239,8 +241,13 @@ async function selectTable<T>(table: string): Promise<T[] | null> {
 /* ================================================================== */
 
 export function HarvestLogTool({ accent }: { accent: string }) {
-  const [plots, setPlots] = useState<Plot[]>([]);
-  const [logs, setLogs] = useState<HarvestLog[]>([]);
+  // members log against their own plots, as themselves; signed out, the sample farm (preview)
+  const bizId = useBusinessId(FARMER_HIEU);
+  const sample = bizId === FARMER_HIEU;
+  const [allPlots, setPlots] = useState<Plot[]>([]);
+  const plots = sample ? allPlots : allPlots.filter((p) => p.owner_id === bizId);
+  const [allLogs, setLogs] = useState<HarvestLog[]>([]);
+  const logs = sample ? allLogs : allLogs.filter((l) => l.owner_id === bizId);
   const [offline, setOffline] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [receipt, setReceipt] = useState<string | null>(null);
@@ -267,9 +274,10 @@ export function HarvestLogTool({ accent }: { accent: string }) {
     const weight = num(form.weight);
     if (!form.plotId || !form.date || weight === null || !(weight > 0)) return null;
     const plot = plots.find((p) => p.id === form.plotId);
+    if (!sample && !bizId) return null;
     const payload = {
       plot_id: form.plotId,
-      owner_id: plot?.owner_id ?? null,
+      owner_id: sample ? plot?.owner_id ?? null : bizId,
       harvest_date: form.date,
       weight_kg: weight,
       moisture_pct: num(form.moisture),

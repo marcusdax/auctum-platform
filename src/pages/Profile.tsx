@@ -17,6 +17,7 @@ import { SellerProducts } from "@/components/business/BusinessSuite";
 import ProfileLinks from "@/components/ProfileLinks";
 import AffiliateLinksBlock from "@/components/AffiliateLinksBlock";
 import { LocationLink } from "@/components/map/Location";
+import DemoPill from "@/components/app/DemoPill";
 
 /* ---------------- featured plate / narrative config per handle ---------------- */
 
@@ -323,6 +324,7 @@ export default function ProfilePage() {
             >
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tier.color }} aria-hidden="true" />
               {tier.label}
+              {profile.is_demo && <DemoPill />}
             </p>
             <h1 className="statement mt-4 text-4xl text-ink md:text-6xl lg:text-[64px]">
               <WordReveal text={`${profile.display_name}.`} />

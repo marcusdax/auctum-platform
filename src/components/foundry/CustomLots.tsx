@@ -204,10 +204,10 @@ export function GroupSellBoard({ accent }: { accent: string }) {
         moves through harvest, fermentation (with signed QC checks), drying and milling, shipping and receipt — every stage on the ledger.
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
-        <Link to="/app/biz?tier=roaster&tool=cooperative-purchase" className={`border px-3 py-1.5 ${mono} font-medium`} style={{ borderColor: accent, color: accent }}>
+        <Link to="/app/biz?tool=cooperative-purchase" className={`border px-3 py-1.5 ${mono} font-medium`} style={{ borderColor: accent, color: accent }}>
           JOIN AS A ROASTER →
         </Link>
-        <Link to="/app/biz?tier=shop&tool=procurement-ledger&tab=co-op-purchase" className={`border px-3 py-1.5 ${mono} font-medium`} style={{ borderColor: accent, color: accent }}>
+        <Link to="/app/biz?tool=procurement-ledger&tab=co-op-purchase" className={`border px-3 py-1.5 ${mono} font-medium`} style={{ borderColor: accent, color: accent }}>
           JOIN AS A SHOP →
         </Link>
       </div>

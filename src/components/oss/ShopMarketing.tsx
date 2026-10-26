@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTable } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
+import { NO_BUSINESS, useBusinessId } from "@/lib/owner";
 import { useAuth } from "@/lib/auth";
 import {
   SEED_AUTOMATIONS,
@@ -180,6 +181,7 @@ function useEmailQueue(enabled: boolean) {
 /* ================================================================== */
 
 export function Campaigns() {
+  const bizId = useBusinessId(SHOP_ID);
   const subs = useTable<Subscriber>("subscribers", SEED_SUBSCRIBERS, { column: "created_at" });
   const camps = useTable<Campaign>("campaigns", SEED_CAMPAIGNS, { column: "created_at" });
   const dels = useTable<CampaignDelivery>("campaign_deliveries", SEED_DELIVERIES);
@@ -199,7 +201,7 @@ export function Campaigns() {
   const live = !!user && subs.mode === "LIVE" && camps.mode === "LIVE";
   const queue = useEmailQueue(live);
 
-  const shopSubs = subs.rows.filter((s) => s.shop_id === SHOP_ID);
+  const shopSubs = subs.rows.filter((s) => s.shop_id === bizId);
   const segCounts = useMemo(() => Object.fromEntries(SEGMENTS.map(([k]) => [k, shopSubs.filter((s) => inSegment(s, k)).length])), [shopSubs]);
 
   const addSub = async (e: React.FormEvent) => {
@@ -217,7 +219,8 @@ export function Campaigns() {
     } catch {
       return setErr("ATTRIBUTES MUST BE A JSON OBJECT, E.G. {\"visits\": 3}.");
     }
-    await subs.insert({ shop_id: SHOP_ID, email, name: sf.name.trim(), status: "unconfirmed", attribs: { ...attribs, last_visit: attribs.last_visit ?? new Date().toISOString().slice(0, 10) }, created_at: new Date().toISOString() });
+    if (!bizId) return setErr(NO_BUSINESS);
+    await subs.insert({ shop_id: bizId, email, name: sf.name.trim(), status: "unconfirmed", attribs: { ...attribs, last_visit: attribs.last_visit ?? new Date().toISOString().slice(0, 10) }, created_at: new Date().toISOString() });
     setSf({ name: "", email: "", attribs: '{"favorite": "", "visits": 1, "spend": 0}' });
     if (live) {
       // the database queued the confirmation email; deliver it now
@@ -242,7 +245,8 @@ export function Campaigns() {
     setMsg(null);
     if (!cf.name.trim() || !cf.subject.trim() || !cf.body.trim()) return setErr("NAME, SUBJECT AND BODY ARE REQUIRED.");
     if (editId === "new") {
-      const row = await camps.insert({ shop_id: SHOP_ID, name: cf.name.trim(), subject: cf.subject.trim(), body: cf.body, segment: cf.segment, status: "draft", send_at: null, sent_count: 0, created_at: new Date().toISOString() });
+      if (!bizId) return setErr(NO_BUSINESS);
+      const row = await camps.insert({ shop_id: bizId, name: cf.name.trim(), subject: cf.subject.trim(), body: cf.body, segment: cf.segment, status: "draft", send_at: null, sent_count: 0, created_at: new Date().toISOString() });
       setEditId(row.id);
     } else if (editId) {
       await camps.update(editId, { name: cf.name.trim(), subject: cf.subject.trim(), body: cf.body, segment: cf.segment });
@@ -538,6 +542,7 @@ interface RunRow {
 }
 
 export function Automations() {
+  const bizId = useBusinessId(SHOP_ID);
   const autos = useTable<Automation>("automations", SEED_AUTOMATIONS, { column: "created_at" });
   const camps = useTable<Campaign>("campaigns", SEED_CAMPAIGNS, { column: "created_at" });
   const subs = useTable<Subscriber>("subscribers", SEED_SUBSCRIBERS);
@@ -618,7 +623,7 @@ export function Automations() {
   const execute = () => {
     if (!auto) return;
     const rows: RunRow[] = subs.rows
-      .filter((s) => s.shop_id === SHOP_ID && triggerMatches(auto, s))
+      .filter((s) => s.shop_id === bizId && triggerMatches(auto, s))
       .map((s) => {
         const path: string[] = [];
         let points = leadScore(s);
@@ -651,7 +656,8 @@ export function Automations() {
 
   const createAutomation = async () => {
     if (!newName.trim()) return;
-    const row = await autos.insert({ shop_id: SHOP_ID, name: newName.trim(), trigger: "subscribed", nodes: [], active: false, created_at: new Date().toISOString() });
+    if (!bizId) return;
+    const row = await autos.insert({ shop_id: bizId, name: newName.trim(), trigger: "subscribed", nodes: [], active: false, created_at: new Date().toISOString() });
     setSel(row.id);
     setNewName("");
     setRun(null);
@@ -849,6 +855,7 @@ const STAGES: [CrmStage, string][] = [
 ];
 
 export function Crm() {
+  const bizId = useBusinessId(SHOP_ID);
   const contacts = useTable<CrmContact>("crm_contacts", SEED_CRM_CONTACTS, { column: "created_at" });
   const acts = useTable<CrmActivity>("crm_activities", SEED_CRM_ACTIVITIES, { column: "created_at" });
   const subs = useTable<Subscriber>("subscribers", SEED_SUBSCRIBERS);
@@ -862,7 +869,7 @@ export function Crm() {
   const rotting = (c: CrmContact) => daysSince(c.last_activity_at, now) > STAGE_ROTTING_DAYS[c.stage];
   // signed in on a live database: the account's own contacts (RLS); otherwise the demo shop
   const server = contacts.mode === "LIVE" && !!user;
-  const mine = server ? contacts.rows.filter((c) => c.account_id === user!.id) : contacts.rows.filter((c) => c.shop_id === SHOP_ID);
+  const mine = server ? contacts.rows.filter((c) => c.account_id === user!.id) : contacts.rows.filter((c) => c.shop_id === bizId);
   const cur = mine.find((c) => c.id === open) ?? null;
 
   const move = async (c: CrmContact, dir: -1 | 1) => {
@@ -882,7 +889,8 @@ export function Crm() {
     const dupe = mine.find((c) => (nf.phone && c.phone?.replace(/\D/g, "") === nf.phone.replace(/\D/g, "")) || (nf.email && c.email?.toLowerCase() === nf.email.toLowerCase()));
     if (dupe) return setErr(`MATCHES EXISTING CONTACT ${dupe.name.toUpperCase()} — OPEN THAT RECORD INSTEAD.`);
     const at = new Date().toISOString();
-    const row = await contacts.insert({ shop_id: SHOP_ID, name: nf.name.trim(), phone: nf.phone.trim() || null, email: nf.email.trim() || null, stage: nf.stage, last_activity_at: at, created_at: at });
+    if (!bizId) return setErr(NO_BUSINESS);
+    const row = await contacts.insert({ shop_id: bizId, name: nf.name.trim(), phone: nf.phone.trim() || null, email: nf.email.trim() || null, stage: nf.stage, last_activity_at: at, created_at: at });
     setNf({ name: "", phone: "", email: "", stage: "first_visit" });
     setOpen(row.id);
   };

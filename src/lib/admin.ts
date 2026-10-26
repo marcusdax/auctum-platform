@@ -12,7 +12,11 @@ export const ADMIN_SECTIONS = [
   ["moderation", "Moderation"],
   ["users", "Users & roles"],
   ["health", "Platform health"],
+  ["demo", "Demo data"],
 ] as const;
+
+/** Typed confirmation required by admin_purge_demo (must match the SQL). */
+export const PURGE_DEMO_CONFIRM = "DELETE DEMO DATA";
 export type AdminSection = (typeof ADMIN_SECTIONS)[number][0];
 
 export function sectionFrom(raw: string | null): AdminSection {

@@ -17,10 +17,10 @@ import {
   followProfile,
   postFeedPost,
   readSessionJSON,
-  resolveProfileId,
   writeSessionJSON,
 } from "@/components/app/communityWrites";
 import TrustStrip from "@/components/TrustStrip";
+import DemoPill from "@/components/app/DemoPill";
 import WaxSeal from "@/components/WaxSeal";
 import SpacesHub from "@/components/social/SpacesHub";
 import CommonsStream from "@/components/social/CommonsStream";
@@ -56,6 +56,8 @@ interface FeedItem {
   lotCode?: string;
   artifact: Artifact;
   savedBy: string;
+  /** sample / demo content — only admins ever receive it; shown with a DEMO label */
+  demo?: boolean;
 }
 
 const PLATE_BY_TIER: Record<PersonaTier, string> = {
@@ -195,6 +197,7 @@ function liveItems(posts: FeedPost[], profiles: Profile[]): FeedItem[] {
       id: `live-${p.id}`,
       authorHandle: p.author_handle,
       authorName: author?.display_name ?? p.author_handle,
+      demo: author?.is_demo === true,
       authorTier: author?.persona_tier ?? p.persona_tier,
       plate: PLATE_BY_TIER[author?.persona_tier ?? p.persona_tier],
       time: new Date(p.created_at).toLocaleDateString("en-GB", {
@@ -467,7 +470,7 @@ function Composer({
         )}
         {postType !== "cupping_score" && tier === "roaster" && (
           <Link
-            to="/app/biz?tier=roaster&tool=marketing-composer"
+            to="/app/biz?tool=marketing-composer"
             className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
             style={{ color: accent }}
           >
@@ -722,7 +725,7 @@ function PostCard({
             loading="lazy"
           />
           <div>
-            <p className="font-display text-lg leading-tight text-ink">{item.authorName}</p>
+            <p className="font-display text-lg leading-tight text-ink">{item.authorName}{item.demo && <DemoPill />}</p>
             <p className="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate">
               <span style={{ color: tierColor }}>{TIER_LABELS[item.authorTier]}</span> · {item.time} · {item.topic}
             </p>
@@ -840,11 +843,11 @@ function PostCard({
 
 /* every entry opens the lesson or tool that holds it */
 const BANK_ENTRIES = [
-  { index: "01", title: "Fermentation & roast recipes, versioned", tag: "RECIPES · REFERENCE", to: "/app/biz?tier=roaster&tool=recipe-versioning" },
-  { index: "02", title: "Reading your True Price Receipt", tag: "PRIMER · TRACK D2", to: "/app/learn?tier=farmer&module=D2" },
-  { index: "03", title: "Moisture & drying — field guide", tag: "FIELD · TRACK D5", to: "/app/learn?tier=farmer&module=D5" },
-  { index: "04", title: "The five tiers, worked at the edge", tag: "LEDGER · TRACK D4", to: "/app/learn?tier=farmer&module=D4" },
-  { index: "05", title: "Collector pass-through, on one page", tag: "COLLECTORS · TRACK D8", to: "/app/learn?tier=farmer&module=D8" },
+  { index: "01", title: "Fermentation & roast recipes, versioned", tag: "RECIPES · REFERENCE", to: "/app/biz?tool=recipe-versioning" },
+  { index: "02", title: "Reading your True Price Receipt", tag: "PRIMER · TRACK D2", to: "/app/learn?module=D2" },
+  { index: "03", title: "Moisture & drying — field guide", tag: "FIELD · TRACK D5", to: "/app/learn?module=D5" },
+  { index: "04", title: "The five tiers, worked at the edge", tag: "LEDGER · TRACK D4", to: "/app/learn?module=D4" },
+  { index: "05", title: "Collector pass-through, on one page", tag: "COLLECTORS · TRACK D8", to: "/app/learn?module=D8" },
 ];
 
 function KnowledgeBankRail({ accent }: { accent: string }) {
@@ -1014,7 +1017,7 @@ function ArtifactDrawer({
             <div className="p-4">
               <p className="font-display text-xl text-ink">{item.title}</p>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-                {item.authorName} · {item.time}
+                {item.authorName} · {item.time}{item.demo && <DemoPill />}
               </p>
               <p className="mt-3 text-sm leading-relaxed text-ink">{item.body}</p>
               {item.artifact === "harvest" && <HarvestTable />}
@@ -1104,22 +1107,12 @@ export default function Feed() {
   const [localPosts, setLocalPosts] = useState<FeedItem[]>([]);
   /* follow graph persists per session; writes go to Supabase `follows` */
   const [following, setFollowing] = useState<Set<string>>(
-    () => new Set(readSessionJSON<string[]>("auctum:follows", ["toi-nguyen", "hana-choi"]))
+    () => new Set(readSessionJSON<string[]>("auctum:follows", []))
   );
   const [drawerItem, setDrawerItem] = useState<FeedItem | null>(null);
   const [stamp, setStamp] = useState<{ note: string; ok: boolean } | null>(null);
-  const [authorId, setAuthorId] = useState<string | null>(null);
-
-  /* demo persona identity for authored writes — null author_id is allowed */
-  useEffect(() => {
-    let alive = true;
-    resolveProfileId().then((id) => {
-      if (alive) setAuthorId(id);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  /* author = the signed-in account's own profile (never a seeded profile); null when signed out */
+  const { profileId: authorId, isAdmin } = useAuth();
 
   const toggleFollow = (handle: string) => {
     setFollowing((prev) => {
@@ -1144,10 +1137,11 @@ export default function Feed() {
   const visibleFilters = FILTERS.filter((f) => !(tier === "consumer" && f.key === "farmers"));
 
   const allItems = useMemo(() => {
-    const items = [...localPosts, ...artifactPosts(profiles, lots), ...liveItems(posts, profiles)];
+    // sample artifact posts are demo content: admins only (Phase 1, decision 2)
+    const items = [...localPosts, ...(isAdmin ? artifactPosts(profiles, lots).map((i) => ({ ...i, demo: true })) : []), ...liveItems(posts, profiles)];
     if (tier === "consumer") return items.filter((i) => i.authorTier !== "farmer");
     return items;
-  }, [localPosts, profiles, lots, posts, tier]);
+  }, [localPosts, profiles, lots, posts, tier, isAdmin]);
 
   const filtered = allItems.filter((i) => {
     switch (filter) {
