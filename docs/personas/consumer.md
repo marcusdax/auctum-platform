@@ -78,3 +78,6 @@ Open **Settings** from your account page (or `/app/settings`). There you can upl
 
 ## The map
 Market → MAP shows farms, roasters and cafés. Filter to verified origins to see farms backed by mapped plots and verified badges. You are hidden from the map unless you choose to appear (Settings → MAP LOCATION).
+
+## Sample data and the full guide
+The illustrated guide is at **auctum.coffee/guides/cupper.pdf** (all guides: **auctum.coffee/guides**). Empty tools link to it.

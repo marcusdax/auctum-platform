@@ -149,3 +149,7 @@ Open **Settings** from your account page (or `/app/settings`). There you can upl
 
 ## Your pin on the map
 Settings → MAP LOCATION. Use your phone's GPS, tap the map, or use the centre of your mapped plots. Choose area (≈ 5 km, the default), exact, or hidden. Your pin shows **VERIFIED ORIGIN** once you have mapped plots and a lot with a verified origin badge — buyers can filter for exactly that.
+
+## Sample data and the full guide
+Farm records has **Load sample data**: three sample log entries. **Remove sample data** deletes exactly those rows. Samples never reach your public log or your checklist.
+The illustrated guide is at **auctum.coffee/guides/farmer.pdf** (all guides: **auctum.coffee/guides**). Empty tools link to it.

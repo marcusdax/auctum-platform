@@ -39,6 +39,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // files (guide PDFs, the APK) are not the app shell: never cache them as "/"
+  if (/\.(pdf|apk)$/.test(url.pathname)) return;
+
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)

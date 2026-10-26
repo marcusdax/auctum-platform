@@ -53,7 +53,7 @@ Each tier **inherits** the tools of the tiers upstream of it (read-only, shown a
 | **Shop / Bar** | navy `#1a3a6b` | Buy verified, tell the story, keep the margin | 12 | 6 farmer + 8 roaster tools |
 | **Consumer** | purple `#5b3a8b` | Know where it came from, who made it, that it's real | — (transparency, not tools) | Trust only |
 
-**Which persona you see (Phase 1):** your persona comes from your account (`accounts.persona_tier`). In-app links carry no `?tier=`, and `?tier=` is ignored for members. Only platform admins get a persona switcher, labelled **VIEW AS (ADMIN)**. Signed-out visitors can still preview a persona with `?tier=`. The rule lives in `src/lib/persona.ts` (`resolvePersona`), and a single `usePersona()` hook uses it.
+**Which persona you see (Phase 1):** your persona comes from your account (`accounts.persona_tier`). In-app links carry no `?tier=`, and `?tier=` is ignored for members. Only platform admins get a persona switcher, labelled **VIEW AS (ADMIN)**. Signed-out visitors don't pick a persona: they get read-only previews of Market, Learn and Map, and every tool shows the members-only gate. The rule lives in `src/lib/persona.ts` (`resolvePersona`), and a single `usePersona()` hook uses it.
 
 Persona how-to guides: [Farmer](docs/personas/farmer.md) · [Roaster/Distiller](docs/personas/roaster.md) · [Shop/Bar](docs/personas/shop.md) · [Consumer](docs/personas/consumer.md).
 
@@ -391,6 +391,7 @@ SQL migrations live in `supabase/migrations/` (timestamped, additive and idempot
 | `20261206000000_public_write_tightening.sql` | Closes open public write policies (Phase 1) |
 | `20261207000000_orders_read_privacy.sql` | Orders readable only by buyer, writing account, listing seller and admins; `spaces_read` membership fix (Phase 1) |
 | `20261208000000_onboarding.sql` | `onboarding_steps`, `my_onboarding()` for the getting-started checklist; `menu_items` owner write (incl. delete) and anon write grants removed (Phase 3) |
+| `20261209000000_sample_data.sql` | `is_sample` on recipes, recipe_versions, farm_logs, crm_contacts; `load_sample_data` / `remove_sample_data`; samples skip the transparency log and the checklist; recipe writes limited to the owner (Phase 3 follow-up) |
 
 As of 2026-10-26 every migration above is recorded in the hosted project's `supabase_migrations.schema_migrations`.
 
@@ -521,3 +522,10 @@ Play-installed app shows a browser URL bar. Verify with
 - **Roast profiles** list only your own recipes (they were reading everyone's), with an "Add your first recipe" step. **Load sample profile** stays and only parses the bundled `.alog` into the preview; nothing is saved until you chain it.
 - **My circle on phones**: a small **More** button above the six-item bottom bar opens My circle, Map, Account & billing, Settings, Pricing and Get the app.
 - Tests: `scripts/onboarding.test.ts`.
+
+### Phase 3 follow-up: sample data, more empty states, hosted guides
+- **Load sample data / Remove sample data** in three tools where a sample teaches the tool: **Roast profiles** (one recipe with two versions to diff), **Farm records** (three log entries) and **CRM** (three contacts at different stages). Samples are the member's own rows flagged `is_sample`, labelled "Sample ·", and `remove_sample_data()` deletes exactly those rows. Sample rows never enter the public transparency log and never tick a getting-started step. Sample roast versions are the only roast versions that can be deleted.
+- **Recipe writes tightened.** `recipes` and `recipe_versions` accepted inserts for any owner. Members can now only write their own recipes and versions, and signed-out visitors can't write at all.
+- **More empty states** with the same `ToolEmpty` component: the Feed (follow producers), My circle (no home circle yet; a new circle with no members), Market seller views (buyer requests to quote, custom lot sells, your custom-lot pipeline, which no longer shows example lots to members).
+- **User guides on the site.** The five persona guides and the overview brochure are hosted as PDFs at **/guides** (`public/guides/*.pdf`, compressed copies of the Drive versions). Empty states link to the matching guide. Internal docs (the README copy, demo accounts) are not hosted. The service worker no longer caches PDF or APK navigations as the app shell.
+- Tests: `scripts/samples.test.ts`.

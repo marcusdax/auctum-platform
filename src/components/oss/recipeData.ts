@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 export interface Recipe {
   id: string;
   name: string;
+  is_sample?: boolean;
 }
 export interface Version {
   id: string;
@@ -30,12 +31,14 @@ export function useRecipeData() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [versions, setVersions] = useState<Version[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [tick, setTick] = useState(0);
+  const reload = () => setTick((t) => t + 1);
   useEffect(() => {
     let cancelled = false;
     if (!profileId) return;
     void (async () => {
       try {
-        const r = await supabase.from("recipes").select("id,name").eq("owner_id", profileId).order("created_at");
+        const r = await supabase.from("recipes").select("id,name,is_sample").eq("owner_id", profileId).order("created_at");
         const ids = ((r.data as Recipe[] | null) ?? []).map((x) => x.id);
         const v = ids.length
           ? await supabase.from("recipe_versions").select("*").in("recipe_id", ids).order("version", { ascending: true })
@@ -52,7 +55,7 @@ export function useRecipeData() {
     return () => {
       cancelled = true;
     };
-  }, [profileId]);
+  }, [profileId, tick]);
   const createRecipe = async (name: string): Promise<string | null> => {
     if (!profileId || !name.trim()) return null;
     const { data, error } = await supabase.from("recipes").insert({ name: name.trim(), owner_id: profileId }).select("id,name").single();
@@ -60,6 +63,6 @@ export function useRecipeData() {
     setRecipes((rs) => [...rs, data as Recipe]);
     return (data as Recipe).id;
   };
-  return { recipes, versions, setVersions, loaded, createRecipe };
+  return { recipes, versions, setVersions, loaded, createRecipe, reload };
 }
 

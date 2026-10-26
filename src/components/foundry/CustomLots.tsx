@@ -23,6 +23,8 @@ import {
 import { advanceLot, createOffer, type PipelineData } from "@/lib/fermentLab";
 import { usePipeline } from "@/lib/usePipeline";
 import { Field, FormError, SelectInput, TextInput } from "@/components/primitives/biztools";
+import ToolEmpty from "@/components/app/ToolEmpty";
+import GuideLink from "@/components/app/GuideLink";
 
 const mono = "font-mono text-[10px] uppercase tracking-[0.14em]";
 
@@ -60,7 +62,8 @@ export function CustomLotPipeline({ accent, scope = "all" }: { accent: string; s
     if (!data) return [];
     const role = (l: CustomLot): "farmer" | "buyer" | "other" =>
       l.farmer_account_id === userId ? "farmer" : data.myProfile && data.commits.some((c) => c.listing_id === l.listing_id && c.buyer_id === data.myProfile) ? "buyer" : "other";
-    const lots = data.live && data.lots.length ? data.lots : EXAMPLE_CUSTOM_LOTS;
+    // members' own pipeline never shows the example lots (Phase 3 follow-up)
+    const lots = data.live && data.lots.length ? data.lots : scope === "mine" ? [] : EXAMPLE_CUSTOM_LOTS;
     return lots
       .map((l) => ({ l, role: l.example ? ("other" as const) : role(l), checks: data.checks.filter((c) => c.custom_lot_id === l.id) }))
       .filter((r) => scope === "all" || r.l.example || r.role !== "other");
@@ -84,7 +87,9 @@ export function CustomLotPipeline({ accent, scope = "all" }: { accent: string; s
     }
   };
 
-  if (!data) return <p className={`${mono} text-slate`}>READING CUSTOM LOTS…</p>;
+  if (!data) return scope === "mine" ? <ToolEmpty loading what="" action="" /> : <p className={`${mono} text-slate`}>READING CUSTOM LOTS…</p>;
+  if (scope === "mine" && rows.length === 0)
+    return <ToolEmpty what="Custom lots you sell or commit to show here, stage by stage from cherry to cup, each stage a ledger entry." action="Browse custom lot sells" to="/app/market?tab=groupsell" extra={<GuideLink guide="roaster" />} />;
   return (
     <div>
       <p className="caption">
@@ -242,14 +247,14 @@ export function GroupSellBoard({ accent }: { accent: string }) {
           );
         })}
         {data && sells.length === 0 && (
-          <li className={`border border-dashed border-[var(--hairline)] p-4 ${mono} text-slate`}>
-            {data.live ? "NO OPEN GROUP SELLS YET — FARMERS OPEN THE FIRST BELOW." : "GROUP SELLS GO LIVE WHEN THE CUSTOM-LOT MIGRATION IS APPLIED."}
+          <li>
+            <ToolEmpty what={data.live ? "No open group sells yet. Farmers open a custom lot sell from a harvest; roasters and shops commit kilos to it." : "Group sells go live when the custom-lot migration is applied."} action={isFarmer && user ? "Open the first sell" : "Follow farms to hear when one opens"} {...(isFarmer && user ? { onAction: () => { const el = document.querySelector<HTMLElement>("[data-groupsell-form] input"); el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus(); } } : { to: "/app/map" })} extra={<GuideLink guide="farmer" />} />
           </li>
         )}
       </ul>
 
       {isFarmer && user ? (
-        <form onSubmit={submit} className="mt-6 grid grid-cols-2 gap-3 border border-[var(--hairline)] p-4">
+        <form data-groupsell-form onSubmit={submit} className="mt-6 grid grid-cols-2 gap-3 border border-[var(--hairline)] p-4">
           <p className={`col-span-2 ${mono} font-medium`} style={{ color: accent }}>
             OPEN A GROUP SELL — CUSTOM EXPERIMENTAL LOT
           </p>

@@ -10,6 +10,9 @@
  *    any two versions plus a curve overlay with ΔBT at matched time points.
  */
 import ToolEmpty from "@/components/app/ToolEmpty";
+import SampleData from "@/components/app/SampleData";
+import { hasSample } from "@/lib/sampleData";
+import GuideLink from "@/components/app/GuideLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { readAlog, sampleCurve, type RoastProfile } from "@/lib/alog";
@@ -70,7 +73,7 @@ export async function chainRoast(recipeId: string, prof: RoastProfile, latest: V
 }
 
 export function ArtisanImport() {
-  const { recipes, versions, setVersions, loaded, createRecipe } = useRecipeData();
+  const { recipes, versions, setVersions, loaded, createRecipe, reload } = useRecipeData();
   const [newName, setNewName] = useState("");
   const [pickedRecipe, setRecipeId] = useState("");
   const [profile, setProfile] = useState<RoastProfile | null>(null);
@@ -183,9 +186,10 @@ export function ArtisanImport() {
           what="Roast profiles turn your Artisan curves into versioned, chained recipes. Name your first recipe, then import a .alog (or load the sample profile to see how it works — nothing is saved until you chain it)."
           action="Add your first recipe"
           onAction={() => void createRecipe(newName || "My first roast")}
-          extra={<In aria-label="Recipe name" placeholder="Recipe name, e.g. House espresso" value={newName} onChange={(e) => setNewName(e.target.value)} className="mt-3 max-w-[300px]" />}
+          extra={<><In aria-label="Recipe name" placeholder="Recipe name, e.g. House espresso" value={newName} onChange={(e) => setNewName(e.target.value)} className="mt-3 max-w-[300px]" /><GuideLink guide="roaster" /></>}
         />
       )}
+      {loaded && (recipes.length === 0 || hasSample(recipes)) && <SampleData set="roast" present={hasSample(recipes)} onChange={reload} />}
       <div
         onDragOver={(e) => {
           e.preventDefault();
