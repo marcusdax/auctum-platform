@@ -27,13 +27,19 @@ import CommonsStream from "@/components/social/CommonsStream";
 import { useSearchParams } from "react-router-dom";
 import { FeedForSale } from "@/components/business/BusinessSuite";
 import type { FeedPost, Lot, PersonaTier, Profile, TrustBadge } from "@/lib/fallback-data";
+import { useAuth } from "@/lib/auth";
+import { cuppingQuickScore, isCertifiedCupper, type CuppingGroup } from "@/lib/social/api";
+import CuppingScorecardForm from "@/components/social/CuppingScorecardForm";
+import { defaultScores, totalOf, type ScoreState } from "@/lib/social/scorecard";
+import CuppingScoreCard from "@/components/social/CuppingScoreCard";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /* ---------------------------------------------------------------- model */
 
-/** the five post types (assignment) */
-type PostType = "story" | "knowledge" | "branded" | "update" | "question";
+/** the five post types (assignment), plus a certified cupper's quick score — a real cupping_groups
+ *  record (convened, scored, closed in one step), not a feed_posts row; see Composer's cupping branch. */
+type PostType = "story" | "knowledge" | "branded" | "update" | "question" | "cupping_score";
 type Artifact = "harvest" | "cupping" | "story" | "groupbuy" | "course" | null;
 
 interface FeedItem {
@@ -93,6 +99,7 @@ const TOPIC_BY_TYPE: Record<PostType, string> = {
   branded: "BRANDED",
   update: "UPDATE",
   question: "QUESTION",
+  cupping_score: "CUPPING SCORE",
 };
 
 /** Bundled artifact posts (feed.md §S3) — the realized proof, always present. */
@@ -244,6 +251,7 @@ function Composer({
   onPost: (item: FeedItem, note: string, ok: boolean) => void;
 }) {
   const accent = TIER_COLORS[tier];
+  const { user } = useAuth();
   // /app/feed?mention=<handle> (from a profile) starts the post with the mention
   const [text, setText] = useState(() => {
     const m = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("mention");
@@ -253,10 +261,30 @@ function Composer({
   const [scope, setScope] = useState<string>("all");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [attached, setAttached] = useState<Lot | null>(null);
-  const [withScorecard, setWithScorecard] = useState(false);
   const typeRef = useRef<HTMLSelectElement>(null);
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // the cupping scorecard — a certified cupper's quick solo score, chained into the real cupping
+  // pipeline (cupping_quick_score), never into feed_posts; see submitScorecard below
+  const [certified, setCertified] = useState<boolean | null>(null);
+  const [cScores, setCScores] = useState<ScoreState>(() => defaultScores());
+  const [cDesc, setCDesc] = useState("");
+  const [cNotes, setCNotes] = useState("");
+  const [cResult, setCResult] = useState<CuppingGroup | null>(null);
+  const [cBusy, setCBusy] = useState(false);
+  const [cErr, setCErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user) {
+      setCertified(null);
+      return;
+    }
+    let alive = true;
+    void isCertifiedCupper(user.id).then((c) => alive && setCertified(c)).catch(() => alive && setCertified(false));
+    return () => {
+      alive = false;
+    };
+  }, [user]);
 
   /* consumers read and follow — businesses write (feed.md S2) */
   if (tier === "consumer") {
@@ -270,10 +298,7 @@ function Composer({
   const attachedBadges = attached ? badges.filter((b) => b.lot_id === attached.id) : [];
 
   const submit = async () => {
-    const scorecard = withScorecard && attached ? `
-
-Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"} (three-cup average, unrounded).` : "";
-    const body = (text.trim() + scorecard).trim();
+    const body = text.trim();
     if (!body || busy) return;
     setBusy(true);
     /* optimistic render at the top of the feed — the ledger write follows */
@@ -302,8 +327,50 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
     onPost(item, res.note, res.ok);
     setText("");
     setAttached(null);
-    setWithScorecard(false);
     setBusy(false);
+  };
+
+  // cupping_quick_score convenes, scores and closes a real (one-cupper) cupping_groups record in one
+  // call — it lands on the lot's public ledger and offers itself to the farmer's and roaster's spaces,
+  // same as a full panel (SPRINT-PLAN: cupping, lot tagging). Never writes feed_posts.
+  const submitScorecard = async () => {
+    if (!attached || cBusy) return;
+    setCBusy(true);
+    setCErr(null);
+    try {
+      const g = await cuppingQuickScore({
+        lot: attached.id,
+        scores: cScores,
+        descriptors: cDesc.split(",").map((x) => x.trim()).filter(Boolean),
+        notes: cNotes,
+      });
+      setCResult(g);
+      const total = totalOf(cScores).toFixed(2);
+      const item: FeedItem = {
+        id: `local-${Date.now()}`,
+        authorHandle: "you",
+        authorName: "Your desk",
+        authorTier: tier,
+        plate: PLATE_BY_TIER[tier],
+        time: "JUST NOW",
+        topic: "CUPPING SCORE",
+        type: "cupping_score",
+        title: `Cupped LOT ${attached.lot_code} — ${total}.`,
+        body: `Scorecard — LOT ${attached.lot_code} · ${total}${cDesc.trim() ? ` · ${cDesc.trim()}` : ""}`,
+        lotCode: attached.lot_code,
+        artifact: "cupping",
+        savedBy: "SAVED BY 0 — BE THE FIRST",
+      };
+      onPost(item, "Logged to the lot's public ledger.", true);
+      setAttached(null);
+      setCScores(defaultScores());
+      setCDesc("");
+      setCNotes("");
+    } catch (e) {
+      setCErr((e as Error).message);
+    } finally {
+      setCBusy(false);
+    }
   };
 
   return (
@@ -314,19 +381,21 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
     >
       {/* attached lot injects its TrustStrip into the post (feed.md S2) */}
       {attached && <TrustStrip badges={attachedBadges} subjectId={`LOT ${attached.lot_code}`} />}
-      <div className="flex items-start gap-3 px-4 pt-4">
-        <WaxSeal variant="light" size={36} spinning={false} />
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          rows={2}
-          placeholder="Write it down, or it did not happen…"
-          className="w-full resize-none bg-transparent font-display text-lg italic text-ink placeholder:text-slate focus:outline-none"
-          aria-label="Compose a post"
-        />
-      </div>
+      {postType !== "cupping_score" && (
+        <div className="flex items-start gap-3 px-4 pt-4">
+          <WaxSeal variant="light" size={36} spinning={false} />
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            rows={2}
+            placeholder="Write it down, or it did not happen…"
+            className="w-full resize-none bg-transparent font-display text-lg italic text-ink placeholder:text-slate focus:outline-none"
+            aria-label="Compose a post"
+          />
+        </div>
+      )}
       {/* tier-color hairline draws under the input on focus */}
       <motion.span
         className="mx-4 block h-px origin-left"
@@ -336,7 +405,7 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
         aria-hidden="true"
       />
       {/* post type + persona scope — the composer's ledger controls */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-1 pt-3">
         <label className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
           TYPE
           <select
@@ -346,28 +415,30 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
             className="border border-[var(--hairline)] bg-transparent px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
             aria-label="Post type"
           >
-            {(["story", "knowledge", "branded", "update", "question"] as PostType[]).map((t) => (
+            {(["story", "knowledge", "branded", "update", "question", "cupping_score"] as PostType[]).map((t) => (
               <option key={t} value={t}>
                 {TOPIC_BY_TYPE[t]}
               </option>
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-          SCOPE
-          <select
-            value={scope}
-            onChange={(e) => setScope(e.target.value)}
-            className="border border-[var(--hairline)] bg-transparent px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
-            aria-label="Persona scope"
-          >
-            {["all", "farmers", "roasters", "shops"].map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
+        {postType !== "cupping_score" && (
+          <label className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+            SCOPE
+            <select
+              value={scope}
+              onChange={(e) => setScope(e.target.value)}
+              className="border border-[var(--hairline)] bg-transparent px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
+              aria-label="Persona scope"
+            >
+              {["all", "farmers", "roasters", "shops"].map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
         <button
@@ -376,32 +447,25 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
           className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
           style={{ color: attached ? accent : "var(--oxblood)" }}
         >
-          {attached ? `LOT ${attached.lot_code} ATTACHED ×` : "ATTACH LOT →"}
+          {attached ? `LOT ${attached.lot_code} ATTACHED ×` : postType === "cupping_score" ? "PICK THE LOT TO SCORE →" : "ATTACH LOT →"}
         </button>
-        {/* the scorecard rides with an attached lot — pick one first */}
-        <button
-          type="button"
-          onClick={() => (attached ? setWithScorecard((v) => !v) : setPickerOpen(true))}
-          className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] hover:text-ink"
-          style={{ color: withScorecard ? accent : "var(--slate)" }}
-        >
-          {withScorecard && attached ? `SCORECARD LOT ${attached.lot_code} ATTACHED ×` : attached ? "ATTACH SCORECARD" : "ATTACH SCORECARD — PICK A LOT →"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            typeRef.current?.focus();
-            try {
-              typeRef.current?.showPicker?.();
-            } catch {
-              /* showPicker needs a user gesture in some browsers — focus is enough */
-            }
-          }}
-          className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate hover:text-ink"
-        >
-          TAG TOPIC — {TOPIC_BY_TYPE[postType]}
-        </button>
-        {tier === "roaster" && (
+        {postType !== "cupping_score" && (
+          <button
+            type="button"
+            onClick={() => {
+              typeRef.current?.focus();
+              try {
+                typeRef.current?.showPicker?.();
+              } catch {
+                /* showPicker needs a user gesture in some browsers — focus is enough */
+              }
+            }}
+            className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate hover:text-ink"
+          >
+            TAG TOPIC — {TOPIC_BY_TYPE[postType]}
+          </button>
+        )}
+        {postType !== "cupping_score" && tier === "roaster" && (
           <Link
             to="/app/biz?tier=roaster&tool=marketing-composer"
             className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
@@ -410,16 +474,69 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
             BRANDED POST COMPOSER →
           </Link>
         )}
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!text.trim() || busy}
-          className="ml-auto border px-4 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40"
-          style={{ borderColor: accent, color: accent }}
-        >
-          {busy ? "WRITING…" : "WRITE IT DOWN"}
-        </button>
+        {postType !== "cupping_score" && (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!text.trim() || busy}
+            className="ml-auto border px-4 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40"
+            style={{ borderColor: accent, color: accent }}
+          >
+            {busy ? "WRITING…" : "WRITE IT DOWN"}
+          </button>
+        )}
       </div>
+
+      {/* cupping score — a certified cupper's quick solo scorecard on the attached lot; see
+          submitScorecard. Carries the Auctum seal; same card shown on /scan/:lot and in CuppingGroups. */}
+      {postType === "cupping_score" && (
+        <div className="border-t border-[var(--hairline)] px-4 py-3">
+          {!user ? (
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+              <Link to="/account" className="underline">SIGN IN</Link> TO LOG A CUPPING SCORE.
+            </p>
+          ) : !attached ? (
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">PICK A LOT ABOVE TO SCORE IT.</p>
+          ) : certified === null ? null : !certified ? (
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+              CERTIFIED CUPPERS LOG SCORES. <Link to="/app/learn" className="underline">EARN A CUPPER CREDENTIAL IN LEARN →</Link>
+            </p>
+          ) : (
+            <>
+              <CuppingScorecardForm
+                scores={cScores}
+                onChange={setCScores}
+                descriptors={cDesc}
+                onDescriptors={setCDesc}
+                notes={cNotes}
+                onNotes={setCNotes}
+                accent={accent}
+                lotName={`${attached.name} — LOT ${attached.lot_code}`}
+              />
+              <div className="mt-3 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void submitScorecard()}
+                  disabled={cBusy}
+                  className="border px-4 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40"
+                  style={{ borderColor: accent, color: accent }}
+                >
+                  {cBusy ? "WRITING…" : "WRITE IT DOWN"}
+                </button>
+                {cErr && <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood">{cErr}</span>}
+              </div>
+            </>
+          )}
+          {cResult && (
+            <div className="mt-4 border-t border-[var(--hairline)] pt-4">
+              <p className="caption">LOGGED — ON THE LOT'S PUBLIC LEDGER</p>
+              <div className="mt-2">
+                <CuppingScoreCard group={cResult} accent={accent} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* lot picker drawer */}
       <AnimatePresence>

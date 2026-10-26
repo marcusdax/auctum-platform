@@ -239,6 +239,12 @@ export const cuppingStart = (id: string) => rpc<string>("cupping_group_start", {
 export const cuppingSubmit = (id: string, scores: Record<string, number>, descriptors: string[], notes: string) =>
   rpc<{ total: number }>("cupping_submit", { p_group: id, p_scores: scores, p_descriptors: descriptors, p_notes: notes });
 export const cuppingClose = (id: string) => rpc<CuppingResult>("cupping_group_close", { p_group: id });
+/** A certified cupper's own solo score, logged and closed in one step (convene → start → submit → close
+ *  chained server-side with max 1 seat) — the "CUPPING SCORE" ledger option and anywhere else a quick
+ *  score belongs. Same consequences as a full panel: lands on the lot's public ledger, gets its own space,
+ *  offered to the farmer's and roaster's spaces. Returns the closed group (ready for CuppingScoreCard). */
+export const cuppingQuickScore = (a: { lot: string; scores: Record<string, number>; descriptors?: string[]; notes?: string; name?: string }) =>
+  rpc<CuppingGroup>("cupping_quick_score", { p_lot: a.lot, p_scores: a.scores, p_descriptors: a.descriptors ?? [], p_notes: a.notes ?? "", p_name: a.name ?? null });
 export const cuppingDecide = (linkId: string, accept: boolean) => rpc<string>("cupping_link_decide", { p_link: linkId, p_accept: accept });
 export const roasterSearch = (q: string) => rpc<MemberCard[]>("roaster_search", { p_q: q });
 
