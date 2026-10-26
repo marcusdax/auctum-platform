@@ -13,6 +13,7 @@ const LINKS = [
   { to: "/funnel", label: "SALES FUNNEL" },
   { to: "/circle", label: "CIRCLES" },
   { to: "/learn", label: "LEARN" },
+  { to: "/download", label: "GET THE APP" },
 ];
 
 /**
