@@ -7,11 +7,11 @@
  * Supabase requests are never cached here; the app's own offline queues
  * handle writes.
  */
-const SHELL = "auctum-shell-v1";
+const SHELL = "auctum-shell-v2";
 const LEARN = "auctum-learn-v1";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/index.html"])).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png"])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {

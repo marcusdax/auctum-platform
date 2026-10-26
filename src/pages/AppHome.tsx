@@ -31,6 +31,7 @@ import HashChainBlock from "@/components/HashChainBlock";
 import { ECONOMICS } from "@/lib/fallback-data";
 import type { Lot, PersonaTier, TrustBadge } from "@/lib/fallback-data";
 import { LocationLink } from "@/components/map/Location";
+import InstallPrompt from "@/components/InstallPrompt";
 
 const MotionLink = motion.create(Link);
 
@@ -878,6 +879,7 @@ export default function AppHome() {
   return (
     <AppScaffold primitive={primitive}>
       <main className="mx-auto max-w-[1296px] px-4 pb-16 pt-20 md:px-12 md:pt-16">
+        <InstallPrompt />
         <AnimatePresence mode="wait">
           <motion.div
             key={tier}

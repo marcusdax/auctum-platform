@@ -414,3 +414,19 @@ is merchant of record and handles refunds. Auctum's application fee is the marke
 plus an optional platform margin (unset). Farmers and consumers never pay Auctum fees and never need an account.
 All amounts come from the SQL `payment_quote`; the rail is off until `PAYMENTS_ENABLED=true`.
 Plan: [docs/payments/SPRINT-PLAN.md](docs/payments/SPRINT-PLAN.md).
+
+## Progressive Web App / Install
+
+AUCTUM is installable as a PWA (Android, desktop Chrome/Edge, iOS Safari).
+
+- **Manifest:** `public/manifest.webmanifest` (served as `application/manifest+json`, `no-cache` via `public/_headers`). Starts at `/app`, scope `/`, `display: standalone`, parchment `#F1F2EA` theme/background, shortcuts for Feed, Circles, Market, Learn.
+- **Icons:** `public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (20% safe padding), `public/apple-touch-icon.png` (180), `favicon.svg` / `favicon-32.png` — all rendered from `public/seal-auctum.svg`.
+- **Service worker:** `public/sw.js` (served `no-cache`). Navigations are network-first (new deploys show up immediately; cached shell only when offline); hashed `/assets/*` are cache-first. Bump `SHELL` version when changing precache contents.
+- **Install prompt:** `src/components/InstallPrompt.tsx` (in AppHome and Footer). Chromium: captures `beforeinstallprompt` and shows an *Install app* button. iOS Safari: shows *Share → Add to Home Screen* hint (iOS has no install API). Hidden when running standalone or after dismissal (`localStorage["auctum.install.dismissed"]`).
+- **Safe areas:** `viewport-fit=cover` + `.pt-safe` / `.pb-safe` utilities on the top navs and mobile bottom bar.
+
+**iOS notes:** no programmatic install prompt; Web Push only works on iOS/iPadOS 16.4+ *after* the app is added to the Home Screen; storage for non-installed sites may be evicted after ~7 days of no use.
+
+### Next phase — Play Store (Trusted Web Activity)
+
+Wrap the PWA with Bubblewrap / PWABuilder as a TWA for Google Play. Required future step: publish `public/.well-known/assetlinks.json` with the Android package name and the signing key SHA-256 fingerprint so Chrome verifies the domain and hides the URL bar.

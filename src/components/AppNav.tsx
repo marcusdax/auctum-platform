@@ -110,7 +110,7 @@ export default function AppNav() {
   return (
     <>
       {/* desktop left rail */}
-      <nav className="fixed bottom-0 left-0 top-0 z-50 hidden w-[72px] flex-col border-r border-[var(--hairline)] bg-[var(--parchment)] md:flex">
+      <nav className="fixed bottom-0 left-0 top-0 z-50 hidden w-[72px] flex-col pt-safe border-r border-[var(--hairline)] bg-[var(--parchment)] md:flex">
         {/* persona chip + demo switcher */}
         <div className="relative border-b border-[var(--hairline)] p-2">
           <button
@@ -166,7 +166,7 @@ export default function AppNav() {
       </nav>
 
       {/* mobile bottom bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 flex border-t border-[var(--hairline)] bg-[var(--parchment)] md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 flex pb-safe border-t border-[var(--hairline)] bg-[var(--parchment)] md:hidden">
         {items.map((p) =>
           p.disabled ? (
             <span

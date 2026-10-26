@@ -37,7 +37,7 @@ export default function MarketingNav() {
 
   return (
     <nav
-      className={`sticky top-0 z-50 border-b border-[var(--hairline)] bg-[var(--parchment)] transition-opacity duration-[400ms] ${
+      className={`sticky top-0 z-50 pt-safe border-b border-[var(--hairline)] bg-[var(--parchment)] transition-opacity duration-[400ms] ${
         mounted ? "opacity-100" : "opacity-0"
       }`}
     >
