@@ -124,9 +124,18 @@ async function transcribe(req: Request, env: Env, origin: string | null) {
   return jsonRes({ text: (r?.text ?? "").trim() }, 200, origin);
 }
 
+// Digital Asset Links for the Android TWA (coffee.auctum.app). Served by the worker so it is
+// guaranteed to be application/json even if the static-asset upload ever skips dot-directories.
+import assetLinks from "../public/.well-known/assetlinks.json";
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname === "/.well-known/assetlinks.json") {
+      return new Response(JSON.stringify(assetLinks, null, 2), {
+        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600" },
+      });
+    }
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     const origin = req.headers.get("Origin");
     if (req.method === "OPTIONS") return new Response(null, { headers: cors(origin) });

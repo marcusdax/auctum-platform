@@ -430,3 +430,44 @@ AUCTUM is installable as a PWA (Android, desktop Chrome/Edge, iOS Safari).
 ### Next phase — Play Store (Trusted Web Activity)
 
 Wrap the PWA with Bubblewrap / PWABuilder as a TWA for Google Play. Required future step: publish `public/.well-known/assetlinks.json` with the Android package name and the signing key SHA-256 fingerprint so Chrome verifies the domain and hides the URL bar.
+
+## Android app (Google Play, Trusted Web Activity)
+
+`android/` is a [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) TWA wrapper around the live PWA
+(`https://auctum.coffee/manifest.webmanifest`, start URL `/app?source=pwa`). Package id **`coffee.auctum.app`**, app name **AUCTUM**,
+minSdk 24, notification delegation enabled (`enableNotifications`). The config source of truth is `android/twa-manifest.json`.
+
+**Rebuild** (needs JDK 17 + Android SDK; point Bubblewrap at them in `~/.bubblewrap/config.json`):
+
+```bash
+cd android
+# bump appVersionCode / appVersionName in twa-manifest.json for every Play upload
+npx @bubblewrap/cli update          # regenerate the Gradle project from twa-manifest.json
+BUBBLEWRAP_KEYSTORE_PASSWORD=... BUBBLEWRAP_KEY_PASSWORD=... npx @bubblewrap/cli build
+# -> app-release-bundle.aab (upload to Play) + app-release-signed.apk (sideload testing)
+```
+
+Build outputs, `local.properties` and any keystore are git-ignored.
+
+**Signing keys are NOT in the repo.** The upload key lives on the build box at
+`/workspace/auctum-android-keys/auctum-upload.jks` (alias `upload`) with its password in
+`keystore-password.txt` beside it (both chmod 600). Back both up somewhere safe (password manager).
+If lost, request an upload-key reset in Play Console (Play App Signing keeps the real app-signing key).
+
+**Digital Asset Links.** `public/.well-known/assetlinks.json` lists the upload key SHA-256
+(`28:3C:45:…:1E:69`). It is served as `application/json` (see `public/_headers`) and the Worker also answers
+`/.well-known/assetlinks.json` directly (`run_worker_first` in `wrangler.jsonc`), so it is served even if the static-asset
+upload skipped dot-directories. **Once Play App Signing is enabled, copy the *App signing key* SHA-256 from
+Play Console → Test and release → App integrity and ADD it to `sha256_cert_fingerprints`** — otherwise the
+Play-installed app shows a browser URL bar. Verify with
+`https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://auctum.coffee&relation=delegate_permission/common.handle_all_urls`.
+
+**Play Console steps (owner must do these):**
+1. Register a Google Play developer account ($25 one-time, identity verification).
+2. Create app → name AUCTUM, default language English, App, Free.
+3. Store listing: 512×512 icon (`android/store_icon.png` or `public/icons/icon-512.png`), 1024×500 feature graphic,
+   at least 2 phone screenshots, short + full description, **privacy policy URL** (the site has no privacy page yet —
+   publish one, e.g. `https://auctum.coffee/privacy`, before submitting).
+4. App content: content rating questionnaire, data safety form (Supabase account data, assistant voice/text), target audience, ads declaration.
+5. Testing → Internal testing → create release → upload the `.aab` (accept Play App Signing) → add testers.
+6. Add the Play app-signing SHA-256 to `public/.well-known/assetlinks.json`, deploy, and re-verify.

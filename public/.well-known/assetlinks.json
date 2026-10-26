@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "coffee.auctum.app",
+      "sha256_cert_fingerprints": [
+        "28:3C:45:65:7B:80:CB:63:BB:53:C0:44:C1:20:19:2C:BE:41:2E:D8:44:53:8D:04:98:D9:26:18:13:2E:1E:69"
+      ]
+    }
+  }
+]
