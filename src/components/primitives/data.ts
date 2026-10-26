@@ -11,7 +11,6 @@ import { supabase } from "@/lib/supabase";
 import {
   FALLBACK_LOTS,
   FALLBACK_TRUST_BADGES,
-  FALLBACK_LISTINGS,
 } from "@/lib/fallback-data";
 import type {
   PersonaTier,
@@ -321,7 +320,7 @@ function adaptLive(
 }
 
 /** Fallback: realized proof lots from the scaffold + one unverified lot to exercise the Gate. */
-function fallbackLots(): MarketLot[] {
+export function fallbackLots(): MarketLot[] {
   const base: MarketLot[] = FALLBACK_LOTS.map((l) => ({
     id: l.id,
     code: l.lot_code,
@@ -367,7 +366,7 @@ function fallbackLots(): MarketLot[] {
   return base;
 }
 
-const FALLBACK_GROUP_BUYS: GroupBuy[] = [
+export const FALLBACK_GROUP_BUYS: GroupBuy[] = [
   {
     id: "gb-fallback-1",
     title: "Washed Robusta pool — five shops",
@@ -387,19 +386,17 @@ const FALLBACK_GROUP_BUYS: GroupBuy[] = [
   },
 ];
 
-const FALLBACK_CHERRY: CherryRow[] = [
+export const FALLBACK_CHERRY: CherryRow[] = [
   { id: "ch-1", name: "Đắk Lắk Harvest Pool", brixMin: 21, pricePerKg: 3.2, window: "COLLECTION FRI–SUN", lotId: null, cutoffSoon: true },
   { id: "ch-2", name: "Lạc Dương Cherry Intake", brixMin: 20, pricePerKg: 3.6, window: "COLLECTION SAT–MON", lotId: null, cutoffSoon: false },
 ];
 
+// Phase 2: the market shows REAL rows only (demo rows are hidden by RLS); no bundled
+// sample lots/group buys/cherry. Empty → the page's empty state invites sign-up.
+const EMPTY_MARKET: MarketData = { lots: [], groupBuys: [], cherry: [], listingCount: 0, loading: true };
+
 export function useMarketData(): MarketData {
-  const [data, setData] = useState<MarketData>({
-    lots: fallbackLots(),
-    groupBuys: FALLBACK_GROUP_BUYS,
-    cherry: FALLBACK_CHERRY,
-    listingCount: FALLBACK_LISTINGS.length,
-    loading: true,
-  });
+  const [data, setData] = useState<MarketData>(EMPTY_MARKET);
 
   useEffect(() => {
     let cancelled = false;
@@ -488,9 +485,9 @@ export function useMarketData(): MarketData {
 
         setData({
           lots: adapted,
-          groupBuys: groupBuys.length ? groupBuys : FALLBACK_GROUP_BUYS,
-          cherry: cherry.length ? [...cherry, ...FALLBACK_CHERRY.slice(1)] : FALLBACK_CHERRY,
-          listingCount: listings.length || FALLBACK_LISTINGS.length,
+          groupBuys,
+          cherry,
+          listingCount: listings.length,
           loading: false,
         });
       } catch {

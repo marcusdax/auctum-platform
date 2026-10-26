@@ -11,6 +11,9 @@ import FolioMark from "@/components/FolioMark";
 import { TIER_COLOR, TIER_LABEL } from "@/components/primitives/data";
 import type { PersonaTier } from "@/components/primitives/data";
 import { usePersonaSwitch } from "@/components/app/persona";
+import { useAuth } from "@/lib/auth";
+import { signupHref } from "@/lib/gate";
+import { Link, useLocation } from "react-router-dom";
 
 /* ---------------- AppSurface ---------------- */
 
@@ -25,13 +28,27 @@ interface AppSurfaceProps {
 
 export default function AppSurface({ folio, section, pillar, tier, onTier, children }: AppSurfaceProps) {
   const { canSwitch } = usePersonaSwitch();
+  const { user, loading } = useAuth();
+  const { pathname } = useLocation();
+  const anon = !loading && !user;
   return (
     <div className="relative min-h-[100dvh] bg-[var(--parchment)]">
-      <AppNav />
+      {!anon && <AppNav />}
       <PillarWatermark primitive={pillar} />
       <FolioMark folio={folio} section={section} />
-      <div className="px-4 pb-24 pt-12 md:pl-[104px] md:pr-12 md:pt-16">
+      <div className={`px-4 pb-24 pt-12 md:pr-12 md:pt-16 ${anon ? "md:pl-12" : "md:pl-[104px]"}`}>
         <div className="mx-auto max-w-[1296px]">
+          {anon && (
+            <div data-testid="public-preview" className="mb-10 flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] p-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate md:text-[11px]">
+                PUBLIC PREVIEW — READ ONLY. SIGN UP FREE TO BUY, COMMIT, POST AND TRACK PROGRESS.
+              </p>
+              <span className="flex gap-4 font-mono text-[11px] uppercase tracking-[0.14em]">
+                <Link to={signupHref(pathname)} className="text-ink underline">SIGN UP FREE →</Link>
+                <Link to={signupHref(pathname, "signin")} className="text-slate underline">SIGN IN</Link>
+              </span>
+            </div>
+          )}
           {/* admin-only "View as" chips — members never see a persona switcher */}
           {canSwitch && (
           <div className="mb-10 flex flex-wrap items-center gap-3">

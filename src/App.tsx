@@ -20,6 +20,9 @@ import { usePartnerAttribution } from "@/lib/usePartnerAttribution";
 import Learn from "@/pages/Learn";
 import Account from "@/pages/Account";
 import Copartner from "@/components/copartner/Copartner";
+import { RequireMember } from "@/components/app/SignInGate";
+import FunnelStory from "@/pages/marketing/FunnelStory";
+import CirclesStory from "@/pages/marketing/CirclesStory";
 import Settings from "@/pages/Settings";
 import MapPage from "@/pages/MapPage";
 import DigitalLink from "@/pages/DigitalLink";
@@ -71,30 +74,33 @@ export default function App() {
         <Route path="/doors" element={<Doors />} />
         <Route path="/trust" element={<Trust />} />
         <Route path="/pricing" element={<Pricing />} />
-        <Route path="/market" element={<Navigate to="/app/market" replace />} />
-        <Route path="/learn" element={<Navigate to="/app/learn" replace />} />
+        <Route path="/market" element={<Market />} />
+        <Route path="/learn" element={<Learn />} />
         <Route path="/stack" element={<Navigate to="/" replace />} />
         <Route path="/download" element={<Download />} />
         <Route path="/account" element={<Account />} />
-        <Route path="/app" element={<AppHome />} />
+        <Route path="/app" element={<RequireMember><AppHome /></RequireMember>} />
         <Route path="/app/feed" element={<Feed />} />
-        <Route path="/app/biz" element={<Biz />} />
+        <Route path="/app/biz" element={<RequireMember><Biz /></RequireMember>} />
         <Route path="/app/market" element={<Market />} />
-        <Route path="/app/funnel" element={<Funnel />} />
-        <Route path="/app/admin" element={<Admin />} />
-        <Route path="/app/circle" element={<CircleHome />} />
-        <Route path="/circle" element={<Navigate to="/app/circle" replace />} />
+        <Route path="/app/funnel" element={<RequireMember><Funnel /></RequireMember>} />
+        <Route path="/app/admin" element={<RequireMember><Admin /></RequireMember>} />
+        <Route path="/app/circle" element={<RequireMember><CircleHome /></RequireMember>} />
+        <Route path="/circle" element={<Navigate to="/circles" replace />} />
+        <Route path="/circles" element={<CirclesStory />} />
         <Route path="/c/:slug" element={<CircleLanding />} />
-        <Route path="/funnel" element={<Navigate to="/app/funnel" replace />} />
+        <Route path="/funnel" element={<FunnelStory />} />
+        <Route path="/sales-funnel" element={<Navigate to="/funnel" replace />} />
         <Route path="/app/learn" element={<Learn />} />
-        <Route path="/app/settings" element={<Settings />} />
+        <Route path="/app/settings" element={<RequireMember><Settings /></RequireMember>} />
         <Route path="/app/map" element={<MapPage />} />
-        <Route path="/map" element={<Navigate to="/app/map" replace />} />
+        <Route path="/map" element={<MapPage />} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
         <Route path="/p/:handle" element={<Profile />} />
         <Route path="/scan/:lot" element={<Scan />} />
         {/* GS1 Digital Link — what the QR on a retail bag encodes */}
         <Route path="/01/*" element={<DigitalLink />} />
+        <Route path="/app/*" element={<RequireMember><Stub name="Page not found." /></RequireMember>} />
         <Route path="*" element={<Stub name="Page not found." />} />
       </Routes>
       <Copartner />
