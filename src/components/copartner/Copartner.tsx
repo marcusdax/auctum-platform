@@ -306,7 +306,7 @@ export default function Copartner() {
           aria-label="Open the Auctum Copartner (drag to move; arrow keys move it too)"
         >
           <Seal color={accent} />
-          <span className="text-left">
+          <span className={`text-left ${location.pathname === "/" ? "sr-only md:not-sr-only" : ""}`}>
             <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>{mode === "simple" ? "ASK AUCTUM" : "COPARTNER"}</span>
             <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-slate sm:block">{mode === "simple" ? "FREE · TAP TO TALK" : "EXPERT GUIDE · SEED TO CUP"}</span>
           </span>

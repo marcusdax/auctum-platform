@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { parseDoor, homeRoute, signupHref, shareUrl, priceLine, foundingLine, DOORS, DOOR_INFO } from "../src/lib/openBox.ts";
+import { parseDoor, homeRoute, signupHref, shareUrl, priceLine, foundingLine, DOORS, DOOR_INFO, hasStoredSession } from "../src/lib/openBox.ts";
 
 test("/ routes signed-out visitors to the box and members to /app", () => {
   assert.equal(homeRoute({ signedIn: false, loading: false }), "box");
@@ -44,4 +44,11 @@ test("each door has six tools, its image and guide PDF exist; OG image + meta pr
   assert.ok(existsSync("public/og-image.jpg"));
   const html = readFileSync("index.html", "utf8");
   for (const m of ['name="description"', 'property="og:image"', 'name="twitter:card"']) assert.ok(html.includes(m), m);
+});
+
+test("stored Supabase session is detected synchronously (members skip the box flash)", () => {
+  const mk = (keys: string[]) => ({ length: keys.length, key: (i: number) => keys[i] ?? null });
+  assert.equal(hasStoredSession(mk(["sb-abc-auth-token"])), true);
+  assert.equal(hasStoredSession(mk(["auctum.install.dismissed"])), false);
+  assert.equal(hasStoredSession(null), false);
 });

@@ -362,7 +362,7 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 
 The top of the sales funnel for visitors who have never heard of AUCTUM, adapted from the brochure (`/guides/brochure.pdf`).
 
-- **Routing:** signed-out visitors get the page; signed-in members hitting `/` are redirected to their persona home `/app` (`homeRoute` in `src/lib/openBox.ts`).
+- **Routing:** signed-out visitors get the page; signed-in members hitting `/` are redirected to their persona home `/app` (`homeRoute` in `src/lib/openBox.ts`). If a stored Supabase session exists while auth is still loading (`hasStoredSession`), `/` renders nothing instead of flashing the box; signed-out visitors still see it immediately. On phones the floating *Ask Auctum* button is icon-only (label kept for screen readers) on `/` and the page has extra bottom padding so it doesn't cover content.
 - **Sections:** hook hero (*Your coffee business, in a box.*, "Open your box", "Download the brochure") → *Which door is yours?* picker (Farmer, Roaster, Café/Shop, Cupper + Partner/affiliate guide link) that opens the box with six tools, real prices from `src/lib/plans.ts`, the founding offer and why it pays → *Better together* farm→roastery→café→cup flow → *Facts you can check* ($3.00/lb floor, $0 to join for farmers and cuppers, no ads, verifiable ledger; no invented stats or testimonials) → `NEW ON THE LEDGER` → close (sign-up with the persona preselected, brochure + persona guide PDFs, share link + QR, /funnel, /circles, /download, /guides).
 - **Shareable:** the chosen door is in the URL, `/?door=farmer|roaster|shop|cupper` (aliases `cafe`, `consumer`).
 - **Motion:** framer-motion; `prefers-reduced-motion` gets fades only.

@@ -24,6 +24,13 @@ export function homeRoute(a: { signedIn: boolean; loading: boolean }): "box" | "
   return a.signedIn ? "app" : "box";
 }
 
+/** Synchronous hint that a Supabase session is stored (default key `sb-<ref>-auth-token`), so `/` can skip painting the box for members while auth loads. */
+export function hasStoredSession(store: Pick<Storage, "length" | "key"> | null | undefined): boolean {
+  if (!store) return false;
+  for (let i = 0; i < store.length; i++) if (/^sb-.+-auth-token$/.test(store.key(i) ?? "")) return true;
+  return false;
+}
+
 /** Sign-up persona value used by /account (cuppers are stored as the consumer tier). */
 export const signupPersona = (d: Door) => (d === "cupper" ? "consumer" : d);
 export const signupHref = (d: Door) => `/account?mode=signup&persona=${signupPersona(d)}`;

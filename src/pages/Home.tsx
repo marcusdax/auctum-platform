@@ -7,7 +7,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import QRCode from "qrcode";
 import { useAuth } from "@/lib/auth";
-import { DOORS, DOOR_INFO, parseDoor, homeRoute, signupHref, shareUrl, priceLine, foundingLine, type Door } from "@/lib/openBox";
+import { DOORS, DOOR_INFO, parseDoor, homeRoute, hasStoredSession, signupHref, shareUrl, priceLine, foundingLine, type Door } from "@/lib/openBox";
 import { GUIDES } from "@/lib/guides";
 import { NewOnAuctum } from "@/components/NewFeatures";
 import ReferralClaim from "@/components/ReferralClaim";
@@ -241,7 +241,7 @@ export function OpenBox() {
     if (door) document.getElementById("doors")?.scrollIntoView();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div ref={pickerRef}>
+    <div ref={pickerRef} className="pb-20 md:pb-0">
       <Hero onOpen={openPicker} />
       <div className="mx-auto max-w-[1296px] px-4 md:px-8"><ReferralClaim /></div>
       <Picker door={door} setDoor={setDoor} />
@@ -257,5 +257,6 @@ export default function Home() {
   const { user, loading } = useAuth();
   const r = homeRoute({ signedIn: !!user, loading });
   if (r === "app") return <Navigate to="/app" replace />;
+  if (r === "wait" && hasStoredSession(typeof window === "undefined" ? null : window.localStorage)) return null;
   return <OpenBox />;
 }
