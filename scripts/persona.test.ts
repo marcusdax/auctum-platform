@@ -77,3 +77,12 @@ test("migration 3: no open with-check-true writes remain", () => {
   assert.doesNotMatch(m3, /with check \(true\)/i);
   assert.equal((m3.match(/to authenticated/g) ?? []).length, 9);
 });
+
+test("migration 4: orders are private; spaces_read membership fixed", () => {
+  const m4 = read("supabase/migrations/20261207000000_orders_read_privacy.sql");
+  assert.match(m4, /drop policy if exists "own orders read"/);
+  assert.match(m4, /buyer_id = public\.auth_profile_id\(\)/);
+  assert.match(m4, /l\.seller_id = public\.auth_profile_id\(\)/);
+  assert.match(m4, /m\.space_id = spaces\.id/);
+  assert.doesNotMatch(m4, /m\.space_id = m\.id/);
+});

@@ -354,6 +354,7 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 - **Demo data (`is_demo`).** The 12 seed profiles and the 11 demo login accounts are flagged in `profiles.is_demo` and `accounts.is_demo`. RLS (RESTRICTIVE `demo_hidden` policies plus `map_pins()`) hides them and their content from everyone except admins, so they don't appear on the map, in lists, in directories, on `/p/` pages or in the feed. Admins see an oxblood **DEMO** label. Referral code `DEMOAFF1` is paused.
 - **Delete all demo data.** Admin console → *Demo data*. You type `DELETE DEMO DATA` to confirm, which runs the `admin_purge_demo` RPC. See [docs/demo-data.md](docs/demo-data.md) for how it treats the hash-chained trust log: `transparency_log` is never modified, and purged rows are recorded as tombstones.
 - **Tenant RLS.** On the 24 tenant tables, sample rows (`account_id is null`) were readable by anyone. Now only admins can read them. Members read only their own rows. Open `with check (true)` write policies on profiles, plots, harvest logs, listings, reviews, menu items and the roaster catalog now require writing as your own profile.
+- **Orders privacy.** Orders used to be world-readable. Now only the buyer, the account that placed the order (or the order-cycle owner), the listing's seller and admins can read one. Service-role paths such as webhooks and edge functions, and the `SECURITY DEFINER` RPCs, are unchanged. `spaces_read` now actually matches space members.
 
 ---
 
@@ -388,6 +389,7 @@ SQL migrations live in `supabase/migrations/` (timestamped, additive and idempot
 | `20261204000000_identity_demo_flags_tenant_rls.sql` | `is_demo` flags, demo hiding, `DEMOAFF1` paused, tenant RLS, rehoming real rows saved under sample businesses (Phase 1) |
 | `20261205000000_admin_purge_demo.sql` | `admin_demo_summary` / `admin_purge_demo` and `demo_purge_tombstones` (Phase 1) |
 | `20261206000000_public_write_tightening.sql` | Closes open public write policies (Phase 1) |
+| `20261207000000_orders_read_privacy.sql` | Orders readable only by buyer, writing account, listing seller and admins; `spaces_read` membership fix (Phase 1) |
 
 As of 2026-10-25 every migration above is recorded in the hosted project's `supabase_migrations.schema_migrations`.
 
