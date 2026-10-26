@@ -11,6 +11,9 @@
  *              per-stage rotting windows, activity timeline, stage moves.
  */
 import ToolEmpty from "@/components/app/ToolEmpty";
+import SampleData from "@/components/app/SampleData";
+import { hasSample } from "@/lib/sampleData";
+import GuideLink from "@/components/app/GuideLink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTable } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
@@ -910,7 +913,8 @@ export function Crm() {
 
   return (
     <div>
-      {(!contacts.loaded || contacts.rows.length === 0) && <ToolEmpty loading={!contacts.loaded} what="Your customer and buyer list: stages, notes, tasks and quotes in one place." action="Add your first customer" />}
+      {(!contacts.loaded || contacts.rows.length === 0) && <ToolEmpty loading={!contacts.loaded} what="Your customer and buyer list: stages, notes, tasks and quotes in one place." action="Add your first customer" extra={<GuideLink guide="shop" />} />}
+      {contacts.loaded && (contacts.rows.length === 0 || hasSample(contacts.rows as { is_sample?: boolean }[])) && <SampleData set="crm" present={hasSample(contacts.rows as { is_sample?: boolean }[])} onChange={() => void contacts.reload()} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>CUSTOMER PIPELINE — {mine.length} CONTACTS · {mine.filter(rotting).length} ROTTING</Cap>
         <ModeNote mode={contacts.mode} table="crm_contacts" />

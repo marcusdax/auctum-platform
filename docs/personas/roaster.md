@@ -136,3 +136,7 @@ Recipe Versioning → CROASTER LIVE. Pair a Croaster (an inexpensive open-source
 
 ## Card payments
 Settings → Getting paid → **CONNECT STRIPE**. You get your own Stripe account (you are merchant of record; refunds and disputes are handled in your Stripe dashboard). Buyers then see **PAY ONLINE** on your invoices and orders, and group-buy members pay their balance to you when you coordinate a cycle. Auctum keeps its marketplace fee from each card payment (shown in Settings); Stripe's processing fee comes out of your Stripe balance. Paid in cash or by bank? Mark the invoice paid, or seal the wholesale order with **PAID OFF-PLATFORM → SEAL**.
+
+## Sample data and the full guide
+Roast profiles has **Load sample data**: one sample recipe with two versions so you can try the diff and Flavor Foundry. **Remove sample data** deletes exactly those rows. Samples never reach your public log or your checklist.
+The illustrated guide is at **auctum.coffee/guides/roaster.pdf** (all guides: **auctum.coffee/guides**). Empty tools link to it.

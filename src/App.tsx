@@ -27,6 +27,7 @@ import Settings from "@/pages/Settings";
 import MapPage from "@/pages/MapPage";
 import DigitalLink from "@/pages/DigitalLink";
 import Download from "@/pages/Download";
+import Guides from "@/pages/Guides";
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="/learn" element={<Learn />} />
         <Route path="/stack" element={<Navigate to="/" replace />} />
         <Route path="/download" element={<Download />} />
+        <Route path="/guides" element={<Guides />} />
         <Route path="/account" element={<Account />} />
         <Route path="/app" element={<RequireMember><AppHome /></RequireMember>} />
         <Route path="/app/feed" element={<Feed />} />

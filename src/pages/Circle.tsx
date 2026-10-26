@@ -16,6 +16,8 @@ import {
 } from "@/lib/circles";
 import type { CircleRole } from "@/lib/circles";
 import { MemberBox, OwnerBoxConsole } from "@/components/circles/HouseBox";
+import ToolEmpty from "@/components/app/ToolEmpty";
+import GuideLink from "@/components/app/GuideLink";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const btn = "border border-[var(--hairline)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-ink hover:border-ink disabled:opacity-40";
@@ -110,6 +112,9 @@ function OwnerConsole({ circle }: { circle: Json }) {
       <p className="mt-2 break-all font-mono text-sm text-ink">{link}</p>
       <button className={`${btn} mt-2`} onClick={() => void navigator.clipboard?.writeText(link)}>COPY LINK</button>
       <p className="mt-2 text-sm text-slate">{CIRCLE_SHARE_DISCLOSURE}</p>
+      {s && !s.members && (
+        <ToolEmpty what="No members yet. Share your circle link at the counter, on table cards and with your regulars; each one who joins and keeps Cupper Pro earns you bill credit." action="Copy your circle link" onAction={() => void navigator.clipboard?.writeText(link)} extra={<GuideLink guide="partner" />} />
+      )}
       {s && (
         <p className="mt-3 text-sm text-ink">
           {s.members} members · {s.cuppers} certified · referrals pending {s.referrals?.pending ?? 0}, qualified {s.referrals?.qualified ?? 0}, under review {s.referrals?.held ?? 0} · bill credit {fmtMoney(s.credit_cents ?? 0)}
@@ -166,7 +171,7 @@ export default function CircleHome() {
                   {mine?.next_switch_at && <p className="mt-1 text-sm text-slate">You can switch circles from {new Date(mine.next_switch_at).toLocaleDateString()}.</p>}
                 </>
               ) : (
-                <p className="mt-2 text-sm text-slate">You have not joined a circle. Ask your coffee shop or roaster for their circle link.</p>
+                mine === null && !err ? <ToolEmpty loading what="" action="" /> : <ToolEmpty what="You have not joined a circle. A circle is your café's or roaster's tasting group: shared cuppings, a house box and member pricing. Ask them for their circle link." action="See how circles work" to="/circles" extra={<GuideLink guide="cupper" />} />
               )}
             </section>
             {home && <MemberBox />}

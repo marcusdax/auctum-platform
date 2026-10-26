@@ -40,6 +40,7 @@ export default function Footer() {
                 ["SALES FUNNEL", "/funnel"],
                 ["CIRCLES", "/circles"],
                 ["GET THE APP", "/download"],
+                ["USER GUIDES", "/guides"],
               ].map(([label, to]) => (
                 <li key={label}>
                   <Link

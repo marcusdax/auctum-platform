@@ -32,6 +32,9 @@ import { cuppingQuickScore, isCertifiedCupper, type CuppingGroup } from "@/lib/s
 import CuppingScorecardForm from "@/components/social/CuppingScorecardForm";
 import { defaultScores, totalOf, type ScoreState } from "@/lib/social/scorecard";
 import CuppingScoreCard from "@/components/social/CuppingScoreCard";
+import ToolEmpty from "@/components/app/ToolEmpty";
+import GuideLink from "@/components/app/GuideLink";
+import { guideForTier } from "@/lib/guides";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -1310,9 +1313,12 @@ export default function Feed() {
                   </motion.div>
                 ))}
                 {filtered.length === 0 && (
-                  <p className="border-t border-[var(--hairline)] py-10 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-slate">
-                    NOTHING WRITTEN HERE YET — FOLLOW THE CHAIN.
-                  </p>
+                  <ToolEmpty
+                    what="Your feed shows harvest logs, cuppings and stories from the farms, roasters and shops you follow, and posts in your spaces. Follow a few to fill it."
+                    action="Find producers to follow"
+                    to="/app/map"
+                    extra={<GuideLink guide={guideForTier(tier)} />}
+                  />
                 )}
               </motion.div>
             </AnimatePresence>

@@ -172,3 +172,7 @@ Add your product's barcode (GTIN / EAN-13) in Biz → products, or the barcode f
 
 ## Card payments
 Connect Stripe in Settings → Getting paid to take card payments on your invoices and online orders — the money goes straight to your own Stripe account. Buying green or roasted coffee? **PAY ONLINE** appears on invoices from sellers who take cards (Market → My orders). Buyers never pay Auctum fees.
+
+## Sample data and the full guide
+The CRM has **Load sample data**: three sample contacts at different stages. **Remove sample data** deletes exactly those rows, and samples never tick your checklist.
+The illustrated guide is at **auctum.coffee/guides/shop.pdf** (all guides: **auctum.coffee/guides**). Empty tools link to it.
