@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
+import InstallPrompt from "@/components/InstallPrompt";
 
 /**
  * §5.13 Footer — ink background, four columns + colophon.
@@ -92,6 +93,7 @@ export default function Footer() {
           </div>
         </div>
 
+        <InstallPrompt tone="dark" />
         {/* colophon */}
         <div className="mt-16 flex items-center justify-between gap-6 border-t border-[var(--hairline-dark)] pt-6">
           <p className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-[var(--sage)]">

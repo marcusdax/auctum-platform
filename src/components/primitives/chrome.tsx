@@ -169,7 +169,7 @@ export function Drawer({ open, onClose, kicker, accent = "var(--oxblood)", child
           }`}
         style={{ transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}
       >
-        <header className="sticky top-0 z-10 flex h-12 items-center justify-between border-b border-[var(--hairline)] bg-[var(--parchment)] px-4 md:px-6">
+        <header className="sticky top-0 z-10 flex h-12 box-content pt-safe items-center justify-between border-b border-[var(--hairline)] bg-[var(--parchment)] px-4 md:px-6">
           <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: accent }}>
             {kicker}
           </span>
@@ -209,7 +209,7 @@ export function FullCanvas({ open, onClose, kicker, accent = "var(--oxblood)", c
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--parchment)]">
-      <header className="sticky top-0 z-10 flex h-12 items-center justify-between border-b border-[var(--hairline)] bg-[var(--parchment)] px-4 md:px-8">
+      <header className="sticky top-0 z-10 flex h-12 box-content pt-safe items-center justify-between border-b border-[var(--hairline)] bg-[var(--parchment)] px-4 md:px-8">
         <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: accent }}>
           {kicker}
         </span>
