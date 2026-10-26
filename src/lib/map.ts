@@ -38,7 +38,7 @@ export const PERSONA_PIN: Record<PersonaTier, { color: string; label: string }> 
 export const pinHandle = (p: MapPin) => slugify(p.displayName || p.name);
 
 // bundled demo pins (the hosted demo profiles), so the map works for visitors and offline
-const DEMO: MapPin[] = [
+export const DEMO_PINS: MapPin[] = [
   ["demo-vuong", "Vương Family Farm", "Hiếu Vương", "farmer", 12.0, 108.4, "Lạc Dương, Lâm Đồng, Vietnam", true, [["lot-002", "Java Arabica 24-031"]]],
   ["demo-toi", "Future Farm", "Tôi Nguyễn", "farmer", 12.65, 108.05, "Đắk Lắk, Vietnam", true, [["lot-001", "Fine Robusta 24-017"]]],
   ["demo-hana", "96B Project", "Hana Choi", "farmer", 12.7, 108.05, "Đắk Lắk, Vietnam", true, [["lot-003", "Robusta 25-096B"]]],
@@ -66,9 +66,10 @@ export async function fetchPins(): Promise<{ pins: MapPin[]; live: boolean }> {
       return cache;
     }
   } catch {
-    /* fall back to the demo pins */
+    /* unreachable: show an empty map rather than demo pins */
   }
-  cache = { at: Date.now(), pins: DEMO, live: false };
+  // Phase 2: public previews show real data only — never the bundled demo pins
+  cache = { at: Date.now(), pins: [], live: false };
   return cache;
 }
 

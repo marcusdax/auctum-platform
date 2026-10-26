@@ -499,3 +499,10 @@ Play-installed app shows a browser URL bar. Verify with
 4. App content: content rating questionnaire, data safety form (Supabase account data, assistant voice/text), target audience, ads declaration.
 5. Testing → Internal testing → create release → upload the `.aab` (accept Play App Signing) → add testers.
 6. Add the Play app-signing SHA-256 to `public/.well-known/assetlinks.json`, deploy, and re-verify.
+
+### Phase 2: public previews and the sign-in gate
+- **Public, read-only previews**: `/market`, `/learn` and `/map` (and their `/app/*` twins plus `/app/feed`) open without an account. They show real public data only: no bundled demo lots, group buys or map pins, and empty states that invite sign-up. A "PUBLIC PREVIEW — READ ONLY" bar replaces the app rail for visitors. Signed out, Market shows only the Lots, Group buys, Cherry and Map tabs. Order cycles are hidden, and committing to a group buy goes to sign-up.
+- **Members-only tools**: Biz, the Funnel board, the Circle console, Settings, Admin and every other `/app/*` route are wrapped in `RequireMember` (`src/components/app/SignInGate.tsx`). Signed-out visitors get a gate that says what the tool does and offers Sign up / Sign in (`/account?mode=…&next=…`). Rules are in `src/lib/gate.ts`. The signed-out `?tier=` demo preview links are gone.
+- **Marketing pages**: `/funnel` (SALES FUNNEL: the six stages and the tools for each; `/sales-funnel` redirects here) and `/circles` (CIRCLES: the share-one-link loop, house box and owner credit, with facts read from `src/lib/circles.ts`). Neither page links into `/app`, and each has a single sign-up CTA. The in-app board stays at `/app/funnel`.
+- AppNav rail has a **My circle** link to `/app/circle`. Footer, Doors and the new-features list point visitors at public pages or sign-up.
+- Tests: `scripts/gate.test.ts`.

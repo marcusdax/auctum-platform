@@ -286,7 +286,7 @@ function FarmerDoor({ tools }: { tools: Tool[] }) {
         <ToolChips tools={tools} color={c} />
         <p className="caption mt-6">BUILT FOR 390PX · OFFLINE PRE-CACHE · IDEMPOTENT SYNC</p>
         <div className="mt-8">
-          <GhostButton to="/app?tier=farmer" accent={c}>
+          <GhostButton to="/account?mode=signup&persona=farmer" accent={c}>
             ENTER AS FARMER
           </GhostButton>
         </div>
@@ -369,7 +369,7 @@ function RoasterDoor({ farmerTools, roasterTools }: { farmerTools: Tool[]; roast
               25 or 50 kg shares of a pooled lot, priced per kg, or share your own profile for others to join.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <GhostButton to="/app/biz?tier=roaster&tool=recipe-versioning&tab=flavor-foundry" accent={c}>
+              <GhostButton to="/app/biz?tool=recipe-versioning&tab=flavor-foundry" accent={c}>
                 OPEN THE FOUNDRY
               </GhostButton>
               <GhostButton to="/app/market?tab=community" accent={c}>
@@ -381,7 +381,7 @@ function RoasterDoor({ farmerTools, roasterTools }: { farmerTools: Tool[]; roast
             </div>
           </div>
           <div className="mt-8">
-            <GhostButton to="/app?tier=roaster" accent={c}>
+            <GhostButton to="/account?mode=signup&persona=roaster" accent={c}>
               ENTER AS ROASTER
             </GhostButton>
           </div>
@@ -424,7 +424,7 @@ function ShopDoor({
         <BenefitRows benefits={SHOP_BENEFITS} />
         <DoorNew door="shop" color={c} />
         <div className="mt-10">
-          <GhostButton to="/app?tier=shop" accent={c}>
+          <GhostButton to="/account?mode=signup&persona=shop" accent={c}>
             ENTER AS SHOP
           </GhostButton>
         </div>
@@ -499,7 +499,7 @@ function ConsumerDoor() {
         <BenefitRows benefits={CONSUMER_BENEFITS} />
         <DoorNew door="consumer" color={c} />
         <div className="mt-10">
-          <GhostButton to="/app?tier=consumer" accent={c}>
+          <GhostButton to="/account?mode=signup&persona=consumer" accent={c}>
             ENTER AS CONSUMER
           </GhostButton>
         </div>

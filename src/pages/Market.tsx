@@ -5,7 +5,8 @@
  * "Every listing needs a verified badge — the moat."
  */
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { PUBLIC_MARKET_TABS, signupHref } from "@/lib/gate";
 import AppSurface, { Drawer, Modal } from "@/components/primitives/chrome";
 import {
   BRAVE_FEW,
@@ -1225,6 +1226,12 @@ export default function Market() {
   const [extraCommits, setExtraCommits] = useState<Record<string, number>>({});
 
   const allBadged = market.lots.every((l) => !isGated(l));
+  const { user, loading: authLoading } = useAuth();
+  const anon = !authLoading && !user;
+  const navigate = useNavigate();
+  const visibleTabs = anon ? TABS.filter(([k]) => (PUBLIC_MARKET_TABS as readonly string[]).includes(k)) : TABS;
+  if (anon && !visibleTabs.some(([k]) => k === tab)) setTab("lots");
+  const onCommit = anon ? () => navigate(signupHref("/market")) : setCommitGb;
 
   return (
     <AppSurface folio="08" section="THE EXCHANGE" pillar="market" tier={tier} onTier={setTier}>
@@ -1255,7 +1262,7 @@ export default function Market() {
 
         {/* mode tabs — sticky */}
         <nav role="tablist" aria-label="Market sections" className="sticky top-0 z-30 mt-8 flex overflow-x-auto border-b border-[var(--hairline)] bg-[var(--parchment)]">
-          {TABS.map(([key, label]) => (
+          {visibleTabs.map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -1276,6 +1283,12 @@ export default function Market() {
 
       {/* tab panels */}
       <main className="mt-8">
+        {anon && !market.loading && market.lots.length === 0 && market.groupBuys.length === 0 && (
+          <p data-testid="market-empty" className="mb-8 border border-dashed border-[var(--hairline)] p-6 text-ink">
+            No public listings yet. Farmers, roasters and shops list verified lots here —{" "}
+            <Link to={signupHref("/market")} className="underline">sign up free</Link> to list yours or get notified.
+          </p>
+        )}
         {tab === "lots" && <LotsTab lots={market.lots} accent={accent} onOpenLot={setOpenLot} />}
         {tab === "group" && (
           <GroupBuysTab
@@ -1283,10 +1296,10 @@ export default function Market() {
             lots={market.lots}
             accent={accent}
             extra={extraCommits}
-            onCommit={setCommitGb}
+            onCommit={onCommit}
           />
         )}
-        {tab === "group" && (
+        {tab === "group" && !anon && (
           <section className="mt-12" aria-label="Order cycles">
             <OrderCycles accent={accent} />
           </section>

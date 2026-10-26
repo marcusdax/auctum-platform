@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { Settings, ChevronUp } from "lucide-react";
+import { Settings, ChevronUp, Users } from "lucide-react";
 import type { PersonaTier } from "@/lib/fallback-data";
 import { usePersona, usePersonaSwitch } from "@/components/app/persona";
 
@@ -163,6 +163,16 @@ export default function AppNav() {
               EXPAND
             </span>
           )}
+          <NavLink
+            to="/app/circle"
+            className="flex w-full flex-col items-center gap-1 py-2 font-mono text-[8px] uppercase tracking-[0.12em] text-slate hover:text-ink"
+            style={({ isActive }) => ({ color: isActive ? accent : undefined })}
+            aria-label="My circle"
+            title="My circle"
+          >
+            <Users size={16} />
+            MY CIRCLE
+          </NavLink>
           <Link to="/account" className="flex w-full justify-center py-2 text-slate hover:text-ink" aria-label="Account and billing" title="Account and billing">
             <Settings size={16} />
           </Link>

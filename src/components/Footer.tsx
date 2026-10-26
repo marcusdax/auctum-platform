@@ -34,11 +34,11 @@ export default function Footer() {
               {[
                 ["FEED", "/app/feed"],
                 ["TRUST", "/trust"],
-                ["BIZ", "/app/biz"],
-                ["MARKET", "/app/market"],
-                ["LEARN", "/app/learn"],
-                ["FUNNEL", "/app/funnel"],
-                ["CIRCLES", "/circle"],
+                ["PRICING", "/pricing"],
+                ["MARKET", "/market"],
+                ["LEARN", "/learn"],
+                ["SALES FUNNEL", "/funnel"],
+                ["CIRCLES", "/circles"],
                 ["GET THE APP", "/download"],
               ].map(([label, to]) => (
                 <li key={label}>
