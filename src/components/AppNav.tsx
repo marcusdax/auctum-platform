@@ -236,7 +236,7 @@ function MobileMore({ accent }: { accent: string }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="mobile-more"
-        className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+8px)] right-3 z-50 border border-[var(--hairline)] bg-[var(--parchment)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink shadow-sm"
+        className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+8px)] left-3 z-50 border border-[var(--hairline)] bg-[var(--parchment)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink shadow-sm"
       >
         {open ? "CLOSE" : "MORE"}
       </button>
