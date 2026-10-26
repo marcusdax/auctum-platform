@@ -241,7 +241,7 @@ function MobileMore({ accent }: { accent: string }) {
         {open ? "CLOSE" : "MORE"}
       </button>
       {open && (
-        <nav id="mobile-more" aria-label="More" className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+44px)] right-3 z-50 flex flex-col border border-[var(--hairline)] bg-[var(--parchment)] shadow-md">
+        <nav id="mobile-more" aria-label="More" className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+44px)] left-3 z-50 flex flex-col border border-[var(--hairline)] bg-[var(--parchment)] shadow-md">
           {MORE_LINKS.map(([label, to]) => (
             <Link key={to} to={to} onClick={() => setOpen(false)} className="border-b border-[var(--hairline)] px-4 py-3 font-mono text-[11px] uppercase tracking-[0.14em] last:border-b-0" style={{ color: label === "MY CIRCLE" ? accent : "var(--ink)" }}>
               {label}
