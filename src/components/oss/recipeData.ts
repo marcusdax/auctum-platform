@@ -21,6 +21,8 @@ export interface Version {
   prev_hash: string | null;
   /** Flavor Foundry dial payload (20261125000000_flavor_foundry.sql) */
   foundry?: unknown;
+  /** fermentation protocol version this roast was built for (20261210000000_foundry_protocols.sql); legacy rows resolve via protocol_backfill_links */
+  protocol_version_id?: string | null;
   localOnly?: boolean;
 }
 

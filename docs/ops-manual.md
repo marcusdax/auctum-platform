@@ -473,11 +473,17 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 - Migration `20261113000000_gs1.sql`: `gs1_valid()`, `products.gtin` (check constraint), unique per seller on the 14-digit form.
 - `/01/<gtin>[/10/<lot>]` is resolved in the app on every host (no server route needed). Shops must use GTINs they own (GS1 member prefix) — the platform validates digits, not ownership.
 
+### Flavor Foundry protocols and Artisan export
+- Migration `20261210000000_foundry_protocols.sql` (apply with the Management API, as in the README). It is additive and re-runnable. It creates `fermentation_protocols`, `protocol_versions` and `protocol_backfill_links`, adds `recipe_versions.protocol_version_id` and `custom_lots.protocol_version_id`, and copies existing Foundry roast versions' process dials into protocol versions (one protocol per recipe, a new protocol version only when the process dials change). **It never updates or deletes a `recipe_versions` row.** Check after applying: `select count(*) from protocol_backfill_links;` equals the number of owned, non-sample `recipe_versions` rows with a `foundry.dials` payload that has at least one process dial.
+- Until the migration is applied the Foundry tabs still work: the Process tab cannot save (the tables do not exist) and the Roast tab saves the legacy all-13-dials payload.
+- Both protocol tables are append-only (`forbid_change()`), publicly readable like `recipes`, and writable only by the recipe owner's profile. Protocol versions are not yet transparency-log leaves.
+- **Artisan export** is client-side only (no storage, no server call). Kaffelogic `.kpro` and Aillio RoasTime stay disabled in the drop-down until their file formats are verified against real files from those tools.
+
 ### Croaster
 - Browser-only (Web Bluetooth, service `1cc9b045-a6e9-4bd5-b874-07d4f2d57843`). Nothing is stored until the roaster chains a version into `recipe_versions` (RLS applies as for Artisan import).
 
 ### Tests
-- `npm test` → `scripts/retail-roast.test.ts` (GTIN, Digital Link, Croaster parsing and profile building).
+- `npm test` → `scripts/retail-roast.test.ts` (GTIN, Digital Link, Croaster parsing and profile building); `scripts/protocol.test.ts` (protocol / roast split and backfill mapping); `scripts/alogExport.test.ts` (`.alog` export round trip).
 - `platform-e2e.mjs … map` → map privacy, verified origins, GTIN constraint.
 
 ## 12. Payments rail (Stripe Connect)
