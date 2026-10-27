@@ -161,3 +161,8 @@ The homepage opens this persona's box directly at `https://auctum.coffee/?door=f
 ## Get paid (Phase 4, set-up only)
 
 Market › **Get paid** lets a farmer record who is paid for custom lots: themselves, their co-op or their exporter (a co-op or exporter needs the `COLLECTOR_PASSTHROUGH_ATTESTED` confirmation). The payee picks a payout rail (Payoneer by default, Wise, or a manual fallback) and only the bank name and last four of the account are kept. Each accepted lot gets a milestone plan (30 / 20 / 40 / 10 plus a cup-score bonus). **No money moves**; payouts are Phase 5. Rails are stubs until AUCTUM's Payoneer and Wise business accounts exist. Only the farmer and AUCTUM admins see payee details.
+
+## Funding and milestone releases (Phase 5, test mode only, not switched on)
+
+When AUCTUM switches funding on (it needs legal and Stripe sign-off first, and is OFF by default), your lot shows what you receive and when: **you pay nothing**; the roaster pays AUCTUM's 5 % fee on top. Each milestone (30 % when you accept, 20 % when fermentation starts, 40 % when the roaster has the coffee, 10 % at feedback, plus any cup-score bonus) moves from *held by AUCTUM* to *queued for payout* when the lot reaches it. Until Payoneer and Wise are connected, a queued release reads "ready, waiting for the payout provider (not live)". You can open a dispute, which pauses releases. You never see the roaster's fee, the cupper fee or the ledger. No real money moves in test mode.
+
