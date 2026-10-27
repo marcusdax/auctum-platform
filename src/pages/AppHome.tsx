@@ -876,10 +876,11 @@ function PatronToday() {
   const { mine } = usePatronWorkspace();
   const list = mine ?? [];
   const live = list.find((c) => c.status === "in_production") ?? list[0];
+  // Strings, not numbers: the count-up hook starts from the first render, before the commissions have loaded.
   const kpis: Kpi[] = [
-    { label: "WAITING FOR A ROASTER", value: list.filter((c) => c.status === "open").length },
-    { label: "IN PRODUCTION", value: list.filter((c) => c.status === "in_production").length },
-    { label: "RELEASED TO YOU", value: list.filter((c) => c.stage === "delivered" || c.stage === "feedback").length },
+    { label: "WAITING FOR A ROASTER", value: mine == null ? "…" : String(list.filter((c) => c.status === "open").length) },
+    { label: "IN PRODUCTION", value: mine == null ? "…" : String(list.filter((c) => c.status === "in_production").length) },
+    { label: "RELEASED TO YOU", value: mine == null ? "…" : String(list.filter((c) => c.stage === "delivered" || c.stage === "feedback").length) },
   ];
   return (
     <div className="mx-auto max-w-[880px]" data-testid="patron-today">
