@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { FundingPanel } from "@/components/foundry/LotFunding";
 import { PayoutPlanPanel } from "@/components/foundry/PayeeSetup";
 import { useAuth } from "@/lib/auth";
 import { Field, FormError, SelectInput, TextInput } from "@/components/primitives/biztools";
@@ -265,6 +266,7 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
           <Link to="/app/market?tab=payouts" className="underline" style={{ color: accent }}>SEE THIS LOT'S PAYOUT PLAN AND CHOOSE WHO IS PAID</Link> · NOTHING IS PAID IN THIS RELEASE
         </p>
       )}
+      {!isClosed(lot.stage) && stageIndex(lot.stage) >= 1 && <FundingPanel lotId={lot.id} role={lot.role} kg={lot.kg} accent={accent} />}
       <div className="mt-2"><FormError msg={err} /></div>
     </li>
   );
