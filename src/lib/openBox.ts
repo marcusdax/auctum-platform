@@ -67,7 +67,7 @@ export const DOOR_INFO: Record<Door, DoorInfo> = {
   roaster: {
     name: "Roaster", color: "var(--c-roaster)", img: "/plate-roaster-cellar.png",
     tag: "Source with proof, roast with confidence, sell with story.",
-    tools: ["Lot Verification & Intake QC", "Counterparty Score & RFQ", "Flavor Foundry", "Recipe Versioning & .alog import", "Co-op purchase & custom lots", "Marketing Composer & Storefront"],
+    tools: ["Lot Verification & Intake QC", "Counterparty Score & RFQ", "Flavor Foundry", "Recipe Versioning & .alog import / export", "Co-op purchase & custom lots", "Marketing Composer & Storefront"],
     why: "Buy only from suppliers who can prove it, version every roast, and carry each lot's proof all the way to the customer's scan.",
   },
   shop: {

@@ -479,6 +479,11 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 - Both protocol tables are append-only (`forbid_change()`), publicly readable like `recipes`, and writable only by the recipe owner's profile. Protocol versions are not yet transparency-log leaves.
 - **Artisan export** is client-side only (no storage, no server call). Kaffelogic `.kpro` and Aillio RoasTime stay disabled in the drop-down until their file formats are verified against real files from those tools.
 
+### Creating a first recipe
+- Roasters create recipes themselves: Recipe Versioning → Versions or Flavor Foundry → Roast shows **Create your first recipe** when there are none. No admin step or database insert is needed (the old workaround of inserting a recipe by SQL for a demo account is no longer required).
+- RLS: the `write recipes` policy only accepts `owner_id` equal to the caller's own profile. If a new account cannot create one, check that the account has a profile (`accounts.profile_id`).
+- Recipes are never deleted by users; `remove_sample_data('roast')` removes only sample recipes.
+
 ### Croaster
 - Browser-only (Web Bluetooth, service `1cc9b045-a6e9-4bd5-b874-07d4f2d57843`). Nothing is stored until the roaster chains a version into `recipe_versions` (RLS applies as for Artisan import).
 

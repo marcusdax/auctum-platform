@@ -22,7 +22,7 @@ export const NEW_FEATURES: NewFeature[] = [
     doors: ["roaster", "farmer"], to: "/app/market?tab=foundry", plan: "Market, every plan" },
   { id: "community-compositions", name: "Community Compositions", line: "Recipes the network has composed, with menu recipe cards you can cup, brew and pour from.",
     doors: ["roaster", "shop", "consumer"], to: "/app/market?tab=community", plan: "Market, every plan" },
-  { id: "artisan-import", name: "Artisan .alog import", line: "Drop an Artisan roast log in and it becomes a versioned recipe, curve and all.",
+  { id: "artisan-import", name: "Artisan .alog import / export", line: "Drop an Artisan roast log in and it becomes a versioned recipe, curve and all. Send any version back out as an .alog.",
     doors: ["roaster"], to: "/app/biz?tool=recipe-versioning&tab=artisan-import", plan: "Roaster Pro and up" },
   { id: "co-op-purchase", name: "Co-op purchase & custom lots", line: "Buy a custom lot together: the pipeline runs from composition to co-op purchase to delivery.",
     doors: ["roaster"], to: "/app/biz?tool=order-pipeline&tab=custom-lots", plan: "Roaster Pro and up" },
