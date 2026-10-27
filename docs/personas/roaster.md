@@ -156,7 +156,7 @@ Funding is coming soon. When it is switched on, a request lot shows a **Funding*
 ## Verified farmer relationships (Phase 6, needs Roaster Business)
 - **What it is.** Have you bought from a farmer before? Open **Market › PARTNERS**, find them by name and send an invitation with a short note. They confirm their side, then an AUCTUM admin checks a prior verified lot or invoice and verifies it. You will see **Needs your answer / Waiting / Verified / Ended** in that order.
 - **What you get.** A **direct lot request** on the LOT REQUESTS tab: pick the verified farmer, a protocol version, the kilograms and a roast target. It skips the open-capacity step, and the farmer sees it first, marked DIRECT REQUEST. You and the farmer both get a **Verified relationship** badge on your profiles and on the lot.
-- **What it does not change.** The price. The 5% AUCTUM fee, the $900 design credit and the $3/lb floor are the same on every lot.
+- **What it does not change.** The price. The upfront quote (Farmer OSP, $900 Design & Protocol Fee at 50% creditable, Independent Cupper Fee, 1.5% Ledger & Escrow Fee on the OSP) and the $3/lb floor are the same on every lot.
 - **Plans.** Verified relationships and **De Novo** protocols need Roaster Business ($199/mo) or higher. On Pro you will see an upgrade card; you can still decline an invitation, leave a relationship, and use House and Semi lots. If you downgrade, your relationships stay but you cannot invite, accept or send direct requests until you upgrade again.
 - **Ending it.** Either of you can end a relationship at any time, with an optional reason. It stays on record as ended.
 

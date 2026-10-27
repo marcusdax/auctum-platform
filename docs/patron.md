@@ -24,7 +24,7 @@ A roaster sees commissions **addressed to it**, the **board** (the Patron's iden
 | Party | Pays |
 |---|---|
 | Patron | Nothing to AUCTUM: no Patron rate and no membership fee, by decision. No subscription, no platform fee. Any price for the coffee or the work is agreed with the roaster directly. |
-| Roaster of record | The existing Foundry terms, unchanged: the 5% lot fee, the $900 design fee credited against the lot, and the cupper fee ($75 House or Semi, $300 De Novo panel). |
+| Roaster of record | The existing Foundry upfront quote, unchanged: the Farmer OSP (paid to the farmer first, in full), the $900 Design & Protocol Fee (50% later creditable), a 1.5% Ledger & Escrow Fee on the OSP, and the cupper fee ($75 House or Semi, $300 De Novo panel). |
 | AUCTUM | Keeps 20% of the cupper fee. |
 
 Funding stays OFF: nothing moves through AUCTUM today. The migration adds no rate. **Decided: there is no Patron rate and no Patron membership fee.** Only the existing fees apply, and the roaster of record pays them.

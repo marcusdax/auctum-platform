@@ -8,8 +8,7 @@
  * record claims it, which creates the ordinary custom lot; from there the lot follows the same eight stages, the same
  * gates and the same fees as any other. There is no Patron rate and no membership fee, and funding stays off.
  */
-import { CUPPER_FEE_USD, LOT_STAGES, MOQ_KG, PANEL_MIN, MAX_KG, PLATFORM_SHARE_PCT, STAGE_LABEL, type AnyStage, type LotTier } from "./lotRequests.ts";
-import { FUNDING_RULES } from "./lotFunding.ts";
+import { CUPPER_FEE_USD, DESIGN_FEE_CREDITABLE_PCT, DESIGN_FEE_USD, ESCROW_FEE_PCT, LOT_STAGES, MOQ_KG, PANEL_MIN, MAX_KG, PLATFORM_SHARE_PCT, STAGE_LABEL, type AnyStage, type LotTier } from "./lotRequests.ts";
 
 export const PATRON_SCALES = [
   ["first_lot", "A first lot"],
@@ -151,7 +150,7 @@ export const COMMISSION_STATUS_LABEL: Record<CommissionStatus, string> = {
 /** Who pays what when a Patron commissions. No rate here is new: each is the existing Foundry term, paid by the roaster of record. */
 export const WHO_PAYS: [string, string][] = [
   ["The Patron", "No rate and no membership fee. Access is by approval and AUCTUM charges a Patron nothing. Any price for the coffee or the work is agreed with the roaster directly."],
-  ["The roaster of record", `The existing Foundry terms, unchanged: the ${FUNDING_RULES.feeBps / 100}% lot fee, the $${FUNDING_RULES.designFeeCents / 100} design fee credited against the lot, and the cupper fee ($${CUPPER_FEE_USD.SEMI}, or $${CUPPER_FEE_USD["DE NOVO"]} for a De Novo panel).`],
+  ["The roaster of record", `The existing Foundry upfront quote, unchanged: the Farmer OSP (paid to the farmer first, in full), the $${DESIGN_FEE_USD} Design & Protocol Fee (${DESIGN_FEE_CREDITABLE_PCT}% later creditable), a ${ESCROW_FEE_PCT}% Ledger & Escrow Fee on the OSP, and the cupper fee ($${CUPPER_FEE_USD.SEMI}, or $${CUPPER_FEE_USD["DE NOVO"]} for a De Novo panel).`],
   ["AUCTUM", `Keeps ${PLATFORM_SHARE_PCT}% of the cupper fee for scheduling and the record. Funding is coming soon.`],
 ];
 

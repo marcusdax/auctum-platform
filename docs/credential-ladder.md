@@ -1,6 +1,6 @@
 # Credential ladder (Flavor Foundry Phase 8)
 
-A farmer's standing on AUCTUM is a level, earned from the record and shown as a badge. It gates two actions and nothing else. **It never changes a fee, a price or the order of anything**: the 5% lot fee, the $900 design credit and the $3/lb floor are the same at every level, and there is no way to pay for a level.
+A farmer's standing on AUCTUM is a level, earned from the record and shown as a badge. It gates two actions and nothing else. **It never changes a fee, a price or the order of anything**: the upfront quote (Farmer OSP, $900 Design & Protocol Fee at 50% creditable, Independent Cupper Fee, 1.5% Ledger & Escrow Fee on the OSP) and the $3/lb floor are the same at every level, and there is no way to pay for a level.
 
 Source of truth: `supabase/migrations/20261216000000_credential_ladder.sql`. Pure rules for the screens: `src/lib/ladder.ts`; data hooks: `src/lib/ladderData.ts`; screens: `src/components/foundry/Ladder.tsx`. Parity tests: `scripts/ladder.test.ts`.
 

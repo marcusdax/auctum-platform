@@ -17,7 +17,7 @@ Source of truth: `supabase/migrations/20261217000000_opportunity_board.sql`. Pur
 ## What it does not do
 
 - **No paid boosts and no ranking.** There is no column, plan feature or function that promotes a post or an applicant. The queue is newest first; applicants are in apply order; a level is a filter, never a score. A test asserts the migration contains no such term.
-- **No new fee.** The 5% lot fee, the $900 design credit, the $3/lb floor and the cupper fee are exactly what they are on any lot. Funding is still off in this release.
+- **No new fee.** The upfront quote (Farmer OSP, $900 Design & Protocol Fee at 50% creditable, Independent Cupper Fee, 1.5% Ledger & Escrow Fee on the OSP) and the $3/lb floor are exactly what they are on any lot. Funding is still off in this release.
 - **No way around the gates.** The board only creates a `requested` lot; it cannot move a lot to any later stage.
 - **Demo accounts stay apart from real ones**: a demo farmer can only apply to a demo roaster's post and the reverse.
 

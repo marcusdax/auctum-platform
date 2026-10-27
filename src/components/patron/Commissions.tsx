@@ -14,7 +14,7 @@ import { Field, FormError, SelectInput, TextInput } from "@/components/primitive
 import { useAuth } from "@/lib/auth";
 import type { PersonaTier } from "@/lib/fallback-data";
 import { weekLabel } from "@/lib/labSlots";
-import { MOQ_KG, PANEL_MIN, lotTier, type LotTier } from "@/lib/lotRequests";
+import { FLOOR_PER_KG_USD, MOQ_KG, PANEL_MIN, lotTier, ospRefusal, type LotTier } from "@/lib/lotRequests";
 import { openRequestPlanRefusal } from "@/lib/relationships";
 import {
   BRIEF_MAX, COMMISSION_STATUS_LABEL, DELIVERY_LABEL, GREEN_TARGET, MAX_NAMED_CUPPERS, RECIPE_MAX, WHO_PAYS, commissionRefusal,
@@ -201,6 +201,7 @@ function ClaimForm({ c, accent, onDone }: { c: RoasterCommission; accent: string
   const [pv, setPv] = useState("");
   const [farm, setFarm] = useState(c.farmNamed?.id ?? "");
   const [slot, setSlot] = useState("");
+  const [osp, setOsp] = useState("");
   const [target, setTarget] = useState(c.delivery === "green" ? GREEN_TARGET : "");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -215,10 +216,12 @@ function ClaimForm({ c, accent, onDone }: { c: RoasterCommission; accent: string
     if (!pv) return setErr(`Choose one of your ${c.tier} protocol versions.`);
     if (!farm) return setErr("Choose a farm.");
     if (target.trim().length < 3) return setErr("Describe the roast target in a few words.");
+    const ospIssue = ospRefusal(Number(osp));
+    if (ospIssue) return setErr(ospIssue);
     const gate = openRequestPlanRefusal(c.tier, can);
     if (gate) return setErr(gate);
     setBusy(true);
-    try { await claimCommission({ commission: c.id, farmer: farm, protocolVersion: pv, slot: slot || null, roastTarget: target.trim() }); onDone(); }
+    try { await claimCommission({ commission: c.id, farmer: farm, protocolVersion: pv, slot: slot || null, roastTarget: target.trim(), ospPerKg: Number(osp) }); onDone(); }
     catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   };
   return (
@@ -246,10 +249,13 @@ function ClaimForm({ c, accent, onDone }: { c: RoasterCommission; accent: string
               {f?.slots.map((s) => <option key={s.id} value={s.id}>{`${weekLabel(s.starts_on)} · ${s.free_kg} kg free`}</option>)}
             </SelectInput>
           </Field>
+          <Field label={`Farmer OSP, $/kg (floor $${FLOOR_PER_KG_USD.toFixed(2)})`}>
+            <TextInput inputMode="decimal" value={osp} onChange={(e) => setOsp(e.target.value)} placeholder="8.00" aria-label="Farmer OSP per kg" />
+          </Field>
           <Field label="Roast target"><TextInput value={target} onChange={(e) => setTarget(e.target.value)} maxLength={500} aria-label="Roast target" /></Field>
         </div>
       )}
-      <FeeDisclosure tier={c.tier} kg={c.kg} ospPerKg={null} />
+      <FeeDisclosure tier={c.tier} kg={c.kg} ospPerKg={osp ? Number(osp) : null} />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy || options.length === 0} className={btn} style={{ borderColor: accent, color: accent }}>{busy ? "SENDING…" : "TAKE THE COMMISSION →"}</button>
         <FormError msg={err} />

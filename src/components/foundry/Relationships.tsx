@@ -1,7 +1,8 @@
 /**
  * Flavor Foundry Phase 6 — verified farmer-roaster relationships. Market › PARTNERS: invite or accept, both sides confirm, an AUCTUM
  * admin verifies against a prior verified lot or invoice, either party can end it. A verified pair gets a DIRECT lot request and a public
- * "Verified relationship" badge. It never changes a price: the 5% fee, $900 design credit and $3/lb floor are the same on every lot.
+ * "Verified relationship" badge. It never changes a price: the upfront quote (Farmer OSP, $900 Design & Protocol Fee, Cupper Fee,
+ * 1.5% Ledger & Escrow Fee) and the $3/lb floor are the same on every lot.
  * Farmers are always free; the roaster side needs Roaster Business ($199) or higher.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -252,7 +253,7 @@ export default function RelationshipsBoard({ accent }: { accent: string }) {
       <h2 className="font-display text-3xl text-ink">Verified relationships</h2>
       <p className="mt-2 max-w-2xl text-sm text-slate">
         A farmer and a roaster who have already worked together can prove it here. Each side confirms, then an AUCTUM admin checks a prior verified lot or invoice. A verified pair may send direct lot
-        requests, and both profiles carry a <strong>Verified relationship</strong> badge. It changes no price: the 5% AUCTUM fee, the $900 design credit and the $3/lb floor are the same on every lot.
+        requests, and both profiles carry a <strong>Verified relationship</strong> badge. It changes no price: the upfront quote (Farmer OSP, $900 Design & Protocol Fee, Cupper Fee, 1.5% Ledger & Escrow Fee) and the $3/lb floor are the same on every lot.
         Farmers are always free; roasters need Roaster Business ($199/mo) or higher.
       </p>
       <FormError msg={error} />

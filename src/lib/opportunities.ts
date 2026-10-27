@@ -4,7 +4,8 @@
  *
  * A roaster posts an open lot opportunity; farmers see only the opportunities their ladder level allows, apply, and the roaster
  * selects ONE applicant. Selecting creates an ordinary lot request, so the existing lifecycle (accept into a slot, ferment, QC,
- * cupping gate, ship, deliver, feedback) takes over. The 5% lot fee, the $900 design credit and the $3/lb floor are unchanged.
+ * cupping gate, ship, deliver, feedback) takes over. The upfront quote (Farmer OSP, the $900 Design & Protocol Fee at 50%
+ * creditable, the Independent Cupper Fee, and the 1.5% Ledger & Escrow Fee on the OSP) and the $3/lb floor are unchanged.
  * There are NO paid boosts and NO ranking: newest first, applicants in the order they applied, and a level is a filter, never a score.
  */
 import { canAccept, levelIndex, levelNeededToAccept, type LadderLevel } from "./ladder.ts";
@@ -84,4 +85,4 @@ export function daysLeft(closesAt: string, now = Date.now()): number {
 
 /** Shown on the board so nobody thinks a post changes the money or the order. */
 export const FEE_NOTE =
-  "Same fees and floor as any lot: the 5% lot fee, the $900 design credit and the $3/lb floor. Nothing here can be boosted, and nobody ranks higher by paying: the queue is newest first and applicants are listed in the order they applied.";
+  "Same upfront quote as any lot: the Farmer OSP (paid first, in full, never gated), the $900 Design & Protocol Fee (50% later creditable), the Independent Cupper Fee and a 1.5% Ledger & Escrow Fee on the OSP, all against the $3/lb floor. Nothing here can be boosted, and nobody ranks higher by paying: the queue is newest first and applicants are listed in the order they applied.";

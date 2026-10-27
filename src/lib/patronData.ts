@@ -82,8 +82,8 @@ export function useRoasterCommissions() {
   }, [user, tick]);
   return { rows, reload };
 }
-export const claimCommission = (p: { commission: string; farmer: string; protocolVersion: string; slot: string | null; roastTarget: string }) =>
-  rpc("patron_commission_claim", { p_commission: p.commission, p_farmer: p.farmer, p_protocol_version: p.protocolVersion, p_slot: p.slot, p_roast_target: p.roastTarget });
+export const claimCommission = (p: { commission: string; farmer: string; protocolVersion: string; slot: string | null; roastTarget: string; ospPerKg: number }) =>
+  rpc("patron_commission_claim", { p_commission: p.commission, p_farmer: p.farmer, p_protocol_version: p.protocolVersion, p_slot: p.slot, p_roast_target: p.roastTarget, p_osp_per_kg: p.ospPerKg });
 export const declineCommission = (id: string, note: string) => rpc("patron_commission_decline", { p_commission: id, p_note: note || null });
 export const publishRecipe = (id: string, recipe: string) => rpc("patron_commission_recipe", { p_commission: id, p_recipe: recipe });
 

@@ -48,8 +48,9 @@ test("the migration adds no rate, leaves funding off, and keeps every decided fe
   assert.equal(CUPPER_FEE_USD["DE NOVO"], 300);
   assert.ok(!PLANS.some((p) => (p.persona_tier as string) === "patron"), "no Patron plan or price exists");
   const all = WHO_PAYS.map(([, l]) => l).join(" ");
-  assert.match(all, /5% lot fee/);
-  assert.match(all, /\$900 design fee/);
+  assert.match(all, /Farmer OSP/);
+  assert.match(all, /\$900 Design & Protocol Fee/);
+  assert.match(all, /1\.5% Ledger & Escrow Fee/);
   assert.match(all, /\$75, or \$300/);
   assert.match(all, /20%/);
 });

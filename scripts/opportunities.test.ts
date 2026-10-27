@@ -76,8 +76,9 @@ test("no boosts and no ranking: nothing in the schema or the RPCs scores or prom
   assert.match(sql, /order by o\.created_at desc/);
   assert.match(sql, /order by x\.created_at, x\.id/);
   assert.match(FEE_NOTE, /Nothing here can be boosted/);
-  assert.match(FEE_NOTE, /5% lot fee/);
+  assert.match(FEE_NOTE, /Farmer OSP/);
   assert.match(FEE_NOTE, /\$900/);
+  assert.match(FEE_NOTE, /1\.5% Ledger & Escrow Fee/);
   assert.match(FEE_NOTE, /\$3\/lb/);
 });
 
