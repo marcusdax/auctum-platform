@@ -201,7 +201,7 @@ export const canMove = (from: FundingStatus, to: FundingStatus) => FUNDING_TRANS
 export const STATUS_LABEL: Record<FundingStatus, string> = {
   awaiting_payment: "Awaiting card payment (test)", awaiting_transfer: "Awaiting bank transfer (test)", funded: "Funded — held by AUCTUM",
   releasing: "Releasing in milestones", completed: "All milestones released", disputed: "In dispute — releases paused",
-  refund_requested: "Refund requested", refunded: "Refunded", cancelled: "Cancelled",
+  refund_requested: "Refund requested", refunded: "Refunded", cancelled: "Canceled",
 };
 export const RELEASE_LABEL: Record<ReleaseStatus, string> = {
   no_payee: "Waiting for the farmer's payout details",

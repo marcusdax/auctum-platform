@@ -47,10 +47,10 @@ const TABS: [TabKey, string][] = [
   ["cherry", "CHERRY BULK"],
   ["foundry", "FLAVOR FOUNDRY"],
   ["community", "COMMUNITY COMPOSITIONS"],
-  ["groupsell", "CUSTOM LOT SELLS"],
+  ["groupsell", "CUSTOM LOT SALES"],
   ["requests", "LOT REQUESTS"],
   ["opportunities", "OPPORTUNITIES"],
-  ["partners", "PARTNERS"],
+  ["partners", "RELATIONSHIPS"],
   ["payouts", "GET PAID"],
   ["brave", "BRAVE FEW"],
   ["rfq", "BUYER REQUESTS"],
@@ -1184,21 +1184,25 @@ function FoundryEntry({ accent, onOpen }: { accent: string; onOpen: () => void }
   return (
     <div className="grid gap-6 md:grid-cols-2 md:items-center">
       <div>
-        <p className="kicker">CUSTOM LOTS</p>
+        <p className="kicker">FLAVOR FOUNDRY · PRIVATE COMMISSIONS</p>
         <h3 className="statement mt-4 text-[32px] text-ink">Commission a fermentation.</h3>
-        <p className="mt-4 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
-          {`MOQ ${TIERS.HOUSE.moqKg} / ${TIERS.SEMI.moqKg} / ${TIERS["DE NOVO"].moqKg} KG`} · $900 DESIGN FEE CREDITED TO THE LOT
+        <p className="mt-4 max-w-md text-slate">
+          Design the cup, name the farm and the process, and have the lot fermented to your protocol, judged by an independent cupper and written to the ledger from first reading to last. Farmers pay nothing.
         </p>
-        <div className="mt-6">
+        <p className="mt-4 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+          {`MINIMUMS · HOUSE ${TIERS.HOUSE.moqKg} · SEMI ${TIERS.SEMI.moqKg} · DE NOVO ${TIERS["DE NOVO"].moqKg} KG`} · $900 DESIGN FEE CREDITED TO THE LOT
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
           <GhostButton accent={accent} onClick={onOpen}>
-            ENTER THE FOUNDRY
+            BEGIN A COMMISSION
           </GhostButton>
+          <Link to="/foundry" className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate underline">READ THE OVERVIEW</Link>
         </div>
       </div>
       <figure className="border border-[var(--ink)] bg-[var(--parchment)] p-3">
         <img src="/plate-drying-beds.png" alt="Raised drying beds of washed parchment coffee" className="aspect-[3/2] w-full object-cover" />
         <figcaption className="caption mt-2 border-t border-[var(--hairline)] pt-2">
-          PLATE — RAISED BEDS, SHADE CLOTH · THE FOUNDRY STARTS HERE
+          PLATE — RAISED BEDS, SHADE CLOTH · EVERY COMMISSION STARTS AT THE FARM
         </figcaption>
       </figure>
     </div>

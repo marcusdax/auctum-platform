@@ -210,10 +210,10 @@ function WebsiteSection({ accent, profile, reload }: { accent: string; profile: 
     ["YOUR AUCTUM PAGE (PRODUCTS, REVIEWS, LOTS)", page],
     ["REVIEW WIDGET — SCRIPT", `<script src="${widget}&format=js" async></script>`],
     ["REVIEW WIDGET — IFRAME", `<iframe src="${widget}" title="Reviews" width="420" height="360" style="border:0"></iframe>`],
-    ["BUTTON TO YOUR AUCTUM SHOP", `<a href="${page}" target="_blank" rel="noopener">Order on Auctum</a>`],
+    ["BUTTON TO YOUR AUCTUM SHOP", `<a href="${page}" target="_blank" rel="noopener">Order on AUCTUM</a>`],
   ];
   return (
-    <Section title="WEBSITE & LINKS" note="Link your own website and social accounts, and put Auctum on your website: a reviews widget and a link to your Auctum shop.">
+    <Section title="WEBSITE & LINKS" note="Link your own website and social accounts, and put AUCTUM on your website: a reviews widget and a link to your AUCTUM shop.">
       <div className="grid gap-3 sm:grid-cols-2">
         <Lbl label="WEBSITE"><In value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} placeholder="https://yourfarm.vn" inputMode="url" /></Lbl>
         <Lbl label="INSTAGRAM"><In value={f.instagram} onChange={(e) => setF({ ...f, instagram: e.target.value })} placeholder="@handle" /></Lbl>
@@ -323,9 +323,9 @@ function EmailSection({ accent, account, reload }: { accent: string; account: Ac
     reload();
   };
   return (
-    <Section title="EMAIL & NOTIFICATIONS" note="Customer emails (order updates, invoices, quotes, campaigns) are sent as “your business via Auctum”. Replies go to your reply-to address.">
+    <Section title="EMAIL & NOTIFICATIONS" note="Customer emails (order updates, invoices, quotes, campaigns) are sent as “your business via AUCTUM”. Replies go to your reply-to address.">
       <label className="flex items-center gap-2 text-sm text-ink">
-        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Email me my notifications too (orders, leads, comments, task reminders) — they always show in Auctum
+        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Email me my notifications too (orders, leads, comments, task reminders) — they always show in AUCTUM
       </label>
       <div className="mt-3 max-w-md"><Lbl label="REPLY-TO FOR CUSTOMER EMAILS"><In type="email" value={reply} onChange={(e) => setReply(e.target.value)} placeholder="orders@yourfarm.vn" /></Lbl></div>
       <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">SENDER NAME: {(account.business_name || account.display_name).toUpperCase()} VIA AUCTUM · CAMPAIGNS: CUSTOMER FEED / BUYERS CRM</p>
@@ -419,10 +419,10 @@ function PosSection({ accent }: { accent: string }) {
   };
   const example = `curl -X POST ${endpoint} \\\n  -H "Authorization: Bearer ${fresh ?? "<your link token>"}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"sales":[{"external_id":"sale-1001-1","sku":"ESP-014","qty":2,"unit_price":3.5,"sold_at":"2026-10-22T08:15:00Z"}]}'`;
   if (!can("tool:pos-integration")) {
-    return <Section title="POS LINKING" note="Bring sales from your till (Square, Toast, Clover, Lightspeed, Sapo, KiotViet…) into Menu Engineering, margins and loyalty."><p className="text-sm text-slate">POS linking is part of Shop Pro. Auctum's own register is in POS Integration.</p></Section>;
+    return <Section title="POS LINKING" note="Bring sales from your till (Square, Toast, Clover, Lightspeed, Sapo, KiotViet…) into Menu Engineering, margins and loyalty."><p className="text-sm text-slate">POS linking is part of Shop Pro. AUCTUM's own register is in POS Integration.</p></Section>;
   }
   return (
-    <Section title="POS LINKING" note="Send sales from your till into Auctum so Menu Engineering, margins and loyalty see them. Each link has its own token; matching is by SKU or barcode, and resending the same sale never double-counts.">
+    <Section title="POS LINKING" note="Send sales from your till into AUCTUM so Menu Engineering, margins and loyalty see them. Each link has its own token; matching is by SKU or barcode, and resending the same sale never double-counts.">
       <div className="grid gap-2 sm:grid-cols-[160px_1fr_auto]">
         <Sel value={provider} onChange={(e) => setProvider(e.target.value)} aria-label="POS provider">
           {["square", "toast", "clover", "lightspeed", "sapo", "kiotviet", "other"].map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
@@ -464,7 +464,7 @@ function CopartnerSection({ accent }: { accent: string }) {
   }, []);
   const today = usage.find((u) => u.day === new Date().toISOString().slice(0, 10));
   return (
-    <Section title="COPARTNER (AI)" note="Your expert guide on every page: coffee from seed to cup, and every Auctum tool — it can set things up for you after you confirm each change. Open it from the COPARTNER button at the bottom right.">
+    <Section title="COPARTNER (AI)" note="Your expert guide on every page: coffee from seed to cup, and every AUCTUM tool — it can set things up for you after you confirm each change. Open it from the COPARTNER button at the bottom right.">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.1em]">
         <dt className="text-slate">TODAY</dt>
         <dd className="text-ink">{today?.requests ?? 0} REQUESTS (RESETS 00:00 UTC)</dd>
@@ -553,7 +553,7 @@ function SecuritySection({ accent }: { accent: string }) {
             <Cap>YOUR DATA</Cap>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Btn accent={accent} onClick={() => void exportData()}>DOWNLOAD MY DATA (JSON)</Btn>
-              <span className="text-xs text-slate">To close your account, email Auctum from this address.</span>
+              <span className="text-xs text-slate">To close your account, email AUCTUM from this address.</span>
             </div>
           </div>
         </div>
@@ -665,7 +665,7 @@ function PlatformSection({ accent }: { accent: string }) {
   };
   const hook = `${SUPABASE_URL}/functions/v1/stripe-webhook`;
   return (
-    <Section title="PLATFORM KEYS — ADMINS ONLY" note="Saved encrypted in Supabase Vault and read only by Auctum's server functions. Values are never shown again — only whether each is set. A secret set with `supabase secrets set` takes precedence.">
+    <Section title="PLATFORM KEYS — ADMINS ONLY" note="Saved encrypted in Supabase Vault and read only by AUCTUM's server functions. Values are never shown again — only whether each is set. A secret set with `supabase secrets set` takes precedence.">
       {live && (
         <div className="mb-5 grid gap-2 sm:grid-cols-4">
           {Object.entries(live.services).map(([k, v]) => (

@@ -1,5 +1,5 @@
 /**
- * Offline "Ask Auctum": a small open-source model running on the phone with WebLLM (Apache-2.0,
+ * Offline "Ask AUCTUM": a small open-source model running on the phone with WebLLM (Apache-2.0,
  * WebGPU). Downloaded once (cached by the browser), then it answers without a connection.
  * Loaded only when the member chooses it, in a Web Worker so the page stays responsive.
  */
@@ -69,7 +69,7 @@ export async function askOffline(messages: SimpleMsg[], langName: string, onText
   const q = messages[messages.length - 1]?.content ?? "";
   const { searchKnowledge } = await import("../../../supabase/functions/_shared/knowledge-search.ts");
   const bg = searchKnowledge(q, { budget: 1200, max: 1, prefer: ["guide:farmer"] }).map((c) => c.x).join("\n");
-  const system = `You are "Ask Auctum", a kind coffee helper for farmers. Answer in ${langName}, in 2 to 4 short, simple sentences. ` +
+  const system = `You are "Ask AUCTUM", a kind coffee helper for farmers. Answer in ${langName}, in 2 to 4 short, simple sentences. ` +
     `If unsure, say so and suggest the local extension office. Never invent prices. /no_think` + (bg ? `\nBackground: ${bg}` : "");
   let text = "";
   const chunks = await engine.chat.completions.create({

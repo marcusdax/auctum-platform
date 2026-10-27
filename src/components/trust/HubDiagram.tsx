@@ -21,7 +21,7 @@ const SEAL_R = 46;
 export default function HubDiagram() {
   return (
     <figure className="mx-auto w-full max-w-[480px]" aria-label="Trust hub diagram — feeds all four personas">
-      <svg viewBox="0 0 480 410" className="w-full" role="img" aria-label="The Auctum hub: farmers, roasters, shops and coffee drinkers connected through one verification ledger">
+      <svg viewBox="0 0 480 410" className="w-full" role="img" aria-label="The AUCTUM hub: farmers, roasters, shops and coffee drinkers connected through one verification ledger">
         {/* hairlines from each node to the central seal — draw in, staggered */}
         {NODES.map((n, i) => {
           const dx = CENTER.x - n.cx;

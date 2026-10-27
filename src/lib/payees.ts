@@ -79,7 +79,7 @@ export const looksLikeAccountNumber = (s: string): boolean => /[0-9]{8}/.test(s.
 
 /** First reason the payee form cannot be saved, or null. */
 export function payeeRefusal(i: PayeeInput): string | null {
-  if (i.displayName.trim().length < 2) return "Give this payee a name you will recognise.";
+  if (i.displayName.trim().length < 2) return "Give this payee a name you will recognize.";
   if (!/^[A-Za-z]{2}$/.test(i.country.trim())) return "Enter the two-letter country code, for example CO or ET.";
   if (isCollector(i.kind) && !i.attest) return "A co-op or exporter must confirm it passes your money through to you.";
   if (i.last4.trim() !== "" && !/^[0-9A-Za-z]{2,4}$/.test(i.last4.trim())) return "Enter only the last four characters of the account.";

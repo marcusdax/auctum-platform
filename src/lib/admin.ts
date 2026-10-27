@@ -88,7 +88,7 @@ export function rate(num: number, den: number): string {
 export const GRANTABLE_CREDENTIALS = [
   ["FERMENT_OPERATOR", "Fermentation Operator (Track G) — a farmer becomes Qualified"],
   ["CUPPER_TIER_2", "Cupper Tier 2 (Track A)"],
-  ["CUPPER_TIER_1", "Cupper Tier 1 (Q-Grader licence, external)"],
+  ["CUPPER_TIER_1", "Cupper Tier 1 (Q-Grader license, external)"],
   ["CUPPER_PANEL", "Cupper Panel seat (De Novo panels)"],
   ["BUYER_LITERATE", "Buyer Literate (Track F, advisory)"],
   ["PRODUCER_ONBOARDED", "Producer Onboarded (Track D)"],

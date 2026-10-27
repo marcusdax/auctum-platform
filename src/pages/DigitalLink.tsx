@@ -10,7 +10,7 @@ import { parseDigitalLink } from "@/lib/gs1";
 export default function DigitalLink() {
   const { pathname } = useLocation();
   const link = parseDigitalLink(pathname);
-  useEffect(() => { document.title = "Auctum — product"; }, []);
+  useEffect(() => { document.title = "AUCTUM — product"; }, []);
   if (!link) return <Navigate to="/app/market?tab=products" replace />;
   const lot = link.lot?.replace(/^LOT[-\s]?/i, "");
   return <Navigate to={lot ? `/scan/${encodeURIComponent(lot)}?gtin=${link.gtin}` : `/app/market?tab=products&gtin=${link.gtin}`} replace />;

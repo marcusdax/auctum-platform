@@ -6,7 +6,7 @@
  * background reference with Roast → Background → Load, to roast against.
  *
  * What the file contains:
- *   - a stored curve (Auctum keeps ≤ 48 bean-temperature points per roast version) when the version has one, else
+ *   - a stored curve (AUCTUM keeps ≤ 48 bean-temperature points per roast version) when the version has one, else
  *   - a TARGET curve built from the version's own charge / drop / time / DTR: straight segments through charge → turning point →
  *     dry end → first crack → drop on a 1-second grid. It is a plan to roast toward, not a measured roast, and the file says so.
  *   - timex (s), temp2 (bean temperature, °C), temp1 (environment temperature) as -1 placeholders — Artisan, like our reader,
@@ -140,7 +140,7 @@ export function buildAlog(v: ExportVersion): AlogExport {
   }
   const hash8 = (v.hash ?? "").replace(/^0x/, "").slice(0, 8);
   const note = [
-    `Auctum Flavor Foundry export — ${v.recipeName} V${v.version}${hash8 ? ` (${hash8})` : ""}`,
+    `AUCTUM Flavor Foundry export — ${v.recipeName} V${v.version}${hash8 ? ` (${hash8})` : ""}`,
     v.protocolLabel ? `Fermentation protocol: ${v.protocolLabel}` : null,
     stored ? "Curve: bean temperature as stored with this roast version." : "Curve: TARGET — straight segments through the version's charge, drop, time and DTR. A plan to roast toward, not a measured roast.",
     v.notes ?? null,

@@ -136,7 +136,7 @@ function CupGateNote({ gate }: { gate: ReadinessAction | null | "unavailable" })
   if (gate === "unavailable")
     return (
       <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-        CREDENTIAL CHECK UNAVAILABLE (EDUCATION MIGRATION PENDING) — CUP SCORES ARE RECORDED WITHOUT A CUPPER_TIER_2 CHECK UNTIL IT IS APPLIED.
+        CREDENTIAL CHECK UNAVAILABLE — CUP SCORES ARE RECORDED WITHOUT A CUPPER TIER 2 CHECK UNTIL IT IS BACK.
       </p>
     );
   if (gate.mode === "ok") return <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--status-verified)" }}>CUPPER_TIER_2 ✓ — YOU MAY RECORD A CUP SCORE</p>;

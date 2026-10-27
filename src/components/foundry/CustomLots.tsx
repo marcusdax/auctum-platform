@@ -1,6 +1,6 @@
 /**
  * Custom-lot pipeline views: the stage strip (roaster Order Pipeline, Market MY ORDERS, Fermentation Lab)
- * and the farmer group-sell board (Market CUSTOM LOT SELLS). Roasters and shops join a group sell through
+ * and the farmer group-sell board (Market CUSTOM LOT SALES). Roasters and shops join a custom lot sale through
  * Cooperative Purchase — the sell is an ordinary group_buy listing.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -89,7 +89,7 @@ export function CustomLotPipeline({ accent, scope = "all" }: { accent: string; s
 
   if (!data) return scope === "mine" ? <ToolEmpty loading what="" action="" /> : <p className={`${mono} text-slate`}>READING CUSTOM LOTS…</p>;
   if (scope === "mine" && rows.length === 0)
-    return <ToolEmpty what="Custom lots you sell or commit to show here, stage by stage from cherry to cup, each stage a ledger entry." action="Browse custom lot sells" to="/app/market?tab=groupsell" extra={<GuideLink guide="roaster" />} />;
+    return <ToolEmpty what="Custom lots you sell or commit to show here, stage by stage from cherry to cup, each stage a ledger entry." action="Browse custom lot sales" to="/app/market?tab=groupsell" extra={<GuideLink guide="roaster" />} />;
   return (
     <div>
       <p className="caption">
@@ -170,7 +170,7 @@ function Countdown({ date, label, accent }: { date: string | null; label: string
   );
 }
 
-/** Market: farmer group sells for custom experimental lots, with live countdowns and commit totals. */
+/** Market: farmer custom lot sales for custom experimental lots, with live countdowns and commit totals. */
 export function GroupSellBoard({ accent }: { accent: string }) {
   const { data, reload } = usePipeline();
   const { entitlements, user } = useAuth();
@@ -193,7 +193,7 @@ export function GroupSellBoard({ accent }: { accent: string }) {
     if (minCommit > kg) return setErr("MIN COMMIT CANNOT EXCEED KG AVAILABLE.");
     try {
       await createOffer({ title: form.title.trim(), recipe: Number(form.recipe), harvest: form.harvest, ready: form.ready, kg, minCommit, price, source: "coop_pool", composition: null });
-      setOk("GROUP SELL OPENED — LISTED IN COOPERATIVE PURCHASE AND WRITTEN TO THE LEDGER ✓");
+      setOk("CUSTOM LOT SALE OPENED — LISTED IN COOPERATIVE PURCHASE AND WRITTEN TO THE LEDGER ✓");
       setForm({ title: "", recipe: form.recipe, harvest: "", ready: "", kg: "", minCommit: "", price: "" });
       reload();
     } catch (x) {
@@ -202,10 +202,10 @@ export function GroupSellBoard({ accent }: { accent: string }) {
   };
 
   return (
-    <section aria-label="Custom lot group sells">
-      <h2 className="font-display text-3xl text-ink">Custom lot group sells</h2>
+    <section aria-label="Custom lot sales">
+      <h2 className="font-display text-3xl text-ink">Custom lot sales</h2>
       <p className="mt-2 max-w-2xl text-sm text-slate">
-        Farmers open a group sell for a custom experimental lot run to a Field Manual process. Roasters and shops join through Cooperative Purchase; the lot then
+        Farmers open a sale for an experimental lot run to a Field Manual process. Roasters and shops join through Cooperative Purchase; the lot then
         moves through harvest, fermentation (with signed QC checks), drying and milling, shipping and receipt — every stage on the ledger.
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
@@ -248,7 +248,7 @@ export function GroupSellBoard({ accent }: { accent: string }) {
         })}
         {data && sells.length === 0 && (
           <li>
-            <ToolEmpty what={data.live ? "No open group sells yet. Farmers open a custom lot sell from a harvest; roasters and shops commit kilos to it." : "Group sells go live when the custom-lot migration is applied."} action={isFarmer && user ? "Open the first sell" : "Follow farms to hear when one opens"} {...(isFarmer && user ? { onAction: () => { const el = document.querySelector<HTMLElement>("[data-groupsell-form] input"); el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus(); } } : { to: "/app/map" })} extra={<GuideLink guide="farmer" />} />
+            <ToolEmpty what={data.live ? "No open custom lot sales yet. Farmers open a custom lot sale from a harvest; roasters and shops commit kilos to it." : "Custom lot sales open soon."} action={isFarmer && user ? "Open the first sell" : "Follow farms to hear when one opens"} {...(isFarmer && user ? { onAction: () => { const el = document.querySelector<HTMLElement>("[data-groupsell-form] input"); el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus(); } } : { to: "/app/map" })} extra={<GuideLink guide="farmer" />} />
           </li>
         )}
       </ul>
@@ -256,7 +256,7 @@ export function GroupSellBoard({ accent }: { accent: string }) {
       {isFarmer && user ? (
         <form data-groupsell-form onSubmit={submit} className="mt-6 grid grid-cols-2 gap-3 border border-[var(--hairline)] p-4">
           <p className={`col-span-2 ${mono} font-medium`} style={{ color: accent }}>
-            OPEN A GROUP SELL — CUSTOM EXPERIMENTAL LOT
+            OPEN A CUSTOM LOT SALE — CUSTOM EXPERIMENTAL LOT
           </p>
           <Field label="TITLE">
             <TextInput value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} placeholder="Lactic micro-lot — upper plot" />
@@ -287,14 +287,14 @@ export function GroupSellBoard({ accent }: { accent: string }) {
           </Field>
           <div className="col-span-2 flex flex-wrap items-center gap-3">
             <button type="submit" className={`border px-4 py-2 ${mono} font-medium`} style={{ borderColor: accent, color: accent }}>
-              OPEN GROUP SELL →
+              OPEN CUSTOM LOT SALE →
             </button>
             <FormError msg={err} />
             {ok && <span className={`${mono} font-semibold`} style={{ color: accent }}>{ok}</span>}
           </div>
         </form>
       ) : (
-        <p className={`mt-6 ${mono} text-slate`}>GROUP SELLS ARE OPENED BY FARMERS — SIGN IN AS A FARMER TO OPEN ONE.</p>
+        <p className={`mt-6 ${mono} text-slate`}>CUSTOM LOT SALES ARE OPENED BY FARMERS — SIGN IN AS A FARMER TO OPEN ONE.</p>
       )}
     </section>
   );

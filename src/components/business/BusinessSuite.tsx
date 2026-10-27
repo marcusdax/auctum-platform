@@ -1,5 +1,5 @@
 /**
- * BUSINESS SUITE — sell, fulfil, invoice and win customers inside Auctum, for every persona.
+ * BUSINESS SUITE — sell, fulfil, invoice and win customers inside AUCTUM, for every persona.
  *
  *  ProductsManager   products with photos, price, stock and a Market gate (coffee needs a
  *                    verified lot); promote a product to the Feed            (Mercur vendor panel)
@@ -259,7 +259,7 @@ table{width:100%;border-collapse:collapse;margin:24px 0}td,th{border-bottom:1px 
 <p class="m">ISSUED ${i.issued_at.slice(0, 10)} · DUE ${i.due_date}${i.paid_at ? ` · PAID ${i.paid_at.slice(0, 10)} (${esc((i.payment_method ?? "").replace("_", " "))})` : ""}</p>
 <table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="t">Total ${i.total} ${esc(i.currency)}</p>${i.notes ? `<p>${esc(i.notes)}</p>` : ""}
-<p class="m">Issued through Auctum · verified-origin coffee trade</p><button onclick="print()">Print / save as PDF</button></body></html>`;
+<p class="m">Issued through AUCTUM · verified-origin coffee trade</p><button onclick="print()">Print / save as PDF</button></body></html>`;
 }
 
 const NEXT: Record<string, [string, string][]> = {
@@ -459,7 +459,7 @@ export function BuyerOrders({ accent }: { accent: string }) {
   }, [load]);
   if (!user) return <SignInFirst what="SEE YOUR ORDERS" />;
   const cancel = async (o: SalesOrder) => {
-    const { error } = await supabase.rpc("advance_sales_order", { p_order: o.id, p_status: "cancelled", p_note: "Cancelled by the buyer" });
+    const { error } = await supabase.rpc("advance_sales_order", { p_order: o.id, p_status: "cancelled", p_note: "Canceled by the buyer" });
     if (error) return setErr(errText(error).toUpperCase());
     void load();
   };

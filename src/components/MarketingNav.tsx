@@ -45,7 +45,7 @@ export default function MarketingNav() {
     >
       <div className="mx-auto flex h-16 max-w-[1296px] items-center justify-between gap-4 px-4 md:px-8">
         {/* left: seal + wordmark */}
-        <Link to="/" className="flex items-center gap-3" aria-label="Auctum — home">
+        <Link to="/" className="flex items-center gap-3" aria-label="AUCTUM — home">
           <WaxSeal variant="light" size={34} />
           <span className="font-display text-xl font-semibold tracking-[0.04em] text-ink">AUCTUM</span>
         </Link>

@@ -494,7 +494,7 @@ function Composer({
       </div>
 
       {/* cupping score — a certified cupper's quick solo scorecard on the attached lot; see
-          submitScorecard. Carries the Auctum seal; same card shown on /scan/:lot and in CuppingGroups. */}
+          submitScorecard. Carries the AUCTUM seal; same card shown on /scan/:lot and in CuppingGroups. */}
       {postType === "cupping_score" && (
         <div className="border-t border-[var(--hairline)] px-4 py-3">
           {!user ? (

@@ -266,7 +266,7 @@ export default function TransparencyLog() {
           TRANSPARENCY LOG — RFC 6962 MERKLE TREE · SHA-256
         </p>
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-          {fromLog ? "APPEND-ONLY LOG · IN INSERTION ORDER" : live ? "LEAVES DERIVED FROM LIVE TABLES (LOG MIGRATION PENDING)" : "OFFLINE — DETERMINISTIC FALLBACK LEAVES"}
+          {fromLog ? "APPEND-ONLY LOG · IN INSERTION ORDER" : live ? "LEAVES DERIVED FROM LIVE RECORDS (APPEND-ONLY LOG NOT YET ACTIVE)" : "OFFLINE — DETERMINISTIC FALLBACK LEAVES"}
         </span>
       </div>
 

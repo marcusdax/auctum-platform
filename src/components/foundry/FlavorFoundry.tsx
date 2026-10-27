@@ -252,7 +252,7 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe,
       setPvId(row.id);
       setNewName("");
       if (ok) setMsg(`${(proto?.name ?? "PROTOCOL").toUpperCase()} · P-V${n.version} CHAINED — ${hash8(hash)} → PREV ${n.prevHash === GENESIS_HASH ? "GENESIS" : hash8(n.prevHash)} · ROAST VERSIONS UNTOUCHED`);
-      else setErr("WRITE FAILED — PROTOCOL VERSION HELD IN THIS SESSION ONLY. SIGN IN AS THE OWNER, OR APPLY 20261210000000_FOUNDRY_PROTOCOLS.SQL.");
+      else setErr("SAVE FAILED — THIS PROTOCOL VERSION IS HELD IN THIS SESSION ONLY. SIGN IN AS THE OWNER TO SAVE IT.");
     } finally {
       setBusy(false);
     }
@@ -290,7 +290,7 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe,
     setExportId(row.id);
     setBusy(false);
     if (ok) setMsg(`V${version} CHAINED FROM THE FOUNDRY — ${hash8(hash)} → PREV ${prev_hash === "0x0" ? "GENESIS" : hash8(prev_hash)}${linked ? ` · ON ${pvLabel(linked).toUpperCase()}` : " · ALL 13 DIALS (NO PROTOCOL VERSION SAVED YET)"}`);
-    else setErr("WRITE FAILED — VERSION HELD IN THIS SESSION ONLY. SIGN IN AS THE RECIPE OWNER, OR APPLY 20261125000000_FLAVOR_FOUNDRY.SQL AND 20261210000000_FOUNDRY_PROTOCOLS.SQL.");
+    else setErr("SAVE FAILED — THIS VERSION IS HELD IN THIS SESSION ONLY. SIGN IN AS THE RECIPE OWNER TO SAVE IT.");
   };
 
   const tabBtn = (k: FoundryTab, label: string) => (
@@ -312,7 +312,7 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe,
   return (
     <div className="space-y-8">
       <div>
-        <Cap>FLAVOR FOUNDRY — DESIGN THE CUP, THEN ORDER THE LOT</Cap>
+        <Cap>FLAVOR FOUNDRY — DESIGN THE CUP, THEN COMMISSION THE LOT</Cap>
         <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-ink">
           Two things are versioned separately. The <strong>Process</strong> tab holds the nine fermentation dials as a protocol with its own history; the{" "}
           <strong>Roast</strong> tab holds charge, drop, time and development as roast versions that point at the protocol version they were built for. Change the
@@ -378,7 +378,7 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe,
             {activePv?.localOnly ? " · THIS SESSION ONLY" : ""}
           </p>
           <section aria-label="Process dials">
-            <Cap>THE FOUNDRY — NINE DIALS. ONE AUTHORED LOT. (SET AT THE MILL)</Cap>
+            <Cap>THE FOUNDRY — NINE DIALS, ONE AUTHORED LOT (SET AT THE MILL)</Cap>
             <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:gap-6">
               {PROCESS_DIALS.map((d) => (
                 <Dial key={d.key} def={d} value={vals[d.key]} onChange={setDial(d.key)} edited={vals[d.key] !== house[d.key]} />
@@ -505,7 +505,7 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe,
       </section>
 
       <section aria-label="Order this lot" className="border-t border-[var(--hairline)] pt-6">
-        <Cap>ORDER THIS LOT — COMPOSITION, MOQ, PRICE</Cap>
+        <Cap>COMMISSION THIS LOT — COMPOSITION, MINIMUM, PRICE</Cap>
         <div role="radiogroup" aria-label="Composition mode" className="mt-3 flex flex-wrap gap-2">
           {MODES.map((m) => (
             <button

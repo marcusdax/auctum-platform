@@ -207,7 +207,7 @@ export function LabCalendar() {
         <>
           <div className="mt-3">
             <ToolEmpty
-              what="Publish the fermentation capacity you can offer: add a tank, then open the weeks it is free. Roasters can see open kilograms and ask for a slot."
+              what="Publish the fermentation capacity you can offer: add a tank, then open the weeks it is free. Roasters see your open kilograms and commission against them."
               action="Add your first tank"
               onAction={() => document.querySelector<HTMLInputElement>("[data-testid=tank-form] input")?.focus()}
             />

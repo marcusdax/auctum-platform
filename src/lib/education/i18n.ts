@@ -189,7 +189,7 @@ export const EN: Record<string, string> = {
   'ui.retry': 'Re-sit',
   'ui.graded_on_server': 'Graded on the server — the answer key never reaches this device.',
   'ui.sign_in_to_sit': 'Sign in to sit assessments and earn credentials.',
-  'ui.pending_migration': 'Assessments open once the education database update is applied.',
+  'ui.pending_migration': 'Assessments open soon.',
   'ui.practical_note': 'Practical — assessed in person by a credentialed assessor; the platform records the result.',
   'ui.calibration_note': 'Calibration — a recurring measure against the reference set, not a one-time exam.',
   'ui.attestation': 'Sign the pass-through attestation',

@@ -84,7 +84,7 @@ function PayeeForm({ initial, accent, onDone, onCancel }: { initial: PayeeInput;
           ))}
         </div>
       </fieldset>
-      <Field label="Name you will recognise"><TextInput value={f.displayName} onChange={(e) => set("displayName", e.target.value)} aria-label="Payee name" maxLength={80} autoComplete="off" /></Field>
+      <Field label="Name you will recognize"><TextInput value={f.displayName} onChange={(e) => set("displayName", e.target.value)} aria-label="Payee name" maxLength={80} autoComplete="off" /></Field>
       <Field label="Legal name (if different)"><TextInput value={f.legalName} onChange={(e) => set("legalName", e.target.value)} aria-label="Legal name" maxLength={120} autoComplete="off" /></Field>
       <Field label="Country (2 letters)"><TextInput value={f.country} onChange={(e) => set("country", e.target.value.toUpperCase())} aria-label="Country" maxLength={2} placeholder="CO" autoCapitalize="characters" autoComplete="off" /></Field>
       <Field label="Payout rail">
@@ -155,7 +155,7 @@ export function PayoutPlanPanel({ lot, payees }: { lot: BoardLot; payees: Payee[
   const current = plan?.milestones.find((m) => m.payeeId)?.payeeId ?? "";
   return (
     <div className="mt-3 border border-dashed border-[var(--hairline)] p-3" data-testid="payout-plan">
-      <p className={`${mono} text-slate`}>PAYOUT PLAN · PROPOSED SPLIT · NOTHING IS PAID IN THIS RELEASE</p>
+      <p className={`${mono} text-slate`}>PAYOUT PLAN · PROPOSED SPLIT · FUNDING IS COMING SOON; NOTHING IS PAID TODAY</p>
       <ul className="mt-2 divide-y divide-[var(--hairline)] text-sm">
         {rows.map((r) => (
           <li key={r.milestone} className="flex flex-wrap items-baseline justify-between gap-2 py-1.5">
@@ -205,8 +205,8 @@ export default function PayeeSetup({ accent }: { accent: string }) {
     <section aria-label="Get paid">
       <h2 className="font-display text-3xl text-ink">Get paid</h2>
       <p className="mt-2 max-w-2xl text-sm text-slate">
-        Tell AUCTUM who is paid for your custom lots: you, your co-op or your exporter. Each lot has a milestone plan. <strong>This release records who gets paid and when; it does not move money.</strong> Payments,
-        milestone payouts and escrow are coming soon. You never pay a fee: the roaster pays AUCTUM's fee on top.
+        Tell AUCTUM who is paid for your custom lots: you, your co-op or your exporter. Each lot has a milestone plan. <strong>Funding is coming soon: today AUCTUM records who is paid and when, and no money moves.</strong> Milestone
+        payouts follow once funding is live. You never pay a fee: the roaster pays AUCTUM's fee on top.
       </p>
       {persona !== "farmer" && (
         <p className={`mt-4 border border-dashed border-[var(--hairline)] p-4 ${mono} text-slate`}>PAYEES ARE FOR FARMERS. ROASTERS SEE ONLY WHETHER A FARMER'S PAYEE IS READY, NEVER ANY BANK DETAIL.</p>
@@ -225,7 +225,7 @@ export default function PayeeSetup({ accent }: { accent: string }) {
             !editing && (
               <div className="mt-3 border border-dashed border-[var(--hairline)] p-5" data-testid="payee-empty">
                 <p className="font-display text-xl text-ink">No payee yet.</p>
-                <p className="mt-1 text-sm text-slate">Add the person or organisation that should receive your share when a roaster's lot reaches a milestone. It takes about a minute, and you can change it any time.</p>
+                <p className="mt-1 text-sm text-slate">Add the person or organization that should receive your share when a roaster's lot reaches a milestone. It takes about a minute, and you can change it any time.</p>
                 <button type="button" className={`mt-3 ${btn}`} style={{ borderColor: accent, color: accent }} onClick={() => setEditing(emptyPayeeInput())}>ADD YOUR FIRST PAYEE →</button>
               </div>
             )

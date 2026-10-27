@@ -71,7 +71,7 @@ function Hero() {
   }, []);
 
   return (
-    <section className="relative border-b border-[var(--hairline)]" aria-label="Auctum — the word">
+    <section className="relative border-b border-[var(--hairline)]" aria-label="AUCTUM — the word">
       <FolioMark folio="01" section="AUCTUM" />
       <div className="mx-auto grid max-w-[1296px] gap-16 px-4 pb-16 pt-20 md:px-8 md:pt-28 lg:grid-cols-12">
         <div className="lg:col-span-7">
@@ -137,7 +137,7 @@ function Creed() {
             <WordReveal text="One law. One standard." />
           </h2>
           <p className="deck mt-6 max-w-2xl text-xl md:text-2xl">
-            Auctum binds four kinds of people — farmers, roasters, shops, and the people who drink what they make —
+            AUCTUM binds four kinds of people — farmers, roasters, shops, and the people who drink what they make —
             to a single ledger. Two pillars hold it up: a social & professional community, and small-business
             management tools. Trust sits beneath both.
           </p>

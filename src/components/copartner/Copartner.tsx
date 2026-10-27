@@ -2,14 +2,14 @@
  * AUCTUM COPARTNER — the floating expert guide on every page.
  *
  * A coffee-industry expert (seed to cup, the origin and trade-hub knowledge bank) that also
- * knows every Auctum page and tool and can operate them for the member: it opens tools, reads
+ * knows every AUCTUM page and tool and can operate them for the member: it opens tools, reads
  * the member's own records and proposes changes as cards the member confirms.
  *
  * Long answers get room: the panel widens on its own once an answer runs long, every long answer
  * can open in a full-page reader (copy / download as Markdown), and the composer takes up to
  * 20,000 characters.
  *
- * Two modes: SIMPLE ("Ask Auctum": free open-source models, voice first, no sign-in — the default
+ * Two modes: SIMPLE ("Ask AUCTUM": free open-source models, voice first, no sign-in — the default
  * for farmers, consumers and visitors) and EXPERT (Claude, signed-in members; DEEP uses Opus for
  * long deliverables). The launcher can be dragged anywhere and snaps to the nearest side; on wide
  * screens the panel can be dragged by its header.
@@ -145,8 +145,8 @@ const STARTERS: Record<PersonaTier | "guest", string[]> = {
     "How much of my bag's price reaches the farmer?",
   ],
   guest: [
-    "What is Auctum and who is it for?",
-    "How do Auctum's trust badges and transparency log work?",
+    "What is AUCTUM and who is it for?",
+    "How do AUCTUM's trust badges and transparency log work?",
     "What do roasters get on Roaster Pro?",
     "Explain Vietnam's Robusta market in 2026",
   ],
@@ -156,7 +156,7 @@ const PHASE_TEXT: Record<Phase, string> = {
   idle: "",
   thinking: "Working on it…",
   writing: "Writing…",
-  tool: "Working in Auctum…",
+  tool: "Working in AUCTUM…",
   searching: "Checking current sources…",
   awaiting: "Waiting for your OK on the card above",
 };
@@ -303,7 +303,7 @@ export default function Copartner() {
           {...drag.handlers}
           className={`fixed z-[75] flex cursor-grab select-none items-center gap-2 rounded-full border bg-[var(--parchment)] px-3.5 py-2.5 shadow-[0_8px_30px_rgb(23_35_29/0.18)] active:cursor-grabbing ${drag.dragging ? "scale-105 shadow-[0_14px_40px_rgb(23_35_29/0.28)]" : "transition-all duration-200"}`}
           style={{ borderColor: accent, ...drag.style }}
-          aria-label="Open the Auctum Copartner (drag to move; arrow keys move it too)"
+          aria-label="Open the AUCTUM Copartner (drag to move; arrow keys move it too)"
         >
           <Seal color={accent} />
           <span className={`text-left ${location.pathname === "/" ? "sr-only md:not-sr-only" : ""}`}>
@@ -315,7 +315,7 @@ export default function Copartner() {
 
       {open && (
         <section
-          aria-label="Auctum Copartner"
+          aria-label="AUCTUM Copartner"
           className={`fixed z-[75] flex flex-col border border-[var(--hairline)] bg-[var(--parchment)] shadow-[0_18px_60px_rgb(23_35_29/0.25)] inset-0 md:inset-auto ${
             panel.at ? "" : `md:bottom-6 ${panelSide}`} ${wide && mode === "expert" ? "md:h-[88vh] md:w-[min(1040px,calc(100vw-120px))]" : "md:h-[min(720px,86vh)] md:w-[440px]"
           }`}
@@ -353,8 +353,8 @@ export default function Copartner() {
             {!user ? (
               <div className="space-y-3 text-[14px] text-ink">
                 <p className="font-display text-xl">A coffee expert in every tool.</p>
-                <p>Agronomy, fermentation and flavor design, green trading and hedging, EUDR and trade rules, roasting, sensory QA, café economics and brand — plus a guide to every Auctum page, who can set things up for you.</p>
-                <p className="text-slate">Free with any Auctum account, including free farmer and consumer accounts.</p>
+                <p>Agronomy, fermentation and flavor design, green trading and hedging, EUDR and trade rules, roasting, sensory QA, café economics and brand — plus a guide to every AUCTUM page, who can set things up for you.</p>
+                <p className="text-slate">Free with any AUCTUM account, including free farmer and consumer accounts.</p>
                 <Link to={`/account?next=${encodeURIComponent(location.pathname + location.search)}`} className="inline-block border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
                   SIGN IN TO START →
                 </Link>
@@ -362,7 +362,7 @@ export default function Copartner() {
             ) : cp.history.length === 0 ? (
               <div className="space-y-3">
                 <p className="font-display text-xl text-ink">What are we working on?</p>
-                <p className="text-[13px] text-slate">Ask anything from soil to shelf, or have me set something up in Auctum — I'll show each change for your OK first. I answer in your language.</p>
+                <p className="text-[13px] text-slate">Ask anything from soil to shelf, or have me set something up in AUCTUM — I'll show each change for your OK first. I answer in your language.</p>
                 <div className="grid gap-2">
                   {STARTERS[persona].map((s) => (
                     <button key={s} type="button" onClick={() => cp.send(s, ctx)} className="border border-[var(--hairline)] px-3 py-2 text-left text-[13px] text-ink hover:border-current" style={{ color: "var(--ink)" }}>

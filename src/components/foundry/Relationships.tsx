@@ -52,7 +52,7 @@ export function ProfileVerifiedPartners({ profileId, persona }: { profileId: str
             <strong className="text-ink">{p.name}</strong>
           </span>
         ))}
-        . AUCTUM checked the proof; both sides confirmed it.
+        . An AUCTUM admin checked the proof, and both sides confirmed it.
       </p>
     </div>
   );
@@ -123,7 +123,7 @@ function InviteForm({ accent, persona, can, pending, onDone }: { accent: string;
   };
 
   return (
-    <form onSubmit={submit} className="mt-4 space-y-3 border border-[var(--hairline)] p-4" aria-label="Invite a partner">
+    <form onSubmit={submit} className="mt-4 space-y-3 border border-[var(--hairline)] p-4" aria-label="Invite someone you have worked with">
       <p className={`${mono} text-slate`}>INVITE A {other.toUpperCase()} YOU HAVE ALREADY WORKED WITH</p>
       <Field label={`Find a ${other} by name (at least ${DIRECTORY_MIN_QUERY} letters)`}>
         {picked ? (
@@ -249,10 +249,10 @@ export default function RelationshipsBoard({ accent }: { accent: string }) {
 
   return (
     <section aria-label="Verified relationships">
-      <h2 className="font-display text-3xl text-ink">Verified partners</h2>
+      <h2 className="font-display text-3xl text-ink">Verified relationships</h2>
       <p className="mt-2 max-w-2xl text-sm text-slate">
-        A farmer and a roaster who have already worked together can prove it here. You each confirm, then an AUCTUM admin checks a prior verified lot or invoice. A verified pair can send direct lot
-        requests, and both profiles show a <strong>Verified relationship</strong> badge. It changes no price: the 5% AUCTUM fee, the $900 design credit and the $3/lb floor are the same on every lot.
+        A farmer and a roaster who have already worked together can prove it here. Each side confirms, then an AUCTUM admin checks a prior verified lot or invoice. A verified pair may send direct lot
+        requests, and both profiles carry a <strong>Verified relationship</strong> badge. It changes no price: the 5% AUCTUM fee, the $900 design credit and the $3/lb floor are the same on every lot.
         Farmers are always free; roasters need Roaster Business ($199/mo) or higher.
       </p>
       <FormError msg={error} />
@@ -262,14 +262,14 @@ export default function RelationshipsBoard({ accent }: { accent: string }) {
         </div>
       )}
       {(persona === "farmer" || (persona === "roaster" && !gated)) && <InviteForm accent={accent} persona={persona} can={can} pending={pending} onDone={reload} />}
-      {!persona && <p className={`mt-4 border border-dashed border-[var(--hairline)] p-4 ${mono} text-slate`}>VERIFIED PARTNERS ARE FOR FARMER AND ROASTER ACCOUNTS.</p>}
+      {!persona && <p className={`mt-4 border border-dashed border-[var(--hairline)] p-4 ${mono} text-slate`}>VERIFIED RELATIONSHIPS ARE FOR FARMER AND ROASTER ACCOUNTS.</p>}
       <div className="mt-2" role="alert"><FormError msg={err} /></div>
 
       {items == null ? (
-        <p className={`mt-6 ${mono} text-slate`}>READING YOUR PARTNERS…</p>
+        <p className={`mt-6 ${mono} text-slate`}>READING YOUR VERIFIED RELATIONSHIPS…</p>
       ) : items.length === 0 ? (
         <p className={`mt-6 border border-dashed border-[var(--hairline)] p-4 ${mono} text-slate`} data-testid="relationships-empty">
-          NO PARTNERS YET. {persona === "farmer" ? "INVITE A ROASTER YOU HAVE SHIPPED TO" : persona === "roaster" ? (gated ? "UPGRADE TO INVITE A FARMER YOU HAVE BOUGHT FROM" : "INVITE A FARMER YOU HAVE BOUGHT FROM") : "SIGN IN AS A FARMER OR ROASTER"}.
+          NO VERIFIED RELATIONSHIPS YET. {persona === "farmer" ? "INVITE A ROASTER YOU HAVE SHIPPED TO" : persona === "roaster" ? (gated ? "UPGRADE TO INVITE A FARMER YOU HAVE BOUGHT FROM" : "INVITE A FARMER YOU HAVE BOUGHT FROM") : "SIGN IN AS A FARMER OR ROASTER"}.
         </p>
       ) : (
         <div className="mt-6 space-y-8">
@@ -367,7 +367,7 @@ export function DirectRequestForm({ accent, onDone }: { accent: string; onDone: 
   if (gated) {
     return (
       <div className="mt-4 border border-dashed border-[var(--hairline)] p-4" data-testid="direct-upgrade">
-        <p className={`${mono} text-slate`}>DIRECT REQUESTS TO VERIFIED PARTNERS</p>
+        <p className={`${mono} text-slate`}>DIRECT REQUESTS NEED A VERIFIED RELATIONSHIP</p>
         <p className="mt-1 text-sm text-slate">{PLAN_MESSAGE.relationships}</p>
         <Link to="/app/market?tab=partners" className={`mt-2 inline-block ${mono} underline`} style={{ color: accent }}>SEE PLANS →</Link>
       </div>
@@ -376,7 +376,7 @@ export function DirectRequestForm({ accent, onDone }: { accent: string; onDone: 
   if (partners.length === 0) {
     return (
       <p className={`mt-4 border border-dashed border-[var(--hairline)] p-4 ${mono} text-slate`} data-testid="direct-empty">
-        NO VERIFIED PARTNER YET. <Link to="/app/market?tab=partners" className="underline" style={{ color: accent }}>INVITE A FARMER YOU HAVE WORKED WITH</Link> TO SEND DIRECT REQUESTS.
+        NO VERIFIED RELATIONSHIP YET. <Link to="/app/market?tab=partners" className="underline" style={{ color: accent }}>INVITE A FARMER YOU HAVE WORKED WITH</Link> TO SEND DIRECT REQUESTS.
       </p>
     );
   }
@@ -409,7 +409,7 @@ export function DirectRequestForm({ accent, onDone }: { accent: string; onDone: 
   return (
     <form onSubmit={submit} className="mt-4 space-y-3 border p-4" style={{ borderColor: accent }} aria-label="Send a direct request" data-testid="direct-form">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={`${mono} text-slate`}>DIRECT REQUEST · TO A VERIFIED PARTNER</p>
+        <p className={`${mono} text-slate`}>DIRECT REQUEST · TO A VERIFIED RELATIONSHIP</p>
         <VerifiedBadge accent={accent} />
       </div>
       {options.length === 0 ? (
