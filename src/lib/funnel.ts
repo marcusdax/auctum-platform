@@ -116,6 +116,14 @@ export const PERSONA_TOOLS: Record<PersonaTier, StageTool[]> = {
     { stage: "retain", title: "Follow roasters & shops", detail: "Stay close to coffee you trust.", to: "/app/feed" },
     { stage: "referral", title: "Referral link", detail: "Share AUCTUM with friends.", to: "/app/funnel?stage=referral&tier=consumer" },
   ],
+  patron: [
+    { stage: "attract", title: "Flavor Foundry", detail: "See what a commissioned lot can be.", to: "/foundry" },
+    { stage: "capture", title: "Your brief", detail: "Write the commission once; the roaster takes it from there.", to: "/app/market" },
+    { stage: "nurture", title: "Provenance dossier", detail: "Follow the farm, the protocol, the cupping and the roast.", to: "/app/market" },
+    { stage: "convert", title: "Commission a lot", detail: "Name a roaster, a farm and a cupper team, or use the board.", to: "/app/market" },
+    { stage: "retain", title: "Learn", detail: "Taste with the people who cup your lot.", to: "/app/learn" },
+    { stage: "referral", title: "Introduce a colleague", detail: "Patron access is by application; point them to the Foundry.", to: "/foundry" },
+  ],
 };
 
 /** The weakest step (lowest rate with a non-empty previous stage) — the board's next best action. */

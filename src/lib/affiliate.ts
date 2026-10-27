@@ -3,7 +3,7 @@
  * (supabase/migrations/20261201000000_affiliate_directory.sql). AUCTUM never rewrites or tags a member's own links,
  * and every link says who earns. Creator affiliates reuse the partner program (?via=, approved partner terms).
  */
-export type Persona = "farmer" | "roaster" | "shop" | "consumer";
+export type Persona = "farmer" | "roaster" | "shop" | "consumer" | "patron";
 
 export interface AffiliateProgram {
   id: string; slug: string; name: string; category: string; personas: string[]; apply_url: string;

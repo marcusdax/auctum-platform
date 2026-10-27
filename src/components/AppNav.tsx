@@ -10,6 +10,7 @@ const TIER_COLORS: Record<PersonaTier, string> = {
   roaster: "var(--c-roaster)",
   shop: "var(--c-shop)",
   consumer: "var(--c-consumer)",
+  patron: "var(--c-patron)",
 };
 
 const TIER_LABELS: Record<PersonaTier, string> = {
@@ -17,6 +18,7 @@ const TIER_LABELS: Record<PersonaTier, string> = {
   roaster: "ROASTER",
   shop: "SHOP",
   consumer: "CONSUMER",
+  patron: "PATRON",
 };
 
 const PRIMITIVES = [
@@ -60,7 +62,7 @@ export default function AppNav() {
 
   const items = PRIMITIVES.map((p) => ({
     ...p,
-    disabled: p.key === "biz" && tier === "consumer",
+    disabled: p.key === "biz" && (tier === "consumer" || tier === "patron"),
   }));
 
   const icon = (src: string, active: boolean, disabled: boolean) => (

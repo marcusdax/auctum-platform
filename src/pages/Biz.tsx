@@ -50,7 +50,7 @@ const EXPANSION_TOOLS: Record<string, React.FC> = {
   ...BUSINESS_TOOLS,
 };
 
-const GREETING: Record<Exclude<PersonaTier, "consumer">, string> = {
+const GREETING: Record<Exclude<PersonaTier, "consumer" | "patron">, string> = {
   farmer: "Grow more, sell higher, learn free.",
   roaster: "Roast with confidence, sell with story.",
   shop: "Buy verified, tell the story, keep the margin.",
@@ -59,7 +59,7 @@ const GREETING: Record<Exclude<PersonaTier, "consumer">, string> = {
 /** Plan ladder strings, read from the catalog (src/lib/plans.ts) — never typed prices. */
 const ladder = (tier: "roaster" | "shop") =>
   "PLANS — " + paidPlansFor(tier).map((p) => `${p.name.replace(/^(Roaster|Shop) /, "").toUpperCase()} ${fmtPlanPrice(p).toUpperCase()}`).join(" · ");
-const PLAN: Record<Exclude<PersonaTier, "consumer">, string> = {
+const PLAN: Record<Exclude<PersonaTier, "consumer" | "patron">, string> = {
   farmer: "PLAN — FREE FOREVER",
   roaster: ladder("roaster"),
   shop: ladder("shop"),
@@ -433,7 +433,8 @@ function ToolDrawerBody({ tool, readOnly }: { tool: DeskTool; readOnly: boolean 
 /* ================================================================== */
 
 export default function Biz() {
-  const [tier, setTier] = usePersona();
+  const [tierRaw, setTier] = usePersona();
+  const tier = tierRaw === "patron" ? "consumer" : tierRaw; // a Patron has no business desk; the consumer view applies
   const tools = useTools();
   const market = useMarketData();
   const [openTool, setOpenTool] = useState<DeskTool | null>(null);

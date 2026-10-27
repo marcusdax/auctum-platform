@@ -285,6 +285,8 @@ docs/                    Persona guides, ops manual, architecture
 | [docs/personas/roaster.md](docs/personas/roaster.md) | Roasters and distillers |
 | [docs/personas/shop.md](docs/personas/shop.md) | Café, bar and shop owners and staff |
 | [docs/personas/consumer.md](docs/personas/consumer.md) | Coffee drinkers |
+| [docs/personas/patron.md](docs/personas/patron.md) | Patrons, by application |
+| [docs/patron.md](docs/patron.md) | Patron access: how it works, who pays, security, decisions |
 | [docs/ops-manual.md](docs/ops-manual.md) | Operators: deploy, migrate, configure, monitor, troubleshoot |
 | [docs/architecture.md](docs/architecture.md) | Engineers: data model, data flow, conventions |
 | [OSS-INTEGRATION.md](OSS-INTEGRATION.md) | Which open-source project powers which feature |
@@ -302,6 +304,14 @@ AUCTUM reimplements **patterns, data models and file formats** from these projec
 ## Recent platform features (PRs #4–#14)
 
 > **Rule:** every PR updates this README: add or edit the section for what changed, plus Tests/Migrations/Status if they moved.
+
+### Patron: a fifth persona, by application
+
+- **What it is.** A buyer approved by an administrator to commission high-value Flavor Foundry lots. `/patron` (linked from `/foundry`) explains it and holds the application; a free consumer account applies; Admin → Patron applications approves or declines with a reason. No sign-up path creates a Patron. Full description, fees and decisions: [docs/patron.md](docs/patron.md).
+- **Workspace.** Market › COMMISSIONS: commission a lot to one roaster or the board (optional farm, optional named cuppers), follow it on a milestone strip, open the provenance dossier (farm, roaster, protocol hash, lab slot, cupping, roast recipe, release). A roaster sees commissions addressed to it, the board and the ones it holds, takes one into an ordinary lot request, and publishes the roast recipe.
+- **Fees.** Nothing new. The Patron pays AUCTUM nothing; the roaster of record pays the existing 5% lot fee, $900 design fee (credited) and cupper fee. Funding stays off. Any Patron price is a decision for Marcus.
+- **Also added:** Patron in View as and the demo switch, a demo Patron login, a Patron checklist, the antique-gold `--c-patron`, and Guide 07 (`/guides/patron.pdf`).
+- Migration `20261220000000_patron.sql`. Test `scripts/patron.test.ts`.
 
 ### Flavor Foundry and Community Compositions (#4)
 - **Royalty platform fee (decided 2026-10-27).** When a recipe or process royalty is part of a lot, the **buyer** pays the royalty **plus 15% on top**; the **author keeps 100%** of the royalty and AUCTUM keeps the 15%, shown as its own line (*Platform fee on royalty · 15%*) in the Foundry quote and on the invoice, never netted out of the author's share. Rules: `ROYALTY_SURCHARGE_BPS` and `royaltySplit()` in `src/lib/foundry.ts`, tested in `scripts/foundry.test.ts`. No migration: royalties are only a quote line today (nothing in SQL charges one yet); when royalty billing is built it must call the same split. The 5% lot fee, the $900 design credit and the $3/lb floor are unchanged.
@@ -421,6 +431,9 @@ SQL migrations live in `supabase/migrations/` (timestamped, additive and idempot
 
 | Migration | Adds |
 |---|---|
+| `20261220000000_patron.sql` | Patron persona, applications, commissions, provenance dossier (RLS on, no anon) |
+| `20261219010000_brand_functions.sql` | AUCTUM.COFFEE mark in function bodies and notifications |
+| `20261219000000_brand_content.sql` | Brand and American-spelling content fixes |
 | `20261123000000_cupping_surfaces_rls.sql` | Cupping/social RLS tightening |
 | `20261124000000_catalog_sync.sql` | Plan catalog replay (adds `cupper_pro`) |
 | `20261124000001_cupping_groups_for_lot.sql` | Cupping groups per lot |

@@ -33,12 +33,13 @@ import { LocationLink } from "@/components/map/Location";
 import PayButton from "@/components/payments/PayButton";
 import { CommunityCompositions } from "@/components/foundry/CommunityCompositions";
 import { CustomLotPipeline, GroupSellBoard } from "@/components/foundry/CustomLots";
+import CommissionsTab from "@/components/patron/Commissions";
 import LotRequestBoard from "@/components/foundry/LotRequests";
 import RelationshipsBoard from "@/components/foundry/Relationships";
 import OpportunityBoard from "@/components/foundry/Opportunities";
 import PayeeSetup from "@/components/foundry/PayeeSetup";
 
-type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "community" | "groupsell" | "requests" | "opportunities" | "partners" | "payouts" | "brave" | "rfq" | "orders" | "map";
+type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "community" | "groupsell" | "requests" | "commissions" | "opportunities" | "partners" | "payouts" | "brave" | "rfq" | "orders" | "map";
 
 const TABS: [TabKey, string][] = [
   ["lots", "LOTS"],
@@ -48,6 +49,7 @@ const TABS: [TabKey, string][] = [
   ["foundry", "FLAVOR FOUNDRY"],
   ["community", "COMMUNITY COMPOSITIONS"],
   ["groupsell", "CUSTOM LOT SALES"],
+  ["commissions", "COMMISSIONS"],
   ["requests", "LOT REQUESTS"],
   ["opportunities", "OPPORTUNITIES"],
   ["partners", "RELATIONSHIPS"],
@@ -1225,6 +1227,8 @@ export default function Market() {
         ? (new URLSearchParams(window.location.search).get("tab") as TabKey)
         : tier === "farmer" && typeof window !== "undefined" && hasStoredSession(window.localStorage)
         ? "cherry" // a signed-in farmer's default; a first-time visitor starts on LOTS
+        : tier === "patron" && typeof window !== "undefined" && hasStoredSession(window.localStorage)
+        ? "commissions" // a Patron's workspace
         : "lots",
   );
   const [prevTier, setPrevTier] = useState(tier);
@@ -1232,6 +1236,7 @@ export default function Market() {
     setPrevTier(tier);
     // a deep link (?tab=…) is never overridden by the persona resolving after sign-in
     if (tier === "farmer" && hasStoredSession(window.localStorage) && !new URLSearchParams(window.location.search).get("tab")) setTab("cherry");
+    if (tier === "patron" && hasStoredSession(window.localStorage) && !new URLSearchParams(window.location.search).get("tab")) setTab("commissions");
   }
   const [openLot, setOpenLot] = useState<MarketLot | null>(null);
   const [orderLot, setOrderLot] = useState<MarketLot | null>(null);
@@ -1244,7 +1249,9 @@ export default function Market() {
   const { user, loading: authLoading } = useAuth();
   const anon = !authLoading && !user;
   const navigate = useNavigate();
-  const visibleTabs = anon ? TABS.filter(([k]) => (PUBLIC_MARKET_TABS as readonly string[]).includes(k)) : TABS;
+  // COMMISSIONS is the Patron workspace and the roaster's inbox for it; no one else needs the tab
+  const commissionsTab = tier === "patron" || tier === "roaster";
+  const visibleTabs = anon ? TABS.filter(([k]) => (PUBLIC_MARKET_TABS as readonly string[]).includes(k)) : TABS.filter(([k]) => k !== "commissions" || commissionsTab);
   if (anon && !visibleTabs.some(([k]) => k === tab)) setTab("lots");
   const onCommit = anon ? () => navigate(signupHref("/market")) : setCommitGb;
 
@@ -1328,6 +1335,7 @@ export default function Market() {
         {tab === "products" && <NetworkCatalog accent={accent} />}
         {tab === "groupsell" && <GroupSellBoard accent={accent} />}
         {tab === "requests" && <LotRequestBoard accent={accent} />}
+        {tab === "commissions" && <CommissionsTab accent={accent} tier={tier} />}
         {tab === "opportunities" && <OpportunityBoard accent={accent} />}
         {tab === "partners" && <RelationshipsBoard accent={accent} />}
         {tab === "payouts" && <PayeeSetup accent={accent} />}

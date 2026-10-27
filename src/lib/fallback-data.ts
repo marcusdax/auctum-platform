@@ -4,7 +4,7 @@
  * Mirrors the realized proof points from design.md §8.
  */
 
-export type PersonaTier = "farmer" | "roaster" | "shop" | "consumer";
+export type PersonaTier = "farmer" | "roaster" | "shop" | "consumer" | "patron";
 export type BadgeType = "origin" | "process" | "quality" | "logistics" | "story";
 export type BadgeStatus = "verified" | "in_review" | "flagged";
 

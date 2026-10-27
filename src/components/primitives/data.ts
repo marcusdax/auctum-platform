@@ -26,6 +26,7 @@ export const TIER_COLOR: Record<PersonaTier, string> = {
   roaster: "var(--c-roaster)",
   shop: "var(--c-shop)",
   consumer: "var(--c-consumer)",
+  patron: "var(--c-patron)",
 };
 
 export const TIER_LABEL: Record<PersonaTier, string> = {
@@ -33,6 +34,7 @@ export const TIER_LABEL: Record<PersonaTier, string> = {
   roaster: "ROASTER",
   shop: "SHOP",
   consumer: "CONSUMER",
+  patron: "PATRON",
 };
 
 /* Persona — one hook for the whole app (account-derived; admin-only "View as"). */

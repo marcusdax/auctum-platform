@@ -33,6 +33,7 @@ export const PERSONA_PIN: Record<PersonaTier, { color: string; label: string }> 
   roaster: { color: "#1a6666", label: "Roasters" },
   shop: { color: "#1a3a6b", label: "Shops & bars" },
   consumer: { color: "#5b3a8b", label: "Coffee drinkers" },
+  patron: { color: "#7a5c14", label: "Patrons" },
 };
 
 export const pinHandle = (p: MapPin) => slugify(p.displayName || p.name);

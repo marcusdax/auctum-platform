@@ -8,7 +8,7 @@
  */
 import { FOUNDRY_FEATURES, PLANS, planByCode, type Plan, type PlanCode } from "./plans.ts";
 
-export type ViewTier = "farmer" | "roaster" | "shop" | "consumer";
+export type ViewTier = "farmer" | "roaster" | "shop" | "consumer" | "patron";
 
 const KEY = "auctum.viewAsPlan";
 const listeners = new Set<() => void>();
@@ -54,7 +54,7 @@ export interface AccessRow {
   tool: string;
   to: string;
   /** who the tool is for */
-  who: "farmer" | "roaster" | "any";
+  who: "farmer" | "roaster" | "patron" | "any";
   /** what a plan needs, in words */
   needs: string;
 }
@@ -67,12 +67,15 @@ export const FOUNDRY_SURFACES: AccessRow[] = [
   { tool: "Opportunity board", to: "/app/market?tab=opportunities", who: "any", needs: "Any plan" },
   { tool: "Verified relationships", to: "/app/market?tab=partners", who: "roaster", needs: FOUNDRY_FEATURES.verifiedRelationships },
   { tool: "De Novo lots", to: "/app/market?tab=requests", who: "roaster", needs: FOUNDRY_FEATURES.deNovo },
+  { tool: "Patron commissions (fulfil)", to: "/app/market?tab=commissions", who: "roaster", needs: "Any roaster; a De Novo commission needs the De Novo plan feature, as any De Novo lot does" },
+  { tool: "Patron commissions + dossier", to: "/app/market?tab=commissions", who: "patron", needs: "By application, approved by an admin; no plan" },
   { tool: "Recipe versioning + Artisan / Kaffelogic export", to: "/app/biz?tool=recipe-versioning", who: "roaster", needs: "tool:recipe-versioning (Roaster Pro and up)" },
 ];
 
 /** Whether a plan (null = no plan) opens one surface for its persona, the same rule the screens apply with can(). */
 export function surfaceOpen(row: AccessRow, plan: Plan | null, tier: ViewTier): boolean {
   if (row.who !== "any" && row.who !== tier) return false;
+  if (row.who === "any" && tier === "patron") return false; // a Patron holds no plan and opens only the Patron surfaces
   const has = (f: string) => !!plan && plan.features.includes(f);
   switch (row.tool) {
     case "Verified relationships": return has(FOUNDRY_FEATURES.verifiedRelationships);

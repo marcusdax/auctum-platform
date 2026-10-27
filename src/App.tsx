@@ -30,6 +30,7 @@ import DigitalLink from "@/pages/DigitalLink";
 import Download from "@/pages/Download";
 import Guides from "@/pages/Guides";
 import FoundryOverview from "@/pages/FoundryOverview";
+import Patron from "@/pages/Patron";
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -95,6 +96,7 @@ export default function App() {
         <Route path="/circles" element={<CirclesStory />} />
         <Route path="/c/:slug" element={<CircleLanding />} />
         <Route path="/foundry" element={<FoundryOverview />} />
+        <Route path="/patron" element={<Patron />} />
         <Route path="/flavor-foundry" element={<Navigate to="/foundry" replace />} />
         <Route path="/funnel" element={<FunnelStory />} />
         <Route path="/sales-funnel" element={<Navigate to="/funnel" replace />} />

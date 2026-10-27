@@ -92,7 +92,7 @@ test("one term per concept: no 'Verified partner', 'group sell', or 'this releas
 });
 
 test("the Foundry surfaces carry no exclamation marks and no hype words", () => {
-  const files = [...SRC.filter((f) => f.includes("components/foundry/")), "src/pages/FoundryOverview.tsx", "src/lib/newFeatures.ts"];
+  const files = [...SRC.filter((f) => f.includes("components/foundry/") || f.includes("components/patron/")), "src/pages/FoundryOverview.tsx", "src/pages/Patron.tsx", "src/lib/newFeatures.ts"];
   const hype = /\b(seamless|revolutionary|game[- ]chang\w+|cutting[- ]edge|world[- ]class|unleash|supercharge|best-in-class|amazing|awesome|incredible|unlock)\b/i;
   const bad: string[] = [];
   for (const f of files) {

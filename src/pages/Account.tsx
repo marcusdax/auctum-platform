@@ -219,7 +219,7 @@ function MemberPanel() {
         <p className="mt-1 font-mono text-xs text-slate">{user?.email}</p>
         <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.1em]">
           <dt className="text-slate">Plan</dt>
-          <dd className="text-ink">{current?.plan_code ? `${planByCode(current.plan_code)?.name ?? current.plan_code} · ${current.status}` : persona === "farmer" || persona === "consumer" ? "Free forever" : "No plan yet"}</dd>
+          <dd className="text-ink">{current?.plan_code ? `${planByCode(current.plan_code)?.name ?? current.plan_code} · ${current.status}` : persona === "farmer" || persona === "consumer" ? "Free forever" : persona === "patron" ? "By approval, no plan" : "No plan yet"}</dd>
           {current?.current_period_end && (
             <>
               <dt className="text-slate">{current.cancel_at_period_end ? "Ends" : "Renews"}</dt>

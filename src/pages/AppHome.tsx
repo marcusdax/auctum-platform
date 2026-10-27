@@ -34,6 +34,10 @@ import { ECONOMICS } from "@/lib/fallback-data";
 import type { Lot, PersonaTier, TrustBadge } from "@/lib/fallback-data";
 import { LocationLink } from "@/components/map/Location";
 import InstallPrompt from "@/components/InstallPrompt";
+import { MilestoneStrip } from "@/components/patron/Dossier";
+import { WhoPays } from "@/components/patron/Commissions";
+import { COMMISSION_STATUS_LABEL } from "@/lib/patron";
+import { usePatronWorkspace } from "@/lib/patronData";
 
 const MotionLink = motion.create(Link);
 
@@ -866,6 +870,44 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
   );
 }
 
+/** A Patron's home: real counts from their own commissions (never invented), the latest one with its milestones, and the way to commission. */
+function PatronToday() {
+  const accent = TIER_COLORS.patron;
+  const { mine } = usePatronWorkspace();
+  const list = mine ?? [];
+  const live = list.find((c) => c.status === "in_production") ?? list[0];
+  const kpis: Kpi[] = [
+    { label: "WAITING FOR A ROASTER", value: list.filter((c) => c.status === "open").length },
+    { label: "IN PRODUCTION", value: list.filter((c) => c.status === "in_production").length },
+    { label: "RELEASED TO YOU", value: list.filter((c) => c.stage === "delivered" || c.stage === "feedback").length },
+  ];
+  return (
+    <div className="mx-auto max-w-[880px]" data-testid="patron-today">
+      <TodayHeader tier="patron" greeting="Commission a lot. Follow it from the farm to your cup." kpis={kpis} />
+      <Block className="mt-10" delay={0.1}>
+        <div className="border border-[var(--hairline)] p-6 md:p-8">
+          <p className="font-display text-2xl text-ink">Commission a Foundry lot</p>
+          <p className="mt-2 max-w-xl text-sm text-slate">Name a roaster, or post the brief to the board. The roaster requests a farm and a protocol, independent cuppers score the lot, and your dossier fills in as each step is recorded.</p>
+          <Link to="/app/market?tab=commissions" className="mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+            OPEN COMMISSIONS <ArrowRight size={14} />
+          </Link>
+        </div>
+      </Block>
+      {live && (
+        <Block title="LATEST COMMISSION" className="mt-10" delay={0.2}>
+          <div className="border border-[var(--hairline)] p-4">
+            <p className="font-display text-xl text-ink">{live.tier} · {live.kg} kg · {live.delivery === "green" ? "green" : "roasted"}</p>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>{COMMISSION_STATUS_LABEL[live.status]}{live.farm ? ` · ${live.farm}` : ""}</p>
+            {live.status === "in_production" && <div className="mt-3"><MilestoneStrip d={live} accent={accent} /></div>}
+            <p className="mt-3"><Link to="/app/market?tab=commissions" className="font-mono text-[11px] uppercase tracking-[0.14em] underline" style={{ color: accent }}>OPEN THE DOSSIER →</Link></p>
+          </div>
+        </Block>
+      )}
+      <Block className="mt-10" delay={0.3}><WhoPays /></Block>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- PAGE */
 
 export default function AppHome() {
@@ -879,7 +921,7 @@ export default function AppHome() {
 
   /* Today carries the hub watermark for consumers (Trust is home); business
      tiers sit on the small-business pillar. */
-  const primitive = tier === "consumer" ? "trust" : "biz";
+  const primitive = tier === "consumer" ? "trust" : tier === "patron" ? "market" : "biz";
 
   return (
     <AppScaffold primitive={primitive}>
@@ -905,6 +947,7 @@ export default function AppHome() {
             {tier === "roaster" && <RoasterToday lots={lots} badges={badges} tools={tools} />}
             {tier === "shop" && <ShopToday lots={lots} badges={badges} tools={tools} />}
             {tier === "consumer" && <ConsumerToday lots={lots} badges={badges} />}
+            {tier === "patron" && <PatronToday />}
             <NewForYou tier={tier} />
           </motion.div>
         </AnimatePresence>
