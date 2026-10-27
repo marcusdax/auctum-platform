@@ -1,5 +1,5 @@
 /**
- * Auctum — bundled fallback content.
+ * AUCTUM — bundled fallback content.
  * Every Supabase fetch degrades to these constants so pages never break.
  * Mirrors the realized proof points from design.md §8.
  */

@@ -40,7 +40,7 @@ Lesson bodies exist in English for every lesson, and in Vietnamese for Track D: 
 | D3 | What a cup score is | (addendum D2 row) | Supplied from the addendum's D2 row |
 | D5 | Moisture and drying | (addendum D3 row; D5 "field arithmetic" duplicate) | Supplied from the addendum's D3 row |
 | E1–E7 | Queue discipline · Accept-all-green · Critical fields · Matching · Rejection without penalty · Issuer class · Exceptions | Intake Desk · Naming & Filing · Photo Standards · Timestamp Doctrine · (no E5) · Calibration Set · Monthly Calibration Exam | The addendum translates a different draft of Track E. It also flags E5 as a source gap, but spec §3 has E5 ("Rejection without penalty"). No renumbering; all E titles → machine. |
-| F1 | Reading a verification record | Reading an Autopsy | Different → machine. The addendum's ZH "autopsy" note (解读失败分析) is moot because "autopsy" is not in the F1 title. It still appears on the consumer scan page ("Auctum Autopsy"), where the brand-term question remains open for the founder. |
+| F1 | Reading a verification record | Reading an Autopsy | Different → machine. The addendum's ZH "autopsy" note (解读失败分析) is moot because "autopsy" is not in the F1 title. It still appears on the consumer scan page ("AUCTUM Autopsy"), where the brand-term question remains open for the founder. |
 | F2 | Samples and custody | The Five Badges | Different → machine |
 | F3 | Documentation | Floor, Share & the 80/20 Rule | Different → machine |
 | States | active · expiring · stale · lapsed | same four | Spec §5.3 adds a probationary state for drift. It is shipped as `probation`, machine-translated in every locale. |

@@ -15,7 +15,7 @@ export interface PaymentQuote {
   kind: PaymentKind;
   refId: string;
   amountCents: number;
-  /** Stripe's card processing (estimate) — paid by the seller to Stripe, never to Auctum */
+  /** Stripe's card processing (estimate) — paid by the seller to Stripe, never to AUCTUM */
   feeCents: number;
   marginCents: number;
   takeCents: number;

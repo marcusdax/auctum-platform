@@ -57,7 +57,7 @@ const FALLBACK_MENU: MenuRow[] = [
 
 function useMenu() {
   const bizId = useBusinessId(SHOP_ID);
-  const sample = bizId === SHOP_ID; // signed out: the sample café's menu (labelled preview)
+  const sample = bizId === SHOP_ID; // signed out: the sample café's menu (labeled preview)
   const [items, setItems] = useState<MenuRow[]>(sample ? FALLBACK_MENU : []);
   const [live, setLive] = useState(false);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);

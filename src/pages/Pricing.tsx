@@ -187,7 +187,7 @@ function WorkedReceipt() {
             <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
               TRUE PRICE RECEIPT — WORKED EXAMPLE
             </span>
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM</span>
+            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM.COFFEE</span>
           </header>
 
           <div className="px-5 pt-5">
@@ -267,7 +267,7 @@ const CARDS: Card[] = CATALOG.filter((p) => p.persona_tier !== "farmer").map((p)
   features: HIGHLIGHTS[p.code]?.features ?? [p.blurb.toUpperCase()],
 }));
 
-/** "Auctum Verified (coming)" — brands and importers join a list; no price until it exists. */
+/** "AUCTUM Verified (coming)" — brands and importers join a list; no price until it exists. */
 function BrandWaitlist() {
   const [email, setEmail] = useState("");
   const [org, setOrg] = useState("");

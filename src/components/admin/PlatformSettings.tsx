@@ -243,7 +243,7 @@ function Operations({ s, demo, keys, queues }: { s: Json; demo: Record<string, n
         </div>
         <div className="border border-[var(--hairline)] p-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">SAMPLE DATA</p>
-          <p className="mt-1 text-sm text-ink">{s.counts.demoAccounts} demo logins{demo?.profiles != null ? ` · ${demo.profiles} demo profiles` : ""}. Hidden from members, labelled DEMO for admins.</p>
+          <p className="mt-1 text-sm text-ink">{s.counts.demoAccounts} demo logins{demo?.profiles != null ? ` · ${demo.profiles} demo profiles` : ""}. Hidden from members, labeled DEMO for admins.</p>
           <p className="mt-2"><Link to="/app/admin?section=demo" className="underline text-sm">Open Demo data (delete all demo data lives there)</Link></p>
         </div>
         <div className="border border-[var(--hairline)] p-3">

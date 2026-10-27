@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
     }
     const { data: res, error } = await db.rpc("submit_form_for", { p_account: account, p_form_id: formId, p_version: version, p_instance: instanceId, p_data: data, p_media: media, p_source: "odk_collect" });
     if (error) return reply(400, error.message);
-    return reply(res.duplicate ? 202 : 201, res.duplicate ? "Already received — nothing duplicated." : "Received by Auctum.");
+    return reply(res.duplicate ? 202 : 201, res.duplicate ? "Already received — nothing duplicated." : "Received by AUCTUM.");
   }
 
   return reply(404, "Unknown route.");

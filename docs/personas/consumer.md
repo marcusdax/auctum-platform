@@ -40,7 +40,7 @@ Gold seals are **earned, never decorative** — they appear only when all eviden
 
 Open **Trust** (`/trust`) — it's your home page as a consumer.
 
-- **Transparency log:** pick any badge or benchmark and press **Verify inclusion**. Your browser recomputes the proof — you don't have to trust Auctum. Tick the **tamper demo** to watch a forged record fail.
+- **Transparency log:** pick any badge or benchmark and press **Verify inclusion**. Your browser recomputes the proof — you don't have to trust AUCTUM. Tick the **tamper demo** to watch a forged record fail.
 - **Record tree head**, then come back later and **Verify consistency** to prove the log was only ever added to, never rewritten.
 - **The Brave Few:** buyers who paid above the floor, each with a verified receipt.
 

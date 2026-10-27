@@ -1,7 +1,7 @@
 /**
  * The physical SCA cupping scorecard — the editable form: all ten grading variables (fragrance/aroma,
  * flavor, aftertaste, acidity, body, balance, overall; uniformity, clean cup, sweetness) plus defects,
- * descriptors and notes, styled like a printed card carrying the Auctum seal. Purely controlled and
+ * descriptors and notes, styled like a printed card carrying the AUCTUM seal. Purely controlled and
  * presentational — the caller owns the score state and decides what to do with it on submit.
  *
  * Shared by the real scoring form on a public cupping table (CuppingGroups.tsx ScoreForm) and a certified

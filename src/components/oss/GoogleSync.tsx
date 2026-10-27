@@ -147,7 +147,7 @@ export function GoogleSync() {
             <Btn accent={SHOP} solid onClick={connect}>CONNECT GOOGLE</Btn>
           </div>
         )}
-        <Cap className="mt-2">THE REFRESH TOKEN STAYS ON THE SERVER. IMPORTED REVIEWS ARE LABELLED GOOGLE AND KEPT OUT OF YOUR AGGREGATERATING MARKUP.</Cap>
+        <Cap className="mt-2">THE REFRESH TOKEN STAYS ON THE SERVER. IMPORTED REVIEWS ARE LABELED GOOGLE AND KEPT OUT OF YOUR AGGREGATERATING MARKUP.</Cap>
       </section>
 
       <section>

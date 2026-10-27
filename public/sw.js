@@ -1,5 +1,5 @@
 /*
- * Auctum service worker — offline-first shell (Kolibri pattern).
+ * AUCTUM service worker — offline-first shell (Kolibri pattern).
  *  - navigations: network first, fall back to the cached shell ("/")
  *  - /assets/* (hashed, immutable) + images + samples: cache first
  *  - /offline/learn/* lesson packs are written by the page into

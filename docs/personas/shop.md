@@ -110,7 +110,7 @@ Your desk (`/app/biz`) has **12 native tools**, plus two Inherited Layer pills s
 ## 5. Provenance and SEO
 
 - **QR Generator → Sheet:** one QR per SKU linking to its lot's scan page, printable with cut marks.
-- **QR Generator → Print Batch:** choose error correction (**Q** recommended for print), optionally put the **Auctum seal in the centre** (forces level **H**), tick SKUs, and **Download ZIP** — vector SVGs plus `manifest.csv`.
+- **QR Generator → Print Batch:** choose error correction (**Q** recommended for print), optionally put the **AUCTUM seal in the centre** (forces level **H**), tick SKUs, and **Download ZIP** — vector SVGs plus `manifest.csv`.
 - **Story Ledger:** write hash-chained stories tied to purchases; publish or unpublish.
 - **Curated Lots:** pick verified lots for your bar's shelf.
 - **SEO Pages:** per-SKU title, meta description and JSON-LD; copy or download.
@@ -119,7 +119,7 @@ Your desk (`/app/biz`) has **12 native tools**, plus two Inherited Layer pills s
 ## 5b. Online Store and Vendors
 
 - **Online Store** (Shop Pro): retail bags, merch, equipment, gift cards and classes for online orders, with the same order → invoice → payment flow as the roasters and farmers (each step emailed to the customer). Promote a product to the Feed to reach regulars and other members.
-- **Vendors** (Shop Pro): the roasters and farmers you buy from on Auctum with order counts and spend, a one-click **Reorder** at today's prices, and contacts for suppliers outside Auctum. Your own purchases are under **Market → My orders**, with invoices to download.
+- **Vendors** (Shop Pro): the roasters and farmers you buy from on AUCTUM with order counts and spend, a one-click **Reorder** at today's prices, and contacts for suppliers outside AUCTUM. Your own purchases are under **Market → My orders**, with invoices to download.
 
 ## 6. Reviews — Review Aggregation
 
@@ -171,7 +171,7 @@ Shop Pro accounts can link a till under **Settings → POS**: create a link, cop
 Add your product's barcode (GTIN / EAN-13) in Biz → products, or the barcode field on a menu item. QR codes you print from the QR tool then follow the GS1 Digital Link standard: retail scanners read the barcode and lot, and any phone camera opens the lot's story. Use barcodes your business owns through GS1.
 
 ## Card payments
-Connect Stripe in Settings → Getting paid to take card payments on your invoices and online orders — the money goes straight to your own Stripe account. Buying green or roasted coffee? **PAY ONLINE** appears on invoices from sellers who take cards (Market → My orders). Buyers never pay Auctum fees.
+Connect Stripe in Settings → Getting paid to take card payments on your invoices and online orders — the money goes straight to your own Stripe account. Buying green or roasted coffee? **PAY ONLINE** appears on invoices from sellers who take cards (Market → My orders). Buyers never pay AUCTUM fees.
 
 ## Sample data and the full guide
 The CRM has **Load sample data**: three sample contacts at different stages. **Remove sample data** deletes exactly those rows, and samples never tick your checklist.
