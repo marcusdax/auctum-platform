@@ -11,6 +11,8 @@ import { PayoutPlanPanel } from "@/components/foundry/PayeeSetup";
 import { useAuth } from "@/lib/auth";
 import Paywall from "@/components/billing/Paywall";
 import { DirectRequestForm, VerifiedBadge } from "@/components/foundry/Relationships";
+import { LadderCard, LevelBadge } from "@/components/foundry/Ladder";
+import { qcRefusal } from "@/lib/ladder";
 import { FEATURE_DE_NOVO, openRequestPlanRefusal } from "@/lib/relationships";
 import { Field, FormError, SelectInput, TextInput } from "@/components/primitives/biztools";
 import { useProtocolData } from "@/components/foundry/protocolData";
@@ -135,7 +137,7 @@ function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: Far
             <SelectInput value={farmer} onChange={(e) => { setFarmer(e.target.value); setSlot(""); }} aria-label="Farmer">
               <option value="">{farmers.length ? "Choose…" : "No farmer has open capacity yet"}</option>
               {farmers.map((x) => (
-                <option key={x.id} value={x.id}>{x.name}</option>
+                <option key={x.id} value={x.id}>{x.level ? `${x.name} · ${x.level.toUpperCase()}` : x.name}</option>
               ))}
             </SelectInput>
           </Field>
@@ -193,11 +195,16 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
     }
   };
   const advance = (to: AnyStage) => {
+    if (to === "qc_cupping") {
+      const qcStop = qcRefusal(lot.qc);
+      if (qcStop) return setErr(qcStop);
+    }
     const refusal = moveRefusal({ from: lot.stage, to, role: lot.role, tier: lot.tier, results: lot.results, round: lot.cupping.round });
     if (refusal) return setErr(refusal);
     void run(() => advanceRequest(lot.id, to, ""));
   };
   const accept = () => {
+    if (lot.acceptCheck && !lot.acceptCheck.allowed) return setErr(lot.acceptCheck.reason ?? "Your level does not allow this yet.");
     const refusal = slotRefusal(slots.find((s) => s.id === slot), lot.kg, today());
     if (refusal) return setErr(refusal);
     void run(() => acceptLot(lot.id, slot, ""));
@@ -213,10 +220,11 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
     <li className="border border-[var(--hairline)] p-3" data-testid="lot-request">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4 className="font-display text-lg text-ink">{lot.title}</h4>
-        {(lot.direct || lot.verifiedRelationship) && (
+        {(lot.direct || lot.verifiedRelationship || (lot.role === "roaster" && lot.farmerLevel)) && (
           <span className="flex flex-wrap items-center gap-2" data-testid="lot-relationship-marks">
             {lot.direct && <span className={`border border-[var(--hairline)] px-2 py-0.5 ${mono} text-slate`}>DIRECT REQUEST</span>}
             {lot.verifiedRelationship && <VerifiedBadge accent={accent} />}
+            {lot.role === "roaster" && lot.farmerLevel && <LevelBadge level={lot.farmerLevel} accent={accent} />}
           </span>
         )}
         <span className={`${mono} text-slate`}>{lot.tier} · {lot.role === "farmer" ? `FOR ${lot.roaster}` : `FROM ${lot.farmer}`} · YOU ARE THE {lot.role.toUpperCase()}</span>
@@ -236,6 +244,14 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
       {lot.feedbackScore != null && <p className={`mt-1 ${mono} text-slate`}>ROASTER FEEDBACK · {lot.feedbackScore}/100{lot.feedbackNote ? ` · ${lot.feedbackNote}` : ""}</p>}
 
       {lot.stage === "requested" && lot.role === "farmer" && <div className="mt-3"><FeeDisclosure tier={lot.tier} /></div>}
+      {lot.stage === "requested" && lot.role === "farmer" && lot.acceptCheck && !lot.acceptCheck.allowed && (
+        <p className={`mt-2 border border-dashed border-[var(--hairline)] p-2 ${mono} text-slate`} data-testid="accept-blocked">
+          {lot.acceptCheck.need === "proven" ? "DE NOVO NEEDS PROVEN LEVEL" : "ACCEPTING NEEDS QUALIFIED LEVEL"} · {lot.acceptCheck.reason}
+        </p>
+      )}
+      {lot.role === "farmer" && lot.stage === "fermenting" && lot.qc && qcRefusal(lot.qc) && (
+        <p className={`mt-2 ${mono} text-slate`} data-testid="qc-hint">BEFORE CUPPING · {qcRefusal(lot.qc)?.toUpperCase()}</p>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {actions.map((a) => {
@@ -373,6 +389,7 @@ export default function LotRequestBoard({ accent }: { accent: string }) {
       <FormError msg={error} />
       {persona === "roaster" && <DirectRequestForm accent={accent} onDone={reload} />}
       {persona === "roaster" && <RequestForm accent={accent} farmers={farmers} onDone={reload} />}
+      <LadderCard accent={accent} persona={persona} />
       {persona === "farmer" && (
         <p className={`mt-3 ${mono} text-slate`}>
           KEEP YOUR <Link to="/app/biz?tier=farmer&tool=fermentation-lab" className="underline" style={{ color: accent }}>FERMENTATION LAB CALENDAR</Link> OPEN: A ROASTER CAN ONLY ASK YOU WHEN YOU HAVE OPEN CAPACITY.
