@@ -8,6 +8,7 @@ export const TIER_COLORS: Record<PersonaTier, string> = {
   roaster: "var(--c-roaster)",
   shop: "var(--c-shop)",
   consumer: "var(--c-consumer)",
+  patron: "var(--c-patron)",
 };
 
 export const TIER_LABELS: Record<PersonaTier, string> = {
@@ -15,9 +16,10 @@ export const TIER_LABELS: Record<PersonaTier, string> = {
   roaster: "ROASTER",
   shop: "SHOP",
   consumer: "CONSUMER",
+  patron: "PATRON",
 };
 
-export const TIER_ORDER: PersonaTier[] = ["farmer", "roaster", "shop", "consumer"];
+export const TIER_ORDER: PersonaTier[] = ["farmer", "roaster", "shop", "consumer", "patron"];
 
 /**
  * The one persona hook for every /app page (replaces the two ?tier= copies that

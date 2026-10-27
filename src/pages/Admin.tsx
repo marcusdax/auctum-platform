@@ -16,6 +16,8 @@ import {
 import type { CheckItem, ModerationQueue } from "@/lib/admin";
 import { AdminBoxes } from "@/components/circles/HouseBox";
 import PlatformSettings from "@/components/admin/PlatformSettings";
+import { SCALE_LABEL, type AdminApplication } from "@/lib/patron";
+import { decideApplication, listApplications } from "@/lib/patronData";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -163,7 +165,7 @@ function Users() {
               <td>
                 <select aria-label={`Tier for ${u.email}`} className={input} value={u.persona_tier ?? "consumer"}
                   onChange={(ev) => void act("admin_set_tier", { p_user: u.user_id, p_tier: ev.target.value })}>
-                  {["farmer", "roaster", "shop", "consumer"].map((t) => <option key={t}>{t}</option>)}
+                  {["farmer", "roaster", "shop", "consumer", "patron"].map((t) => <option key={t}>{t}</option>)}
                 </select>
               </td>
               <td className="text-xs">{(u.plans ?? []).join(", ") || "free"}</td>
@@ -615,6 +617,55 @@ function Affiliates() {
 }
 
 /* ------------------------------------------------------------- page */
+/* ------------------------------------------------------------- patron applications */
+function Patrons() {
+  const [filter, setFilter] = useState<string>("pending");
+  const [rows, setRows] = useState<AdminApplication[] | null>(null);
+  const [e, setE] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let off = false;
+    void listApplications(filter === "all" ? null : filter).then((r) => { if (!off) { setRows(r); setE(null); } }).catch((x: Error) => { if (!off) { setRows([]); setE(x.message); } });
+    return () => { off = true; };
+  }, [filter, tick]);
+  const decide = async (id: string, approve: boolean) => {
+    setBusy(id); setE(null);
+    try { await decideApplication(id, approve, notes[id] ?? ""); setTick((t) => t + 1); } catch (x) { setE((x as Error).message); } finally { setBusy(null); }
+  };
+  return (
+    <Card title="PATRON APPLICATIONS">
+      <p className="text-sm text-slate">Approval turns a consumer account into a Patron account and notifies the applicant; a decline needs a reason, which the applicant reads. There are no set criteria yet: read what was written, and decide. Approval and decline are recorded in the admin audit.</p>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filter applications">
+        {["pending", "approved", "declined", "withdrawn", "all"].map((f) => <button key={f} className={btn} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f.toUpperCase()}</button>)}
+      </div>
+      <Err e={e} />
+      {rows == null ? <p className="mt-4 text-sm text-slate">Reading applications…</p> : rows.length === 0 ? <p className="mt-4 text-sm text-slate" data-testid="no-applications">No {filter === "all" ? "" : filter} applications.</p> : (
+        <ul className="mt-4 space-y-4">
+          {rows.map((a) => (
+            <li key={a.id} className="border border-[var(--hairline)] p-4" data-testid="patron-application">
+              <p className="font-display text-xl text-ink">{a.organization}{a.role_title ? <span className="text-base text-slate"> · {a.role_title}</span> : null}</p>
+              <p className="mt-1 text-xs text-slate">{a.email} · {a.persona_tier ?? "no persona"}{a.is_demo ? " · demo" : ""} · {SCALE_LABEL[a.scale]} · {new Date(a.created_at).toLocaleDateString("en-US")} · {a.status.toUpperCase()}</p>
+              {a.website && <p className="mt-1 text-xs text-slate">{a.website}</p>}
+              <p className="mt-2 whitespace-pre-wrap text-sm text-ink">{a.intent}</p>
+              {a.referral && <p className="mt-1 text-xs text-slate">Introduced by: {a.referral}</p>}
+              {a.admin_note && <p className="mt-1 text-xs text-slate">Note: {a.admin_note}</p>}
+              {a.status === "pending" && (
+                <div className="mt-3 flex flex-wrap items-end gap-2">
+                  <input className={`${input} max-w-sm`} aria-label={`Note for ${a.organization}`} placeholder="Reason (required to decline)" value={notes[a.id] ?? ""} onChange={(ev) => setNotes((n) => ({ ...n, [a.id]: ev.target.value }))} />
+                  <button className={btn} disabled={busy === a.id} onClick={() => void decide(a.id, true)}>APPROVE</button>
+                  <button className={btn} disabled={busy === a.id} onClick={() => void decide(a.id, false)}>DECLINE</button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 export default function Admin() {
   const { user, loading } = useAuth();
   const [admin, setAdmin] = useState<boolean | null>(null);
@@ -649,6 +700,7 @@ export default function Admin() {
         {section === "plans" && <Plans />}
         {section === "moderation" && <Moderation />}
         {section === "users" && <Users />}
+        {section === "patrons" && <Patrons />}
         {section === "health" && <Health />}
         {section === "demo" && <DemoData />}
       </>

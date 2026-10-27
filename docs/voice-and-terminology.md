@@ -32,6 +32,7 @@ AUCTUM writes like a good ledger and a good atelier at once: exact about what ha
 | Roaster | Control, traceability, the cost to the dollar, no surprises | Operational and exact |
 | Shop | What it does on a Tuesday morning | Practical |
 | Cupper | That the score is theirs, independent, and the fee is disclosed | Professional, formal |
+| Patron | Provenance and discretion; that nothing new is charged to them; that the record is theirs to read | Private commission house: restrained, precise, never boastful; no invented counts, records or testimonials |
 | Recipe author | That the royalty is kept in full | Matter-of-fact |
 | Buyer, Flavor Foundry | Provenance, precision, discretion, the rigor of the process, and the cost laid out in the open | Haute-couture commission: restrained, confident, craft-forward; the voice of a private reserve, not a shop window |
 
@@ -62,6 +63,9 @@ Use the first column. The third column lists wording that is retired.
 | **Lab slot** and **tank** | A week of capacity on a tank, with a kg capacity; open, held or booked. | "window" without a date |
 | **Verified relationship** | A farmer and a roaster who proved a prior lot together; both profiles carry the badge. The Market tab is RELATIONSHIPS. The tab key stays `partners` so old links work. | "Verified partner(s)", "partnership" |
 | **Credential ladder** and **level** | Listed, Qualified, Proven, Partner: earned from the record, never bought. | "tier" (tier is for plans and cuppers) |
+| **Patron** | A buyer approved by an administrator to commission Foundry lots; a persona, not a plan. "Patron access" is by application. | "VIP", "elite member", "premium tier" |
+| **Commission** | A Patron's brief to a roaster or the board; the roaster of record takes it and it becomes a lot request. | "order", "request" for the Patron's side |
+| **Provenance dossier** | What a Patron reads of one commission: farm, roaster, protocol (hash, never the dials), lab slot, cupping, roast recipe, release. | "report", "certificate" |
 | **Opportunity board** | A roaster posts an open lot; farmers apply; the pick becomes a lot request. | "job board", "marketplace of lots" |
 | **Custom lot sale** | A farm-opened sale of a finished custom lot, in shares, against a countdown (Market: CUSTOM LOT SALES). | "group sell", "custom lot sell" |
 | **Buyer** | Whoever pays: the roaster who commissions a lot, or the roaster or shop that commits kilograms to a custom lot sale. There is no separate buyer account type. | |

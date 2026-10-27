@@ -144,6 +144,12 @@ const STARTERS: Record<PersonaTier | "guest", string[]> = {
     "Explain natural vs washed vs honey in the cup",
     "How much of my bag's price reaches the farmer?",
   ],
+  patron: [
+    "Walk me through commissioning a De Novo lot, step by step",
+    "What does a provenance dossier contain, and when does it fill in?",
+    "How does AUCTUM keep the cupping independent of the farm and the roaster?",
+    "Who pays for what when I commission a lot?",
+  ],
   guest: [
     "What is AUCTUM and who is it for?",
     "How do AUCTUM's trust badges and transparency log work?",

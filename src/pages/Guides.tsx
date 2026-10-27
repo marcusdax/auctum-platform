@@ -1,6 +1,6 @@
 import { GUIDES, type GuideKey } from "@/lib/guides";
 
-const ORDER: GuideKey[] = ["brochure", "farmer", "roaster", "foundry", "shop", "cupper", "partner"];
+const ORDER: GuideKey[] = ["brochure", "farmer", "roaster", "foundry", "patron", "shop", "cupper", "partner"];
 
 /** /guides — the customer-facing user guides and overview brochure, as PDFs. */
 export default function Guides() {

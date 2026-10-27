@@ -56,7 +56,7 @@ export default function AppSurface({ folio, section, pillar, tier, onTier, child
           {canSwitch && (
           <div className="mb-10 flex flex-wrap items-center gap-3">
             <span className="caption">VIEW AS (ADMIN)</span>
-            {(["farmer", "roaster", "shop", "consumer"] as PersonaTier[]).map((t) => (
+            {(["farmer", "roaster", "shop", "consumer", "patron"] as PersonaTier[]).map((t) => (
               <button
                 key={t}
                 type="button"

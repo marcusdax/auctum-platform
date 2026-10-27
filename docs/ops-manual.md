@@ -569,6 +569,15 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 - **Cleanup of test data:** opportunities and applications can be deleted in SQL. A lot a selection created must be tombstoned like any lot (stage `cancelled`, title `ZZ-LIVE-TEST TOMBSTONE`, under `auctum.demo_purge`), never deleted.
 - **Adjusting the cap or window:** `opportunity_max_open()` and `opportunity_max_days()` are one-line SQL functions; change them and `src/lib/opportunities.ts` together.
 
+### Patron (live on prod since 2026-10-27)
+
+- What it is: a fifth persona approved by an administrator. Description, fees and decisions: [patron.md](patron.md).
+- **Approve or decline:** Admin → Patron applications. A decline needs a reason (the applicant reads it). Both write `admin_log` (`patron.approve`, `patron.decline`).
+- **No new fee, no plan, funding off.** Do not add a Patron price, membership or rate without a decision from Marcus; `scripts/patron.test.ts` fails if the migration gains such a term.
+- **Revoke:** set the tier back to consumer under Users & roles. Commissions stay on the record.
+- **Demo login:** `demo+patron@auctum.coffee`; password only in the demo credentials file, never in a doc.
+- Tests: `scripts/patron.test.ts`.
+
 ### Croaster
 - Browser-only (Web Bluetooth, service `1cc9b045-a6e9-4bd5-b874-07d4f2d57843`). Nothing is stored until the roaster chains a version into `recipe_versions` (RLS applies as for Artisan import).
 

@@ -10,12 +10,12 @@
  *
  * Pure (no React, no Supabase) so scripts/persona.test.ts can exercise it directly.
  */
-export type Tier = "farmer" | "roaster" | "shop" | "consumer";
+export type Tier = "farmer" | "roaster" | "shop" | "consumer" | "patron";
 
 export const DEFAULT_TIER: Tier = "farmer";
 
 export function parseTier(raw: string | null | undefined): Tier | null {
-  return raw === "farmer" || raw === "roaster" || raw === "shop" || raw === "consumer" ? raw : null;
+  return raw === "farmer" || raw === "roaster" || raw === "shop" || raw === "consumer" || raw === "patron" ? raw : null;
 }
 
 export interface PersonaInput {

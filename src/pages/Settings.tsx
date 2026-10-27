@@ -370,7 +370,7 @@ function PlanSection({ accent }: { accent: string }) {
     <Section title="PLAN & BILLING">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.1em]">
         <dt className="text-slate">PLAN</dt>
-        <dd className="text-ink">{sub?.plan_code ? `${planByCode(sub.plan_code)?.name ?? sub.plan_code} · ${sub.status}` : entitlements.persona === "farmer" || entitlements.persona === "consumer" ? "FREE FOREVER" : "NO PLAN YET"}</dd>
+        <dd className="text-ink">{sub?.plan_code ? `${planByCode(sub.plan_code)?.name ?? sub.plan_code} · ${sub.status}` : entitlements.persona === "farmer" || entitlements.persona === "consumer" ? "FREE FOREVER" : entitlements.persona === "patron" ? "BY APPROVAL, NO PLAN" : "NO PLAN YET"}</dd>
         {sub?.current_period_end && (
           <>
             <dt className="text-slate">{sub.cancel_at_period_end ? "ENDS" : "RENEWS"}</dt>

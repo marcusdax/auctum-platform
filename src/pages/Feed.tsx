@@ -68,6 +68,7 @@ const PLATE_BY_TIER: Record<PersonaTier, string> = {
   roaster: "/plate-roaster-cellar.png",
   shop: "/plate-shop-bar.png",
   consumer: "/plate-consumer-cup.png",
+  patron: "/plate-consumer-cup.png",
 };
 
 /** Badges for the harvest-log artifact: origin ✓ green, the rest pending amber. */
@@ -293,7 +294,7 @@ function Composer({
   }, [user]);
 
   /* consumers read and follow — businesses write (feed.md S2) */
-  if (tier === "consumer") {
+  if (tier === "consumer" || tier === "patron") {
     return (
       <p className="border border-[var(--hairline)] px-4 py-3 text-center font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-slate">
         CONSUMERS READ, FOLLOW, AND SCAN. BUSINESSES WRITE.
@@ -1137,12 +1138,12 @@ export default function Feed() {
   };
 
   /* consumers never see farmer scope (assignment / feed.md) */
-  const visibleFilters = FILTERS.filter((f) => !(tier === "consumer" && f.key === "farmers"));
+  const visibleFilters = FILTERS.filter((f) => !((tier === "consumer" || tier === "patron") && f.key === "farmers"));
 
   const allItems = useMemo(() => {
     // sample artifact posts are demo content: admins only (Phase 1, decision 2)
     const items = [...localPosts, ...(isAdmin ? artifactPosts(profiles, lots).map((i) => ({ ...i, demo: true })) : []), ...liveItems(posts, profiles)];
-    if (tier === "consumer") return items.filter((i) => i.authorTier !== "farmer");
+    if (tier === "consumer" || tier === "patron") return items.filter((i) => i.authorTier !== "farmer");
     return items;
   }, [localPosts, profiles, lots, posts, tier, isAdmin]);
 
@@ -1305,7 +1306,7 @@ export default function Feed() {
                       lots={lots}
                       badges={badges}
                       accent={accent}
-                      isConsumer={tier === "consumer"}
+                      isConsumer={tier === "consumer" || tier === "patron"}
                       followed={following.has(item.authorHandle)}
                       onToggleFollow={toggleFollow}
                       onOpenArtifact={setDrawerItem}

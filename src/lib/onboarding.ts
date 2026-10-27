@@ -7,7 +7,7 @@
  *     (markStep() in src/lib/onboardingClient.ts) — e.g. a price check run, a table QR printed, a partner link copied.
  *   - Collapse/dismiss state is per-browser (localStorage) so it never blocks anyone.
  */
-export type Persona = "farmer" | "roaster" | "shop" | "consumer";
+export type Persona = "farmer" | "roaster" | "shop" | "consumer" | "patron";
 export type Checklist = Persona | "partner";
 
 export interface Step {
@@ -60,6 +60,11 @@ export const CHECKLISTS: Record<Checklist, Step[]> = {
     { key: "joined_circle", label: "Join a circle from a café's link", to: "/circles", source: { fact: "joined_circle" } },
     { key: "credential", label: "Earn a cupping credential", to: "/app/learn", source: { fact: "credential" } },
     { key: "score", label: "Submit your first cupping score", to: "/app/feed?tab=spaces", source: { fact: "score" } },
+  ],
+  patron: [
+    PROFILE,
+    { key: "patron_commission", label: "Commission your first Foundry lot", to: "/app/market?tab=commissions", source: { manual: "patron_commission" } },
+    { key: "patron_dossier", label: "Open a provenance dossier", to: "/app/market?tab=commissions", source: { manual: "patron_dossier" } },
   ],
   partner: [
     { key: "partner", label: "Get your partner link", to: "/app/settings?section=affiliate", source: { fact: "partner" } },

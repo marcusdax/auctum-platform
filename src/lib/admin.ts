@@ -12,6 +12,7 @@ export const ADMIN_SECTIONS = [
   ["plans", "Plans & features"],
   ["moderation", "Moderation"],
   ["users", "Users & roles"],
+  ["patrons", "Patron applications"],
   ["health", "Platform health"],
   ["demo", "Demo data"],
 ] as const;

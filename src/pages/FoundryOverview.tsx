@@ -80,6 +80,7 @@ export default function FoundryOverview() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to={signupHref("/app/market?tab=foundry")} className={`${btn} bg-parchment text-ink`}>Begin a commission</Link>
             <a href={guide.href} target="_blank" rel="noopener" className={`${btn} border border-[var(--parchment-deep)]`}>Read the guide (PDF)</a>
+            <Link to="/patron" className={`${btn} border border-[#d9b45a] text-[#d9b45a]`}>Apply for Patron access</Link>
           </div>
           <p className="mt-3 text-xs text-[var(--parchment-deep)]">Membership is free. Roasters choose a plan; farmers and cuppers never pay.</p>
         </div>
@@ -228,6 +229,18 @@ export default function FoundryOverview() {
           <p className="mt-6 max-w-[70ch] border-l-2 border-oxblood pl-4 text-[15px] text-ink">
             <b>Funding is coming soon.</b> Funding a lot through AUCTUM, holding the price and releasing it to the farm in four milestones, is built and under test, but it is switched off. Today a lot request records the lot, its stages and its fees; no money moves through AUCTUM until funding goes live, and this page will say when it does.
           </p>
+        </div>
+      </section>
+
+      {/* patron */}
+      <section className="border-b border-[var(--hairline)] py-16 md:py-20" aria-labelledby="fo-patron">
+        <div className="mx-auto max-w-[1296px] px-4 md:px-8">
+          <p className={kicker}>Patron access · by application</p>
+          <h2 id="fo-patron" className="statement mt-2 text-4xl md:text-5xl">For the buyer who commissions the lot.</h2>
+          <p className="mt-3 max-w-[64ch] text-[15px] text-slate">
+            A Patron commissions a lot from a roaster they choose, or posts the brief to the board, and follows it from the farm to the cup in a provenance dossier. Access is by application and is read by an AUCTUM administrator. Nothing new is charged to a Patron.
+          </p>
+          <div className="mt-6"><Link to="/patron" className={`${btn} border border-ink text-ink`}>Apply for Patron access</Link></div>
         </div>
       </section>
 

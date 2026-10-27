@@ -121,9 +121,18 @@ function ViewAs({ accounts }: { accounts: Json[] | null }) {
                 <td className="py-2"><button className={btn} onClick={() => open(t, p.code)}>OPEN AS</button></td>
               </tr>
             )))}
+            <tr className="border-t border-[var(--hairline)]" data-testid="viewas-patron">
+              <td className="py-2 pr-3 text-ink">PATRON · by application <span className="font-mono text-[10px] text-slate">no plan</span></td>
+              {FOUNDRY_SURFACES.map((r) => {
+                const applies = r.who === "patron";
+                return <td key={r.tool} className="py-2 pr-3 font-mono text-[11px]" style={{ color: applies ? "var(--status-verified)" : "var(--hairline)" }}>{applies ? "OPEN" : "·"}</td>;
+              })}
+              <td className="py-2"><button className={btn} onClick={() => open("patron", null, "/app/market?tab=commissions")}>OPEN AS</button></td>
+            </tr>
           </tbody>
         </table>
       </div>
+      <p className="mt-2 text-sm text-slate">Patron access has no plan and no fee: an administrator approves an application under <Link to="/app/admin?section=patrons" className="underline">Patron applications</Link>, and the account becomes a Patron. A Patron commissions lots; the roaster of record pays the existing Foundry fees.</p>
       <p className="mt-2 text-sm text-slate">Farmers who are not yet Qualified see lot requests as read-only until they hold the Fermentation Operator credential; the ladder card explains each level. Open <button className="underline" onClick={() => open("farmer", null, "/app/market?tab=requests")}>lot requests as a farmer</button> or <button className="underline" onClick={() => open("roaster", "roaster_business", "/app/market?tab=partners")}>verified partners as Roaster Business</button>.</p>
       <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">DEMO LOGINS (REAL ACCOUNTS; SIGN IN WITH THEIR OWN PASSWORDS TO TEST THE TRUE PRODUCTION EXPERIENCE)</p>
       <table className="mt-2 w-full text-sm">
