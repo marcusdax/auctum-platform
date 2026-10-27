@@ -551,6 +551,14 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 - **Certifying a demo or staff account:** insert through `edu_issue_or_renew(user, 'FERMENT_OPERATOR', …)` so the event log records who and why; do not insert into `edu_credentials` directly.
 - Known issue: admin Hide on a QC check is refused by the append-only trigger (pre-existing, not changed here).
 
+### Opportunity board (Phase 9)
+
+- What it is: Market › OPPORTUNITIES. A roaster posts an open lot; farmers at or above the minimum level apply; the roaster selects one and an ordinary `requested` lot is created. Full description: `docs/opportunity-board.md`.
+- **No boosts, no ranking, no new fee.** Do not add a "featured" flag, a paid placement or a score without a new decision from Marcus; the parity test fails if the migration gains such a term.
+- **Support:** "I cannot apply" is the Phase 8 level gate (read the reason on the card). "I was selected but cannot see it": the lot is in Market › LOT REQUESTS at stage requested; the farmer must accept it into a slot. "The roaster cannot post": persona must be roaster, De Novo needs Roaster Business, 5 open at a time, kg at or above the tier minimum.
+- **Cleanup of test data:** opportunities and applications can be deleted in SQL. A lot a selection created must be tombstoned like any lot (stage `cancelled`, title `ZZ-LIVE-TEST TOMBSTONE`, under `auctum.demo_purge`), never deleted.
+- **Adjusting the cap or window:** `opportunity_max_open()` and `opportunity_max_days()` are one-line SQL functions; change them and `src/lib/opportunities.ts` together.
+
 ### Croaster
 - Browser-only (Web Bluetooth, service `1cc9b045-a6e9-4bd5-b874-07d4f2d57843`). Nothing is stored until the roaster chains a version into `recipe_versions` (RLS applies as for Artisan import).
 
