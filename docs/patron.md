@@ -23,11 +23,11 @@ A roaster sees commissions **addressed to it**, the **board** (the Patron's iden
 
 | Party | Pays |
 |---|---|
-| Patron | Nothing to AUCTUM. No subscription, no platform fee. Any price for the coffee or the work is agreed with the roaster directly. |
+| Patron | Nothing to AUCTUM: no Patron rate and no membership fee, by decision. No subscription, no platform fee. Any price for the coffee or the work is agreed with the roaster directly. |
 | Roaster of record | The existing Foundry terms, unchanged: the 5% lot fee, the $900 design fee credited against the lot, and the cupper fee ($75 House or Semi, $300 De Novo panel). |
 | AUCTUM | Keeps 20% of the cupper fee. |
 
-Funding stays OFF: nothing moves through AUCTUM today. The migration adds no rate. **Any Patron price is a decision for Marcus** (see below).
+Funding stays OFF: nothing moves through AUCTUM today. The migration adds no rate. **Decided: there is no Patron rate and no Patron membership fee.** Only the existing fees apply, and the roaster of record pays them.
 
 ## Security
 
@@ -42,10 +42,10 @@ Funding stays OFF: nothing moves through AUCTUM today. The migration adds no rat
 - Support: "I applied and nothing happened" means the application is pending; "I was approved but see the consumer home" means a refresh or a new sign-in. To revoke, set the tier back to consumer under Admin → Users & roles; the Patron's commissions stay on the record.
 - Cupper nomination: `custom_lots.patron_cupper_ids` narrows `lots_awaiting_cupping` and `record_lot_cupping` to the named cuppers, who must still hold the credential and pass the independence checks.
 
-## Decisions for Marcus
+## Operating rules
 
-1. **Patron pricing and who pays.** Today the Patron pays AUCTUM nothing and the roaster of record pays the existing fees. Options: keep as is; a Patron membership; a platform fee on a commission; or a pass-through of the cupper fee. None is set.
-2. **Approval criteria and a reapply cooldown.** There are none: an administrator reads and decides. Suggested: a named organization, a plausible scale, and a reference.
+1. **Pricing.** No Patron rate and no Patron membership fee. The roaster of record pays the existing fees.
+2. **Approval.** There are no fixed criteria and no reapply cooldown: an administrator reads and decides.
 3. **Cupper nomination** is an exclusive list with a release option; independence is still enforced by the existing attestation and business-name checks.
 4. **The dossier hides the protocol dials** and shows only the hash; the roaster may choose to share more outside AUCTUM.
 5. **The Patron's identity is hidden on the board** until a roaster takes the commission.

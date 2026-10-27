@@ -286,7 +286,7 @@ docs/                    Persona guides, ops manual, architecture
 | [docs/personas/shop.md](docs/personas/shop.md) | Café, bar and shop owners and staff |
 | [docs/personas/consumer.md](docs/personas/consumer.md) | Coffee drinkers |
 | [docs/personas/patron.md](docs/personas/patron.md) | Patrons, by application |
-| [docs/patron.md](docs/patron.md) | Patron access: how it works, who pays, security, decisions |
+| [docs/patron.md](docs/patron.md) | Patron access: how it works, who pays, security, operating rules |
 | [docs/ops-manual.md](docs/ops-manual.md) | Operators: deploy, migrate, configure, monitor, troubleshoot |
 | [docs/architecture.md](docs/architecture.md) | Engineers: data model, data flow, conventions |
 | [OSS-INTEGRATION.md](OSS-INTEGRATION.md) | Which open-source project powers which feature |
@@ -307,9 +307,9 @@ AUCTUM reimplements **patterns, data models and file formats** from these projec
 
 ### Patron: a fifth persona, by application
 
-- **What it is.** A buyer approved by an administrator to commission high-value Flavor Foundry lots. `/patron` (linked from `/foundry`) explains it and holds the application; a free consumer account applies; Admin → Patron applications approves or declines with a reason. No sign-up path creates a Patron. Full description, fees and decisions: [docs/patron.md](docs/patron.md).
+- **What it is.** A buyer approved by an administrator to commission high-value Flavor Foundry lots. `/patron` (linked from `/foundry`) explains it and holds the application; a free consumer account applies; Admin → Patron applications approves or declines with a reason. No sign-up path creates a Patron. Full description and fees: [docs/patron.md](docs/patron.md).
 - **Workspace.** Market › COMMISSIONS: commission a lot to one roaster or the board (optional farm, optional named cuppers), follow it on a milestone strip, open the provenance dossier (farm, roaster, protocol hash, lab slot, cupping, roast recipe, release). A roaster sees commissions addressed to it, the board and the ones it holds, takes one into an ordinary lot request, and publishes the roast recipe.
-- **Fees.** Nothing new. The Patron pays AUCTUM nothing; the roaster of record pays the existing 5% lot fee, $900 design fee (credited) and cupper fee. Funding stays off. Any Patron price is a decision for Marcus.
+- **Fees.** There is no Patron rate and no Patron membership fee (decided). The Patron pays AUCTUM nothing; the roaster of record pays the existing 5% lot fee, $900 design fee (credited) and cupper fee. Funding is coming soon.
 - **Also added:** Patron in View as and the demo switch, a demo Patron login, a Patron checklist, the antique-gold `--c-patron`, and Guide 07 (`/guides/patron.pdf`).
 - Migration `20261220000000_patron.sql`. Test `scripts/patron.test.ts`.
 

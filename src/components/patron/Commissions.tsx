@@ -32,7 +32,7 @@ const area = "w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.
 export function WhoPays() {
   return (
     <div className="border border-dashed border-[var(--hairline)] p-3" data-testid="who-pays">
-      <p className={`${mono} text-slate`}>WHO PAYS WHAT · NOTHING NEW IS CHARGED TO YOU</p>
+      <p className={`${mono} text-slate`}>WHO PAYS WHAT · NO PATRON RATE OR MEMBERSHIP FEE</p>
       <ul className="mt-2 space-y-1 text-sm text-ink">
         {WHO_PAYS.map(([who, line]) => <li key={who}><strong>{who}.</strong> {line}</li>)}
       </ul>
