@@ -9,11 +9,12 @@
 import { Link } from "react-router-dom";
 import { signupHref } from "@/lib/gate";
 import { GUIDES } from "@/lib/guides";
+import { Dial } from "@/components/foundry/Dial";
 import { LADDER_LEVELS, LEVEL_LABEL, LEVEL_MEANS, PARTNER_SCORE, PROVEN_LOTS } from "@/lib/ladder";
 import { CUPPER_FEE_USD, LOT_STAGES, MOQ_KG, PANEL_MIN, PASS_SCORE, PLATFORM_SHARE_PCT, STAGE_ACTOR, STAGE_LABEL } from "@/lib/lotRequests";
 import { FUNDING_RULES, floorPerKgCents, quoteFunding } from "@/lib/lotFunding";
 import { MAX_DAYS, MAX_OPEN } from "@/lib/opportunities";
-import { ROYALTY_SURCHARGE_BPS } from "@/lib/foundry";
+import { PROCESS_DIALS, ROAST_DIALS, ROYALTY_SURCHARGE_BPS, defaultValues } from "@/lib/foundry";
 import { PLANS } from "@/lib/plans";
 
 const kicker = "font-mono text-[11px] uppercase tracking-[0.18em] text-slate";
@@ -31,6 +32,13 @@ const STAGE_LINE: Record<(typeof LOT_STAGES)[number], string> = {
   delivered: "The roaster confirms that the lot has arrived.",
   feedback: "The roaster scores the lot and the record closes.",
 };
+
+/** A deliberate partial reveal: four of the nine process dials, at their house (default) position, read-only and
+ *  with no tuning guidance shown (Dial's readOnly mode hides the hint). Enough to show the board is real without
+ *  handing a non-member the full nine-dial set, the roast dials, the sensory-prediction model or the house values. */
+const PREVIEW_DIAL_KEYS = ["ripeness", "temp", "oxygen", "rest"];
+const PREVIEW_DIALS = PROCESS_DIALS.filter((d) => PREVIEW_DIAL_KEYS.includes(d.key));
+const PREVIEW_HOUSE = defaultValues();
 
 const FEATURES = [
   ["Design", "Set nine process dials, from fruit ripeness and yeast strain to oxygen and drying, together with the roast dials that complete them. The outcome is a named, versioned recipe: a written intention, not a specification sheet."],
@@ -100,6 +108,23 @@ export default function FoundryOverview() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* dial preview */}
+      <section className="border-b border-[var(--hairline)] py-16 md:py-24" aria-labelledby="fo-dials">
+        <div className="mx-auto max-w-[1296px] px-4 md:px-8">
+          <p className={kicker}>The design surface</p>
+          <h2 id="fo-dials" className="statement mt-2 text-4xl text-ink md:text-6xl">Four of the nine. Shown, not tuned.</h2>
+          <p className="mt-3 max-w-[62ch] text-slate">Every Foundry process is written as a position on a board of nine process dials, plus four roast dials that complete it. Below is a reading of four, set at their house position — a sense of the instrument, not the instrument itself. The working guidance behind each dial, the full board, and the sensory prediction it drives open once you sign up.</p>
+          <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {PREVIEW_DIALS.map((d) => (
+              <Dial key={d.key} def={d} value={PREVIEW_HOUSE[d.key]} readOnly accent="var(--c-farmer)" />
+            ))}
+          </div>
+          <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.14em] text-slate">
+            + {PROCESS_DIALS.length - PREVIEW_DIALS.length} more process dials and {ROAST_DIALS.length} roast dials inside
+          </p>
         </div>
       </section>
 
