@@ -48,7 +48,7 @@ const status = read("docs/oss-embedding-status.md");
 const embedded = status.slice(status.indexOf("## 1. Complete"), status.indexOf("## 3. Evaluated"));
 
 const platform = [
-  "# Auctum platform guide (generated — do not edit by hand)",
+  "# AUCTUM platform guide (generated — do not edit by hand)",
   read("docs/copartner/platform-notes.md"),
   toolMap.join("\n"),
   "# Platform overview (README)",
@@ -102,7 +102,7 @@ export const EXPERT_KNOWLEDGE = ${JSON.stringify(expert)};
 
 export const PLATFORM_KNOWLEDGE = ${JSON.stringify(platform)};
 
-/** Always sent (and cached): how to move around Auctum, plans, house rules, the tool map. */
+/** Always sent (and cached): how to move around AUCTUM, plans, house rules, the tool map. */
 export const PLATFORM_CORE = ${JSON.stringify(core)};
 
 /** Retrieved per question (see knowledge-search.ts): s = source, t = heading path, x = text. */

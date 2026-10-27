@@ -10,7 +10,8 @@ AUCTUM writes like a good ledger and a good atelier at once: exact about what ha
 
 | Rule | Do | Do not |
 |---|---|---|
-| Brand | AUCTUM, always uppercase in English prose and UI | Auctum, Auctum's (code identifiers such as `NewOnAuctum` are exempt) |
+| Brand | AUCTUM, always uppercase, in prose and UI, in every language. The brand is a proper name: never translated, transliterated or used as an adjective (write "coffee on AUCTUM", not "an AUCTUM coffee") | Auctum, Auctum's, a localized form (code identifiers such as `NewOnAuctum` are exempt) |
+| Brand mark | AUCTUM.COFFEE, the full mark, in logo lockups, headers, the footer, page and document titles, email and template text and certificate display. Constants live in `src/lib/brand.ts` | AUCTUM alone in a lockup or title; lowercase "auctum" in prose. The domain `auctum.coffee` in a URL is correct |
 | Punctuation | Full stops, no exclamation marks | "!" anywhere in prose |
 | Hype | State the specific thing | seamless, revolutionary, game-changing, cutting-edge, world-class, unleash, supercharge, amazing, unlock |
 | Spelling | American: organization, license, enrollment, recognize, canceled, color | organisation, licence, enrolment, recognise, cancelled |
@@ -110,8 +111,13 @@ Numbers in customer copy are read from those exports wherever a component can im
 
 A feature that exists but is not enabled for a workspace says "… is not switched on yet" (the phrase some components also detect in code). A feature that is planned says "coming soon". Never expose a file name, table name, migration or internal sign-off process.
 
-## 7. Known follow-ups
+## 7. Brand and language decisions
 
-- Education content (course bodies, quizzes) and the generated catalog and menu-card files still use a few British spellings and "Auctum". They mirror database content and need a content migration, not a code edit.
-- Non-English strings (Vietnamese and the Learn translations) were not rewritten; only the English source was audited.
-- The certificate `issuer` field keeps its historical spelling because it is part of the hashed certificate payload.
+- The brand rule holds in Vietnamese, Spanish and every other locale: "Hỏi AUCTUM", "Pregunta a AUCTUM". The brand never takes a locale form. `scripts/voice.test.ts` fails on "Auctum" anywhere in source, docs and function code, on a locale file that spells the brand any other way, and on a lockup, title, manifest, footer, email or certificate that drops the full mark.
+- Learn lesson bodies, quiz items, i18n strings and catalog content were corrected with a content migration (`20261219000000_brand_content.sql`), which also moved English lesson text to American spelling (flavor, judgment, labeled, mold, color). It is idempotent and leaves the hash-chained `transparency_log` untouched.
+- The certificate `issuer` field keeps its historical spelling ("Auctum Learn") because it is part of the hashed certificate payload. Only the displayed label (title, kicker) uses AUCTUM.COFFEE. The test pins both.
+- American spelling applies to English text only. Other languages keep their own orthography; only the brand is held constant.
+
+## 8. Known follow-ups
+
+- Non-English strings other than the brand were not rewritten; only the English source was audited.

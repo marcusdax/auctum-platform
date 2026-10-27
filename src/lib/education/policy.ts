@@ -123,7 +123,7 @@ export const CONSTANTS = {
   aromaKitSize: 20,
   /** A3: descriptors drilled. */
   lexiconDescriptors: 40,
-  /** A8 (SOP App. B): sample roast colour and rest. */
+  /** A8 (SOP App. B): sample roast color and rest. */
   agtronMin: 55,
   agtronMax: 60,
   restMinHours: 12,
@@ -181,7 +181,7 @@ export const RENEWAL_TERM_DAYS = {
   agreementTerm: 365,
   /** DOC_OPERATOR requires monthly calibration participation. */
   monthlyCalibration: 31,
-  /** External Q-Grader licence, recorded not conferred (3-year record). */
+  /** External Q-Grader license, recorded not conferred (3-year record). */
   qGraderLicence: 1095,
 } as const;
 

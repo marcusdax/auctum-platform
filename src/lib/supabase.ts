@@ -1,5 +1,5 @@
 /**
- * Auctum Supabase client + typed fetch helpers.
+ * AUCTUM Supabase client + typed fetch helpers.
  * RULE: every fetch degrades gracefully — on error or empty result,
  * return the bundled fallback constant so pages never break.
  */

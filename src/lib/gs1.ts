@@ -3,7 +3,7 @@
  * coffee bag needs: GTIN validation (GTIN-8/12/13/14, mod-10 check digit) and the canonical web URI
  *   https://<domain>/01/<GTIN-14>[/10/<batch/lot>]
  * so one printed QR code is read by retail and GS1 scanner apps as GTIN + lot, and by any phone
- * camera as the Auctum scan page (the app resolves /01/… itself, on every host).
+ * camera as the AUCTUM scan page (the app resolves /01/… itself, on every host).
  */
 
 /** GS1 mod-10 check digit for the digits before the check digit. */

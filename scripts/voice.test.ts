@@ -18,15 +18,60 @@ const SRC = walk("src").filter((f) => !f.includes("/education/") && !/\.generate
 const read = (f: string) => readFileSync(f, "utf8");
 const code = (f: string) => read(f).split("\n").map((l) => (/^\s*(\/\/|\*|\/\*)/.test(l) ? "" : l));
 
-test("AUCTUM is uppercase in English prose (identifiers and the Vietnamese strings are exempt)", () => {
+// ---- the brand rule: a proper name, never translated, never 'Auctum' -------------------------------------------------
+function walkAll(dir: string, re: RegExp, out: string[] = []): string[] {
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) { if (n !== "node_modules" && n !== "screenshots" && n !== "migrations") walkAll(p, re, out); }
+    else if (re.test(n)) out.push(p);
+  }
+  return out;
+}
+const BRAND_FILES = [
+  ...walkAll("src", /\.(tsx?|css|json)$/), ...walkAll("supabase/functions", /\.(ts|json)$/), ...walkAll("worker", /\.ts$/),
+  ...walkAll("docs", /\.md$/), ...walkAll("scripts", /\.(ts|mjs)$/).filter((f) => !/voice\.test|platform-e2e/.test(f)),
+  "README.md", "index.html", "public/manifest.webmanifest", "public/sw.js", "wrangler.jsonc", "Dockerfile",
+].filter((f) => !/voice-and-terminology\.md$/.test(f));
+// the certificate issuer is a hashed field: its string must stay exactly as issued, only the displayed label changed
+const HASHED_ISSUER = /issuer: "Auctum Learn"/;
+
+test("the brand is written AUCTUM in prose, in every file and every language (identifiers and the hashed issuer are exempt)", () => {
   const bad: string[] = [];
-  for (const f of SRC) {
-    code(f).forEach((l, i) => {
-      if (/[À-ỹ]/.test(l) || /issuer: "Auctum/.test(l)) return;
-      if (/(?<![A-Za-z])Auctum(?![A-Za-z])/.test(l.replace(/import .*/, ""))) bad.push(`${f}:${i + 1}`);
+  for (const f of BRAND_FILES) {
+    read(f).split("\n").forEach((l, i) => {
+      if (HASHED_ISSUER.test(l)) return;
+      // 'Auctum' as a word, or lowercase 'auctum ' / "auctum's" in prose; the domain auctum.coffee, auctum:/auctum. keys and code identifiers are fine
+      if (/(?<![A-Za-z0-9_$])Auctum(?![A-Za-z0-9_$])/.test(l) || /(?<![A-Za-z0-9_.:/@-])auctum(?=[ '\u2019,;])/.test(l)) bad.push(`${f}:${i + 1}`);
     });
   }
-  assert.deepEqual(bad.filter((b) => !/\/(oss\/LearnOps|assist\/offline)/.test(b)), []);
+  assert.deepEqual(bad, []);
+});
+
+test("the full mark AUCTUM.COFFEE stands on its own: page titles, manifest, footer, nav lockup, certificate, email", () => {
+  assert.match(read("index.html"), /<title>AUCTUM\.COFFEE — /);
+  assert.match(read("index.html"), /og:site_name" content="AUCTUM\.COFFEE"/);
+  const manifest = JSON.parse(read("public/manifest.webmanifest"));
+  assert.equal(manifest.name, "AUCTUM.COFFEE");
+  assert.match(read("src/components/Footer.tsx"), /© 2026 AUCTUM\.COFFEE/);
+  assert.match(read("src/components/MarketingNav.tsx"), />AUCTUM\.COFFEE<\/span>/);
+  assert.match(read("src/components/oss/LearnOps.tsx"), /<title>AUCTUM\.COFFEE certificate/);
+  assert.match(read("src/components/oss/LearnOps.tsx"), HASHED_ISSUER);
+  assert.match(read("supabase/functions/_shared/email.ts"), />AUCTUM\.COFFEE<\/p>/);
+  assert.match(read("src/lib/brand.ts"), /BRAND_MARK = "AUCTUM\.COFFEE"/);
+});
+
+test("the brand is never translated: every locale file that names it names it AUCTUM", () => {
+  // assistant UI strings, one per language
+  const assist = read("src/components/copartner/SimpleAssistant.tsx");
+  const titles = [...assist.matchAll(/^\s+(\w+): \{ title: "([^"]+)"/gm)];
+  assert.ok(titles.length >= 2);
+  for (const [, lang, t] of titles) assert.ok(/AUCTUM$/.test(t), `${lang} assistant title must end with AUCTUM: ${t}`);
+  // Vietnamese lesson content and the locale table: no localized or transliterated form of the name
+  for (const f of ["src/lib/education/content.vi.ts", "src/lib/education/i18n.ts", "src/components/copartner/SimpleAssistant.tsx"]) {
+    const t = read(f).replace(/auctum:[\w:]+/g, "").replace(/useAuctumData/g, "");
+    const forms = t.match(/auct[a-z]{1,3}m/gi) ?? [];
+    for (const m of forms) assert.equal(m, "AUCTUM", `${f}: brand must be AUCTUM, found ${m}`);
+  }
 });
 
 test("one term per concept: no 'Verified partner', 'group sell', or 'this release' in customer-facing copy", () => {
@@ -69,11 +114,13 @@ test("Foundry fees are stated as decided and never as an invented record or stat
   assert.ok(!/\b(record[- ]breaking|record[- ]setting)\b.*\$\d/i.test(o), "no record price may be quoted");
 });
 
-test("spelling is American in product files", () => {
+test("spelling is American in product files and English lesson content", () => {
   const bad: string[] = [];
-  for (const f of SRC) {
+  const EDU_EN = walk("src/lib/education").filter((f) => !/content\.vi\.ts$/.test(f));
+  for (const f of [...SRC, ...EDU_EN]) {
     code(f).forEach((l, i) => {
-      if (/\b(organisation|licence|enrolment|recognise|behaviour|favour(?!ite))s?\b/i.test(l.replace(/\/\*.*?\*\//g, ""))) bad.push(`${f}:${i + 1}`);
+      if (/value: "mould"/.test(l)) l = l.replace(/value: "mould"/, "");
+      if (/\b(organisation|licence|enrolment|recognise|behaviour|favour(?!ite)|flavour|colour|judgement|mould|labelled(?!by)|odour|theatre|standardised|optimisation|defence|artefact|labour)s?\w*\b/i.test(l.replace(/\/\*.*?\*\//g, ""))) bad.push(`${f}:${i + 1}`);
     });
   }
   assert.deepEqual(bad, []);

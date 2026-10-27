@@ -47,7 +47,7 @@ export default function MarketingNav() {
         {/* left: seal + wordmark */}
         <Link to="/" className="flex items-center gap-3" aria-label="AUCTUM — home">
           <WaxSeal variant="light" size={34} />
-          <span className="font-display text-xl font-semibold tracking-[0.04em] text-ink">AUCTUM</span>
+          <span className="font-display text-xl font-semibold tracking-[0.04em] text-ink">AUCTUM.COFFEE</span>
         </Link>
 
         {/* center: mono uppercase links */}

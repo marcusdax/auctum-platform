@@ -87,7 +87,7 @@ function TruePriceReceipt({ lot, badges, index }: { lot: Lot; badges: TrustBadge
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
           LOT — {lot.name} — <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.region}</LocationLink>
         </span>
-        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM</span>
+        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM.COFFEE</span>
       </header>
 
       <TrustStrip badges={lotBadges} subjectId={`LOT ${lot.lot_code}`} />

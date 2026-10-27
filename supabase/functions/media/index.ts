@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
         const r = await cf.call("POST", "/direct_upload", {
           maxDurationSeconds: seconds,
           creator: user.id,
-          meta: { name: String(body.name ?? "Auctum video").slice(0, 120), space: spaceId },
+          meta: { name: String(body.name ?? "AUCTUM video").slice(0, 120), space: spaceId },
         });
         const { data: row, error } = await db.from("space_media")
           .insert({ uid: r.uid, owner_id: user.id, space_id: spaceId, status: "uploading" }).select("id").single();

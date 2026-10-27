@@ -238,7 +238,7 @@ export function OpenBox() {
   };
   const openPicker = () => document.getElementById("doors")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   useEffect(() => {
-    document.title = "AUCTUM — Your coffee business, in a box.";
+    document.title = "AUCTUM.COFFEE — Your coffee business, in a box.";
     if (door) document.getElementById("doors")?.scrollIntoView();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (

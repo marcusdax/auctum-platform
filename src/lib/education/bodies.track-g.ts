@@ -2,7 +2,7 @@
  * Track G lesson bodies — Fermentation Processing. Process facts are taken only from the
  * Flavor Foundry Menu, Edition II Field Manual (lib/menuCards.generated.ts); lessons point the
  * learner at the recipe card's own target table instead of restating numbers (spec §4.4: no
- * numbers-with-units in content). Platform behaviour described here is what the Fermentation Lab
+ * numbers-with-units in content). Platform behavior described here is what the Fermentation Lab
  * and the custom-lot pipeline actually do. Imported only by curriculum.track-g.ts.
  */
 export const EXPANDED_G: Record<string, string> = {
@@ -49,7 +49,7 @@ Every stage of a custom lot carries QC SOP checks. A check is a short signed for
 - **Check** — which parameter you are checking, chosen from the recipe card's target table, or another check you name.
 - **Target** — copied from the card. You cannot edit it.
 - **Measured** — what you actually read, as read.
-- **Pass or fail** — your judgement against the target. A fail is not a mistake on your part; it is an honest record.
+- **Pass or fail** — your judgment against the target. A fail is not a mistake on your part; it is an honest record.
 - **Signer** — the full name of the person who took the measurement and stands behind it.
 - **Photo** — required. A check without a photo cannot be submitted.
 

@@ -1,4 +1,4 @@
-// Auctum Worker: serves the built app (static assets) and the free assistant under /api.
+// AUCTUM Worker: serves the built app (static assets) and the free assistant under /api.
 //
 //   POST /api/assist      { messages: [{role, content}], lang, persona }  → text/event-stream
 //   POST /api/transcribe  raw audio body (webm/ogg/mp4/wav, ≤ 4 MB), ?lang=vi → { text }
@@ -39,20 +39,20 @@ const PAGES: Record<string, [string, string][]> = {
 
 function system(lang: string, persona: string, knowledge: string) {
   const pages = (PAGES[persona] ?? PAGES.farmer).map(([p, l]) => `${p} (${l})`).join("; ");
-  return `You are "Ask Auctum", a friendly helper inside the Auctum coffee app. Many people you help are farmers who read little or listen to your answers spoken aloud.
+  return `You are "Ask AUCTUM", a friendly helper inside the AUCTUM coffee app. Many people you help are farmers who read little or listen to your answers spoken aloud.
 
 How to answer
 - Always answer in ${LANG_NAME[lang] ?? "the user's language"}, in simple everyday words, like a kind neighbour who knows coffee well.
 - Be short: 2 to 5 short sentences, or up to 5 numbered steps. No tables, no headings, no English jargon (say "drying" not "moisture equilibrium").
 - One idea per sentence. Use numbers people can act on (days, kilograms, percent) when you know them.
 - If you are not sure, say so and suggest asking the local agriculture extension office or a cooperative leader.
-- Never invent today's prices, weather or rules — you cannot see live data. Say where to check (the Auctum price page, the cooperative, the buyer).
+- Never invent today's prices, weather or rules — you cannot see live data. Say where to check (the AUCTUM price page, the cooperative, the buyer).
 - Safety: for chemicals, always say to follow the label and wear protection; never give doses beyond the label.
 - To help someone do something in the app, add on its own last line: [[open:PATH|Short label]] using one of these pages: ${pages}. Use at most one.
 
 - Answer the question that was asked. The background below may be about something else: use it only where it fits, and otherwise answer from your own farming knowledge.
 
-${knowledge ? `Background you may use (from the Auctum knowledge bank, 2025–2026):\n${knowledge}` : ""}`;
+${knowledge ? `Background you may use (from the AUCTUM knowledge bank, 2025–2026):\n${knowledge}` : ""}`;
 }
 
 const cors = (origin: string | null) => ({
@@ -119,7 +119,7 @@ async function transcribe(req: Request, env: Env, origin: string | null) {
     task: "transcribe",
     vad_filter: true,
     ...(lang && /^[a-z]{2}$/.test(lang) ? { language: lang } : {}),
-    initial_prompt: "Coffee farming: cà phê, Robusta, Arabica, thu hoạch, lên men, phơi, sấy, Auctum.",
+    initial_prompt: "Coffee farming: cà phê, Robusta, Arabica, thu hoạch, lên men, phơi, sấy, AUCTUM.",
   })) as { text?: string };
   return jsonRes({ text: (r?.text ?? "").trim() }, 200, origin);
 }

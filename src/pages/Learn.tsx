@@ -326,7 +326,7 @@ function WorkedReceipt() {
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
           WORKED RECEIPT — {lb.toLocaleString("en-US")} LB @ {score} PTS
         </span>
-        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM</span>
+        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM.COFFEE</span>
       </header>
       <dl className="px-4 py-2">
         {[

@@ -6,9 +6,9 @@
 
 ---
 
-## 0. Ask Auctum — just talk
+## 0. Ask AUCTUM — just talk
 
-Tap **Hỏi Auctum / Ask Auctum** (the round button; drag it wherever you like). Tap the big microphone and speak in your own language, or tap a picture (🌱 care, 🍒 harvest, ☀️ drying, 🫙 fermenting, 💰 price, 📒 records). The answer is read aloud; tap **Nghe lại / Listen again** to hear it again, and the green button opens the right page. No account needed. On a phone with a recent Chrome you can tap **Dùng không cần mạng / Use without internet** once on Wi-Fi to keep a small helper on the phone for places with no signal.
+Tap **Hỏi AUCTUM / Ask AUCTUM** (the round button; drag it wherever you like). Tap the big microphone and speak in your own language, or tap a picture (🌱 care, 🍒 harvest, ☀️ drying, 🫙 fermenting, 💰 price, 📒 records). The answer is read aloud; tap **Nghe lại / Listen again** to hear it again, and the green button opens the right page. No account needed. On a phone with a recent Chrome you can tap **Dùng không cần mạng / Use without internet** once on Wi-Fi to keep a small helper on the phone for places with no signal.
 
 ## 1. Getting in
 
@@ -81,7 +81,7 @@ Lists the six tracks and their modules, the same curriculum the Learn page teach
 
 ## 3. Selling (Market)
 
-**Run your own sales in Auctum (free):**
+**Run your own sales in AUCTUM (free):**
 - **Products & Listings:** add cherry, parchment or green lots with photos, price per kg, stock and a minimum order. A coffee product goes live only on a lot with a verified badge (the same rule as every Market listing); until then, save it as a draft. Press **Promote to Feed** to post it — buyers can order or message you straight from the post.
 - **Orders & Invoices:** orders arrive from the Market, your profile and the Feed. **Confirm** (this takes the stock), **Mark shipped** with a note (truck number, pickup time), **Mark delivered**. Each step emails the buyer. **Issue invoice** gives it a number (INV-0001…) and emails it; when the money arrives by bank transfer, cash or mobile money, **Mark paid**. Took an order by phone or at the stall? **Record an order** for a buyer in your CRM.
 - **Buyers CRM:** every buyer who orders or messages you is added automatically, with their history. Add follow-up tasks, quotes and notes. **Buyer updates** sends harvest news to buyers who opted in (500 emails a month free).

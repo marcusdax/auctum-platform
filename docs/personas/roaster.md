@@ -90,7 +90,7 @@ The **Pipeline** tab tracks orders through *placed → paid → sealed → shipp
 
 ## 4. Selling with story
 
-**Your shop inside Auctum:**
+**Your shop inside AUCTUM:**
 - **Products & Storefront** (Roaster Pro): roasted coffees, green resale, merch, equipment and services with photos, stock and minimums. Coffee goes live on a verified lot. Products appear in **Market → Shop the network**, on your public profile and, when you press **Promote to Feed**, in the Feed with Order and Contact buttons.
 - **Sales Orders & Invoices** (Pro): confirm (takes stock) → ship → deliver → complete, each step emailed to the customer; numbered invoices, offline payments marked paid; record phone and wholesale orders for CRM customers.
 - **Customer Feed** (Pro: CRM · Business: email campaigns and automations): customers and leads in stages (new lead, wholesale lead, customer, regular, advocate), tasks with reminders, wholesale quotes from your price lists, purchase history. Automations can start when a subscriber places a **first order** or an order **ships** — for example a brew guide three days after delivery.
@@ -135,7 +135,7 @@ With an active cupper credential (Learn Track A earns CUPPER_TIER_2), open **Fee
 Recipe Versioning → CROASTER LIVE. Pair a Croaster (an inexpensive open-source thermocouple logger) over Bluetooth in Chrome or Edge, tap CHARGE → DRY END → FIRST CRACK → DROP, add weights, and chain the roast as the recipe's next version. Try the demo roast first. On iPhone or over Wi-Fi, record in Artisan and use ARTISAN IMPORT.
 
 ## Card payments
-Settings → Getting paid → **CONNECT STRIPE**. You get your own Stripe account (you are merchant of record; refunds and disputes are handled in your Stripe dashboard). Buyers then see **PAY ONLINE** on your invoices and orders, and group-buy members pay their balance to you when you coordinate a cycle. Auctum keeps its marketplace fee from each card payment (shown in Settings); Stripe's processing fee comes out of your Stripe balance. Paid in cash or by bank? Mark the invoice paid, or seal the wholesale order with **PAID OFF-PLATFORM → SEAL**.
+Settings → Getting paid → **CONNECT STRIPE**. You get your own Stripe account (you are merchant of record; refunds and disputes are handled in your Stripe dashboard). Buyers then see **PAY ONLINE** on your invoices and orders, and group-buy members pay their balance to you when you coordinate a cycle. AUCTUM keeps its marketplace fee from each card payment (shown in Settings); Stripe's processing fee comes out of your Stripe balance. Paid in cash or by bank? Mark the invoice paid, or seal the wholesale order with **PAID OFF-PLATFORM → SEAL**.
 
 ## Sample data and the full guide
 Roast profiles has **Load sample data**: one sample recipe with two versions so you can try the diff and Flavor Foundry. **Remove sample data** deletes exactly those rows. Samples never reach your public log or your checklist.

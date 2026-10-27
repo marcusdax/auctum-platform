@@ -1261,7 +1261,7 @@ const StoryLedgerTool: FC = () => {
                 <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-ink">
                   STORY — {e.created_at?.slice(0, 10) ?? "DRAFT"}
                 </span>
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink">AUCTUM</span>
+                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink">AUCTUM.COFFEE</span>
               </div>
               {listing && <TrustStrip badges={badges} subjectId={listing.title.slice(0, 24).toUpperCase()} />}
               <div className="p-3">

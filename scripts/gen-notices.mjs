@@ -28,9 +28,9 @@ function walk(name) {
 for (const dep of Object.keys(pkg.dependencies ?? {})) walk(dep);
 
 const out = [
-  "Auctum — third-party software notices",
+  "AUCTUM — third-party software notices",
   "",
-  "The Auctum web app includes the open-source packages below. Each is used under its own licence,",
+  "The AUCTUM web app includes the open-source packages below. Each is used under its own licence,",
   "reproduced here as the licence requires. Map data © OpenStreetMap contributors (ODbL); map tiles",
   "by OpenFreeMap (openfreemap.org) using OpenMapTiles.",
   "",

@@ -72,7 +72,7 @@ function DemoData() {
   };
   return (
     <>
-      <Card title="DEMO DATA (HIDDEN FROM MEMBERS, LABELLED DEMO FOR ADMINS)">
+      <Card title="DEMO DATA (HIDDEN FROM MEMBERS, LABELED DEMO FOR ADMINS)">
         <Err e={err} />
         {summary ? (
           <ul className="grid grid-cols-2 gap-1 text-sm md:grid-cols-4">

@@ -80,15 +80,15 @@ export async function compose(q: QueueRow): Promise<{ html: string; text: string
   // transactional mail (receipts, notifications) is not marketing: no tracking pixel, no list footer
   const transactional = q.kind === "receipt" || q.kind === "notification";
   const footer = q.kind === "optin"
-    ? `You received this because this address was added to ${esc(q.from_name)}'s list on Auctum. Not you? Ignore it — nothing more will be sent.`
+    ? `You received this because this address was added to ${esc(q.from_name)}'s list on AUCTUM. Not you? Ignore it — nothing more will be sent.`
     : transactional
-      ? `Sent by ${esc(q.from_name)} through Auctum because you asked for it.`
-      : `You get this because you subscribed to ${esc(q.from_name)} on Auctum. <a href="${esc(unsubscribe)}">Unsubscribe</a> in one click.`;
+      ? `Sent by ${esc(q.from_name)} through AUCTUM because you asked for it.`
+      : `You get this because you subscribed to ${esc(q.from_name)} on AUCTUM. <a href="${esc(unsubscribe)}">Unsubscribe</a> in one click.`;
   const pixel = q.kind === "optin" || transactional ? "" : `<img src="${esc(await link("o", q.id))}" width="1" height="1" alt="" style="display:block;border:0">`;
-  html = `<!doctype html><html><body style="margin:0;background:#F1F2EA"><div style="max-width:600px;margin:0 auto;padding:32px;font-family:Georgia,serif;font-size:16px;line-height:1.6;color:#17231D">${html}<hr style="border:0;border-top:1px solid #c9cbbf;margin:32px 0 12px"><p style="font-family:monospace;font-size:11px;color:#5B6A5F">${footer}</p>${pixel}</div></body></html>`;
+  html = `<!doctype html><html><body style="margin:0;background:#F1F2EA"><div style="max-width:600px;margin:0 auto;padding:32px;font-family:Georgia,serif;font-size:16px;line-height:1.6;color:#17231D">${html}<hr style="border:0;border-top:1px solid #c9cbbf;margin:32px 0 12px"><p style="font-family:monospace;font-size:11px;color:#5B6A5F">${footer}</p><p style="font-family:monospace;font-size:11px;letter-spacing:.14em;color:#17231D">AUCTUM.COFFEE</p>${pixel}</div></body></html>`;
 
   const text = q.body.replace("[[CONFIRM]]", confirm ? `Confirm: ${confirm}` : "") +
-    (q.kind === "optin" ? "" : `\n\n—\nUnsubscribe: ${unsubscribe}`);
+    (q.kind === "optin" ? "" : `\n\n—\nUnsubscribe: ${unsubscribe}`) + "\n\nAUCTUM.COFFEE";
   return { html, text, unsubscribe };
 }
 
@@ -96,7 +96,7 @@ export async function compose(q: QueueRow): Promise<{ html: string; text: string
 export async function deliver(q: QueueRow, body: { html: string; text: string; unsubscribe: string }): Promise<{ provider: Provider; id: string }> {
   const p = provider();
   const fromAddr = setting("EMAIL_FROM") ?? "mail@auctum.local";
-  const from = `${q.from_name.replace(/[<>"]/g, "")} via Auctum <${fromAddr}>`;
+  const from = `${q.from_name.replace(/[<>"]/g, "")} via AUCTUM.COFFEE <${fromAddr}>`;
   const to = q.to_name ? `${q.to_name.replace(/[<>"]/g, "")} <${q.to_email}>` : q.to_email;
   const headers: Record<string, string> = q.kind === "optin" || q.kind === "receipt" || q.kind === "notification" ? {} : { "List-Unsubscribe": `<${body.unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
 

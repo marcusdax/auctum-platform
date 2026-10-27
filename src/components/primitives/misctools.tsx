@@ -820,8 +820,8 @@ const SeoPagesTool: FC = () => {
       const avg = lotCups.length ? lotCups.reduce((a, c) => a + c.total, 0) / lotCups.length : null;
 
       const pageTitle = lot
-        ? `${li.title} — ${lot.origin} | AUCTUM`
-        : `${li.title} | AUCTUM`;
+        ? `${li.title} — ${lot.origin} | AUCTUM.COFFEE`
+        : `${li.title} | AUCTUM.COFFEE`;
       const descParts = [
         lot?.process ?? null,
         lot?.altitude ? `Grown at ${lot.altitude.toLowerCase()}` : null,

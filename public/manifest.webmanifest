@@ -1,7 +1,7 @@
 {
   "id": "/app",
-  "name": "AUCTUM",
-  "short_name": "AUCTUM",
+  "name": "AUCTUM.COFFEE",
+  "short_name": "AUCTUM.COFFEE",
   "description": "Verified, from origin. One ledger for farmers, roasters, shops, and drinkers.",
   "start_url": "/app?source=pwa",
   "scope": "/",
