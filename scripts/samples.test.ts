@@ -32,3 +32,10 @@ test("sample migration flags rows, keeps samples out of the log and the checklis
   assert.match(sql, /from recipes where owner_id in \(uid, pid\) and not is_sample/);
   assert.match(sql, /remove_sample_data[\s\S]*delete from crm_contacts where account_id = uid and is_sample/);
 });
+
+test("Flavor Foundry guide is hosted and the Market RFQ shows the decided $900 design fee", () => {
+  assert.equal(GUIDES.foundry.href, "/guides/foundry.pdf");
+  const market = readFileSync("src/pages/Market.tsx", "utf8");
+  assert.match(market, /"DESIGN FEE", "\$900 — CREDITED ON EXECUTION"/);
+  assert.doesNotMatch(market, /\$250/);
+});

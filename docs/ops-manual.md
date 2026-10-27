@@ -412,6 +412,7 @@ Open-source licensing: AGPL/GPL projects are reimplemented as patterns only; do 
 | Check price benchmarks | Monthly | Update `price_benchmarks`; they become log leaves |
 | Dependency updates | Monthly | `npm outdated`, update, `npm run build`, smoke test |
 | Smoke test | Each release | See §10 |
+| Refresh the customer user guides | When a tool, price or plan changes | Regenerate the PDFs from the guides pipeline, compress with `gs -dPDFSETTINGS=/ebook`, replace `public/guides/*.pdf` (`foundry.pdf` is the Flavor Foundry guide) and re-upload the PDF and DOCX to the "AUCTUM User Guides" Drive folder. Guides must not contain internal revenue projections |
 
 ---
 
