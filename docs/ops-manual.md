@@ -542,7 +542,7 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 - Known limit: deleting an `auth.users` row that has custom-lot events is blocked by the append-only guard on `custom_lot_events` (unchanged from Phase 3). `relationship_events` rows cascade with their relationship.
 - Validation run before the PR (rolled back, prod untouched): both parties must confirm; only an admin verifies and only after both confirmed; evidence required; a stranger cannot read or act; the one-live-pair index; decline, withdraw and revoke paths; a Pro roaster is refused (invite, accept, direct request) with the plan message while a Business roaster and every farmer pass; a downgraded roaster loses the gated actions and keeps leaving; De Novo trigger blocks a Pro roaster and lets Semi and House through; a direct request creates a normal request with `direct_request` true and the same fee snapshot; the board puts it first with `verifiedRelationship`; the public badge shows verified pairs only; internal helpers have 0 grants to anon, authenticated or PUBLIC; `request_custom_lot` behaves exactly as before.
 
-### Credential ladder (Phase 8)
+### Credential ladder (Phase 8: live on prod since 2026-10-27)
 
 - What it is: farmer levels **Listed, Qualified, Proven, Partner**, earned from Track G (Fermentation Operator credential) and the farmer's clean-lot record. Full rules, thresholds and limits: `docs/credential-ladder.md`.
 - It gates two actions in the database (`accept_custom_lot`): any request needs Qualified, a DE NOVO request needs Proven. It also gates `fermenting → qc_cupping` on signed fermentation QC checks. It never changes a fee or a price.

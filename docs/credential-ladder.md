@@ -36,6 +36,8 @@ Two derived credentials, **LADDER_PROVEN** and **LADDER_PARTNER**, are issued, s
 
 Platform admins are given FERMENT_OPERATOR and BUYER_LITERATE in the migration backfill (event reason: administrative certification), the same way every other credential was given to the admin account. Existing Track F or Track G enrollees who had already completed the course are issued the credential by the backfill.
 
+The **Demo Farmer (Free)** account was certified Fermentation Operator by an administrative issue on 2026-10-27 (event reason: *demo account: administrative certification*) so demos can accept requests; it is Qualified, with no clean lots. Applied to prod 2026-10-27 (migration `20261216000000`, recorded).
+
 ## Screens
 
 - **Market › LOT REQUESTS** starts with the ladder card: your level, the four steps, what is next, the Track G state and the record (failed cuppings and disputes shown plainly). Roasters see the optional Buyer Literacy line instead.
