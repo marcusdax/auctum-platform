@@ -29,6 +29,7 @@ import MapPage from "@/pages/MapPage";
 import DigitalLink from "@/pages/DigitalLink";
 import Download from "@/pages/Download";
 import Guides from "@/pages/Guides";
+import FoundryOverview from "@/pages/FoundryOverview";
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -93,6 +94,8 @@ export default function App() {
         <Route path="/circle" element={<Navigate to="/circles" replace />} />
         <Route path="/circles" element={<CirclesStory />} />
         <Route path="/c/:slug" element={<CircleLanding />} />
+        <Route path="/foundry" element={<FoundryOverview />} />
+        <Route path="/flavor-foundry" element={<Navigate to="/foundry" replace />} />
         <Route path="/funnel" element={<FunnelStory />} />
         <Route path="/sales-funnel" element={<Navigate to="/funnel" replace />} />
         <Route path="/app/learn" element={<Learn />} />

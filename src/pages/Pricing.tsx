@@ -11,6 +11,9 @@ import PillarBar from "@/components/proof/PillarBar";
 import { CountUp, FadeUp, WordReveal } from "@/components/proof/motion";
 import { EASE } from "@/components/proof/utils";
 import { NEW_FEATURES } from "@/lib/newFeatures";
+import { FUNDING_RULES } from "@/lib/lotFunding";
+import { CUPPER_FEE_USD, PLATFORM_SHARE_PCT } from "@/lib/lotRequests";
+import { ROYALTY_SURCHARGE_BPS } from "@/lib/foundry";
 
 /* ============================== S1 — Header ============================== */
 
@@ -31,7 +34,8 @@ function Header() {
           viewport={{ once: true }}
           transition={{ duration: 0.7, delay: 0.4, ease: EASE }}
         >
-          Auctum earns a subscription and a small marketplace fee on settled card trade, paid by the seller. It does not
+          Auctum earns a subscription and a small marketplace fee on settled card trade, paid by the seller. Flavor Foundry lots have
+          their own fees, set out in full below. It does not
           sell your attention, and it does not sell rank. Verification cannot be bought; it can only be written.
         </motion.p>
       </div>
@@ -238,8 +242,8 @@ function WorkedReceipt() {
 const HIGHLIGHTS: Partial<Record<PlanCode, { flag?: string; features: string[] }>> = {
   consumer_free: { features: ["TRUST HOME", "SCAN-TO-STORY", "FOLLOW GRAPH", "FEED", "LEARN BASICS"] },
   cupper_pro: { flag: "FOR CERTIFIED CUPPERS", features: ["EVERYTHING IN CUPPER", "UP TO 3 SAMPLE PACKAGES / MONTH", "FROM ROASTERS + SHOPS ON AUCTUM", "REQUIRES A CUPPING CREDENTIAL — FREE IN LEARN"] },
-  roaster_pro: { features: ["10 ROASTER TOOLS", "INHERITED FARMER LAYER", "LOT VERIFICATION + INTAKE QC", "RECIPE VERSIONING + ARTISAN / CROASTER", "ORDER PIPELINE + RFQ", "GROUP BUYING + ORDER CYCLES"] },
-  roaster_business: { flag: "MOST ROASTERS", features: ["EVERYTHING IN PRO", "EMAIL CAMPAIGNS + AUTOMATIONS", "LICENSE COMPLIANCE (DISTILLERS)", "MULTI-SEAT"] },
+  roaster_pro: { features: ["10 ROASTER TOOLS", "INHERITED FARMER LAYER", "LOT VERIFICATION + INTAKE QC", "RECIPE VERSIONING + ARTISAN / KAFFELOGIC EXPORT", "ORDER PIPELINE + RFQ", "GROUP BUYING + ORDER CYCLES"] },
+  roaster_business: { flag: "MOST ROASTERS", features: ["EVERYTHING IN PRO", "EMAIL CAMPAIGNS + AUTOMATIONS", "VERIFIED FARMER RELATIONSHIPS + DE NOVO LOTS", "LICENSE COMPLIANCE (DISTILLERS)", "MULTI-SEAT"] },
   roaster_scale: { flag: "MULTI-FACILITY", features: ["EVERYTHING IN BUSINESS", "SEVERAL FACILITIES, ONE ACCOUNT", "TEAM SEATS", "CUSTOM VOLUME"] },
   roaster_founding: { flag: "FIRST 50 · 24 MONTHS", features: ["ROASTER BUSINESS AT HALF PRICE", "FOUNDING MEMBER BADGE", "FOUNDING MARKETPLACE RATE"] },
   shop_pro: { features: ["ALL 14 SHOP TOOLS", "POS + INVENTORY", "ONLINE STORE + ORDERS", "MENU ENGINEERING + RECIPE COSTING", "LOYALTY, PUNCH CARDS, REFERRALS", "QR PRINT BATCHES + SEO"] },
@@ -377,7 +381,7 @@ function PlansSection() {
           </p>
           <BrandWaitlist />
           <p className="kicker pt-2">
-            CARD PAYMENTS — SELLERS PAY A MARKETPLACE FEE ON SETTLED CARD TRADE (FOUNDING MEMBERS AT A LOWER RATE) · BUYERS, FARMERS AND CONSUMERS NEVER PAY AUCTUM FEES · NEVER ADVERTISING · NEVER SOLD RANK
+            CARD PAYMENTS — SELLERS PAY A MARKETPLACE FEE ON SETTLED CARD TRADE (FOUNDING MEMBERS AT A LOWER RATE) · FARMERS NEVER PAY AUCTUM FEES, AND BUYERS PAY NONE ON MARKETPLACE TRADE · FLAVOR FOUNDRY LOT FEES ARE LISTED BELOW · NEVER ADVERTISING · NEVER SOLD RANK
           </p>
         </FadeUp>
       </div>
@@ -402,7 +406,11 @@ const FAQ: [string, string][] = [
   ],
   ["Do you sell ads or placement?", "NO. RANK IS WRITTEN BY EVIDENCE, NOT BOUGHT."],
   [
-    "What is Phase 2?",
+    "What do Flavor Foundry lots cost?",
+    "FARMERS PAY NOTHING. THE ROASTER PAYS THE LOT PRICE PLUS A 5% FEE, A $900 DESIGN FEE CREDITED TO THE LOT, AND THE CUPPER FEE ($75, OR $300 FOR A DE NOVO PANEL; AUCTUM KEEPS 20% OF IT). PAYMENTS THROUGH AUCTUM ARE COMING SOON.",
+  ],
+  [
+    "What is not in this release?",
     "EUDR OFFICER TOOLING, EXPORTER/IMPORTER CONSOLES, ENTERPRISE COMPLIANCE — NOT IN THIS RELEASE.",
   ],
 ];
@@ -493,6 +501,33 @@ function IncludedNew() {
   );
 }
 
+function FoundryBand() {
+  return (
+    <section className="border-b border-[var(--hairline)]" aria-label="Flavor Foundry fees">
+      <div className="mx-auto max-w-[1296px] px-4 py-12 md:px-8">
+        <p className="kicker">FLAVOR FOUNDRY · LOT FEES</p>
+        <h2 className="mt-2 font-display text-2xl text-ink md:text-3xl">Custom lots: farmers pay nothing, and every fee is written down.</h2>
+        <dl className="mt-6 grid gap-x-8 md:grid-cols-2">
+          {[
+            ["Lot fee", `${FUNDING_RULES.feeBps / 100}% of the lot price, paid by the roaster on top`],
+            ["Design fee", `$${FUNDING_RULES.designFeeCents / 100}, credited to the lot (kept if no lot within ${FUNDING_RULES.designFeeWindowDays} days)`],
+            ["Cupper fee", `$${CUPPER_FEE_USD.SEMI} or $${CUPPER_FEE_USD["DE NOVO"]} for a De Novo panel; AUCTUM keeps ${PLATFORM_SHARE_PCT}%`],
+            ["Recipe royalty", `Buyer pays the royalty +${ROYALTY_SURCHARGE_BPS / 100}%; the author keeps 100%`],
+            ["Price floor", "$3.00/lb minimum on every lot"],
+            ["Funding", "Payments through AUCTUM are coming soon; switched off today"],
+          ].map(([k, v]) => (
+            <div key={k} className="flex items-baseline justify-between gap-4 border-b border-[var(--hairline)] py-2">
+              <dt className="text-ink">{k}</dt>
+              <dd className="text-right font-mono text-[11px] uppercase tracking-[0.12em] text-slate">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-6"><GhostButton to="/foundry">HOW FLAVOR FOUNDRY WORKS</GhostButton></div>
+      </div>
+    </section>
+  );
+}
+
 function PartnerBand() {
   return (
     <section className="border-b border-[var(--hairline)] bg-[var(--parchment-deep)]" aria-label="Refer a business">
@@ -516,6 +551,7 @@ export default function Pricing() {
       <LadderSection />
       <WorkedReceipt />
       <PlansSection />
+      <FoundryBand />
       <IncludedNew />
       <PartnerBand />
       <FaqSection />

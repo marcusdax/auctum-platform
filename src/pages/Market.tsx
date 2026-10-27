@@ -27,6 +27,8 @@ import { BuyerOrders, NetworkCatalog } from "@/components/business/BusinessSuite
 import { MemberMap } from "@/pages/MapPage";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { hasStoredSession } from "@/lib/openBox";
+import { TIERS } from "@/lib/foundry";
 import { LocationLink } from "@/components/map/Location";
 import PayButton from "@/components/payments/PayButton";
 import { CommunityCompositions } from "@/components/foundry/CommunityCompositions";
@@ -1057,9 +1059,9 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
               <tbody>
                 {[
                   ["DESIGN FEE", "$900 — CREDITED ON EXECUTION"],
-                  ["MOQ — ACCENT", "300 LB"],
-                  ["MOQ — SIGNATURE", "600 LB"],
-                  ["MOQ — FLAGSHIP", "900 LB"],
+                  ["MOQ — HOUSE", `${TIERS.HOUSE.moqKg} KG`],
+                  ["MOQ — SEMI", `${TIERS.SEMI.moqKg} KG`],
+                  ["MOQ — DE NOVO", `${TIERS["DE NOVO"].moqKg} KG`],
                   ["TAKE RATE", "SELLER-PAID, ON SETTLED CARD TRADE · NEVER ADVERTISING"],
                 ].map(([k, v]) => (
                   <tr key={k} className="border-b border-dotted border-[var(--hairline)] last:border-b-0">
@@ -1185,7 +1187,7 @@ function FoundryEntry({ accent, onOpen }: { accent: string; onOpen: () => void }
         <p className="kicker">CUSTOM LOTS</p>
         <h3 className="statement mt-4 text-[32px] text-ink">Commission a fermentation.</h3>
         <p className="mt-4 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
-          MOQ 300 / 600 / 900 LB · DESIGN FEE CREDITED ON EXECUTION
+          {`MOQ ${TIERS.HOUSE.moqKg} / ${TIERS.SEMI.moqKg} / ${TIERS["DE NOVO"].moqKg} KG`} · $900 DESIGN FEE CREDITED TO THE LOT
         </p>
         <div className="mt-6">
           <GhostButton accent={accent} onClick={onOpen}>
@@ -1217,14 +1219,14 @@ export default function Market() {
       ? "brave"
       : typeof window !== "undefined" && TABS.some(([k]) => k === new URLSearchParams(window.location.search).get("tab"))
         ? (new URLSearchParams(window.location.search).get("tab") as TabKey)
-        : tier === "farmer"
-        ? "cherry"
+        : tier === "farmer" && typeof window !== "undefined" && hasStoredSession(window.localStorage)
+        ? "cherry" // a signed-in farmer's default; a first-time visitor starts on LOTS
         : "lots",
   );
   const [prevTier, setPrevTier] = useState(tier);
   if (prevTier !== tier) {
     setPrevTier(tier);
-    if (tier === "farmer") setTab("cherry");
+    if (tier === "farmer" && hasStoredSession(window.localStorage)) setTab("cherry");
   }
   const [openLot, setOpenLot] = useState<MarketLot | null>(null);
   const [orderLot, setOrderLot] = useState<MarketLot | null>(null);

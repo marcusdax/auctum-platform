@@ -32,6 +32,7 @@ export default function Footer() {
             <hr className="rule rule-dark mt-3 mb-5" />
             <ul className="space-y-2.5">
               {[
+                ["FLAVOR FOUNDRY", "/foundry"],
                 ["FEED", "/app/feed"],
                 ["TRUST", "/trust"],
                 ["PRICING", "/pricing"],
