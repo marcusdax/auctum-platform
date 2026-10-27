@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import type { AcceptCheck, LadderLevel, QcState } from "@/lib/ladder";
-import { lotRequestError, type AnyStage, type CuppingResult, type CuppingState, type LotRole, type LotTier } from "@/lib/lotRequests";
+import { lotRequestError, type AnyStage, type CuppingResult, type CuppingState, type LotQuote, type LotRole, type LotTier } from "@/lib/lotRequests";
 
 export interface BoardLot {
   id: string;
@@ -20,6 +20,9 @@ export interface BoardLot {
   slot: { id: string; starts_on: string; ends_on: string } | null;
   fee: number | null;
   platformPct: number | null;
+  /** The farmer's OSP, $/kg, and the full upfront quote computed from it (lot_request_quote). */
+  ospPerKg: number | null;
+  quote: LotQuote | null;
   cupping: CuppingState;
   results: (CuppingResult & { at: string })[];
   feedbackScore: number | null;
@@ -99,8 +102,8 @@ export function useLotRequests() {
   return { board, queue, farmers, error, reload };
 }
 
-export const requestLot = (p: { farmer: string; protocolVersion: string; kg: number; roastTarget: string; slot: string | null }) =>
-  rpc<{ customLotId: string }>("request_custom_lot", { p_farmer: p.farmer, p_protocol_version: p.protocolVersion, p_kg: p.kg, p_roast_target: p.roastTarget, p_slot: p.slot });
+export const requestLot = (p: { farmer: string; protocolVersion: string; kg: number; roastTarget: string; ospPerKg: number; slot: string | null }) =>
+  rpc<{ customLotId: string }>("request_custom_lot", { p_farmer: p.farmer, p_protocol_version: p.protocolVersion, p_kg: p.kg, p_roast_target: p.roastTarget, p_osp_per_kg: p.ospPerKg, p_slot: p.slot });
 export const acceptLot = (lot: string, slot: string, note: string) => rpc("accept_custom_lot", { p_lot: lot, p_slot: slot, p_note: note || null });
 export const closeRequest = (lot: string, note: string) => rpc("close_lot_request", { p_lot: lot, p_note: note || null });
 export const advanceRequest = (lot: string, stage: string, note: string) => rpc("advance_lot_request", { p_lot: lot, p_stage: stage, p_note: note || null });

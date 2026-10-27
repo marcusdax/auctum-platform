@@ -181,6 +181,85 @@ export function independenceRefusal(c: { userId: string; business: string }, lot
   return null;
 }
 
+/**
+ * The upfront quote (mirrors lot_request_quote in 20261221000000_lot_request_osp_quote.sql): Farmer OSP (what the
+ * farmer is paid, in full, never gated) + a flat Design & Protocol Fee (half of it later creditable) + the
+ * Independent Cupper Fee for this tier + a Ledger & Escrow Fee (a percentage of the OSP). AUCTUM's upfront take is
+ * everything except the OSP, which passes straight through to the farmer.
+ */
+export const DESIGN_FEE_USD = 900;
+export const DESIGN_FEE_CREDITABLE_PCT = 50;
+export const ESCROW_FEE_PCT = 1.5;
+/** True Price Floor ($3.00/lb), per kg, rounded up to the cent — same conversion as floorPerKgCents in lotFunding.ts. */
+export const FLOOR_PER_KG_USD = Math.ceil(300 * 2.204623) / 100;
+
+export interface LotQuote {
+  tier: LotTier;
+  kg: number;
+  ospPerKg: number;
+  ospTotal: number;
+  designFee: number;
+  designFeeCreditablePct: number;
+  designFeeCreditable: number;
+  cupperFee: number;
+  escrowPct: number;
+  escrowFee: number;
+  totalUpfrontQuote: number;
+  auctumCollectsUpfront: number;
+  farmerReceives: number;
+  floorPerKgUsd: number;
+  floorOk: boolean;
+}
+const round2 = (n: number) => Math.round(n * 100) / 100;
+export function lotRequestQuote(tier: LotTier, kg: number, ospPerKg: number): LotQuote {
+  const ospTotal = round2(kg * ospPerKg);
+  const designFee = DESIGN_FEE_USD;
+  const cupperFeeUsd = CUPPER_FEE_USD[tier];
+  const escrowFee = round2((ospTotal * ESCROW_FEE_PCT) / 100);
+  return {
+    tier, kg, ospPerKg, ospTotal, designFee, designFeeCreditablePct: DESIGN_FEE_CREDITABLE_PCT,
+    designFeeCreditable: round2((designFee * DESIGN_FEE_CREDITABLE_PCT) / 100), cupperFee: cupperFeeUsd,
+    escrowPct: ESCROW_FEE_PCT, escrowFee, totalUpfrontQuote: round2(ospTotal + designFee + cupperFeeUsd + escrowFee),
+    auctumCollectsUpfront: round2(designFee + cupperFeeUsd + escrowFee), farmerReceives: ospTotal,
+    floorPerKgUsd: FLOOR_PER_KG_USD, floorOk: ospPerKg >= FLOOR_PER_KG_USD,
+  };
+}
+/** First reason the OSP cannot be quoted, or null. */
+export function ospRefusal(ospPerKg: number): string | null {
+  if (!Number.isFinite(ospPerKg) || ospPerKg <= 0) return "Enter the farmer OSP, in dollars per kg.";
+  if (ospPerKg < FLOOR_PER_KG_USD) return `Below the True Price Floor: OSP must be at least $${FLOOR_PER_KG_USD.toFixed(2)}/kg.`;
+  return null;
+}
+
+/**
+ * Post-sale Value Share estimate (mirrors lot_request_value_share): gross profit = revenue - OSP - the roaster's
+ * direct costs; AUCTUM keeps 15% of gross profit, the remainder splits 60% farmer / 40% roaster. Display-only —
+ * the platform has no downstream retail sale data to compute this from automatically.
+ */
+export const VALUE_SHARE_PLATFORM_PCT = 15;
+export const VALUE_SHARE_FARMER_PCT = 60;
+export const VALUE_SHARE_ROASTER_PCT = 40;
+export interface ValueShare {
+  revenue: number;
+  roasterCosts: number;
+  ospTotal: number;
+  grossProfit: number;
+  platformShare: number;
+  farmerShare: number;
+  roasterShare: number;
+  farmerTotal: number;
+  roasterTotal: number;
+}
+export function valueShare(revenue: number, roasterCosts: number, ospTotal: number): ValueShare {
+  const grossProfit = revenue - ospTotal - roasterCosts;
+  const platformShare = round2((grossProfit * VALUE_SHARE_PLATFORM_PCT) / 100);
+  const remaining = grossProfit - platformShare;
+  const farmerShare = round2((remaining * VALUE_SHARE_FARMER_PCT) / 100);
+  const roasterShare = round2((remaining * VALUE_SHARE_ROASTER_PCT) / 100);
+  return { revenue, roasterCosts, ospTotal, grossProfit, platformShare, farmerShare, roasterShare,
+    farmerTotal: round2(ospTotal + farmerShare), roasterTotal: round2(roasterCosts + roasterShare) };
+}
+
 /** Human message for a database error from the lot-request RPCs. */
 export function lotRequestError(e: { message?: string; code?: string } | null | undefined): string {
   const m = e?.message ?? "";

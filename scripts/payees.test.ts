@@ -85,12 +85,12 @@ test("payout milestones: 30/20/40/10 plus a bonus slot, same as the SQL", () => 
 });
 
 test("no money moves: no paid status, no amount, no transfer id, no client writes", () => {
-  const payouts = /create table if not exists public\.custom_lot_payouts \([\s\S]*?\n\);/.exec(sql)![0];
+  const payouts = /create table if not exists public\.custom_lot_payouts \([\s\S]*?\r?\n\);/.exec(sql)![0];
   assert.match(payouts, /status in \('planned', 'reached', 'reached_no_payee'\)/);
   assert.doesNotMatch(payouts.replace(/--.*$/gm, ""), /paid|amount|transfer|provider_payout/i);
   for (const t of ["payees", "payee_accounts", "custom_lot_payouts"]) {
     assert.match(sql, new RegExp(`alter table public\\.${t} enable row level security`));
-    assert.match(sql, new RegExp(`revoke all on table public\\.${t} from anon, authenticated;\\ngrant select on table public\\.${t} to authenticated;`));
+    assert.match(sql, new RegExp(`revoke all on table public\\.${t} from anon, authenticated;\\r?\\ngrant select on table public\\.${t} to authenticated;`));
   }
   assert.doesNotMatch(sql, /grant (insert|update|delete)/i);
 });
@@ -108,7 +108,7 @@ test("only the farmer and admins read payee details; a roaster gets a yes/no", (
 
 test("every payee function is authenticated-only and none is granted to anon", () => {
   for (const fn of ["save_payee", "delete_payee", "admin_set_payee_status", "my_payees", "plan_lot_payouts", "set_lot_payee", "lot_payout_plan"]) {
-    assert.match(sql, new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from public, anon;\\ngrant execute on function public\\.${fn}\\([^)]*\\) to authenticated;`), fn);
+    assert.match(sql, new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from public, anon;\\r?\\ngrant execute on function public\\.${fn}\\([^)]*\\) to authenticated;`), fn);
   }
   assert.equal(/security definer/.test(sql), true);
   assert.equal([...sql.matchAll(/security definer set search_path = public/g)].length >= 7, true);

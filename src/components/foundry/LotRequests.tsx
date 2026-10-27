@@ -20,7 +20,8 @@ import { useLabSlots } from "@/lib/labSlotsData";
 import { freeKg, weekLabel } from "@/lib/labSlots";
 import {
   advanceButtonVisible,
-  LOT_STAGES, MOQ_KG, PASS_SCORE, STAGE_LABEL, cupperFee, independenceRefusal, isClosed, lotTier, moveRefusal, nextAction, requestRefusal, requiredCredential, slotRefusal, stageIndex,
+  DESIGN_FEE_CREDITABLE_PCT, DESIGN_FEE_USD, ESCROW_FEE_PCT, FLOOR_PER_KG_USD,
+  LOT_STAGES, MOQ_KG, PASS_SCORE, STAGE_LABEL, cupperFee, independenceRefusal, isClosed, lotRequestQuote, lotTier, moveRefusal, nextAction, ospRefusal, requestRefusal, requiredCredential, slotRefusal, stageIndex,
   type AnyStage, type LotTier,
 } from "@/lib/lotRequests";
 import {
@@ -31,19 +32,39 @@ const mono = "font-mono text-[10px] uppercase tracking-[0.14em]";
 const btn = `border px-3 py-1.5 ${mono} font-medium disabled:opacity-40`;
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** The fee disclosure shown to the roaster when asking, to the farmer before accepting and to the cupper before cupping. */
-export function FeeDisclosure({ tier }: { tier: LotTier }) {
+/**
+ * The upfront quote shown to the roaster when asking (once they enter the OSP) and to the farmer before accepting:
+ * Farmer OSP, the Design & Protocol Fee, the Independent Cupper Fee and the Ledger & Escrow Fee. No money moves in
+ * this phase — the quote is shown, never charged (escrow is Phase 5).
+ */
+export function FeeDisclosure({ tier, kg, ospPerKg }: { tier: LotTier; kg: number; ospPerKg: number | null }) {
   const f = cupperFee(tier);
+  const q = ospPerKg && ospPerKg > 0 && kg > 0 ? lotRequestQuote(tier, kg, ospPerKg) : null;
   return (
     <div className="border border-dashed border-[var(--hairline)] p-3" data-testid="fee-disclosure">
-      <p className={`${mono} text-slate`}>WHAT THIS LOT COSTS · FUNDING IS COMING SOON, SO NOTHING IS CHARGED TODAY</p>
+      <p className={`${mono} text-slate`}>UPFRONT QUOTE · FUNDING IS COMING SOON, SO NOTHING IS CHARGED TODAY</p>
       <ul className="mt-2 space-y-1 text-sm text-ink">
         <li>
-          Cupper fee: <strong>${f.total}</strong> for {tier === "DE NOVO" ? "a three-seat panel" : "one independent Tier 2 cupper"}, paid by the roaster. AUCTUM keeps{" "}
+          Farmer OSP (Original Sourced Price): {q ? <strong>${q.ospTotal.toFixed(2)}</strong> : "enter the OSP below to see the quote"}
+          {q && ` (${kg} kg × $${ospPerKg!.toFixed(2)}/kg)`} — paid to the farmer first, in full, never gated.
+        </li>
+        <li>
+          Design & Protocol Fee: <strong>${DESIGN_FEE_USD.toFixed(2)}</strong> flat, {DESIGN_FEE_CREDITABLE_PCT}% of it (${(DESIGN_FEE_USD * DESIGN_FEE_CREDITABLE_PCT / 100).toFixed(2)}) later creditable against the lot.
+        </li>
+        <li>
+          Independent Cupper Fee: <strong>${f.total}</strong> for {tier === "DE NOVO" ? "a three-seat panel" : "one independent Tier 2 cupper"}, paid by the roaster. AUCTUM keeps{" "}
           <strong>{f.platformPct}%</strong> (${f.platform}) for scheduling and the record; the cupper receives ${f.cupper}.
         </li>
-        <li>Design fee: $900, credited against the lot. Funding is coming soon; until then the lot records who did what, and when.</li>
+        <li>Ledger & Escrow Fee: <strong>{ESCROW_FEE_PCT}%</strong> of the OSP{q && ` = $${q.escrowFee.toFixed(2)}`}.</li>
       </ul>
+      {q && (
+        <p className={`mt-2 ${mono} text-ink`} data-testid="fee-disclosure-total">
+          TOTAL UPFRONT QUOTE · ${q.totalUpfrontQuote.toFixed(2)} — AUCTUM COLLECTS ${q.auctumCollectsUpfront.toFixed(2)} UPFRONT · FARMER RECEIVES ${q.farmerReceives.toFixed(2)}
+        </p>
+      )}
+      {ospPerKg != null && ospPerKg > 0 && ospRefusal(ospPerKg) && (
+        <p className={`mt-1 ${mono} text-oxblood`}>{ospRefusal(ospPerKg)!.toUpperCase()} (FLOOR ${FLOOR_PER_KG_USD.toFixed(2)}/KG)</p>
+      )}
     </div>
   );
 }
@@ -77,6 +98,7 @@ function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: Far
   const [farmer, setFarmer] = useState("");
   const [slot, setSlot] = useState("");
   const [kg, setKg] = useState("");
+  const [osp, setOsp] = useState("");
   const [target, setTarget] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -97,16 +119,19 @@ function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: Far
     setOk(null);
     const refusal = requestRefusal({ kg: Number(kg), tier, roastTarget: target, farmerId: farmer || null, protocolVersionId: pv || null });
     if (refusal) return setErr(refusal);
+    const ospIssue = ospRefusal(Number(osp));
+    if (ospIssue) return setErr(ospIssue);
     const planGate = openRequestPlanRefusal(tier, can);
     if (planGate) return setErr(planGate);
     setBusy(true);
     try {
-      await requestLot({ farmer, protocolVersion: pv, kg: Number(kg), roastTarget: target.trim(), slot: slot || null });
-      setOk("Lot request sent. The farmer sees the cupper fee before accepting.");
+      await requestLot({ farmer, protocolVersion: pv, kg: Number(kg), roastTarget: target.trim(), ospPerKg: Number(osp), slot: slot || null });
+      setOk("Lot request sent. The farmer sees the full upfront quote before accepting.");
       setPv("");
       setFarmer("");
       setSlot("");
       setKg("");
+      setOsp("");
       setTarget("");
       onDone();
     } catch (x) {
@@ -152,6 +177,9 @@ function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: Far
           <Field label={`Kilograms (minimum ${MOQ_KG[tier]} for ${tier})`}>
             <TextInput inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder={String(MOQ_KG[tier])} aria-label="Kilograms" />
           </Field>
+          <Field label={`Farmer OSP, $/kg (floor $${FLOOR_PER_KG_USD.toFixed(2)})`}>
+            <TextInput inputMode="decimal" value={osp} onChange={(e) => setOsp(e.target.value)} placeholder="8.00" aria-label="Farmer OSP per kg" />
+          </Field>
           <div className="sm:col-span-2">
             <Field label="Roast target">
               <TextInput value={target} onChange={(e) => setTarget(e.target.value)} maxLength={500} placeholder="Light, floral, tea-like, for filter" aria-label="Roast target" />
@@ -159,7 +187,7 @@ function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: Far
           </div>
         </div>
       )}
-      {options.length > 0 && <FeeDisclosure tier={tier} />}
+      {options.length > 0 && <FeeDisclosure tier={tier} kg={Number(kg) || 0} ospPerKg={osp ? Number(osp) : null} />}
       {deNovoLocked && <Paywall feature={FEATURE_DE_NOVO} tier="roaster" title="De Novo lots" accent={accent} />}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy || options.length === 0 || deNovoLocked} className={btn} style={{ borderColor: accent, color: accent }}>
@@ -232,6 +260,7 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
       <p className="mt-1 text-sm text-slate">
         {lot.kg} kg · target: {lot.roastTarget}
         {lot.slot && ` · slot ${weekLabel(lot.slot.starts_on)}`}
+        {lot.quote && ` · OSP $${lot.ospPerKg?.toFixed(2)}/kg · upfront quote $${lot.quote.totalUpfrontQuote.toFixed(2)}`}
       </p>
       <LotStrip stage={lot.stage} accent={accent} />
 
@@ -243,7 +272,7 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
       )}
       {lot.feedbackScore != null && <p className={`mt-1 ${mono} text-slate`}>ROASTER FEEDBACK · {lot.feedbackScore}/100{lot.feedbackNote ? ` · ${lot.feedbackNote}` : ""}</p>}
 
-      {lot.stage === "requested" && lot.role === "farmer" && <div className="mt-3"><FeeDisclosure tier={lot.tier} /></div>}
+      {lot.stage === "requested" && lot.role === "farmer" && <div className="mt-3"><FeeDisclosure tier={lot.tier} kg={lot.kg} ospPerKg={lot.ospPerKg} /></div>}
       {lot.stage === "requested" && lot.role === "farmer" && lot.acceptCheck && !lot.acceptCheck.allowed && (
         <p className={`mt-2 border border-dashed border-[var(--hairline)] p-2 ${mono} text-slate`} data-testid="accept-blocked">
           {lot.acceptCheck.need === "proven" ? "DE NOVO NEEDS PROVEN LEVEL" : "ACCEPTING NEEDS QUALIFIED LEVEL"} · {lot.acceptCheck.reason}

@@ -10,7 +10,7 @@ import Paywall from "@/components/billing/Paywall";
 import { Field, FormError, SelectInput, TextInput } from "@/components/primitives/biztools";
 import { useProtocolData } from "@/components/foundry/protocolData";
 import { useAuth } from "@/lib/auth";
-import { lotTier, MOQ_KG, requestRefusal } from "@/lib/lotRequests";
+import { FLOOR_PER_KG_USD, lotRequestQuote, lotTier, MOQ_KG, ospRefusal, requestRefusal } from "@/lib/lotRequests";
 import { weekLabel } from "@/lib/labSlots";
 import {
   acceptRefusal, DIRECTORY_MIN_QUERY, directRequestRefusal, evidenceRefusal, FEATURE_DE_NOVO, FEATURE_RELATIONSHIPS, groupRelationships, inviteRefusal, MESSAGE_MAX, nextStep,
@@ -350,6 +350,7 @@ export function DirectRequestForm({ accent, onDone }: { accent: string; onDone: 
   const [pv, setPv] = useState("");
   const [slot, setSlot] = useState("");
   const [kg, setKg] = useState("");
+  const [osp, setOsp] = useState("");
   const [target, setTarget] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -389,14 +390,17 @@ export function DirectRequestForm({ accent, onDone }: { accent: string; onDone: 
     if (gate) return setErr(gate);
     const refusal = requestRefusal({ kg: Number(kg), tier, roastTarget: target, farmerId: partner?.farmerId ?? null, protocolVersionId: pv || null });
     if (refusal) return setErr(refusal);
+    const ospIssue = ospRefusal(Number(osp));
+    if (ospIssue) return setErr(ospIssue);
     setBusy(true);
     try {
-      await requestLotDirect({ relationship: rel, protocolVersion: pv, kg: Number(kg), roastTarget: target.trim(), slot: slot || null });
+      await requestLotDirect({ relationship: rel, protocolVersion: pv, kg: Number(kg), roastTarget: target.trim(), ospPerKg: Number(osp), slot: slot || null });
       setOk("Direct request sent. It sits at the top of the farmer's board.");
       setRel("");
       setPv("");
       setSlot("");
       setKg("");
+      setOsp("");
       setTarget("");
       onDone();
     } catch (x) {
@@ -437,6 +441,9 @@ export function DirectRequestForm({ accent, onDone }: { accent: string; onDone: 
           <Field label={`Kilograms (minimum ${MOQ_KG[tier]} for ${tier})`}>
             <TextInput inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder={String(MOQ_KG[tier])} aria-label="Kilograms" />
           </Field>
+          <Field label={`Farmer OSP, $/kg (floor $${FLOOR_PER_KG_USD.toFixed(2)})`}>
+            <TextInput inputMode="decimal" value={osp} onChange={(e) => setOsp(e.target.value)} placeholder="8.00" aria-label="Farmer OSP per kg" />
+          </Field>
           <div className="sm:col-span-2">
             <Field label="Roast target">
               <TextInput value={target} onChange={(e) => setTarget(e.target.value)} maxLength={500} placeholder="Light, floral, tea-like, for filter" aria-label="Roast target" />
@@ -444,7 +451,14 @@ export function DirectRequestForm({ accent, onDone }: { accent: string; onDone: 
           </div>
         </div>
       )}
-      <p className="text-sm text-slate">Same terms as any lot: the 5% AUCTUM fee, the $900 design credit and the $3/lb floor. A verified relationship skips the open-capacity step, nothing else.</p>
+      <p className="text-sm text-slate">
+        Same terms as any lot: Farmer OSP, a $900 Design & Protocol Fee (50% later creditable), the Independent Cupper Fee, and a 1.5% Ledger &
+        Escrow Fee on the OSP. A verified relationship skips the open-capacity step, nothing else.
+        {Number(kg) > 0 && Number(osp) > 0 && !ospRefusal(Number(osp)) && (() => {
+          const q = lotRequestQuote(tier, Number(kg), Number(osp));
+          return ` Total upfront quote: $${q.totalUpfrontQuote.toFixed(2)} (AUCTUM collects $${q.auctumCollectsUpfront.toFixed(2)}; the farmer receives $${q.farmerReceives.toFixed(2)}).`;
+        })()}
+      </p>
       {deNovoLocked && <Paywall feature={FEATURE_DE_NOVO} tier="roaster" title="De Novo lots" accent={accent} />}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <button type="submit" disabled={busy || options.length === 0 || deNovoLocked} className={btn} style={{ borderColor: accent, color: accent }}>{busy ? "SENDING…" : "SEND DIRECT REQUEST →"}</button>

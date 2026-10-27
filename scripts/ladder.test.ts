@@ -57,7 +57,7 @@ test("accepting needs Qualified, and De Novo needs Proven", () => {
 });
 
 test("the SQL view defines a clean lot the way the docs say", () => {
-  const view = /create or replace view public\.farmer_track_record[\s\S]*?;\n/.exec(sql)![0];
+  const view = /create or replace view public\.farmer_track_record[\s\S]*?;\r?\n/.exec(sql)![0];
   assert.match(view, /'delivered', 'feedback'/);
   assert.match(view, /approved/);
   assert.match(view, /disputed/);

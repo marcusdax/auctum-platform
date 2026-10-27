@@ -2,12 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  CUPPER_FEE_USD, LOT_STAGES, advanceButtonVisible, MAX_KG, MOQ_KG, PANEL_MIN, PASS_SCORE, PLATFORM_SHARE_PCT, STAGE_ACTOR, approvalsNeeded, cupperFee, cuppingState, independenceRefusal,
-  isClosed, lotRequestError, lotTier, moveRefusal, nextAction, nextStage, requestRefusal, requiredCredential, scoreApproves, slotAfterBooking, slotRefusal, stageIndex,
+  CUPPER_FEE_USD, DESIGN_FEE_CREDITABLE_PCT, DESIGN_FEE_USD, ESCROW_FEE_PCT, FLOOR_PER_KG_USD, LOT_STAGES, VALUE_SHARE_FARMER_PCT, VALUE_SHARE_PLATFORM_PCT, VALUE_SHARE_ROASTER_PCT,
+  advanceButtonVisible, MAX_KG, MOQ_KG, PANEL_MIN, PASS_SCORE, PLATFORM_SHARE_PCT, STAGE_ACTOR, approvalsNeeded, cupperFee, cuppingState, independenceRefusal,
+  isClosed, lotRequestError, lotRequestQuote, lotTier, moveRefusal, nextAction, nextStage, ospRefusal, requestRefusal, requiredCredential, scoreApproves, slotAfterBooking, slotRefusal, stageIndex, valueShare,
 } from "../src/lib/lotRequests.ts";
 import { TIERS } from "../src/lib/foundry.ts";
 
 const sql = readFileSync("supabase/migrations/20261212000000_lot_requests.sql", "utf8");
+const quoteSql = readFileSync("supabase/migrations/20261221000000_lot_request_osp_quote.sql", "utf8");
 
 test("the eight stages match the SQL stage order and the stage check", () => {
   const arr = /array\['requested'[^\]]*\]/.exec(sql)![0];
@@ -45,6 +47,57 @@ test("the gate uses the education credentials and gated actions", () => {
 
 test("no money moves: the migration has no payment, escrow or ledger writes", () => {
   assert.doesNotMatch(sql, /fee_ledger|payments|payouts|escrow\b.*insert|insert into (public\.)?(payments|fee_ledger|payouts)/i);
+});
+
+test("no money moves: the OSP/quote migration has no payment, escrow or ledger writes either", () => {
+  assert.doesNotMatch(quoteSql, /insert into (public\.)?(payments|fee_ledger|payouts)/i);
+});
+
+test("the upfront quote mirrors lot_request_quote: OSP + Design & Protocol Fee + Cupper Fee + Ledger & Escrow Fee", () => {
+  assert.match(quoteSql, /select 900::numeric/);
+  assert.equal(DESIGN_FEE_USD, 900);
+  assert.match(quoteSql, /select 50 \$\$/);
+  assert.equal(DESIGN_FEE_CREDITABLE_PCT, 50);
+  assert.match(quoteSql, /select 1\.5::numeric/);
+  assert.equal(ESCROW_FEE_PCT, 1.5);
+  assert.match(quoteSql, /ceil\(300 \* 2\.204623\)::numeric \/ 100/);
+  assert.equal(FLOOR_PER_KG_USD, Math.ceil(300 * 2.204623) / 100);
+
+  // the pasted worked example: HOUSE 300 kg at $8.00/kg OSP
+  const house = lotRequestQuote("HOUSE", 300, 8);
+  assert.equal(house.ospTotal, 2400);
+  assert.equal(house.cupperFee, 75);
+  assert.equal(house.escrowFee, 36);
+  assert.equal(house.totalUpfrontQuote, 3411);
+  assert.equal(house.auctumCollectsUpfront, 1011);
+  assert.equal(house.farmerReceives, 2400);
+  assert.ok(house.floorOk);
+
+  // SEMI 600 kg at $8.00/kg OSP
+  const semi = lotRequestQuote("SEMI", 600, 8);
+  assert.equal(semi.ospTotal, 4800);
+  assert.equal(semi.escrowFee, 72);
+  assert.equal(semi.totalUpfrontQuote, 5847);
+  assert.equal(semi.auctumCollectsUpfront, 1047);
+  assert.equal(semi.farmerReceives, 4800);
+
+  assert.equal(ospRefusal(8), null);
+  assert.match(ospRefusal(1)!, /True Price Floor/);
+  assert.match(ospRefusal(0)!, /Enter the farmer OSP/);
+});
+
+test("the post-sale Value Share mirrors lot_request_value_share: AUCTUM 15% of gross profit, 60/40 farmer/roaster on the rest", () => {
+  assert.equal(VALUE_SHARE_PLATFORM_PCT, 15);
+  assert.equal(VALUE_SHARE_FARMER_PCT, 60);
+  assert.equal(VALUE_SHARE_ROASTER_PCT, 40);
+  // the pasted worked example: 300 kg lot, roaster sells at $35/lb
+  const v = valueShare(18515, 4000, 2400);
+  assert.equal(v.grossProfit, 12115);
+  assert.equal(v.platformShare, 1817.25);
+  assert.equal(v.farmerShare, 6178.65);
+  assert.equal(v.roasterShare, 4119.1);
+  assert.equal(v.farmerTotal, 8578.65);
+  assert.equal(v.roasterTotal, 8119.1);
 });
 
 test("the cupper fee disclosure splits the 20% share", () => {

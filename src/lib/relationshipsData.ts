@@ -114,5 +114,5 @@ export const respondRelationship = (id: string, accept: boolean) => rpc("respond
 export const withdrawRelationship = (id: string) => rpc("withdraw_relationship", { p_id: id });
 export const revokeRelationship = (id: string, reason: string) => rpc("revoke_relationship", { p_id: id, p_reason: reason || null });
 export const verifyRelationship = (id: string, evidence: string) => rpc("verify_relationship", { p_id: id, p_evidence: evidence });
-export const requestLotDirect = (p: { relationship: string; protocolVersion: string; kg: number; roastTarget: string; slot: string | null }) =>
-  rpc<{ customLotId: string }>("request_custom_lot_direct", { p_relationship: p.relationship, p_protocol_version: p.protocolVersion, p_kg: p.kg, p_roast_target: p.roastTarget, p_slot: p.slot });
+export const requestLotDirect = (p: { relationship: string; protocolVersion: string; kg: number; roastTarget: string; ospPerKg: number; slot: string | null }) =>
+  rpc<{ customLotId: string }>("request_custom_lot_direct", { p_relationship: p.relationship, p_protocol_version: p.protocolVersion, p_kg: p.kg, p_roast_target: p.roastTarget, p_osp_per_kg: p.ospPerKg, p_slot: p.slot });

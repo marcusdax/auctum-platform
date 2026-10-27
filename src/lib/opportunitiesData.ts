@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
-import { lotRequestError, type LotTier } from "@/lib/lotRequests";
+import { lotRequestError, type LotQuote, type LotTier } from "@/lib/lotRequests";
 import type { LadderLevel } from "@/lib/ladder";
 import type { ApplicationStatus, MinLevel, OpportunityStatus } from "@/lib/opportunities";
 
@@ -18,6 +18,8 @@ export interface FarmerOpportunity {
   createdAt: string;
   fee: number;
   platformPct: number;
+  ospPerKg: number | null;
+  quote: LotQuote | null;
   application: { id: string; status: ApplicationStatus } | null;
   canApply: boolean;
   reason: string | null;
@@ -61,6 +63,7 @@ export interface RoasterOpportunity {
   closesAt: string;
   createdAt: string;
   customLotId: string | null;
+  ospPerKg: number | null;
   protocol: string | null;
   applicants: Applicant[];
 }
@@ -104,8 +107,8 @@ export function useOpportunityBoard() {
   return { board, error, reload };
 }
 
-export const postOpportunity = (p: { protocolVersion: string; kg: number; roastTarget: string; minLevel: MinLevel; days: number; note: string }) =>
-  rpc<{ opportunityId: string }>("post_lot_opportunity", { p_protocol_version: p.protocolVersion, p_kg: p.kg, p_roast_target: p.roastTarget, p_min_level: p.minLevel, p_days: p.days, p_note: p.note || null });
+export const postOpportunity = (p: { protocolVersion: string; kg: number; roastTarget: string; ospPerKg: number; minLevel: MinLevel; days: number; note: string }) =>
+  rpc<{ opportunityId: string }>("post_lot_opportunity", { p_protocol_version: p.protocolVersion, p_kg: p.kg, p_roast_target: p.roastTarget, p_osp_per_kg: p.ospPerKg, p_min_level: p.minLevel, p_days: p.days, p_note: p.note || null });
 export const closeOpportunity = (id: string) => rpc("close_lot_opportunity", { p_opportunity: id });
 export const applyToOpportunity = (id: string, slot: string | null, message: string) =>
   rpc("apply_to_opportunity", { p_opportunity: id, p_slot: slot, p_message: message || null });

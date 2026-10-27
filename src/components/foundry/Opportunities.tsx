@@ -14,7 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { freeKg, weekLabel } from "@/lib/labSlots";
 import { useLabSlots } from "@/lib/labSlotsData";
 import { LEVEL_LABEL } from "@/lib/ladder";
-import { lotTier, MOQ_KG } from "@/lib/lotRequests";
+import { FLOOR_PER_KG_USD, lotTier, MOQ_KG, ospRefusal } from "@/lib/lotRequests";
 import { FEATURE_DE_NOVO, openRequestPlanRefusal } from "@/lib/relationships";
 import {
   APPLICATION_LABEL, DEFAULT_DAYS, FEE_NOTE, MAX_DAYS, MESSAGE_MAX, MIN_LEVEL_LABEL, NOTE_MAX, daysLeft, floorLevel, minLevelChoices, postRefusal, type MinLevel,
@@ -63,7 +63,7 @@ function OpportunityCard({ o, accent, onChange }: { o: FarmerOpportunity; accent
       </div>
       <p className="mt-1 text-sm text-slate">Target: {o.roastTarget}</p>
       {o.note && <p className="mt-1 text-sm italic text-ink">“{o.note}”</p>}
-      <div className="mt-3"><FeeDisclosure tier={o.tier} /></div>
+      <div className="mt-3"><FeeDisclosure tier={o.tier} kg={o.kg} ospPerKg={o.ospPerKg} /></div>
       {o.application && o.application.status !== "withdrawn" ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <span className={`${mono} text-slate`} data-testid="application-state">{APPLICATION_LABEL[o.application.status]}</span>
@@ -143,6 +143,7 @@ function PostForm({ accent, maxOpen, openCount, onDone }: { accent: string; maxO
   const { protocols, pversions } = useProtocolData();
   const [pv, setPv] = useState("");
   const [kg, setKg] = useState("");
+  const [osp, setOsp] = useState("");
   const [target, setTarget] = useState("");
   const [min, setMin] = useState<MinLevel | "">("");
   const [days, setDays] = useState(String(DEFAULT_DAYS));
@@ -165,13 +166,15 @@ function PostForm({ accent, maxOpen, openCount, onDone }: { accent: string; maxO
     setOk(null);
     const refusal = postRefusal({ protocolVersionId: pv || null, tier, kg: Number(kg), roastTarget: target, minLevel, days: Number(days) });
     if (refusal) return setErr(refusal);
+    const ospIssue = ospRefusal(Number(osp));
+    if (ospIssue) return setErr(ospIssue);
     const planGate = openRequestPlanRefusal(tier, can);
     if (planGate) return setErr(planGate);
     if (full) return setErr(`You have ${maxOpen} open opportunities. Close or fill one before posting another.`);
     void run(async () => {
-      await postOpportunity({ protocolVersion: pv, kg: Number(kg), roastTarget: target.trim(), minLevel, days: Number(days), note: note.trim() });
+      await postOpportunity({ protocolVersion: pv, kg: Number(kg), roastTarget: target.trim(), ospPerKg: Number(osp), minLevel, days: Number(days), note: note.trim() });
       setOk("Posted. Farmers at that level and above can see it and apply.");
-      setPv(""); setKg(""); setTarget(""); setMin(""); setNote("");
+      setPv(""); setKg(""); setOsp(""); setTarget(""); setMin(""); setNote("");
     });
   };
   return (
@@ -197,6 +200,9 @@ function PostForm({ accent, maxOpen, openCount, onDone }: { accent: string; maxO
           <Field label={`Kilograms (minimum ${MOQ_KG[tier]} for ${tier})`}>
             <TextInput inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder={String(MOQ_KG[tier])} aria-label="Kilograms" />
           </Field>
+          <Field label={`Farmer OSP, $/kg (floor $${FLOOR_PER_KG_USD.toFixed(2)})`}>
+            <TextInput inputMode="decimal" value={osp} onChange={(e) => setOsp(e.target.value)} placeholder="8.00" aria-label="Farmer OSP per kg" />
+          </Field>
           <Field label={`Open for (days, up to ${MAX_DAYS})`}>
             <TextInput inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} aria-label="Days open" />
           </Field>
@@ -212,7 +218,7 @@ function PostForm({ accent, maxOpen, openCount, onDone }: { accent: string; maxO
           </div>
         </div>
       )}
-      {options.length > 0 && <FeeDisclosure tier={tier} />}
+      {options.length > 0 && <FeeDisclosure tier={tier} kg={Number(kg) || 0} ospPerKg={osp ? Number(osp) : null} />}
       {deNovoLocked && <Paywall feature={FEATURE_DE_NOVO} tier="roaster" title="De Novo lots" accent={accent} />}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy || options.length === 0 || deNovoLocked || full} className={btn} style={{ borderColor: accent, color: accent }}>{busy ? "POSTING…" : "POST OPPORTUNITY →"}</button>

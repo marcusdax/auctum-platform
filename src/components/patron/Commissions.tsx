@@ -136,7 +136,7 @@ function CommissionForm({ accent, roasters, farms, openCount, onDone }: { accent
         )}
       </fieldset>
       <WhoPays />
-      {tier && <FeeDisclosure tier={tier} />}
+      {tier && <FeeDisclosure tier={tier} kg={Number(kg) || 0} ospPerKg={null} />}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy} className={btn} style={{ borderColor: accent, color: accent }}>{busy ? "SENDING…" : "SEND COMMISSION →"}</button>
         <FormError msg={err} />
@@ -249,7 +249,7 @@ function ClaimForm({ c, accent, onDone }: { c: RoasterCommission; accent: string
           <Field label="Roast target"><TextInput value={target} onChange={(e) => setTarget(e.target.value)} maxLength={500} aria-label="Roast target" /></Field>
         </div>
       )}
-      <FeeDisclosure tier={c.tier} />
+      <FeeDisclosure tier={c.tier} kg={c.kg} ospPerKg={null} />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy || options.length === 0} className={btn} style={{ borderColor: accent, color: accent }}>{busy ? "SENDING…" : "TAKE THE COMMISSION →"}</button>
         <FormError msg={err} />
