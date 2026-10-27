@@ -96,10 +96,10 @@ test("export needs a curve or charge + drop + time", () => {
   assert.throws(() => buildAlog({ ...base, charge_temp_c: null }), /no curve/);
 });
 
-test("machine list: Artisan enabled; Kaffelogic and Aillio listed as coming soon and refuse to export", () => {
-  assert.deepEqual(EXPORT_TARGETS.map((t) => [t.key, t.enabled]), [["artisan", true], ["kaffelogic", false], ["aillio", false]]);
+test("machine list: Artisan and Kaffelogic enabled; Aillio listed as coming soon and refuses to export", () => {
+  assert.deepEqual(EXPORT_TARGETS.map((t) => [t.key, t.enabled]), [["artisan", true], ["kaffelogic", true], ["aillio", false]]);
   assert.equal(exportFor("artisan", base).filename.endsWith(".alog"), true);
-  assert.throws(() => exportFor("kaffelogic", base), /coming soon/);
+  assert.equal(exportFor("kaffelogic", base).filename.endsWith(".kpro"), true);
   assert.throws(() => exportFor("aillio", base), /coming soon/);
 });
 

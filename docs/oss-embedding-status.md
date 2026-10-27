@@ -98,7 +98,7 @@ Evaluated, not embedded: vercel/ai (the Anthropic SDK already streams what we ne
 | Project | Missing | Why / next step |
 |---|---|---|
 | farmOS | Two-way sync with a running farmOS server (export only today) | Needs a farmOS instance and OAuth client; a `farmos-sync` function would push logs via JSON:API |
-| Artisan | Live roast capture from hardware | Covered by Croaster Live (Bluetooth); other hardware stays in Artisan, import is complete, and `.alog` export is live (Kaffelogic `.kpro` and Aillio RoasTime are listed as coming soon until their formats are verified) |
+| Artisan | Live roast capture from hardware | Covered by Croaster Live (Bluetooth); other hardware stays in Artisan, import is complete, and `.alog` export is live (Kaffelogic `.kpro` export is live since Phase 7, tested against real Kaffelogic profiles; Aillio RoasTime is listed as coming soon, no documented profile file: `docs/machine-exports.md`) |
 | Medusa | Stock reservations on draft orders | Draft orders do not hold inventory yet |
 | HumHub | Non-image file attachments (PDF, documents) | Photos (up to 10 per post) and Stream video today; a `space-files` bucket is the next step |
 

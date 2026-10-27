@@ -12,10 +12,13 @@
  *   - timex (s), temp2 (bean temperature, °C), temp1 (environment temperature) as -1 placeholders — Artisan, like our reader,
  *     treats -1 as "no reading" — plus timeindex [CHARGE, DRY END, FC START, 0, 0, 0, DROP, 0] and the `computed` block.
  *
- * Kaffelogic (.kpro) and Aillio (RoasTime) are listed as COMING SOON: their formats are not yet verified against real files.
+ * Kaffelogic Studio (.kpro) is live too (src/lib/kproExport.ts, built and tested against real Kaffelogic core profiles).
+ * Aillio RoasTime stays COMING SOON: it has no documented, portable profile file (see docs/machine-exports.md).
  *
  * Pure: returns text and a filename; the browser download is in the UI.
  */
+
+import { buildKpro } from "./kproExport.ts";
 
 export interface ExportTarget {
   key: "artisan" | "kaffelogic" | "aillio";
@@ -28,8 +31,8 @@ export interface ExportTarget {
 
 export const EXPORT_TARGETS: ExportTarget[] = [
   { key: "artisan", label: "Artisan", ext: ".alog", enabled: true, blurb: "Opens in Artisan (File → Open) or loads as a background reference (Roast → Background → Load)." },
-  { key: "kaffelogic", label: "Kaffelogic Studio", ext: ".kpro", enabled: false, blurb: "Coming soon — waiting on a verified .kpro writer." },
-  { key: "aillio", label: "Aillio RoasTime", ext: "", enabled: false, blurb: "Coming soon — waiting on a verified RoasTime profile format." },
+  { key: "kaffelogic", label: "Kaffelogic Studio", ext: ".kpro", enabled: true, blurb: "Opens in Kaffelogic Studio (File → Open) for the Nano 7. A target curve with default fan settings: check both in Studio and roast a test batch first." },
+  { key: "aillio", label: "Aillio RoasTime", ext: "", enabled: false, blurb: "Coming soon — RoasTime has no documented profile file to write. Export to Artisan instead (Artisan reads Aillio Bullet logs and drives the Bullet)." },
 ];
 
 export interface ExportCurvePoint { t: number; temp: number }
@@ -159,6 +162,7 @@ export function buildAlog(v: ExportVersion): AlogExport {
 export function exportFor(target: ExportTarget["key"], v: ExportVersion): AlogExport {
   const t = EXPORT_TARGETS.find((x) => x.key === target);
   if (!t?.enabled) throw new Error(`${t?.label ?? target} export is coming soon`);
+  if (target === "kaffelogic") return buildKpro(v);
   return buildAlog(v);
 }
 

@@ -1,6 +1,6 @@
 /**
- * EXPORT TO MACHINE — drop-down of roasting machines / logging software. Artisan (.alog) is live; Kaffelogic and Aillio are
- * listed as coming soon (disabled) until their file formats are verified. Downloads from the browser; nothing is uploaded.
+ * EXPORT TO MACHINE — drop-down of roasting machines / logging software. Artisan (.alog) and Kaffelogic Studio (.kpro) are live; Aillio
+ * RoasTime is listed as coming soon (disabled): it has no documented profile file. Downloads from the browser; nothing is uploaded.
  */
 import { useState } from "react";
 import { Btn, Cap, Err, Lbl, Receipt, Sel } from "@/components/oss/kit";
@@ -56,7 +56,7 @@ export function ExportMenu({ version, accent, label = "EXPORT TO MACHINE" }: { v
         {version ? t.blurb : "Save a roast version to export it."} {version && !canExport(version) ? "This version has no curve and no charge / drop / time to build one from." : ""}
         {" "}Where a version has no stored curve, the file carries a target curve built from its charge, drop, time and development — a plan to roast toward, not a measured roast.
       </p>
-      <p className="mt-1 text-[11px] text-slate">Kaffelogic Studio and Aillio RoasTime are on the list; they unlock once their file formats are verified.</p>
+      <p className="mt-1 text-[11px] text-slate">Kaffelogic Studio (Nano 7) is live. Aillio RoasTime is on the list, but it has no documented profile file; use Artisan for the Bullet. Kaffelogic Studio can also import Artisan files.</p>
       <Receipt msg={msg} accent={accent} />
       <Err msg={err} />
     </div>
