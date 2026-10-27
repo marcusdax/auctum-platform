@@ -12,7 +12,7 @@
  *  - the cupper fee ($75 single, $300 panel) is paid by the roaster; AUCTUM keeps 20% of it
  *  - the lot price must be at least the True Price Floor ($3.00/lb) x the lot's weight
  *  - the lot price is held by AUCTUM and released to the farmer 30/20/40/10 at the Phase 4 milestones
- *  - a cup-score bonus is earned at feedback and is topped up by the roaster then (proposal: needs Marcus to confirm the ladder)
+ *  - a cup-score bonus is earned at feedback and is topped up by the roaster then (ladder decided by Marcus 2026-10-26)
  *  - large lots may be funded by bank transfer instead of card
  */
 
@@ -28,7 +28,7 @@ export const FUNDING_RULES = {
   floorCentsPerLb: 300,
   /** pounds per kilogram in millionths (2.204623) so the check stays in integers */
   lbPerKgMicro: 2_204_623,
-  /** bank transfer is offered at or above this total charge ($10,000); proposal — Marcus to confirm */
+  /** bank transfer is offered at or above this total charge ($10,000); decided by Marcus 2026-10-26 */
   bankTransferMinCents: 1_000_000,
   /** milestone split of the lot price (Phase 4 plan); the last one takes the rounding remainder */
   milestones: [
@@ -37,7 +37,7 @@ export const FUNDING_RULES = {
     { milestone: "delivery", pct: 40, triggerStage: "delivered" },
     { milestone: "feedback", pct: 10, triggerStage: "feedback" },
   ],
-  /** cup-score bonus ladder, % of the lot price, earned at feedback. PROPOSAL — not decided. */
+  /** cup-score bonus ladder, % of the lot price, earned at feedback. decided by Marcus 2026-10-26. */
   bonusLadder: [
     { minScore: 86, pct: 5 },
     { minScore: 80, pct: 3 },
@@ -133,7 +133,7 @@ export function quoteRefusal(q: FundingQuote, method: FundingMethod): string | n
   return null;
 }
 
-/** Cup-score bonus as a % of the lot price (proposal). */
+/** Cup-score bonus as a % of the lot price (decided 2026-10-26). */
 export function bonusPct(score: number | null | undefined): number {
   if (score == null || !Number.isFinite(score)) return 0;
   return FUNDING_RULES.bonusLadder.find((b) => score >= b.minScore)?.pct ?? 0;
