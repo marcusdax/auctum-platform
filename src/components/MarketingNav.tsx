@@ -6,6 +6,7 @@ import GhostButton from "@/components/GhostButton";
 import { useAuth } from "@/lib/auth";
 
 const LINKS = [
+  { to: "/foundry", label: "FLAVOR FOUNDRY" },
   { to: "/doors", label: "THE DOORS" },
   { to: "/trust", label: "TRUST" },
   { to: "/pricing", label: "PRICING" },
@@ -50,13 +51,13 @@ export default function MarketingNav() {
         </Link>
 
         {/* center: mono uppercase links */}
-        <div className="hidden items-center gap-7 lg:flex">
+        <div className="hidden items-center gap-5 xl:flex">
           {LINKS.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
               className={({ isActive }) =>
-                `relative pb-1 font-mono text-[11px] font-medium uppercase tracking-[0.18em] transition-colors ${
+                `relative whitespace-nowrap pb-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] transition-colors ${
                   isActive
                     ? "text-oxblood after:absolute after:bottom-0 after:left-1/2 after:h-px after:w-6 after:-translate-x-1/2 after:bg-[var(--oxblood)]"
                     : "text-ink hover:text-oxblood"
@@ -70,15 +71,15 @@ export default function MarketingNav() {
 
         {/* right: CTA + hamburger */}
         <div className="flex items-center gap-3">
-          <NavLink to="/account" className="hidden font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink hover:text-oxblood md:inline">
+          <NavLink to="/account" className="hidden whitespace-nowrap font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink hover:text-oxblood md:inline">
             {user ? "ACCOUNT" : "SIGN IN"}
           </NavLink>
-          <GhostButton to="/app" className="hidden !px-4 !py-2 md:inline-flex">
-            ENTER THE PLATFORM
+          <GhostButton to="/app" className="hidden whitespace-nowrap !px-4 !py-2 md:inline-flex">
+            {user ? "OPEN YOUR WORKSPACE" : "ENTER THE PLATFORM"}
           </GhostButton>
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center text-ink lg:hidden"
+            className="flex h-10 w-10 items-center justify-center text-ink xl:hidden"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((v) => !v)}
           >
@@ -89,7 +90,7 @@ export default function MarketingNav() {
 
       {/* mobile: full-parchment ink-typed ledger menu */}
       {open && (
-        <div className="border-t border-[var(--hairline)] bg-[var(--parchment)] lg:hidden">
+        <div className="border-t border-[var(--hairline)] bg-[var(--parchment)] xl:hidden">
           <ul>
             {[{ to: "/", label: "HOME" }, ...LINKS, { to: "/account", label: user ? "ACCOUNT" : "SIGN IN" }].map((l, i) => (
               <li key={l.to} className="border-b border-[var(--hairline)] last:border-b-0">
@@ -111,7 +112,7 @@ export default function MarketingNav() {
             ))}
             <li className="px-5 py-4">
               <GhostButton to="/app" className="w-full justify-center">
-                ENTER THE PLATFORM
+                {user ? "OPEN YOUR WORKSPACE" : "ENTER THE PLATFORM"}
               </GhostButton>
             </li>
           </ul>

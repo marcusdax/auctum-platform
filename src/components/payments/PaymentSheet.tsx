@@ -20,7 +20,7 @@ function Disclosure({ quote }: { quote: PaymentQuote }) {
   return (
     <p className="mt-3 text-xs leading-relaxed text-slate">
       You pay {fmtCents(quote.amountCents)} — nothing more. Card processing (about {quote.processingPct}% + {fmtCents(quote.processingFlatCents)}, charged by Stripe) and
-      Auctum's marketplace fee ({quote.takePct}%) are deducted from {quote.sellerName}'s payout. Buyers never pay Auctum fees. {quote.sellerName} is the merchant of
+      Auctum's marketplace fee ({quote.takePct}%) are deducted from {quote.sellerName}'s payout. Buyers never pay Auctum fees on marketplace purchases. {quote.sellerName} is the merchant of
       record; refunds are handled by them.
     </p>
   );

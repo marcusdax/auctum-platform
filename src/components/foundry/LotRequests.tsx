@@ -404,11 +404,23 @@ export default function LotRequestBoard({ accent }: { accent: string }) {
             {persona === "roaster" ? "NO REQUEST YET — SEND YOUR FIRST ABOVE" : "NO REQUEST HAS COME IN YET"}
           </p>
         ) : (
-          <ul className="mt-3 space-y-3">
-            {board.map((l) => (
-              <LotCard key={l.id} lot={l} accent={accent} onChange={reload} />
-            ))}
-          </ul>
+          <>
+            <ul className="mt-3 space-y-3">
+              {board.filter((l) => l.stage !== "cancelled").map((l) => (
+                <LotCard key={l.id} lot={l} accent={accent} onChange={reload} />
+              ))}
+            </ul>
+            {board.some((l) => l.stage === "cancelled") && (
+              <details className="mt-4" data-testid="cancelled-requests">
+                <summary className={`cursor-pointer ${mono} text-slate`}>CANCELLED REQUESTS ({board.filter((l) => l.stage === "cancelled").length}) — KEPT FOR THE RECORD</summary>
+                <ul className="mt-3 space-y-3">
+                  {board.filter((l) => l.stage === "cancelled").map((l) => (
+                    <LotCard key={l.id} lot={l} accent={accent} onChange={reload} />
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
         )}
       </div>
       {persona !== "roaster" && persona !== "farmer" ? <CuppingQueue rows={queue} accent={accent} onChange={reload} /> : queue.length > 0 && <CuppingQueue rows={queue} accent={accent} onChange={reload} />}

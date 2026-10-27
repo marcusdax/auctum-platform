@@ -209,6 +209,7 @@ function Close({ door, setDoor }: { door: Door | null; setDoor: (d: Door) => voi
             <a href={`/guides/${d}.pdf`} target="_blank" rel="noopener" className={`${btn} border border-[var(--parchment-deep)]`}>{DOOR_INFO[d].name} guide (PDF)</a>
           </div>
           <ul className="mt-8 space-y-2 text-[15px] text-[var(--parchment-deep)]">
+            <li><Link className="underline" to="/foundry">How Flavor Foundry works</Link></li>
             <li><Link className="underline" to="/funnel">How the sales funnel works</Link></li>
             <li><Link className="underline" to="/circles">How Circles work</Link></li>
             <li><Link className="underline" to="/download">Install the app</Link> (phone or desktop)</li>

@@ -804,7 +804,7 @@ export default function Learn() {
   const accent = TIER_COLOR[tier];
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
-  const [locale, setLocale] = useState<LocaleCode>(() => storedLocale() ?? (tier === "farmer" ? "vi" : matchLocale(typeof navigator === "undefined" ? "en" : navigator.language)));
+  const [locale, setLocale] = useState<LocaleCode>(() => storedLocale() ?? (tier === "farmer" && user ? "vi" : matchLocale(typeof navigator === "undefined" ? "en" : navigator.language)));
   const edu = useEducation(locale, !!user);
   const r = edu.readiness;
   const [openTrack, setOpenTrack] = useState<string | null>(RECOMMENDED[tier] ?? "A");
