@@ -3,7 +3,7 @@
 ## What is demo
 - `profiles.is_demo`: the 12 seed profiles (`user_id is null`) and the profiles of the 11 demo logins (auth metadata `is_demo=true`).
 - `accounts.is_demo`: the 11 demo logins.
-- Sample tenant rows: rows in the 24 tenant tables with `account_id is null`.
+- Sample tenant rows: rows in the 26 tenant tables with `account_id is null` (the 24 earlier ones plus `lab_tanks` and `lab_slots`, whose rows always belong to an account, so for them it is the demo logins' rows that go).
 
 ## Who sees it
 - Non-admins see none of it. The RESTRICTIVE `demo_hidden` select policies (via `demo_visible(owner)`) cover profiles and their content tables, `map_pins()` filters demo pins out, and tenant `*_read` policies limit sample rows to admins. A demo login can still see its own profile.
@@ -16,7 +16,7 @@ It runs in this order:
 1. Trust badges on demo profiles, lots and listings are deleted. They have no FK to their subject.
 2. Rows that point at a demo listing or lot through a NO ACTION FK are handled next. A real member's row is **kept and detached** (FK set to null). For example, 2 orders Marcus placed on sample listings survive. Sample rows are deleted.
 3. Every FK to `profiles` is deleted in repeated passes until nothing blocks. Cascades handle the rest.
-4. Sample and demo-login rows in the 24 tenant tables are deleted.
+4. Sample and demo-login rows in the 26 tenant tables are deleted. The `lab_slots` guard lets this purge remove booked slots (it checks the `auctum.demo_purge` setting).
 5. Seed profiles are deleted. The 11 demo login accounts and their profiles **stay**, flagged and hidden, so the auth users don't break. Their content is gone.
 
 ### Hash chains, deliberately

@@ -28,6 +28,8 @@ export const NEW_FEATURES: NewFeature[] = [
     doors: ["roaster"], to: "/app/biz?tool=order-pipeline&tab=custom-lots", plan: "Roaster Pro and up" },
   { id: "fermentation-lab", name: "Fermentation Lab", line: "Run a Field Manual process step by step: readings and camera photos post to the ledger and the feed.",
     doors: ["farmer"], to: "/app/biz?tool=fermentation-lab", plan: "Free for farmers" },
+  { id: "lab-capacity", name: "Fermentation capacity calendar", line: "List your tanks and open weekly slots with a kg capacity: roasters see what is free, and you hold or book the rest.",
+    doors: ["farmer"], to: "/app/biz?tool=fermentation-lab&lab=capacity", plan: "Free for farmers" },
   { id: "qc-sop", name: "QC SOP forms", line: "Each fermentation step closes with a QC form, so the lot's verification is a procedure, not a promise.",
     doors: ["farmer", "roaster"], to: "/app/biz?tool=fermentation-lab", plan: "Free for farmers" },
   { id: "group-sells", name: "Custom lot group sells", line: "A finished custom lot sells in shares against a countdown; the clock is on the page.",
