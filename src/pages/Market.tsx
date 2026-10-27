@@ -1048,7 +1048,7 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
             <table className="mt-8 w-full border-y border-[var(--hairline)]">
               <tbody>
                 {[
-                  ["DESIGN FEE", "$250 — CREDITED ON EXECUTION"],
+                  ["DESIGN FEE", "$900 — CREDITED ON EXECUTION"],
                   ["MOQ — ACCENT", "300 LB"],
                   ["MOQ — SIGNATURE", "600 LB"],
                   ["MOQ — FLAGSHIP", "900 LB"],
