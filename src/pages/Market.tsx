@@ -31,8 +31,9 @@ import { LocationLink } from "@/components/map/Location";
 import PayButton from "@/components/payments/PayButton";
 import { CommunityCompositions } from "@/components/foundry/CommunityCompositions";
 import { CustomLotPipeline, GroupSellBoard } from "@/components/foundry/CustomLots";
+import LotRequestBoard from "@/components/foundry/LotRequests";
 
-type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "community" | "groupsell" | "brave" | "rfq" | "orders" | "map";
+type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "community" | "groupsell" | "requests" | "brave" | "rfq" | "orders" | "map";
 
 const TABS: [TabKey, string][] = [
   ["lots", "LOTS"],
@@ -42,6 +43,7 @@ const TABS: [TabKey, string][] = [
   ["foundry", "FLAVOR FOUNDRY"],
   ["community", "COMMUNITY COMPOSITIONS"],
   ["groupsell", "CUSTOM LOT SELLS"],
+  ["requests", "LOT REQUESTS"],
   ["brave", "BRAVE FEW"],
   ["rfq", "BUYER REQUESTS"],
   ["orders", "MY ORDERS"],
@@ -1312,6 +1314,7 @@ export default function Market() {
         {tab === "rfq" && <SupplierRfqs accent={accent} />}
         {tab === "products" && <NetworkCatalog accent={accent} />}
         {tab === "groupsell" && <GroupSellBoard accent={accent} />}
+        {tab === "requests" && <LotRequestBoard accent={accent} />}
         {tab === "orders" && <BuyerOrders accent={accent} />}
         {tab === "orders" && (
           <section className="mt-12" aria-label="Custom lot pipeline">

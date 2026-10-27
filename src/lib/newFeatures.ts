@@ -30,6 +30,8 @@ export const NEW_FEATURES: NewFeature[] = [
     doors: ["farmer"], to: "/app/biz?tool=fermentation-lab", plan: "Free for farmers" },
   { id: "lab-capacity", name: "Fermentation capacity calendar", line: "List your tanks and open weekly slots with a kg capacity: roasters see what is free, and you hold or book the rest.",
     doors: ["farmer"], to: "/app/biz?tool=fermentation-lab&lab=capacity", plan: "Free for farmers" },
+  { id: "lot-requests", name: "Custom lot requests", line: "Ask one farm to ferment a lot to your protocol: the farmer accepts into a lab slot, an independent cupper clears the gate, and every stage is on the ledger.",
+    doors: ["roaster", "farmer"], to: "/app/market?tab=requests", plan: "Market, every plan", note: "Records the lot and shows the fees; no money moves yet." },
   { id: "qc-sop", name: "QC SOP forms", line: "Each fermentation step closes with a QC form, so the lot's verification is a procedure, not a promise.",
     doors: ["farmer", "roaster"], to: "/app/biz?tool=fermentation-lab", plan: "Free for farmers" },
   { id: "group-sells", name: "Custom lot group sells", line: "A finished custom lot sells in shares against a countdown; the clock is on the page.",
