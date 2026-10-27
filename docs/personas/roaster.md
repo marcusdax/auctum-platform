@@ -13,7 +13,7 @@
 | Plan | Price | Includes |
 |---|---|---|
 | **Roaster Pro** | $79/mo | Lot Verification, Recipe Versioning (Artisan + Croaster), Menu Builder, Counterparty Score, Order Pipeline, Cooperative Purchase, Marketing Composer, Products, Sales Orders, Customer Feed |
-| **Roaster Business** | $199/mo | Pro + email campaigns and automations, **License Compliance** (distillers), multi-seat |
+| **Roaster Business** | $199/mo | Pro + email campaigns and automations, **License Compliance** (distillers), multi-seat, **verified farmer relationships with direct lot requests, and De Novo lots** |
 | **Roaster Scale** | $399/mo | Business + multi-facility; custom volume |
 | **Founding Roaster (24 mo)** | $99.50/mo | Roaster Business at half price for the first 50 paying members, locked 24 months |
 
@@ -152,4 +152,11 @@ A request lot shows its payout plan (30 / 20 / 40 / 10 plus a cup-score bonus) a
 ## Funding a lot (Phase 5, test mode only, not switched on)
 
 When AUCTUM switches funding on (it needs legal and Stripe sign-off first, and is OFF by default), a request lot shows a **Funding** panel. Enter your price per kg to see the quote: lot price, a 5 % AUCTUM fee on top (paid by you, not the farmer), the cupper fee, and the $900 design fee credited if you have paid it. The price must be at least the True Price Floor ($3.00/lb × kg). One test-mode charge funds the lot; AUCTUM holds the lot price and releases it to the farmer's payout queue at 30 / 20 / 40 / 10 % as the lot moves, plus a cup-score bonus you top up at feedback. Lots of $10,000 or more may use bank transfer (coming later). You can open a dispute, which pauses releases, or ask for a refund of the part not yet released. While the switch is off you see one grey line and nothing else. No real money moves in test mode.
+
+## Verified farmer relationships (Phase 6, needs Roaster Business)
+- **What it is.** Have you bought from a farmer before? Open **Market › PARTNERS**, find them by name and send an invitation with a short note. They confirm their side, then an AUCTUM admin checks a prior verified lot or invoice and verifies it. You will see **Needs your answer / Waiting / Verified / Ended** in that order.
+- **What you get.** A **direct lot request** on the LOT REQUESTS tab: pick the verified farmer, a protocol version, the kilograms and a roast target. It skips the open-capacity step, and the farmer sees it first, marked DIRECT REQUEST. You and the farmer both get a **Verified relationship** badge on your profiles and on the lot.
+- **What it does not change.** The price. The 5% AUCTUM fee, the $900 design credit and the $3/lb floor are the same on every lot.
+- **Plans.** Verified relationships and **De Novo** protocols need Roaster Business ($199/mo) or higher. On Pro you will see an upgrade card; you can still decline an invitation, leave a relationship, and use House and Semi lots. If you downgrade, your relationships stay but you cannot invite, accept or send direct requests until you upgrade again.
+- **Ending it.** Either of you can end a relationship at any time, with an optional reason. It stays on record as ended.
 

@@ -15,6 +15,7 @@ import type { CuppingScore, Lot, Profile, Review, TrustBadge } from "@/lib/fallb
 import { ProducerShopfront } from "@/components/oss/CycleOps";
 import { SellerProducts } from "@/components/business/BusinessSuite";
 import ProfileLinks from "@/components/ProfileLinks";
+import { ProfileVerifiedPartners } from "@/components/foundry/Relationships";
 import AffiliateLinksBlock from "@/components/AffiliateLinksBlock";
 import { LocationLink } from "@/components/map/Location";
 import DemoPill from "@/components/app/DemoPill";
@@ -336,6 +337,7 @@ export default function ProfilePage() {
               </p>
             )}
             <ProfileLinks profileId={profile.id} />
+            <ProfileVerifiedPartners profileId={profile.id} persona={profile.persona_tier} />
             <AffiliateLinksBlock profileId={profile.id} />
 
             {/* TrustStrip directly beneath the name block */}

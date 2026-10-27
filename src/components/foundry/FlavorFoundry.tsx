@@ -20,9 +20,11 @@ import { ExportMenu } from "@/components/foundry/ExportMenu";
 import { useProtocolData } from "@/components/foundry/protocolData";
 import { NewRecipe } from "@/components/oss/NewRecipe";
 import { useAuth } from "@/lib/auth";
+import Paywall from "@/components/billing/Paywall";
+import { canAuthorDeNovo, FEATURE_DE_NOVO, PLAN_MESSAGE } from "@/lib/relationships";
 import { toExportVersion } from "@/lib/alogExport";
 import {
-  GENESIS_HASH, mergeDials, nextProtocolVersion, protocolHashInput, protocolVersionIdFor, roastDials, sameProcess, toRoastFields,
+  GENESIS_HASH, mergeDials, nextProtocolVersion, processDials, protocolHashInput, protocolTier, protocolVersionIdFor, roastDials, sameProcess, toRoastFields,
   type FoundryPayloadV2, type ProtocolRow, type ProtocolVersionRow,
 } from "@/lib/protocol";
 import { rememberComposition } from "@/lib/community";
@@ -110,6 +112,10 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe,
   const [newName, setNewName] = useState("");
   const [exportId, setExportId] = useState("");
 
+  const { entitlements, can } = useAuth();
+  const processTier = useMemo(() => protocolTier(processDials(vals)), [vals]);
+  /** Phase 6: authoring a De Novo protocol is a Roaster Business ($199) feature. House and Semi stay open on every plan. */
+  const deNovoLocked = processTier === "DE NOVO" && !canAuthorDeNovo(entitlements.persona, can);
   const p = useMemo(() => predict(vals), [vals]);
   const q = useMemo(() => quote(mode, lb, p.tier), [mode, lb, p.tier]);
   const top = topFamilies(p);
@@ -199,6 +205,10 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe,
     setErr(null);
     setMsg(null);
     try {
+      if (deNovoLocked) {
+        setErr(PLAN_MESSAGE.deNovo.toUpperCase());
+        return;
+      }
       if (latestPv && sameProcess(vals, latestPv.dials) && activePv?.id === latestPv.id) {
         setErr(`NO PROCESS CHANGE — ${pvLabel(latestPv).toUpperCase()} ALREADY HOLDS THESE DIALS`);
         return;
@@ -339,7 +349,7 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe,
               </Sel>
             </Lbl>
             <div className="flex items-end gap-2">
-              <Btn accent={ROASTER} solid onClick={saveProtocol} disabled={busy}>
+              <Btn accent={ROASTER} solid onClick={saveProtocol} disabled={busy || deNovoLocked}>
                 {busy ? "CHAINING…" : `SAVE AS P-V${protocol ? (latestPv?.version ?? 0) + 1 : 1}`}
               </Btn>
               <Btn
@@ -353,6 +363,11 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe,
               </Btn>
             </div>
           </div>
+          {deNovoLocked && (
+            <div data-testid="denovo-upgrade">
+              <Paywall feature={FEATURE_DE_NOVO} tier="roaster" title="De Novo protocols" accent={ROASTER} />
+            </div>
+          )}
           {!protocol && (
             <Lbl label="NEW PROTOCOL NAME (OPTIONAL)">
               <In value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={`Process · ${recipeName}`} maxLength={120} />

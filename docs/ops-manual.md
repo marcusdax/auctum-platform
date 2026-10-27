@@ -90,7 +90,7 @@ This regenerates the SQL. For a project that already has the tables, write a new
    | Product | Price | `plan_code` |
    |---|---|---|
    | Roaster Pro | $79 | `roaster_pro` |
-   | Roaster Business | $199 | `roaster_business` |
+   | Roaster Business | $199 | `roaster_business` (also carries `foundry:verified-relationships` and `foundry:de-novo`) |
    | Roaster Scale | $399 | `roaster_scale` |
    | Founding Roaster (24 mo) | $99.50 | `roaster_founding` |
    | Shop Pro | $69 per location | `shop_pro` |
@@ -530,11 +530,23 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 - Validation before the PR (rolled back, prod untouched): RLS on all four tables; `anon` 0 grants; `authenticated` 0 write grants; `settle_lot_funding` executable by `service_role` only; switch off refuses quote and start; floor, bank-threshold, stranger and farmer refusals; ledger sums to zero; append-only enforced; live-mode and under-floor rows blocked; releases `no_payee` then `needs_provider_account`; dispute pause; partial refund; bonus; bank-transfer decline and approve; TS and SQL quotes agree in 404 of 404 randomized cases.
 
 
+### Verified relationships (Phase 6: built, in review, migration NOT applied to prod)
+**Status: `20261215000000_verified_relationships.sql` is in the Phase 6 PR. It has been validated twice in `begin … rollback` against the hosted project (nothing persisted: tables, functions and plan keys all absent afterwards) and has not been applied or recorded.** When Marcus merges the PR, apply it with the usual four steps: run the file, `insert into supabase_migrations.schema_migrations (version, name) values ('20261215000000', 'verified_relationships');`, `notify pgrst, 'reload schema';`, then check the bundle and a signed-in PARTNERS tab.
+- What it is: a farmer and a roaster who have already worked together are linked, with both sides confirming and an admin verifying. A verified pair can send a direct lot request (no open capacity needed) and both profiles show a **Verified relationship** badge. It never changes a price: the 5% fee, the $900 design credit and the $3/lb floor are the same on every lot.
+- Plan gating (enforced in SQL and mirrored in the UI): farmers always free; invite, accept and direct request need the feature `foundry:verified-relationships`, and authoring or requesting a De Novo lot needs `foundry:de-novo`. Both are in Roaster Business, Founding Roaster and Roaster Scale (`src/lib/plans.ts`, regenerate the seed with `node scripts/gen-billing-migration.ts`); Roaster Pro is not. Declining, withdrawing and ending are never gated, and a downgraded roaster keeps existing relationships (they simply cannot use the gated actions).
+- Verify a relationship (admin): open **Market › PARTNERS** while signed in as an admin; the **Admin · verify relationships** list shows pairs that both confirmed. Record what you saw (a prior verified lot id or invoice number, at least 5 characters) and press VERIFY. In SQL: `select verify_relationship('<relationship id>', 'Lot L-2025-118, invoice INV-204');` while acting as an admin. If you cannot find proof, press CANNOT VERIFY (ends it as revoked, reason *Could not verify*).
+- End one: either party, or an admin, from the same tab (`revoke_relationship`). The row stays for the record (status `revoked`, reason, who, when); a new invitation between the same two can be sent afterwards because the one-live-pair index only covers invited / confirmed / verified.
+- Look at one: `select r.status, r.verified_at, r.evidence, e.event, e.created_at from farmer_roaster_relationships r join relationship_events e on e.relationship_id = r.id where r.id = '<id>' order by e.created_at;` (service role or the SQL editor; clients cannot read other people's rows).
+- Ledger: a direct request writes one leaf, *direct request · verified relationship*, with no names. The public badge RPC returns display names of verified pairs only.
+- Privilege check after applying: `select routine_name, grantee from information_schema.routine_privileges where routine_schema = 'public' and routine_name in ('relationship_event', 'relationship_plan_error', 'lot_request_insert', 'protocol_version_denovo_gate', 'relationship_events_no_update') and grantee in ('PUBLIC', 'anon', 'authenticated');` must return no rows, and `anon` may execute only `profile_verified_relationships`.
+- Known limit: deleting an `auth.users` row that has custom-lot events is blocked by the append-only guard on `custom_lot_events` (unchanged from Phase 3). `relationship_events` rows cascade with their relationship.
+- Validation run before the PR (rolled back, prod untouched): both parties must confirm; only an admin verifies and only after both confirmed; evidence required; a stranger cannot read or act; the one-live-pair index; decline, withdraw and revoke paths; a Pro roaster is refused (invite, accept, direct request) with the plan message while a Business roaster and every farmer pass; a downgraded roaster loses the gated actions and keeps leaving; De Novo trigger blocks a Pro roaster and lets Semi and House through; a direct request creates a normal request with `direct_request` true and the same fee snapshot; the board puts it first with `verifiedRelationship`; the public badge shows verified pairs only; internal helpers have 0 grants to anon, authenticated or PUBLIC; `request_custom_lot` behaves exactly as before.
+
 ### Croaster
 - Browser-only (Web Bluetooth, service `1cc9b045-a6e9-4bd5-b874-07d4f2d57843`). Nothing is stored until the roaster chains a version into `recipe_versions` (RLS applies as for Artisan import).
 
 ### Tests
-- `npm test` → `scripts/retail-roast.test.ts` (GTIN, Digital Link, Croaster parsing and profile building); `scripts/protocol.test.ts` (protocol / roast split and backfill mapping); `scripts/labSlots.test.ts` (capacity calendar rules and SQL parity); `scripts/lotRequests.test.ts` (request lifecycle, MOQ, slot booking, cupping gate, independence and SQL parity); `scripts/alogExport.test.ts` (`.alog` export round trip).
+- `npm test` → `scripts/retail-roast.test.ts` (GTIN, Digital Link, Croaster parsing and profile building); `scripts/protocol.test.ts` (protocol / roast split and backfill mapping); `scripts/labSlots.test.ts` (capacity calendar rules and SQL parity); `scripts/lotRequests.test.ts` (request lifecycle, MOQ, slot booking, cupping gate, independence and SQL parity); `scripts/relationships.test.ts` (verified-relationship rules, plan gate, SQL parity and privilege guards); `scripts/alogExport.test.ts` (`.alog` export round trip).
 - `platform-e2e.mjs … map` → map privacy, verified origins, GTIN constraint.
 
 ## 12. Payments rail (Stripe Connect)
