@@ -1,7 +1,7 @@
 /**
  * Flavor Foundry Phase 5 — funding a lot and the milestone releases, on the lot card.
- * OFF BY DEFAULT and STRIPE TEST MODE ONLY. While the switch is off this renders one grey line: "needs legal + Stripe
- * sign-off". Even when it is on, the banner stays: the sign-off gate is part of the screen, not a footnote.
+ * OFF BY DEFAULT and STRIPE TEST MODE ONLY. While the switch is off this renders one grey line: "Funding is coming soon".
+ * Even when it is on, the test-mode banner stays.
  */
 import { useCallback, useEffect, useState } from "react";
 import { FormError, SelectInput, TextInput } from "@/components/primitives/biztools";
@@ -17,15 +17,11 @@ import {
 const mono = "font-mono text-[10px] uppercase tracking-[0.12em]";
 const btn = "border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.1em] disabled:opacity-40";
 
-export function GateBanner({ signoffs }: { signoffs?: { legal: boolean; stripe: boolean } }) {
+export function GateBanner() {
   return (
     <div className="border border-[var(--oxblood)] p-2" data-testid="funding-gate" role="note">
       <p className={`${mono} text-[var(--oxblood)]`}>NO REAL MONEY MOVES · {SIGNOFF_NOTE.toUpperCase()}</p>
-      {signoffs && (
-        <p className={`mt-1 ${mono} text-slate`}>
-          LEGAL SIGN-OFF: {signoffs.legal ? "RECORDED" : "PENDING"} · STRIPE SIGN-OFF: {signoffs.stripe ? "RECORDED" : "PENDING"} · LIVE CHARGES: NOT AVAILABLE
-        </p>
-      )}
+      <p className={`mt-1 ${mono} text-slate`}>LIVE CHARGES: NOT AVAILABLE</p>
     </div>
   );
 }
@@ -79,14 +75,12 @@ export function FundingPanel({ lotId, role, kg, accent }: { lotId: string; role:
     );
   }
   const f = ov.funding;
-  const gate = ov.gate;
   const staff = f?.viewer === "admin";
-  const signoffs = { legal: gate.legalSignoff, stripe: gate.stripeSignoff };
 
   return (
     <div className="mt-3 border border-dashed border-[var(--hairline)] p-3" data-testid="funding-panel">
       <p className={`${mono} text-slate`}>FUNDING AND MILESTONE RELEASES · {role === "farmer" ? "YOU PAY NOTHING" : "5% FEE ON TOP, PAID BY THE ROASTER"}</p>
-      <div className="mt-2"><GateBanner signoffs={signoffs} /></div>
+      <div className="mt-2"><GateBanner /></div>
 
       {!f && role === "roaster" && (
         <div className="mt-3 space-y-2">

@@ -179,8 +179,9 @@ test("the switch is OFF by default and the SQL has no live mode", () => {
   assert.doesNotMatch(sql, /grant execute on function public\.settle_lot_funding[^;]*authenticated/);
 });
 
-test("the UI names the sign-off gate and the Stripe test-mode limit", () => {
-  assert.match(SIGNOFF_NOTE, /legal \+ Stripe sign-off/);
+test("the UI says funding is coming soon and names the Stripe test-mode limit", () => {
+  assert.match(SIGNOFF_NOTE, /Funding is coming soon/);
+  assert.doesNotMatch(SIGNOFF_NOTE, /sign-off/i);
   assert.match(ui, /TEST MODE ONLY/);
   assert.match(ui, /SIGNOFF_NOTE/);
   assert.match(ui, /LIVE CHARGES: NOT AVAILABLE/);
