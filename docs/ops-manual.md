@@ -484,11 +484,18 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 - RLS: the `write recipes` policy only accepts `owner_id` equal to the caller's own profile. If a new account cannot create one, check that the account has a profile (`accounts.profile_id`).
 - Recipes are never deleted by users; `remove_sample_data('roast')` removes only sample recipes.
 
+### Fermentation Lab capacity (lab_tanks / lab_slots)
+- Migration `20261211000000_lab_slots.sql` (apply with the Management API, as in the README). Additive and re-runnable. It enables `btree_gist` (in the `extensions` schema) for the no-overlap constraint, creates `lab_tanks` and `lab_slots`, replaces `load_sample_data` / `remove_sample_data` (same three sets plus `lab`) and `_demo_tenant_tables()` (adds both tables). It does not touch `custom_lots`.
+- Who can do what: a farmer reads and writes only their own tanks and slots. Any signed-in member reads **open slots with room left** (not tanks), read-only. Anonymous visitors read nothing. Slots of demo farmers are hidden from real members. Platform admins read all.
+- Database rules (`lab_slots_guard`, `lab_tanks_guard`): weekly slots start on a Monday and span 7 days; two slots on one tank cannot overlap; slot kg cannot exceed the tank's; new slots start open or held, not before this week, at most 400 days ahead; a booked slot cannot reopen, move or be deleted; a done slot is closed; a tank cannot shrink below a live slot or be archived with a booked slot. The guard lets sample rows, an erased account (the `auth.users` row is gone) and `admin_purge_demo` (setting `auctum.demo_purge`) delete slots in any state.
+- Until the migration is applied the Capacity tab shows "capacity scheduling is not switched on yet"; the batch log is unaffected.
+- Check after applying: `select count(*) from lab_slots;` is 0 until farmers add slots; `select polname from pg_policy where polrelid = 'public.lab_slots'::regclass;` lists `lab_slots_read`, `_write`, `_update`, `_delete`. Roaster booking and `custom_lots.lab_slot_id` come with the Phase 3 lifecycle; until then a farmer marks a slot booked by hand.
+
 ### Croaster
 - Browser-only (Web Bluetooth, service `1cc9b045-a6e9-4bd5-b874-07d4f2d57843`). Nothing is stored until the roaster chains a version into `recipe_versions` (RLS applies as for Artisan import).
 
 ### Tests
-- `npm test` → `scripts/retail-roast.test.ts` (GTIN, Digital Link, Croaster parsing and profile building); `scripts/protocol.test.ts` (protocol / roast split and backfill mapping); `scripts/alogExport.test.ts` (`.alog` export round trip).
+- `npm test` → `scripts/retail-roast.test.ts` (GTIN, Digital Link, Croaster parsing and profile building); `scripts/protocol.test.ts` (protocol / roast split and backfill mapping); `scripts/labSlots.test.ts` (capacity calendar rules and SQL parity); `scripts/alogExport.test.ts` (`.alog` export round trip).
 - `platform-e2e.mjs … map` → map privacy, verified origins, GTIN constraint.
 
 ## 12. Payments rail (Stripe Connect)

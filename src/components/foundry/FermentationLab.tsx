@@ -6,7 +6,7 @@
  * pass/fail, measured vs target, signer, photo required — the records ledger verification reads.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { FIELD_RECIPES } from "@/lib/menuCards.generated";
 import { qcMissing, recipeTargets, stageOfStep, STAGE_LABEL, type LabStage } from "@/lib/customLot";
@@ -14,6 +14,7 @@ import { logEntry, recordQc, uploadFermentPhoto } from "@/lib/fermentLab";
 import { Field, FormError, SelectInput, TextInput } from "@/components/primitives/biztools";
 import { CustomLotPipeline } from "@/components/foundry/CustomLots";
 import { usePipeline } from "@/lib/usePipeline";
+import { LabCalendar } from "@/components/foundry/LabCalendar";
 
 const GREEN = "var(--c-farmer)";
 const mono = "font-mono text-[10px] uppercase tracking-[0.14em]";
@@ -188,7 +189,7 @@ function QcForm({ recipe, stage, lot, entryId }: { recipe: number; stage: LabSta
   );
 }
 
-export function FermentationLab() {
+function BatchLog() {
   const { user } = useAuth();
   const { data } = usePipeline();
   const [recipeNo, setRecipeNo] = useState(FIELD_RECIPES[0]?.number ?? 1);
@@ -355,6 +356,33 @@ export function FermentationLab() {
       <section className="mt-8">
         <CustomLotPipeline accent={GREEN} scope="mine" />
       </section>
+    </div>
+  );
+}
+
+/** Two tabs: the step-by-step BATCH LOG (Phase 0) and the CAPACITY calendar (Phase 2). `?lab=capacity` deep-links the second. */
+export function FermentationLab() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("lab") === "capacity" ? "capacity" : "log";
+  const pick = (t: "log" | "capacity") =>
+    setParams((p) => {
+      const n = new URLSearchParams(p);
+      if (t === "capacity") n.set("lab", "capacity");
+      else n.delete("lab");
+      return n;
+    }, { replace: true });
+  return (
+    <div>
+      <div role="tablist" aria-label="Fermentation Lab" className="mb-4 flex gap-1 border-b border-[var(--hairline)]">
+        {([["log", "BATCH LOG"], ["capacity", "CAPACITY"]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => pick(k)}
+            className={`min-h-[44px] flex-1 border-b-2 px-4 py-2 sm:flex-none ${mono} font-medium`}
+            style={{ borderColor: tab === k ? GREEN : "transparent", color: tab === k ? GREEN : "var(--slate)" }}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "capacity" ? <LabCalendar /> : <BatchLog />}
     </div>
   );
 }
