@@ -114,7 +114,7 @@ export interface PipelineData {
 /** Everything the pipeline views need; `live` is false when the tables are not reachable yet. */
 export async function loadPipeline(userId: string | null): Promise<PipelineData> {
   const [l, e, q, c, a] = await Promise.all([
-    supabase.from("custom_lots").select("*").order("created_at", { ascending: false }),
+    supabase.from("custom_lots").select("*").neq("source", "roaster_request").order("created_at", { ascending: false }),
     supabase.from("custom_lot_events").select("*").order("created_at"),
     supabase.from("fermentation_qc_checks").select("*").order("created_at"),
     supabase.from("group_buy_commits").select("listing_id, buyer_id, quantity_kg"),
