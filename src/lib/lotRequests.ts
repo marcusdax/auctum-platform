@@ -157,6 +157,11 @@ export function moveRefusal(m: MoveInput): string | null {
   return null;
 }
 
+/** The forward button is hidden (not just refused) while the cupping gate has not passed: MARK SHIPPED only appears once it has. The server check stays. */
+export function advanceButtonVisible(to: AnyStage, tier: LotTier, round: number, results: Pick<CuppingResult, "round" | "approved">[]): boolean {
+  return to !== "shipped" || cuppingState(tier, round, results).passed;
+}
+
 /** What the signed-in party may do next on a lot, for the buttons. */
 export function nextAction(stage: AnyStage, role: LotRole): { kind: "accept" | "decline" | "cancel" | "advance" | "feedback" | "wait"; to?: LotStage }[] {
   if (stage === "requested") return role === "farmer" ? [{ kind: "accept" }, { kind: "decline" }] : [{ kind: "cancel" }];

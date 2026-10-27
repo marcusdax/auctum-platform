@@ -13,6 +13,7 @@ import { useProtocolData } from "@/components/foundry/protocolData";
 import { useLabSlots } from "@/lib/labSlotsData";
 import { freeKg, weekLabel } from "@/lib/labSlots";
 import {
+  advanceButtonVisible,
   LOT_STAGES, MOQ_KG, PASS_SCORE, STAGE_LABEL, cupperFee, independenceRefusal, isClosed, lotTier, moveRefusal, nextAction, requestRefusal, requiredCredential, slotRefusal, stageIndex,
   type AnyStage, type LotTier,
 } from "@/lib/lotRequests";
@@ -237,6 +238,8 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
             );
           if (a.kind === "decline") return <button key="decline" type="button" disabled={busy} className={btn} style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }} onClick={() => void run(() => closeRequest(lot.id, ""))}>DECLINE</button>;
           if (a.kind === "cancel") return <button key="cancel" type="button" disabled={busy} className={btn} style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }} onClick={() => void run(() => closeRequest(lot.id, ""))}>CANCEL REQUEST</button>;
+          if (a.kind === "advance" && a.to && !advanceButtonVisible(a.to, lot.tier, lot.cupping.round, lot.results))
+            return <span key="adv" className={`${mono} text-slate`} data-testid="ship-locked">SHIPPING UNLOCKS WHEN THE CUPPING GATE PASSES</span>;
           if (a.kind === "advance" && a.to)
             return <button key="adv" type="button" disabled={busy} className={btn} style={{ borderColor: accent, color: accent }} onClick={() => advance(a.to!)}>MARK {STAGE_LABEL[a.to]} →</button>;
           if (a.kind === "feedback")
