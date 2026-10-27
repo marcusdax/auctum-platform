@@ -65,6 +65,6 @@ export function useRecipeData() {
     setRecipes((rs) => [...rs, data as Recipe]);
     return (data as Recipe).id;
   };
-  return { recipes, versions, setVersions, loaded, createRecipe, reload };
+  return { recipes, versions, setVersions, loaded, createRecipe, reload, signedIn: !!profileId };
 }
 

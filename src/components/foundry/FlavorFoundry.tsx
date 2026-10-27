@@ -18,6 +18,7 @@ import { useRecipeData, type Version } from "@/components/oss/recipeData";
 import { Dial } from "@/components/foundry/Dial";
 import { ExportMenu } from "@/components/foundry/ExportMenu";
 import { useProtocolData } from "@/components/foundry/protocolData";
+import { NewRecipe } from "@/components/oss/NewRecipe";
 import { useAuth } from "@/lib/auth";
 import { toExportVersion } from "@/lib/alogExport";
 import {
@@ -90,7 +91,7 @@ export function FlavorFoundry() {
 
 type BoardProps = ReturnType<typeof useRecipeData> & ReturnType<typeof useProtocolData> & { profileId: string | null | undefined };
 
-function FoundryBoard({ profileId, recipes, versions, setVersions, protocols, setProtocols, pversions, setPversions, links }: BoardProps) {
+function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe, signedIn, protocols, setProtocols, pversions, setPversions, links }: BoardProps) {
   // open on the newest saved protocol version of the first protocol (if any)
   const [openPv] = useState(() => (protocols[0] ? pversions.filter((v) => v.protocol_id === protocols[0].id).sort((a, b) => b.version - a.version)[0] ?? null : null));
   const [picked, setPicked] = useState("");
@@ -374,15 +375,24 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, protocols, se
 
       {tab === "roast" && (
         <div role="tabpanel" id="ff-panel-roast" aria-labelledby="ff-tab-roast" className="space-y-6">
+          {!recipes.length && (
+            <NewRecipe empty existing={[]} signedIn={signedIn} onCreate={async (n) => { const id = await createRecipe(n); if (id) setPicked(id); return id; }} />
+          )}
           <div className="grid gap-4 md:grid-cols-3">
             <Lbl label="RECIPE">
-              <Sel value={recipeId} onChange={(e) => setPicked(e.target.value)} aria-label="Recipe">
+              <Sel value={recipeId} onChange={(e) => setPicked(e.target.value)} aria-label="Recipe" disabled={!recipes.length}>
+                {!recipes.length && <option value="">No recipes yet</option>}
                 {recipes.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}
                   </option>
                 ))}
               </Sel>
+              {recipes.length > 0 && (
+                <div className="mt-2">
+                  <NewRecipe existing={recipes.map((r) => r.name)} signedIn={signedIn} onCreate={async (n) => { const id = await createRecipe(n); if (id) setPicked(id); return id; }} />
+                </div>
+              )}
             </Lbl>
             <Lbl label="BUILT FOR PROTOCOL VERSION">
               <Sel value={pvId} onChange={(e) => (e.target.value ? loadProtocolVersion(e.target.value) : setPvId(""))} aria-label="Fermentation protocol version this roast is built for">

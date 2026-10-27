@@ -18,6 +18,8 @@ import { FARMER_HIEU } from "@/lib/oss-seeds";
 import { sha256Hex } from "@/lib/hash";
 import { ExportMenu } from "@/components/foundry/ExportMenu";
 import { toExportVersion } from "@/lib/alogExport";
+import { NewRecipe } from "@/components/oss/NewRecipe";
+import { useAuth } from "@/lib/auth";
 
 /* ================================================================== */
 /* Deterministic demo hash (md5-style, 32 hex chars)                    */
@@ -680,8 +682,10 @@ function synthCurve(charge: number, drop: number, duration: number): { t: number
 }
 
 export function RecipeVersioningTool({ accent }: { accent: string }) {
+  const { profileId } = useAuth();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [versions, setVersions] = useState<RecipeVersion[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [selRecipe, setSelRecipe] = useState<string>("");
   const [selVersion, setSelVersion] = useState<number | null>(null);
   const [form, setForm] = useState({ charge: "", drop: "", duration: "", notes: "" });
@@ -691,18 +695,45 @@ export function RecipeVersioningTool({ accent }: { accent: string }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [r, v] = await Promise.all([selectTable<Recipe>("recipes"), selectTable<RecipeVersion>("recipe_versions")]);
+      // signed in: only your own recipes (recipes are publicly readable for the Trust log, so filter here)
+      let r: Recipe[] | null;
+      let v: RecipeVersion[] | null;
+      if (profileId) {
+        try {
+          const rr = await supabase.from("recipes").select("*").eq("owner_id", profileId).order("created_at");
+          r = rr.error ? null : ((rr.data as Recipe[] | null) ?? []);
+          const ids = (r ?? []).map((x) => x.id);
+          const vv = ids.length ? await supabase.from("recipe_versions").select("*").in("recipe_id", ids) : { data: [], error: null };
+          v = vv.error ? null : ((vv.data as RecipeVersion[] | null) ?? []);
+        } catch {
+          r = null;
+          v = null;
+        }
+      } else {
+        [r, v] = await Promise.all([selectTable<Recipe>("recipes"), selectTable<RecipeVersion>("recipe_versions")]);
+      }
       if (cancelled) return;
       if (r) {
         setRecipes(r);
         setSelRecipe((cur) => cur || r[0]?.id || "");
       }
       if (v) setVersions(v);
+      setLoaded(true);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [profileId]);
+
+  const createRecipe = async (name: string): Promise<string | null> => {
+    if (!profileId) return null;
+    const { data, error: err } = await supabase.from("recipes").insert({ name, owner_id: profileId }).select("*").single();
+    if (err || !data) return null;
+    setRecipes((rs) => [...rs, data as Recipe]);
+    setSelRecipe((data as Recipe).id);
+    setSelVersion(null);
+    return (data as Recipe).id;
+  };
 
   const recipeVersions = useMemo(
     () => versions.filter((v) => v.recipe_id === selRecipe).sort((a, b) => b.version - a.version),
@@ -717,7 +748,11 @@ export function RecipeVersioningTool({ accent }: { accent: string }) {
     const charge = Number(form.charge);
     const drop = Number(form.drop);
     const duration = Number(form.duration);
-    if (!selRecipe || !(charge > 0) || !(drop > 0) || !(duration > 0)) {
+    if (!selRecipe) {
+      setError("CREATE A RECIPE FIRST — VERSIONS CHAIN ONTO A RECIPE.");
+      return;
+    }
+    if (!(charge > 0) || !(drop > 0) || !(duration > 0)) {
       setError("CHARGE, DROP AND DURATION ARE REQUIRED — A VERSION WITHOUT NUMBERS IS NOT A VERSION.");
       return;
     }
@@ -766,14 +801,23 @@ export function RecipeVersioningTool({ accent }: { accent: string }) {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="caption">RECIPES — VERSIONED, HASH-CHAINED</p>
-        <SelectInput aria-label="Recipe" value={selRecipe} onChange={(e) => { setSelRecipe(e.target.value); setSelVersion(null); }} className="max-w-[260px]">
-          {recipes.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </SelectInput>
+        <div className="flex flex-wrap items-center gap-2">
+          <SelectInput aria-label="Recipe" value={selRecipe} onChange={(e) => { setSelRecipe(e.target.value); setSelVersion(null); }} className="max-w-[260px]" disabled={!recipes.length}>
+            {!recipes.length && <option value="">No recipes yet</option>}
+            {recipes.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </SelectInput>
+          {recipes.length > 0 && <NewRecipe existing={recipes.map((r) => r.name)} signedIn={!!profileId} onCreate={createRecipe} accent={accent} />}
+        </div>
       </div>
+      {loaded && recipes.length === 0 && (
+        <div className="mt-4">
+          <NewRecipe empty existing={[]} signedIn={!!profileId} onCreate={createRecipe} accent={accent} />
+        </div>
+      )}
 
       {active && (
         <div className="mt-4">
@@ -827,7 +871,7 @@ export function RecipeVersioningTool({ accent }: { accent: string }) {
             </li>
           ))}
           {recipeVersions.length === 0 && (
-            <li className="py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO VERSIONS — WRITE V1 BELOW.</li>
+            <li className="py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">{recipes.length ? "NO VERSIONS — WRITE V1 BELOW." : "NO VERSIONS — CREATE YOUR FIRST RECIPE ABOVE."}</li>
           )}
         </ul>
       </div>
