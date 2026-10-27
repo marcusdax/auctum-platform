@@ -166,3 +166,9 @@ Market › **Get paid** lets a farmer record who is paid for custom lots: themse
 
 When AUCTUM switches funding on (it needs legal and Stripe sign-off first, and is OFF by default), your lot shows what you receive and when: **you pay nothing**; the roaster pays AUCTUM's 5 % fee on top. Each milestone (30 % when you accept, 20 % when fermentation starts, 40 % when the roaster has the coffee, 10 % at feedback, plus any cup-score bonus) moves from *held by AUCTUM* to *queued for payout* when the lot reaches it. Until Payoneer and Wise are connected, a queued release reads "ready, waiting for the payout provider (not live)". You can open a dispute, which pauses releases. You never see the roaster's fee, the cupper fee or the ledger. No real money moves in test mode.
 
+## Verified roasters (Phase 6, free for farmers)
+- **Prove who you have worked with.** Open **Market › PARTNERS**, find a roaster you have shipped to and invite them with a short note, or accept an invitation that arrives there. When you both confirm, an AUCTUM admin checks a prior verified lot or invoice and verifies it. Nothing else is needed from you.
+- **What you get.** A **Verified relationship** badge on your profile (it shows the roaster's name) and on lots you run together. A verified roaster can send you a **direct lot request**: it appears first on your LOT REQUESTS board marked DIRECT REQUEST, and you do not need an open slot to receive it. You still choose whether to accept, and the cupper fee and the fees shown are the same as on any other lot.
+- **No price change, no cost to you.** It is free for farmers, the 5% fee falls on the roaster, and the $3/lb floor holds for every lot. Roasters need Roaster Business ($199/mo) to invite, accept or send direct requests; you can always decline or end a relationship.
+- **Ending it.** Either of you can end it at any time, with an optional reason.
+

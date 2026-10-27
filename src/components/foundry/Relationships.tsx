@@ -13,7 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { lotTier, MOQ_KG, requestRefusal } from "@/lib/lotRequests";
 import { weekLabel } from "@/lib/labSlots";
 import {
-  acceptRefusal, DIRECTORY_MIN_QUERY, directRequestRefusal, evidenceRefusal, FEATURE_DE_NOVO, FEATURE_RELATIONSHIPS, groupRelationships, inviteRefusal, isPlanError, MESSAGE_MAX, nextStep,
+  acceptRefusal, DIRECTORY_MIN_QUERY, directRequestRefusal, evidenceRefusal, FEATURE_DE_NOVO, FEATURE_RELATIONSHIPS, groupRelationships, inviteRefusal, MESSAGE_MAX, nextStep,
   PLAN_MESSAGE, STATUS_LABEL, type RelationshipItem,
 } from "@/lib/relationships";
 import {
@@ -263,8 +263,7 @@ export default function RelationshipsBoard({ accent }: { accent: string }) {
       )}
       {(persona === "farmer" || (persona === "roaster" && !gated)) && <InviteForm accent={accent} persona={persona} can={can} pending={pending} onDone={reload} />}
       {!persona && <p className={`mt-4 border border-dashed border-[var(--hairline)] p-4 ${mono} text-slate`}>VERIFIED PARTNERS ARE FOR FARMER AND ROASTER ACCOUNTS.</p>}
-      <FormError msg={err && !isPlanError(err) ? err : null} />
-      {err && isPlanError(err) && !gated && <p className={`mt-2 ${mono} text-oxblood`}>{err}</p>}
+      <div className="mt-2" role="alert"><FormError msg={err} /></div>
 
       {items == null ? (
         <p className={`mt-6 ${mono} text-slate`}>READING YOUR PARTNERS…</p>
