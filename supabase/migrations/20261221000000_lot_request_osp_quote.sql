@@ -20,6 +20,11 @@ begin;
 alter table public.custom_lots
   add column if not exists osp_per_kg_usd numeric(8, 2) check (osp_per_kg_usd is null or osp_per_kg_usd > 0);
 
+-- backfill: lots requested before this feature existed have no OSP on file. Set them to the True Price Floor
+-- ($3.00/lb, per kg) rather than leave them null, so the new NOT NULL shape below does not break old rows.
+update public.custom_lots set osp_per_kg_usd = ceil(300 * 2.204623)::numeric / 100
+  where source = 'roaster_request' and osp_per_kg_usd is null;
+
 alter table public.custom_lots drop constraint if exists custom_lots_request_shape;
 alter table public.custom_lots add constraint custom_lots_request_shape
   check (source <> 'roaster_request'
