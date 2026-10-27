@@ -144,3 +144,7 @@ The illustrated guide is at **auctum.coffee/guides/roaster.pdf** (all guides: **
 ## Share your door
 
 The homepage opens this persona's box directly at `https://auctum.coffee/?door=roaster` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.
+
+## Farmer payouts (Phase 4, set-up only)
+
+A request lot shows its payout plan (30 / 20 / 40 / 10 plus a cup-score bonus) and a yes-or-no **farmer's payee ready**. A roaster never sees a farmer's payee name, rail or bank details. Nothing is charged or paid yet (Phase 5).

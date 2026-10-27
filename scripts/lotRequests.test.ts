@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  CUPPER_FEE_USD, LOT_STAGES, MAX_KG, MOQ_KG, PANEL_MIN, PASS_SCORE, PLATFORM_SHARE_PCT, STAGE_ACTOR, approvalsNeeded, cupperFee, cuppingState, independenceRefusal,
+  CUPPER_FEE_USD, LOT_STAGES, advanceButtonVisible, MAX_KG, MOQ_KG, PANEL_MIN, PASS_SCORE, PLATFORM_SHARE_PCT, STAGE_ACTOR, approvalsNeeded, cupperFee, cuppingState, independenceRefusal,
   isClosed, lotRequestError, lotTier, moveRefusal, nextAction, nextStage, requestRefusal, requiredCredential, scoreApproves, slotAfterBooking, slotRefusal, stageIndex,
 } from "../src/lib/lotRequests.ts";
 import { TIERS } from "../src/lib/foundry.ts";
@@ -145,4 +145,18 @@ test("error messages", () => {
   assert.match(lotRequestError({ message: "Could not find the function public.request_custom_lot in the schema cache" }), /not switched on/);
   assert.equal(lotRequestError({ message: "choose a farmer" }), "choose a farmer");
   assert.match(lotRequestError(null), /Something went wrong/);
+});
+
+test("MARK SHIPPED is hidden until the cupping gate has passed (the server check stays)", () => {
+  assert.equal(advanceButtonVisible("shipped", "SEMI", 1, []), false);
+  assert.equal(advanceButtonVisible("shipped", "SEMI", 1, [{ round: 1, approved: false }]), false);
+  assert.equal(advanceButtonVisible("shipped", "SEMI", 1, [{ round: 1, approved: true }]), true);
+  const two = [{ round: 1, approved: true }, { round: 1, approved: true }];
+  assert.equal(advanceButtonVisible("shipped", "DE NOVO", 1, two), false);
+  assert.equal(advanceButtonVisible("shipped", "DE NOVO", 1, [...two, { round: 1, approved: true }]), true);
+  assert.equal(advanceButtonVisible("shipped", "SEMI", 2, [{ round: 1, approved: true }]), false); // an old round does not count
+  assert.equal(advanceButtonVisible("fermenting", "SEMI", 1, []), true);
+  // the server refusal is still there
+  assert.match(moveRefusal({ from: "qc_cupping", to: "shipped", role: "farmer", tier: "SEMI", results: [], round: 1 }) ?? "", /gate has not passed/);
+  assert.match(readFileSync("src/components/foundry/LotRequests.tsx", "utf8"), /advanceButtonVisible\(a\.to/);
 });

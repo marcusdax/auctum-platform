@@ -6,12 +6,14 @@
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { PayoutPlanPanel } from "@/components/foundry/PayeeSetup";
 import { useAuth } from "@/lib/auth";
 import { Field, FormError, SelectInput, TextInput } from "@/components/primitives/biztools";
 import { useProtocolData } from "@/components/foundry/protocolData";
 import { useLabSlots } from "@/lib/labSlotsData";
 import { freeKg, weekLabel } from "@/lib/labSlots";
 import {
+  advanceButtonVisible,
   LOT_STAGES, MOQ_KG, PASS_SCORE, STAGE_LABEL, cupperFee, independenceRefusal, isClosed, lotTier, moveRefusal, nextAction, requestRefusal, requiredCredential, slotRefusal, stageIndex,
   type AnyStage, type LotTier,
 } from "@/lib/lotRequests";
@@ -236,6 +238,8 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
             );
           if (a.kind === "decline") return <button key="decline" type="button" disabled={busy} className={btn} style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }} onClick={() => void run(() => closeRequest(lot.id, ""))}>DECLINE</button>;
           if (a.kind === "cancel") return <button key="cancel" type="button" disabled={busy} className={btn} style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }} onClick={() => void run(() => closeRequest(lot.id, ""))}>CANCEL REQUEST</button>;
+          if (a.kind === "advance" && a.to && !advanceButtonVisible(a.to, lot.tier, lot.cupping.round, lot.results))
+            return <span key="adv" className={`${mono} text-slate`} data-testid="ship-locked">SHIPPING UNLOCKS WHEN THE CUPPING GATE PASSES</span>;
           if (a.kind === "advance" && a.to)
             return <button key="adv" type="button" disabled={busy} className={btn} style={{ borderColor: accent, color: accent }} onClick={() => advance(a.to!)}>MARK {STAGE_LABEL[a.to]} →</button>;
           if (a.kind === "feedback")
@@ -255,6 +259,12 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
         )}
         {lot.stage === "qc_cupping" && lot.cupping.open && <span className={`${mono} text-slate`}>WAITING FOR AN INDEPENDENT CUPPER</span>}
       </div>
+      {lot.role === "roaster" && !isClosed(lot.stage) && stageIndex(lot.stage) >= 1 && <PayoutPlanPanel lot={lot} payees={[]} />}
+      {lot.role === "farmer" && !isClosed(lot.stage) && stageIndex(lot.stage) >= 1 && (
+        <p className={`mt-2 ${mono} text-slate`}>
+          <Link to="/app/market?tab=payouts" className="underline" style={{ color: accent }}>SEE THIS LOT'S PAYOUT PLAN AND CHOOSE WHO IS PAID</Link> · NOTHING IS PAID IN THIS RELEASE
+        </p>
+      )}
       <div className="mt-2"><FormError msg={err} /></div>
     </li>
   );
