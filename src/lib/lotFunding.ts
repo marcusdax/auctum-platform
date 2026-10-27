@@ -220,12 +220,12 @@ export interface FundingGate {
   stripeSignoff: boolean;
 }
 export const GATE_OFF: FundingGate = { enabled: false, mode: "test", live: false, legalSignoff: false, stripeSignoff: false };
-export const SIGNOFF_NOTE = "Test mode only. Needs legal + Stripe sign-off before any live charge.";
+export const SIGNOFF_NOTE = "Test mode only. Funding is coming soon.";
 
 /** Stripe keys: only a test secret key may be used. Anything else is refused. Used by the Edge function too. */
 export function stripeKeyRefusal(key: string | undefined | null): string | null {
   if (!key) return "No Stripe key is set.";
-  if (key.startsWith("sk_live_") || key.startsWith("rk_live_")) return "Live Stripe keys are refused: funding is test mode only until legal + Stripe sign-off.";
+  if (key.startsWith("sk_live_") || key.startsWith("rk_live_")) return "Live Stripe keys are refused: funding is test mode only until funding opens.";
   if (!key.startsWith("sk_test_") && !key.startsWith("rk_test_")) return "Not a Stripe test key.";
   return null;
 }
