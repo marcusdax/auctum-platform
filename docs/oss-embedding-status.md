@@ -37,7 +37,7 @@ Test coverage: `node scripts/platform-e2e.mjs <api> <anon key> <db container> [s
 | **amicalhq/refref** | Shop → Loyalty → Referrals | `?ref=` captured on the home and scan pages; claim on sign-up or first POS sale (phone matched on the national number); fraud guards | `referrals` |
 | **google/trillian** | Trust → Transparency log | Append-only log fed by triggers (badges, certificates, roast versions, farm logs); `tree-head` signs Ed25519 heads; optional witness (webhook / GitHub); browser verifies signatures and proofs | `trillian` |
 | **Stripe Connect** (stripe-node / stripe-js / react-stripe-js, MIT; patterns from stripe-samples/accept-a-payment and stripe-connect-rocketrides; tested against stripe/stripe-mock) | Invoices, Market orders, group-buy balances (PAY ONLINE); Settings → Getting paid | Direct charges on each seller's own account with Auctum's application fee; SQL quote is the only source of amounts; idempotent signed webhook settles, refunds and disputes; settled payments are transparency-log leaves. Replaces the Foodsoft/Mercur payment gaps. | `payments` |
-| **artisan-roaster-scope/artisan** | Roaster → Recipe Versioning → Artisan Import | `.alog` parsing, SHA-256 version hashes chained and logged; drag-and-drop and folder import | `trillian` |
+| **artisan-roaster-scope/artisan** | Roaster → Recipe Versioning → Artisan Import | `.alog` parsing, SHA-256 version hashes chained and logged; drag-and-drop and folder import; **`.alog` export** from Recipe Versioning and Flavor Foundry (stored curve, or a labelled target curve; round trip tested through the importer, not yet opened in Artisan itself) | `trillian` |
 | **IiemB/Croaster** (MIT) | Roaster → Recipe Versioning → Croaster Live | Web Bluetooth BT/ET/RoR stream, CHARGE/DRY/FCs/DROP marks, chained as the next recipe version, CSV export; demo simulator | unit: `retail-roast.test.ts` |
 | **gs1/GS1DigitalLinkToolkit** (Apache-2.0, standard only) | Biz → products (GTIN), Shop → QR | GTIN check digits (app + database), canonical `/01/<GTIN>/10/<lot>` URIs printed on QR codes and resolved by the app | `map` |
 | **maplibre/maplibre-gl-js** (BSD-3) + OpenFreeMap / OSM | Market → MAP, `/app/map`, location links | Member map with privacy rounding, verified-origin pins from ledger evidence | `map` |
@@ -98,7 +98,7 @@ Evaluated, not embedded: vercel/ai (the Anthropic SDK already streams what we ne
 | Project | Missing | Why / next step |
 |---|---|---|
 | farmOS | Two-way sync with a running farmOS server (export only today) | Needs a farmOS instance and OAuth client; a `farmos-sync` function would push logs via JSON:API |
-| Artisan | Live roast capture from hardware | Covered by Croaster Live (Bluetooth); other hardware stays in Artisan, import is complete |
+| Artisan | Live roast capture from hardware | Covered by Croaster Live (Bluetooth); other hardware stays in Artisan, import is complete, and `.alog` export is live (Kaffelogic `.kpro` and Aillio RoasTime are listed as coming soon until their formats are verified) |
 | Medusa | Stock reservations on draft orders | Draft orders do not hold inventory yet |
 | HumHub | Non-image file attachments (PDF, documents) | Photos (up to 10 per post) and Stream video today; a `space-files` bucket is the next step |
 

@@ -16,6 +16,8 @@ import { supabase } from "@/lib/supabase";
 import { useBusinessId } from "@/lib/owner";
 import { FARMER_HIEU } from "@/lib/oss-seeds";
 import { sha256Hex } from "@/lib/hash";
+import { ExportMenu } from "@/components/foundry/ExportMenu";
+import { toExportVersion } from "@/lib/alogExport";
 
 /* ================================================================== */
 /* Deterministic demo hash (md5-style, 32 hex chars)                    */
@@ -786,6 +788,13 @@ export function RecipeVersioningTool({ accent }: { accent: string }) {
             <RoastCurve curve={active.curve ?? []} charge={active.charge_temp_c} drop={active.drop_temp_c} accent={accent} />
           </div>
           {active.notes && <p className="mt-2 font-mono text-[11px] italic text-slate">{active.notes}</p>}
+          <div className="mt-3">
+            <ExportMenu
+              accent={accent}
+              label={`EXPORT V${active.version} TO MACHINE`}
+              version={toExportVersion(active as RecipeVersion & { foundry?: unknown }, recipes.find((r) => r.id === active.recipe_id)?.name ?? "Roast", null)}
+            />
+          </div>
         </div>
       )}
 

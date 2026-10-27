@@ -68,6 +68,7 @@ Persona comes from the signed-in account (`accounts.persona_tier`, via `my_entit
 | Trade | `price_lists`, `quality_inspections`, `rfqs`, `rfq_quotes` |
 | Learn | `edu_*` (courses, modules, lessons, localized content, assessments, **keys (no client access)**, enrollments, progress, attempts, credentials, append-only credential events, calibration, attestations, overrides, outbox, policy, i18n). See Ops Manual §2c · `certificates` (cert_hash unique) |
 | Farm | `farm_logs` |
+| Flavor Foundry | `fermentation_protocols` and `protocol_versions` (the nine process dials, append-only and hash-chained, readable by everyone, writable by the owner); `protocol_backfill_links` (legacy roast version → protocol version it was copied into; written only by the migration); `recipe_versions.protocol_version_id` (the protocol version a new roast was built for); `custom_lots.protocol_version_id` (reserved for the Phase 3 lot lifecycle). Old `recipe_versions` rows are never rewritten and keep their legacy `foundry` payload. |
 | Trust | `tree_heads`, `review_sources` (source_id unique) |
 
 ## Adapters (live ↔ UI shapes)
