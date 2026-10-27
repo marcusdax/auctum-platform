@@ -6,7 +6,7 @@
  * A Patron is never a self-signup. A signed-in consumer applies, an admin approves, and the account's persona
  * becomes `patron`. A commission goes to one named roaster, or to the board for any roaster to take. The roaster of
  * record claims it, which creates the ordinary custom lot; from there the lot follows the same eight stages, the same
- * gates and the same fees as any other. Nothing new is charged to the Patron and funding stays off.
+ * gates and the same fees as any other. There is no Patron rate and no membership fee, and funding stays off.
  */
 import { CUPPER_FEE_USD, LOT_STAGES, MOQ_KG, PANEL_MIN, MAX_KG, PLATFORM_SHARE_PCT, STAGE_LABEL, type AnyStage, type LotTier } from "./lotRequests.ts";
 import { FUNDING_RULES } from "./lotFunding.ts";
@@ -150,9 +150,9 @@ export const COMMISSION_STATUS_LABEL: Record<CommissionStatus, string> = {
 
 /** Who pays what when a Patron commissions. No rate here is new: each is the existing Foundry term, paid by the roaster of record. */
 export const WHO_PAYS: [string, string][] = [
-  ["The Patron", "Nothing to AUCTUM today. Access is by approval and has no subscription or platform fee. Any price for the coffee or the work is agreed with the roaster directly."],
+  ["The Patron", "No rate and no membership fee. Access is by approval and AUCTUM charges a Patron nothing. Any price for the coffee or the work is agreed with the roaster directly."],
   ["The roaster of record", `The existing Foundry terms, unchanged: the ${FUNDING_RULES.feeBps / 100}% lot fee, the $${FUNDING_RULES.designFeeCents / 100} design fee credited against the lot, and the cupper fee ($${CUPPER_FEE_USD.SEMI}, or $${CUPPER_FEE_USD["DE NOVO"]} for a De Novo panel).`],
-  ["AUCTUM", `Keeps ${PLATFORM_SHARE_PCT}% of the cupper fee for scheduling and the record. Funding is coming soon, so nothing is charged today.`],
+  ["AUCTUM", `Keeps ${PLATFORM_SHARE_PCT}% of the cupper fee for scheduling and the record. Funding is coming soon.`],
 ];
 
 export function patronError(e: { message?: string; code?: string } | null | undefined): string {

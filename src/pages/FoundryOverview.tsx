@@ -238,7 +238,7 @@ export default function FoundryOverview() {
           <p className={kicker}>Patron access · by application</p>
           <h2 id="fo-patron" className="statement mt-2 text-4xl md:text-5xl">For the buyer who commissions the lot.</h2>
           <p className="mt-3 max-w-[64ch] text-[15px] text-slate">
-            A Patron commissions a lot from a roaster they choose, or posts the brief to the board, and follows it from the farm to the cup in a provenance dossier. Access is by application and is read by an AUCTUM administrator. Nothing new is charged to a Patron.
+            A Patron commissions a lot from a roaster they choose, or posts the brief to the board, and follows it from the farm to the cup in a provenance dossier. Access is by application and is read by an AUCTUM administrator. A Patron pays no rate and no membership fee.
           </p>
           <div className="mt-6"><Link to="/patron" className={`${btn} border border-ink text-ink`}>Apply for Patron access</Link></div>
         </div>

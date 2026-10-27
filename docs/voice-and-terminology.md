@@ -32,7 +32,7 @@ AUCTUM writes like a good ledger and a good atelier at once: exact about what ha
 | Roaster | Control, traceability, the cost to the dollar, no surprises | Operational and exact |
 | Shop | What it does on a Tuesday morning | Practical |
 | Cupper | That the score is theirs, independent, and the fee is disclosed | Professional, formal |
-| Patron | Provenance and discretion; that nothing new is charged to them; that the record is theirs to read | Private commission house: restrained, precise, never boastful; no invented counts, records or testimonials |
+| Patron | Provenance and discretion; that AUCTUM charges them no rate and no membership fee; that the record is theirs to read | Private commission house: restrained, precise, never boastful; no invented counts, records or testimonials |
 | Recipe author | That the royalty is kept in full | Matter-of-fact |
 | Buyer, Flavor Foundry | Provenance, precision, discretion, the rigor of the process, and the cost laid out in the open | Haute-couture commission: restrained, confident, craft-forward; the voice of a private reserve, not a shop window |
 
