@@ -3,6 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 import { Settings, ChevronUp, Users } from "lucide-react";
 import type { PersonaTier } from "@/lib/fallback-data";
 import { usePersona, usePersonaSwitch } from "@/components/app/persona";
+import ViewAsPlanSelect from "@/components/app/ViewAsPlanSelect";
 
 const TIER_COLORS: Record<PersonaTier, string> = {
   farmer: "var(--c-farmer)",
@@ -145,6 +146,7 @@ export default function AppNav() {
                   <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink">{TIER_LABELS[t]}</span>
                 </button>
               ))}
+              <ViewAsPlanSelect className="mt-1 w-full border border-[var(--hairline)]" />
             </div>
           )}
         </div>

@@ -370,6 +370,13 @@ Auctum reimplements **patterns, data models and file formats** from these projec
 - **Audit fixes.** Signed-out visitors now start on LOTS (not Cherry Bulk) and Learn follows the browser language (Vietnamese is the default only for a signed-in farmer). The Market Foundry panel and RFQ table showed stale 300/600/900 lb minimums; they now read 300/600/600 kg from `TIERS`. "Buyers never pay Auctum fees" is scoped to marketplace trade (Pricing, PaymentSheet). Pricing gains a Flavor Foundry fees band, a Foundry-cost FAQ and Phase 6-9 entries; the stale "What is Phase 2?" FAQ is renamed. The What's new list adds verified relationships, the opportunity board, the credential ladder and the Kaffelogic export. Cancelled lot requests collapse under "Cancelled requests" so a demo account is not cluttered. The nav button reads OPEN YOUR WORKSPACE when signed in.
 - Test `scripts/foundryOverview.test.ts`. Screenshots in `docs/screenshots/foundry-overview/`. No migration.
 
+### Admin platform settings and the plan-aware View as (#44)
+
+- **Admin → Settings** (`/app/admin?section=settings`, `src/components/admin/PlatformSettings.tsx`) is one place for the whole platform: feature flags (funding is **display only**, never switched from the UI), fees and rules (the app's constants next to what the database enforces, MATCH or MISMATCH), the demo switch matrix (every persona and plan against the tools it unlocks, with a link to each), demo logins and sample-data controls, **credential grants** (grant or suspend a member's credential with a stated reason; the ladder levels Proven and Partner are earned and cannot be granted), integration key status (set or not, never the value) and operations at a glance. Migration `20261218000000_admin_settings.sql`: `admin_platform_settings`, `admin_demo_accounts`, `admin_user_credentials`, `admin_grant_credential`, `admin_revoke_credential`, each behind `admin_guard()` and written to `admin_audit`.
+- **View as plan** (`src/lib/viewAs.ts`, `ViewAsPlanSelect`, `ViewAsBanner`): next to the persona chips an admin picks a plan (own access, Roaster Pro, Business, Founding, Scale, Shop and so on) and every screen shows what that account sees, including paywalls and the Foundry gates (verified relationships and De Novo need Roaster Business). It is **UI only**: the database still decides with the admin's own entitlements, and a banner says so. The override lives in `sessionStorage`, applies only to admins and only when the plan belongs to the persona being viewed.
+- Fixes found on the way: a `?tab=` deep link on Market is no longer replaced by the farmer default when the persona resolves after sign-in; the effective persona follows the view-as persona.
+- Tests `scripts/viewAs.test.ts` and `scripts/admin.test.ts`. Screenshots in `docs/screenshots/admin-settings/`.
+
 ### New features surfaced across the hub (#14)
 - One list, `src/lib/newFeatures.ts`, describes every new tool once (name, line, persona doors, deep link, plan per `src/lib/plans.ts`, honest caveats).
 - Shown on **Home** (`/`, between *Facts you can check* and the closing CTA) and **Story** (`/story`) (`NEW ON THE LEDGER`), each **Door** (`NEW BEHIND THIS DOOR`), the **Today** page (`NEW FOR YOU`, per persona), and **Pricing** (`NEW TOOLS · NO NEW CARD`, no new plan card). Footer gains FUNNEL and CIRCLES.
@@ -417,6 +424,7 @@ SQL migrations live in `supabase/migrations/` (timestamped, additive and idempot
 | `20261124000000_catalog_sync.sql` | Plan catalog replay (adds `cupper_pro`) |
 | `20261124000001_cupping_groups_for_lot.sql` | Cupping groups per lot |
 | `20261125000000_flavor_foundry.sql` | Flavor Foundry |
+| `20261218000000_admin_settings.sql` | Admin platform settings, credential grants |
 | `20261125000001_community_compositions.sql` | Community Compositions |
 | `20261126000000_custom_lot_pipeline.sql` | Custom lot pipeline, Fermentation Lab, group sells |
 | `20261126000001_education_track_g.sql` | Track G curriculum |

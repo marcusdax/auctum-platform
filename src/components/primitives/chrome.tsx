@@ -11,6 +11,8 @@ import FolioMark from "@/components/FolioMark";
 import { TIER_COLOR, TIER_LABEL } from "@/components/primitives/data";
 import type { PersonaTier } from "@/components/primitives/data";
 import { usePersonaSwitch } from "@/components/app/persona";
+import ViewAsPlanSelect from "@/components/app/ViewAsPlanSelect";
+import ViewAsBanner from "@/components/app/ViewAsBanner";
 import { useAuth } from "@/lib/auth";
 import { signupHref } from "@/lib/gate";
 import { Link, useLocation } from "react-router-dom";
@@ -36,6 +38,7 @@ export default function AppSurface({ folio, section, pillar, tier, onTier, child
       {!anon && <AppNav />}
       <PillarWatermark primitive={pillar} />
       <FolioMark folio={folio} section={section} />
+      {!anon && <div className="md:pl-[72px]"><ViewAsBanner /></div>}
       <div className={`px-4 pb-24 pt-12 md:pr-12 md:pt-16 ${anon ? "md:pl-12" : "md:pl-[104px]"}`}>
         <div className="mx-auto max-w-[1296px]">
           {anon && (
@@ -69,6 +72,7 @@ export default function AppSurface({ folio, section, pillar, tier, onTier, child
                 {TIER_LABEL[t]}
               </button>
             ))}
+            <ViewAsPlanSelect className="border border-[var(--hairline)]" />
           </div>
           )}
           {children}

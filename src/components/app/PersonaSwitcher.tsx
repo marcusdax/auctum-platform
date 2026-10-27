@@ -1,4 +1,8 @@
+import { useSyncExternalStore } from "react";
 import { usePersona, usePersonaSwitch, TIER_COLORS, TIER_LABELS, TIER_ORDER } from "@/components/app/persona";
+import ViewAsPlanSelect from "@/components/app/ViewAsPlanSelect";
+import { getViewAsPlan, setViewAsPlan, subscribeViewAs } from "@/lib/viewAs";
+import { planByCode } from "@/lib/plans";
 
 /**
  * Admin-only "View as" persona switcher — four mono chips with tier-color dots,
@@ -8,6 +12,7 @@ import { usePersona, usePersonaSwitch, TIER_COLORS, TIER_LABELS, TIER_ORDER } fr
 export default function PersonaSwitcher({ className = "" }: { className?: string }) {
   const [tier, setTier] = usePersona();
   const { canSwitch } = usePersonaSwitch();
+  const stored = useSyncExternalStore(subscribeViewAs, getViewAsPlan, () => null);
   if (!canSwitch) return null;
   return (
     <div
@@ -24,7 +29,10 @@ export default function PersonaSwitcher({ className = "" }: { className?: string
           <button
             key={t}
             type="button"
-            onClick={() => setTier(t)}
+            onClick={() => {
+              setTier(t);
+              if (stored && planByCode(stored)?.persona_tier !== t) setViewAsPlan(null);
+            }}
             aria-pressed={active}
             className="flex items-center gap-1.5 px-2 py-1.5 transition-colors"
             style={{
@@ -47,6 +55,7 @@ export default function PersonaSwitcher({ className = "" }: { className?: string
           </button>
         );
       })}
+      <ViewAsPlanSelect className="ml-1 border-l border-[var(--hairline)]" />
     </div>
   );
 }
