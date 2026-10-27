@@ -551,7 +551,7 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 - **Certifying a demo or staff account:** insert through `edu_issue_or_renew(user, 'FERMENT_OPERATOR', …)` so the event log records who and why; do not insert into `edu_credentials` directly.
 - Known issue: admin Hide on a QC check is refused by the append-only trigger (pre-existing, not changed here).
 
-### Opportunity board (Phase 9)
+### Opportunity board (Phase 9: live on prod since 2026-10-27)
 
 - What it is: Market › OPPORTUNITIES. A roaster posts an open lot; farmers at or above the minimum level apply; the roaster selects one and an ordinary `requested` lot is created. Full description: `docs/opportunity-board.md`.
 - **No boosts, no ranking, no new fee.** Do not add a "featured" flag, a paid placement or a score without a new decision from Marcus; the parity test fails if the migration gains such a term.
