@@ -24,7 +24,7 @@ export default function FunnelStory() {
       <hr className="rule mt-4" />
       <h1 className="statement mt-8 text-[40px] leading-tight text-ink md:text-[56px]">Six stages, one ledger.</h1>
       <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink">
-        Every coffee business runs the same loop: attract, capture, nurture, convert, retain, referral. Auctum counts each
+        Every coffee business runs the same loop: attract, capture, nurture, convert, retain, referral. AUCTUM counts each
         stage from your own records — not from estimates — and puts the tool that moves it next to the number.
       </p>
 

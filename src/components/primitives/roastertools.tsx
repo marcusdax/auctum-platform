@@ -733,7 +733,7 @@ export const CooperativePurchaseTool: FC<ToolProps & { tier?: "roaster" | "shop"
       lot_id: orgForm.lotId,
       listing_type: "group_buy",
       title: orgForm.title.trim(),
-      description: `Cooperative purchase organized via Auctum. Min commit ${minCommit} kg.`,
+      description: `Cooperative purchase organized via AUCTUM. Min commit ${minCommit} kg.`,
       price_per_kg: price,
       quantity_kg: null,
       min_commit_kg: minCommit,

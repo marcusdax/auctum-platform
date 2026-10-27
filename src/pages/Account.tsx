@@ -90,7 +90,7 @@ function AuthForms() {
             className="-mb-px border-b-2 px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
             style={mode === m ? { borderColor: "var(--oxblood)", color: "var(--oxblood)" } : { borderColor: "transparent", color: "var(--slate)" }}
           >
-            {m === "signin" ? "Sign in" : "Create account"}
+            {m === "signin" ? "Sign in" : "Sign up"}
           </button>
         ))}
       </div>
@@ -142,7 +142,7 @@ function AuthForms() {
         )}
         <div className="flex flex-wrap items-center gap-4">
           <button type="submit" disabled={busy} className={btn} style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }}>
-            {busy ? "WORKING…" : mode === "signup" ? "CREATE ACCOUNT →" : mode === "signin" ? "SIGN IN →" : "SEND RESET LINK →"}
+            {busy ? "WORKING…" : mode === "signup" ? "SIGN UP →" : mode === "signin" ? "SIGN IN →" : "SEND RESET LINK →"}
           </button>
           {mode === "signin" && (
             <button type="button" onClick={() => setMode("reset")} className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate underline underline-offset-2">
@@ -228,7 +228,7 @@ function MemberPanel() {
           )}
         </dl>
         {entitlements.mode === "unavailable" && (
-          <p className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-oxblood">Billing tables aren't on this project yet — apply supabase/migrations/20261021000000_auth_billing.sql.</p>
+          <p className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-oxblood">Billing is not available yet. Please try again shortly.</p>
         )}
         <div className="mt-6 flex flex-wrap gap-3">
           <Link to={`/app/biz`} className={btn} style={{ borderColor: tier.color, color: tier.color }}>
@@ -254,7 +254,7 @@ function MemberPanel() {
             Payment received — your plan activates as soon as Stripe confirms it (usually seconds).
           </p>
         )}
-        {checkout === "cancelled" && <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">Checkout cancelled — nothing was charged.</p>}
+        {checkout === "cancelled" && <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">Checkout canceled — nothing was charged.</p>}
         {offers.length === 0 ? (
           <div className="border border-[var(--hairline)] p-6">
             <h3 className="font-display text-2xl text-ink">Nothing to pay.</h3>

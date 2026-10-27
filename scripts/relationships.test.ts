@@ -202,9 +202,9 @@ test("SQL: the request board carries direct and verifiedRelationship, direct fir
 
 /* ---------------------------------------------------------------- screens */
 
-test("screens: PARTNERS tab, profile badge, lot-card marks, De Novo prompt", () => {
+test("screens: RELATIONSHIPS tab, profile badge, lot-card marks, De Novo prompt", () => {
   const market = src("src/pages/Market.tsx");
-  assert.match(market, /\["partners", "PARTNERS"\]/);
+  assert.match(market, /\["partners", "RELATIONSHIPS"\]/);
   assert.match(market, /tab === "partners" && <RelationshipsBoard/);
   assert.ok(!/PUBLIC_MARKET_TABS[^\n]*partners/.test(src("src/lib/gate.ts")), "partners is a signed-in tab");
   assert.match(src("src/pages/Profile.tsx"), /<ProfileVerifiedPartners profileId=\{profile\.id\}/);

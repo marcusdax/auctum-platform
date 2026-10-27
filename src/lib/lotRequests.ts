@@ -25,7 +25,7 @@ export const STAGE_LABEL: Record<AnyStage, string> = {
   delivered: "DELIVERED",
   feedback: "FEEDBACK",
   declined: "DECLINED",
-  cancelled: "CANCELLED",
+  cancelled: "CANCELED",
 };
 
 /** Who moves a lot INTO each stage. `accepted` is the farmer's accept (with a slot); `feedback` is the roaster's form. */
@@ -184,6 +184,6 @@ export function independenceRefusal(c: { userId: string; business: string }, lot
 /** Human message for a database error from the lot-request RPCs. */
 export function lotRequestError(e: { message?: string; code?: string } | null | undefined): string {
   const m = e?.message ?? "";
-  if (/could not find the function|schema cache|does not exist/i.test(m)) return "Custom lot requests are not switched on for this workspace yet.";
+  if (/could not find the function|schema cache|does not exist/i.test(m)) return "Lot requests are not switched on for this workspace yet.";
   return m || "Something went wrong. Try again.";
 }

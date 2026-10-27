@@ -73,7 +73,7 @@ export function FundingPanel({ lotId, role, kg, accent }: { lotId: string; role:
   if (off || !ov) {
     return (
       <div className="mt-3 border border-dashed border-[var(--hairline)] p-3" data-testid="funding-panel-off">
-        <p className={`${mono} text-slate`}>FUNDING AND MILESTONE RELEASES · NOT SWITCHED ON · {SIGNOFF_NOTE.toUpperCase()}</p>
+        <p className={`${mono} text-slate`}>FUNDING AND MILESTONE RELEASES · COMING SOON · NOTHING IS CHARGED OR HELD TODAY</p>
         <FormError msg={err} />
       </div>
     );

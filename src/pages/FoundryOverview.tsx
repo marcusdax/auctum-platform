@@ -3,6 +3,8 @@
  * Every number on this page is read from the same libraries the app and the database tests use
  * (lotFunding, lotRequests, ladder, opportunities, foundry), so the page cannot drift from the product.
  * Informative only: one sign-up CTA, no links into members-only screens.
+ * Voice: private commission house. Precise, restrained, provenance first; no exclamation marks, no invented records, scores or testimonials.
+ * See docs/voice-and-terminology.md.
  */
 import { Link } from "react-router-dom";
 import { signupHref } from "@/lib/gate";
@@ -20,37 +22,46 @@ const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minim
 const planPrice = (code: string) => `$${(PLANS.find((p) => p.code === code)!.amount_cents / 100).toFixed(0)}`;
 
 const STAGE_LINE: Record<(typeof LOT_STAGES)[number], string> = {
-  requested: "The roaster asks one farm for a lot: protocol, kilograms, price per kg.",
-  accepted: "The farmer says yes and books a tank slot on their capacity calendar.",
-  scheduled: "The slot is confirmed and the fermentation date is on the ledger.",
-  fermenting: "The farm runs the Field Manual process; readings and QC forms post as it goes.",
-  qc_cupping: "An independent, credentialed cupper scores the lot. A fail sends it back for rework.",
-  shipped: "The farm ships with the cupping result attached.",
-  delivered: "The roaster confirms the lot arrived.",
+  requested: "The roaster commissions one farm: the protocol, the kilograms and the price per kilogram.",
+  accepted: "The farmer accepts and reserves a fermentation tank on their capacity calendar.",
+  scheduled: "The slot is confirmed and the fermentation date is entered on the ledger.",
+  fermenting: "The farm follows the Field Manual process. Readings and QC forms are recorded as the work proceeds.",
+  qc_cupping: "An independent cupper holding the Tier 2 credential scores the lot. A failing score returns it for rework.",
+  shipped: "The farm ships with the cupping result attached to the record.",
+  delivered: "The roaster confirms that the lot has arrived.",
   feedback: "The roaster scores the lot and the record closes.",
 };
 
 const FEATURES = [
-  ["Design", "Set the nine process dials, from fruit ripeness and yeast strain to oxygen and drying, and the roast dials that go with them. The result is a named recipe version, not a spec sheet."],
-  ["Ferment", "A farm with the Fermentation Operator credential runs that process in a tank slot it has booked. Each step closes with a QC form, so verification is a procedure, not a promise."],
-  ["Roast", "The recipe version travels with the lot. Export the roast to your machine, or follow it by hand, and the cup result goes back on the same record."],
+  ["Design", "Set nine process dials, from fruit ripeness and yeast strain to oxygen and drying, together with the roast dials that complete them. The outcome is a named, versioned recipe: a written intention, not a specification sheet."],
+  ["Ferment", "A farm holding the Fermentation Operator credential carries out that process in a tank it has reserved. Every step closes with a QC form, so verification is a procedure rather than a promise."],
+  ["Roast", "The recipe version travels with the lot. Export the roast to your machine, or follow it by hand, and the cupping result returns to the same record."],
+];
+
+const PARTIES = [
+  ["The buyer", "var(--c-roaster)", "Roaster or shop · commissions or commits kilograms", `The roaster who commissions a lot, or the roaster or shop that commits kilograms to one a farm has opened. Every fee is shown before you commit. The farm's price is never reduced to pay ours. Nothing ships on a failed cupping, and the whole record of the lot is public.`],
+  ["The farm", "var(--c-farmer)", "Free, always", "Run the Fermentation Lab, publish tank capacity, accept commissions and answer open calls. You receive at least the True Price Floor, plus any cup-score bonus, and pay no fee on any of it. Each clean lot adds to a record that is earned and cannot be bought."],
+  ["The independent cupper", "var(--c-consumer)", "Free to qualify", `Hold the Cupper Tier 2 credential and score Foundry lots with no stake in the outcome. The fee is ${usd(CUPPER_FEE_USD.SEMI * 100)} per lot, or ${usd(CUPPER_FEE_USD["DE NOVO"] * 100)} for a De Novo panel; AUCTUM keeps ${PLATFORM_SHARE_PCT}% and the cupper keeps the rest.`],
+  ["The recipe author", "var(--c-shop)", "Keeps 100% of the royalty", `When a recipe carries a royalty, the buyer pays it plus ${ROYALTY_SURCHARGE_BPS / 100}% on top. The author keeps the whole royalty; AUCTUM keeps the ${ROYALTY_SURCHARGE_BPS / 100}%. The royalty appears as its own line in the buyer's quote.`],
+  ["The roaster", "var(--c-roaster)", `From Roaster Pro ${planPrice("roaster_pro")}/mo`, `Design the recipe, version the roast, export it to your machine and score the lot when it arrives. Verified relationships and De Novo commissions are part of Roaster Business (${planPrice("roaster_business")}/mo) and above.`],
 ];
 
 const ROUTES = [
-  ["Verified relationships", `Already work with a farm? Both sides confirm and an AUCTUM admin verifies the history. You can then send that farm a direct lot request, and both profiles carry a public "Verified relationship" badge. The roaster side needs Roaster Business (${planPrice("roaster_business")}/mo) or higher; farmers are always free.`],
-  ["Opportunity board", `Don't know the farm yet? Post an open call: a tier, kilograms, a price and a deadline of 1 to ${MAX_DAYS} days, with a minimum farmer level. Qualified farmers apply, you pick one, and your pick becomes an ordinary lot request. Up to ${MAX_OPEN} open at once. No paid boosts, no ranking: newest first, applicants in the order they applied.`],
-  ["Open request", "Browse farms with open tank capacity and request a lot from any one of them. Every lot, however it started, runs the same eight stages with the same gates."],
+  ["Verified relationship", `Already work with a farm? Both parties confirm, and an AUCTUM admin verifies the history. You may then send that farm a direct lot request, and both profiles carry a public Verified relationship badge. Roaster Business (${planPrice("roaster_business")}/mo) or higher is required on the roaster side; farmers are always free.`],
+  ["Opportunity board", `Do not know the farm yet? Post an open call: a tier, a quantity, a price and a deadline of 1 to ${MAX_DAYS} days, with a minimum farmer level. Qualified farmers apply, you select one, and your selection becomes an ordinary lot request. Up to ${MAX_OPEN} open calls at a time. Nothing is boosted or ranked: newest first, applicants in the order they applied.`],
+  ["Open request", "Browse farms with open tank capacity and commission a lot from any one of them. However a lot begins, it follows the same eight stages through the same gates."],
 ];
 
 const MACHINES = [
-  ["Artisan", ".alog", "Live", "Import an Artisan log as a versioned recipe, curve and all, and export any version back out."],
-  ["Kaffelogic", ".kpro", "Live", "Studio profile for the Nano 7, written to match the structure of Kaffelogic's own profiles. Not yet roasted on a Nano 7 or opened in Studio: check the curve and roast a test batch first."],
-  ["Aillio RoasTime", "", "Coming soon", "Not available yet. Nothing is promised until it has been checked against a real machine."],
+  ["Artisan", ".alog", "Live", "Import an Artisan log as a versioned recipe, curve included, and export any version back out."],
+  ["Kaffelogic", ".kpro", "Live", "A Studio profile for the Nano 7, written to match the structure of Kaffelogic's own profiles. It has not yet been roasted on a Nano 7 or opened in Studio: check the curve and roast a test batch first."],
+  ["Aillio RoasTime", "", "Coming soon", "Not yet available. Nothing is promised until it has been checked against a real machine."],
 ];
 
 export default function FoundryOverview() {
   const example = quoteFunding({ pricePerKgCents: 1400, kg: 600, cupperFeeCents: CUPPER_FEE_USD.SEMI * 100, designCreditAvailableCents: FUNDING_RULES.designFeeCents });
   const guide = GUIDES.foundry;
+  const release = FUNDING_RULES.milestones.map((m) => `${m.pct}%`).join(" / ");
   return (
     <div>
       {/* hero */}
@@ -58,25 +69,28 @@ export default function FoundryOverview() {
         <img src="/plate-drying-beds.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[var(--ink)] via-[var(--ink)]/80 to-transparent" />
         <div className="mx-auto max-w-[1296px] px-4 py-20 md:px-8 md:py-32">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--parchment-deep)]">Flavor Foundry · fermentation to roast</p>
-          <h1 className="statement mt-4 max-w-3xl text-5xl leading-[1.02] md:text-7xl">Author the lot, <span className="text-[#e0a090]">not just the order.</span></h1>
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--parchment-deep)]">Flavor Foundry · private commissions</p>
+          <h1 className="statement mt-4 max-w-3xl text-5xl leading-[1.02] md:text-7xl">Commission the lot. <span className="text-[#e0a090]">Set the standard.</span></h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[var(--parchment-deep)]">
-            Flavor Foundry is where a roaster and a farm agree on a fermentation protocol, the farm ferments it in a booked tank, an independent cupper clears it,
-            and every stage is written to the public ledger. Farmers pay nothing, ever.
+            Flavor Foundry is a commissioning house for single lots of coffee. A buyer and a farm agree a fermentation protocol in writing; the farm makes it in a reserved tank; an independent cupper with no stake in the result judges it; and every stage is entered on a public ledger. Farmers pay nothing, ever.
+          </p>
+          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--parchment-deep)]">
+            It is built for buyers who intend to set records, in cup score and in price. AUCTUM does not promise a score or a price, and quotes no record it has not seen on the ledger. It provides the process: written, witnessed and public.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to={signupHref("/app/market?tab=foundry")} className={`${btn} bg-parchment text-ink`}>Sign up free</Link>
+            <Link to={signupHref("/app/market?tab=foundry")} className={`${btn} bg-parchment text-ink`}>Begin a commission</Link>
             <a href={guide.href} target="_blank" rel="noopener" className={`${btn} border border-[var(--parchment-deep)]`}>Read the guide (PDF)</a>
           </div>
+          <p className="mt-3 text-xs text-[var(--parchment-deep)]">Membership is free. Roasters choose a plan; farmers and cuppers never pay.</p>
         </div>
       </section>
 
       {/* what it is */}
       <section className="border-b border-[var(--hairline)] py-16 md:py-24" aria-labelledby="fo-what">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
-          <p className={kicker}>What it is</p>
-          <h2 id="fo-what" className="statement mt-2 text-4xl text-ink md:text-6xl">One lot, from protocol to cup.</h2>
-          <p className="mt-3 max-w-[62ch] text-slate">Most green coffee is bought as it happens to be. A Foundry lot is made on purpose: designed with the farm, fermented to a written process, cupped by someone with no stake, and recorded the whole way.</p>
+          <p className={kicker}>The commission</p>
+          <h2 id="fo-what" className="statement mt-2 text-4xl text-ink md:text-6xl">Authored, not sourced.</h2>
+          <p className="mt-3 max-w-[62ch] text-slate">Most green coffee is bought as it happens to be. A Foundry lot is authored: designed with the farm, fermented to a written process, judged by someone with no stake in the result, and recorded throughout. What you hold at the end is not only a coffee. It is a coffee with a provenance you can read.</p>
           <ol className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-3">
             {FEATURES.map(([t, d], i) => (
               <li key={t} className="bg-[var(--parchment)] p-6">
@@ -91,8 +105,8 @@ export default function FoundryOverview() {
       {/* pipeline */}
       <section className="border-b border-[var(--hairline)] py-16 md:py-24" aria-labelledby="fo-pipe">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
-          <p className={kicker}>The pipeline</p>
-          <h2 id="fo-pipe" className="statement mt-2 text-4xl text-ink md:text-6xl">Eight stages, every one on the ledger.</h2>
+          <p className={kicker}>The process</p>
+          <h2 id="fo-pipe" className="statement mt-2 text-4xl text-ink md:text-6xl">Eight stages, each one witnessed.</h2>
           <ol className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] sm:grid-cols-2 lg:grid-cols-4">
             {LOT_STAGES.map((s, i) => (
               <li key={s} className="bg-[var(--parchment)] p-5">
@@ -104,7 +118,7 @@ export default function FoundryOverview() {
             ))}
           </ol>
           <p className="mt-6 max-w-[70ch] text-[15px] text-ink">
-            <b>The cupping gate.</b> A lot passes at {PASS_SCORE} points or more from an independent cupper holding the Cupper Tier 2 credential. A De Novo lot, a process invented for that harvest, needs {PANEL_MIN} cuppers from a credentialed panel. A fail goes back to fermenting as rework and is cupped again as a new round; nothing ships on a fail.
+            <b>The cupping gate.</b> A lot passes at {PASS_SCORE} points or more from an independent cupper holding the Cupper Tier 2 credential. A De Novo lot, a process devised for one harvest, is judged by a panel of at least {PANEL_MIN} credentialed cuppers. A failing lot returns to fermentation for rework and is cupped again as a new round. Nothing ships on a fail.
           </p>
           <p className="mt-3 max-w-[70ch] text-sm text-slate">Minimum lot sizes: House {MOQ_KG.HOUSE} kg, Semi {MOQ_KG.SEMI} kg, De Novo {MOQ_KG["DE NOVO"]} kg.</p>
         </div>
@@ -113,14 +127,11 @@ export default function FoundryOverview() {
       {/* who it's for */}
       <section className="border-b border-[var(--hairline)] py-16 md:py-24" aria-labelledby="fo-who">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
-          <p className={kicker}>Who it's for</p>
-          <h2 id="fo-who" className="statement mt-2 text-4xl text-ink md:text-6xl">Three people, one record.</h2>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {[
-              ["Farmers & processors", "var(--c-farmer)", "Free forever", "Run the Fermentation Lab, publish tank capacity, accept lot requests and answer open calls. You are paid at least the True Price Floor and pay no fee on any of it. Finish the free Track G course to become Qualified."],
-              ["Roasters & distillers", "var(--c-roaster)", `From Roaster Pro ${planPrice("roaster_pro")}/mo`, `Design a recipe, request a lot, post an open call, version the roast and export it to your machine. Verified relationships and De Novo lots come with Roaster Business (${planPrice("roaster_business")}/mo) and up.`],
-              ["Cuppers", "var(--c-consumer)", "Free to qualify", `Earn the Cupper credential free in Learn, then clear Foundry lots as the independent score. You earn the cupper fee: ${usd(CUPPER_FEE_USD.SEMI * 100)} per lot, ${usd(CUPPER_FEE_USD["DE NOVO"] * 100)} for a De Novo panel, less AUCTUM's ${PLATFORM_SHARE_PCT}%.`],
-            ].map(([t, c, p, d]) => (
+          <p className={kicker}>The parties</p>
+          <h2 id="fo-who" className="statement mt-2 text-4xl text-ink md:text-6xl">Five parties, one record.</h2>
+          <p className="mt-3 max-w-[62ch] text-slate">Each party is paid, credited or protected by the same written terms. None of it depends on trust in AUCTUM: the record is public, and the fees below are the fees.</p>
+          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {PARTIES.map(([t, c, p, d]) => (
               <div key={t} className="border-t-2 p-5 pt-4" style={{ borderColor: c }}>
                 <p className="statement text-2xl" style={{ color: c }}>{t}</p>
                 <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate">{p}</p>
@@ -134,8 +145,8 @@ export default function FoundryOverview() {
       {/* finding each other */}
       <section className="border-b border-[var(--hairline)] py-16 md:py-24" aria-labelledby="fo-find">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
-          <p className={kicker}>Finding each other</p>
-          <h2 id="fo-find" className="statement mt-2 text-4xl text-ink md:text-6xl">Three ways to start a lot.</h2>
+          <p className={kicker}>Finding your farm</p>
+          <h2 id="fo-find" className="statement mt-2 text-4xl text-ink md:text-6xl">Three ways to begin.</h2>
           <ul className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-3">
             {ROUTES.map(([t, d]) => (
               <li key={t} className="bg-[var(--parchment)] p-6">
@@ -151,7 +162,7 @@ export default function FoundryOverview() {
       <section className="border-b border-[var(--hairline)] py-16 md:py-24" aria-labelledby="fo-ladder">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
           <p className={kicker}>The credential ladder</p>
-          <h2 id="fo-ladder" className="statement mt-2 text-4xl text-ink md:text-6xl">Earned in lots, not bought.</h2>
+          <h2 id="fo-ladder" className="statement mt-2 text-4xl text-ink md:text-6xl">Earned in lots, never bought.</h2>
           <ol className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] sm:grid-cols-2 lg:grid-cols-4">
             {LADDER_LEVELS.map((l, i) => (
               <li key={l} className="bg-[var(--parchment)] p-5">
@@ -162,7 +173,7 @@ export default function FoundryOverview() {
             ))}
           </ol>
           <p className="mt-6 max-w-[70ch] text-[15px] text-ink">
-            A clean lot reached delivery with no failed cupping round, no dispute and no refund. A level is a badge and a gate on two actions only: Qualified can accept a roaster's request, Proven can accept a De Novo request. It never changes a price, a fee or the order anyone is shown in, and it is not for sale. ({PROVEN_LOTS} clean lots for Proven; a clean lot cupped {PARTNER_SCORE}+ for Partner.)
+            A clean lot is one that reached delivery with no failed cupping round, no dispute and no refund. A level is a badge and a gate on two actions only: Qualified may accept a roaster's request, and Proven may accept a De Novo request. It never changes a price, a fee or the order in which anyone is shown, and it is not for sale. ({PROVEN_LOTS} clean lots for Proven; a clean lot cupped at {PARTNER_SCORE} or above for Partner.)
           </p>
         </div>
       </section>
@@ -171,7 +182,7 @@ export default function FoundryOverview() {
       <section className="border-b border-[var(--hairline)] py-16 md:py-24" aria-labelledby="fo-machine">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
           <p className={kicker}>Roast it on your machine</p>
-          <h2 id="fo-machine" className="statement mt-2 text-4xl text-ink md:text-6xl">Your recipe, in your roaster's format.</h2>
+          <h2 id="fo-machine" className="statement mt-2 text-4xl text-ink md:text-6xl">Your recipe, in your roaster's own format.</h2>
           <ul className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-3">
             {MACHINES.map(([n, ext, st, d]) => (
               <li key={n} className="bg-[var(--parchment)] p-6">
@@ -187,18 +198,19 @@ export default function FoundryOverview() {
       {/* pricing */}
       <section className="border-b border-[var(--hairline)] py-16 md:py-24" aria-labelledby="fo-price">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
-          <p className={kicker}>What it costs</p>
+          <p className={kicker}>The terms</p>
           <h2 id="fo-price" className="statement mt-2 text-4xl text-ink md:text-6xl">Every fee, written down.</h2>
           <dl className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-2">
             {[
               ["Farmers", "$0. No fee on a lot, a request, an application or a payout."],
-              ["Lot fee", `${FUNDING_RULES.feeBps / 100}% of the lot price, paid by the roaster on top. It is never taken out of the farm's price.`],
-              ["Design fee", `${usd(FUNDING_RULES.designFeeCents)} for a designed Foundry recipe. It is credited against your lot if one follows within ${FUNDING_RULES.designFeeWindowDays} days, and kept if not.`],
-              ["Price floor", `A lot can't be priced under the True Price Floor of $3.00/lb (${usd(floorPerKgCents())}/kg).`],
-              ["Cupper fee", `${usd(CUPPER_FEE_USD.SEMI * 100)} for a single cupper, ${usd(CUPPER_FEE_USD["DE NOVO"] * 100)} for a De Novo panel. Paid by the roaster; AUCTUM keeps ${PLATFORM_SHARE_PCT}%, the cupper gets the rest.`],
+              ["Lot fee", `${FUNDING_RULES.feeBps / 100}% of the lot price, paid by the roaster on top. It is never taken from the farm's price.`],
+              ["Design fee", `${usd(FUNDING_RULES.designFeeCents)} for a designed Foundry recipe, credited against your lot if one follows within ${FUNDING_RULES.designFeeWindowDays} days and kept if none does.`],
+              ["Price floor", `No lot may be priced below the True Price Floor of $3.00/lb (${usd(floorPerKgCents())}/kg).`],
+              ["Cupper fee", `${usd(CUPPER_FEE_USD.SEMI * 100)} for a single cupper, ${usd(CUPPER_FEE_USD["DE NOVO"] * 100)} for a De Novo panel. Paid by the roaster; AUCTUM keeps ${PLATFORM_SHARE_PCT}% and the cupper receives the rest.`],
               ["Cup-score bonus", `A bonus on the lot price, paid to the farm: ${FUNDING_RULES.bonusLadder.map((b) => `${b.minScore}+ earns ${b.pct}%`).join(", ")}.`],
-              ["Recipe royalties", `If a recipe's author sets a royalty, the buyer pays it plus ${ROYALTY_SURCHARGE_BPS / 100}% on top. The author keeps 100% of the royalty; AUCTUM keeps the ${ROYALTY_SURCHARGE_BPS / 100}%.`],
-              ["Plans", `Lot requests and the opportunity board are open to roasters on any plan. Verified relationships and De Novo lots need Roaster Business (${planPrice("roaster_business")}/mo) or higher.`],
+              ["Milestone release", `When funding is live, the lot price is held and released to the farm in four steps: ${release}, on acceptance, fermentation, delivery and feedback. The cup-score bonus is paid at feedback.`],
+              ["Recipe royalties", `When a recipe carries a royalty, the buyer pays it plus ${ROYALTY_SURCHARGE_BPS / 100}% on top. The author keeps 100% of the royalty; AUCTUM keeps the ${ROYALTY_SURCHARGE_BPS / 100}%.`],
+              ["Plans", `Lot requests and the opportunity board are open to roasters on any plan. Verified relationships and De Novo lots require Roaster Business (${planPrice("roaster_business")}/mo) or higher.`],
             ].map(([t, d]) => (
               <div key={t} className="bg-[var(--parchment)] p-5">
                 <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-oxblood">{t}</dt>
@@ -209,12 +221,12 @@ export default function FoundryOverview() {
           <div className="mt-8 border border-[var(--hairline)] p-5 md:p-6">
             <p className={kicker}>Worked example · illustrative</p>
             <p className="mt-2 text-[15px] text-ink">
-              A 600 kg Semi lot at $14.00/kg is {usd(example.lotPriceCents)}. The roaster adds the {usd(example.feeCents)} lot fee and the {usd(example.cupperFeeCents)} cupper fee, and takes the {usd(example.designCreditCents)} design credit off:
-              {" "}<b>{usd(example.totalChargeCents)}</b> in all. The farm receives the full {usd(example.lotPriceCents)}, plus any score bonus. The floor for 600 kg is {usd(example.floorCents)}, so the price clears it. The price per kg is always agreed between the roaster and the farm.
+              A 600 kg Semi lot at $14.00/kg comes to {usd(example.lotPriceCents)}. The roaster adds the {usd(example.feeCents)} lot fee and the {usd(example.cupperFeeCents)} cupper fee, and deducts the {usd(example.designCreditCents)} design credit:
+              {" "}<b>{usd(example.totalChargeCents)}</b> in all. The farm receives the full {usd(example.lotPriceCents)}, plus any score bonus. The floor for 600 kg is {usd(example.floorCents)}, so the price clears it. The price per kilogram is always agreed between the roaster and the farm; the figure here is an arithmetic illustration, not a quotation or a benchmark.
             </p>
           </div>
           <p className="mt-6 max-w-[70ch] border-l-2 border-oxblood pl-4 text-[15px] text-ink">
-            <b>Payments are coming soon.</b> Funding a lot through AUCTUM, holding the price and releasing it to the farm in four milestones, is built and being tested but is switched off. Today a lot request records the lot and shows these fees; no money moves through AUCTUM until funding goes live, and this page will say so.
+            <b>Funding is coming soon.</b> Funding a lot through AUCTUM, holding the price and releasing it to the farm in four milestones, is built and under test, but it is switched off. Today a lot request records the lot, its stages and its fees; no money moves through AUCTUM until funding goes live, and this page will say when it does.
           </p>
         </div>
       </section>
@@ -222,11 +234,11 @@ export default function FoundryOverview() {
       {/* CTA */}
       <section className="bg-ink py-16 text-parchment md:py-24" aria-labelledby="fo-cta">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--parchment-deep)]">Ready?</p>
-          <h2 id="fo-cta" className="statement mt-2 text-4xl md:text-6xl">Start your first lot.</h2>
-          <p className="mt-3 max-w-[60ch] text-[var(--parchment-deep)]">Farmers and cuppers join free. Roasters pick a plan. Either way you can read the guide first.</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--parchment-deep)]">By commission</p>
+          <h2 id="fo-cta" className="statement mt-2 text-4xl md:text-6xl">Begin with a written protocol.</h2>
+          <p className="mt-3 max-w-[60ch] text-[var(--parchment-deep)]">Farmers and cuppers join free. Roasters choose a plan. Read the guide first if you would like the whole process set out.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to={signupHref("/app/market?tab=foundry")} className={`${btn} bg-parchment text-ink`}>Sign up free</Link>
+            <Link to={signupHref("/app/market?tab=foundry")} className={`${btn} bg-parchment text-ink`}>Begin a commission</Link>
             <Link to="/pricing" className={`${btn} border border-[var(--parchment-deep)]`}>See all pricing</Link>
             <a href={guide.href} target="_blank" rel="noopener" className={`${btn} border border-[var(--parchment-deep)]`}>Flavor Foundry guide (PDF)</a>
           </div>

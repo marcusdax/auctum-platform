@@ -36,13 +36,13 @@ export function FeeDisclosure({ tier }: { tier: LotTier }) {
   const f = cupperFee(tier);
   return (
     <div className="border border-dashed border-[var(--hairline)] p-3" data-testid="fee-disclosure">
-      <p className={`${mono} text-slate`}>WHAT THIS LOT COSTS · NOTHING IS CHARGED IN THIS RELEASE</p>
+      <p className={`${mono} text-slate`}>WHAT THIS LOT COSTS · FUNDING IS COMING SOON, SO NOTHING IS CHARGED TODAY</p>
       <ul className="mt-2 space-y-1 text-sm text-ink">
         <li>
           Cupper fee: <strong>${f.total}</strong> for {tier === "DE NOVO" ? "a three-seat panel" : "one independent Tier 2 cupper"}, paid by the roaster. AUCTUM keeps{" "}
           <strong>{f.platformPct}%</strong> (${f.platform}) for scheduling and the record; the cupper receives ${f.cupper}.
         </li>
-        <li>Design fee: $900, credited against the lot. Escrow and settlement arrive in a later release; today the lot only records who did what, and when.</li>
+        <li>Design fee: $900, credited against the lot. Funding is coming soon; until then the lot records who did what, and when.</li>
       </ul>
     </div>
   );
@@ -53,7 +53,7 @@ export function LotStrip({ stage, accent }: { stage: AnyStage; accent: string })
   const at = closed ? -1 : stageIndex(stage);
   return (
     <div>
-      <ol className="mt-2 grid grid-cols-8 gap-px border border-[var(--hairline)] bg-[var(--hairline)]" aria-label="Custom lot stages">
+      <ol className="mt-2 grid grid-cols-8 gap-px border border-[var(--hairline)] bg-[var(--hairline)]" aria-label="Lot request stages">
         {LOT_STAGES.map((s, i) => (
           <li
             key={s}
@@ -102,7 +102,7 @@ function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: Far
     setBusy(true);
     try {
       await requestLot({ farmer, protocolVersion: pv, kg: Number(kg), roastTarget: target.trim(), slot: slot || null });
-      setOk("Request sent. The farmer sees the cupper fee before accepting.");
+      setOk("Lot request sent. The farmer sees the cupper fee before accepting.");
       setPv("");
       setFarmer("");
       setSlot("");
@@ -117,8 +117,8 @@ function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: Far
   };
 
   return (
-    <form onSubmit={submit} className="mt-4 space-y-3 border border-[var(--hairline)] p-4" aria-label="Request a custom lot">
-      <p className={`${mono} text-slate`}>REQUEST A CUSTOM LOT · ONE FARMER, ONE PROTOCOL VERSION</p>
+    <form onSubmit={submit} className="mt-4 space-y-3 border border-[var(--hairline)] p-4" aria-label="Commission a Foundry lot">
+      <p className={`${mono} text-slate`}>COMMISSION A FOUNDRY LOT · ONE FARMER, ONE PROTOCOL VERSION</p>
       {options.length === 0 ? (
         <p className="text-sm text-slate">
           You need a saved protocol version first. Save one on the <Link to="/app/biz?tier=roaster&tool=recipe-versioning&tab=flavor-foundry" className="underline" style={{ color: accent }}>Flavor Foundry Process tab</Link>.
@@ -270,7 +270,7 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
           if (a.kind === "decline") return <button key="decline" type="button" disabled={busy} className={btn} style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }} onClick={() => void run(() => closeRequest(lot.id, ""))}>DECLINE</button>;
           if (a.kind === "cancel") return <button key="cancel" type="button" disabled={busy} className={btn} style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }} onClick={() => void run(() => closeRequest(lot.id, ""))}>CANCEL REQUEST</button>;
           if (a.kind === "advance" && a.to && !advanceButtonVisible(a.to, lot.tier, lot.cupping.round, lot.results))
-            return <span key="adv" className={`${mono} text-slate`} data-testid="ship-locked">SHIPPING UNLOCKS WHEN THE CUPPING GATE PASSES</span>;
+            return <span key="adv" className={`${mono} text-slate`} data-testid="ship-locked">SHIPPING OPENS WHEN THE CUPPING GATE PASSES</span>;
           if (a.kind === "advance" && a.to)
             return <button key="adv" type="button" disabled={busy} className={btn} style={{ borderColor: accent, color: accent }} onClick={() => advance(a.to!)}>MARK {STAGE_LABEL[a.to]} →</button>;
           if (a.kind === "feedback")
@@ -293,7 +293,7 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
       {lot.role === "roaster" && !isClosed(lot.stage) && stageIndex(lot.stage) >= 1 && <PayoutPlanPanel lot={lot} payees={[]} />}
       {lot.role === "farmer" && !isClosed(lot.stage) && stageIndex(lot.stage) >= 1 && (
         <p className={`mt-2 ${mono} text-slate`}>
-          <Link to="/app/market?tab=payouts" className="underline" style={{ color: accent }}>SEE THIS LOT'S PAYOUT PLAN AND CHOOSE WHO IS PAID</Link> · NOTHING IS PAID IN THIS RELEASE
+          <Link to="/app/market?tab=payouts" className="underline" style={{ color: accent }}>SEE THIS LOT'S PAYOUT PLAN AND CHOOSE WHO IS PAID</Link> · FUNDING IS COMING SOON; NOTHING IS PAID TODAY
         </p>
       )}
       {!isClosed(lot.stage) && stageIndex(lot.stage) >= 1 && <FundingPanel lotId={lot.id} role={lot.role} kg={lot.kg} accent={accent} />}
@@ -312,7 +312,7 @@ function CuppingQueue({ rows, accent, onChange }: { rows: CuppingQueueRow[]; acc
         either side of the lot.
       </p>
       {rows.length === 0 ? (
-        <p className={`mt-3 border border-dashed border-[var(--hairline)] p-4 ${mono} text-slate`}>NO LOT IS WAITING FOR YOU RIGHT NOW</p>
+        <p className={`mt-3 border border-dashed border-[var(--hairline)] p-4 ${mono} text-slate`}>NO LOT IS AWAITING YOUR SCORE. LOTS APPEAR HERE WHEN THEY REACH CUPPING.</p>
       ) : (
         <ul className="mt-3 space-y-3">
           {rows.map((r) => (
@@ -380,11 +380,11 @@ export default function LotRequestBoard({ accent }: { accent: string }) {
   const { board, queue, farmers, error, reload } = useLotRequests();
   const persona = entitlements.persona;
   return (
-    <section aria-label="Custom lot requests">
-      <h2 className="font-display text-3xl text-ink">Custom lot requests</h2>
+    <section aria-label="Lot requests">
+      <h2 className="font-display text-3xl text-ink">Lot requests</h2>
       <p className="mt-2 max-w-2xl text-sm text-slate">
-        A roaster asks one farmer to ferment a lot to a saved protocol version. The farmer accepts into a Fermentation Lab slot, the lot is fermented and cupped by an independent credentialed cupper, and
-        only a lot that passes ships. Every stage is a ledger entry. This release records the lot and shows the fees; it does not move money.
+        A roaster commissions one farmer to ferment a lot to a saved protocol version. The farmer accepts into a Fermentation Lab slot, the lot is fermented and judged by an independent, credentialed cupper, and
+        only a lot that passes ships. Every stage is a ledger entry. Funding is coming soon: today a lot request records the lot, its stages and its fees, and no money moves through AUCTUM.
       </p>
       <FormError msg={error} />
       {persona === "roaster" && <DirectRequestForm accent={accent} onDone={reload} />}
@@ -392,16 +392,16 @@ export default function LotRequestBoard({ accent }: { accent: string }) {
       <LadderCard accent={accent} persona={persona} />
       {persona === "farmer" && (
         <p className={`mt-3 ${mono} text-slate`}>
-          KEEP YOUR <Link to="/app/biz?tier=farmer&tool=fermentation-lab" className="underline" style={{ color: accent }}>FERMENTATION LAB CALENDAR</Link> OPEN: A ROASTER CAN ONLY ASK YOU WHEN YOU HAVE OPEN CAPACITY.
+          KEEP YOUR <Link to="/app/biz?tier=farmer&tool=fermentation-lab" className="underline" style={{ color: accent }}>FERMENTATION LAB CALENDAR</Link> CURRENT: ROASTERS COMMISSION FROM OPEN CAPACITY, EXCEPT DIRECT REQUESTS FROM A VERIFIED RELATIONSHIP.
         </p>
       )}
       <div className="mt-8">
-        <h3 className="font-display text-2xl text-ink">Your requests</h3>
+        <h3 className="font-display text-2xl text-ink">Your lot requests</h3>
         {board == null ? (
-          <p className={`mt-2 ${mono} text-slate`}>READING YOUR REQUESTS…</p>
+          <p className={`mt-2 ${mono} text-slate`}>READING YOUR LOT REQUESTS…</p>
         ) : board.length === 0 ? (
           <p className={`mt-3 border border-dashed border-[var(--hairline)] p-4 ${mono} text-slate`}>
-            {persona === "roaster" ? "NO REQUEST YET — SEND YOUR FIRST ABOVE" : "NO REQUEST HAS COME IN YET"}
+            {persona === "roaster" ? "NO LOT REQUESTS YET. COMMISSION YOUR FIRST ABOVE." : "NO LOT REQUESTS YET. THEY APPEAR HERE WHEN A ROASTER COMMISSIONS YOUR FARM."}
           </p>
         ) : (
           <>
@@ -412,7 +412,7 @@ export default function LotRequestBoard({ accent }: { accent: string }) {
             </ul>
             {board.some((l) => l.stage === "cancelled") && (
               <details className="mt-4" data-testid="cancelled-requests">
-                <summary className={`cursor-pointer ${mono} text-slate`}>CANCELLED REQUESTS ({board.filter((l) => l.stage === "cancelled").length}) — KEPT FOR THE RECORD</summary>
+                <summary className={`cursor-pointer ${mono} text-slate`}>CANCELED LOT REQUESTS ({board.filter((l) => l.stage === "cancelled").length}) — KEPT ON THE RECORD</summary>
                 <ul className="mt-3 space-y-3">
                   {board.filter((l) => l.stage === "cancelled").map((l) => (
                     <LotCard key={l.id} lot={l} accent={accent} onChange={reload} />

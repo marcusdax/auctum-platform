@@ -34,8 +34,8 @@ export function gateCopyFor(pathname: string): GateCopy {
   if (p.startsWith("/app/funnel")) return { title: "Sales funnel board", what: "See your attract → capture → nurture → convert → retain → referral numbers from your own records, with the tool that moves each stage." };
   if (p.startsWith("/app/circle")) return { title: "Circle console", what: "Start and run your circle: share one link or QR, see who joined, run the monthly house box and track referral credit." };
   if (p.startsWith("/app/settings")) return { title: "Settings", what: "Your business profile, map visibility, notifications, connected accounts and billing." };
-  if (p.startsWith("/app/admin")) return { title: "Admin console", what: "Platform administration for Auctum staff." };
-  return { title: "Your Auctum workspace", what: "Your Today page, tools and records — set up for your persona as soon as you sign in." };
+  if (p.startsWith("/app/admin")) return { title: "Admin console", what: "Platform administration for AUCTUM staff." };
+  return { title: "Your AUCTUM workspace", what: "Your Today page, tools and records — set up for your persona as soon as you sign in." };
 }
 
 /**

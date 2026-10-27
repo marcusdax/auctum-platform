@@ -210,7 +210,7 @@ function CompositionCard({ c, accent, onJoined }: { c: Composition; accent: stri
       <p className="mt-1 text-[11px] text-slate">Pools to the {c.tier} minimum ({TIERS[c.tier].minimum}). Scenario pricing; binding price is confirmed when the pool fills.</p>
 
       {c.example && <p className="mt-2 text-[11px] text-slate">Shows how a pool card works. It takes no commitments; real pools appear here when a roaster shares one from Flavor Foundry.</p>}
-      {open && !c.example && <JoinPanel c={c} accent={accent} onJoined={(kg, share, ok) => onJoined(c.id, kg, `${kg} KG (${share} KG SHARES) COMMITTED${ok ? " ✓" : " — HELD ON THIS DEVICE UNTIL THE MIGRATION IS APPLIED"}`)} />}
+      {open && !c.example && <JoinPanel c={c} accent={accent} onJoined={(kg, share, ok) => onJoined(c.id, kg, `${kg} KG (${share} KG SHARES) COMMITTED${ok ? " ✓" : " — HELD ON THIS DEVICE UNTIL IT CAN BE SAVED"}`)} />}
     </article>
   );
 }

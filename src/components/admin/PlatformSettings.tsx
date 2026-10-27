@@ -258,7 +258,7 @@ function Operations({ s, demo, keys, queues }: { s: Json; demo: Record<string, n
         </div>
         <div className="border border-[var(--hairline)] p-3 md:col-span-2">
           <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">FLAVOR FOUNDRY QUEUES</p>
-          <p className="mt-1 text-sm text-slate">Verified-relationship checks appear in <Link to="/app/market?tab=partners" className="underline">Market → Partners</Link> for admins. Lot disputes and refunds are handled from the lot's own card; while funding is off nothing is charged, so nothing can need a refund.</p>
+          <p className="mt-1 text-sm text-slate">Verified-relationship checks appear in <Link to="/app/market?tab=partners" className="underline">Market → Relationships</Link> for admins. Lot disputes and refunds are handled from the lot's own card; while funding is off nothing is charged, so nothing can need a refund.</p>
         </div>
       </div>
     </Card>

@@ -493,7 +493,7 @@ function IncomeGuaranteeTool() {
 /* ================================================================== */
 /* 3 — LEARN CATALOG                                                    */
 /* The same curriculum the Learn page teaches (src/lib/education):      */
-/* six tracks, their real modules, server-recorded progress. Enrolment  */
+/* six tracks, their real modules, server-recorded progress. Enrollment  */
 /* goes through edu_enroll; each module opens on the Learn page.        */
 /* ================================================================== */
 
@@ -522,7 +522,7 @@ function LearnCatalogTool() {
         FREE EDUCATION — {edu.catalog.length} TRACKS · {edu.catalog.reduce((n, c) => n + c.modules.length, 0)} MODULES · VIETNAMESE-FIRST FOR TRACK D
       </p>
       <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-        {edu.mode === "live" ? "LIVE — PROGRESS AND GRADES FROM THE SERVER" : "BUNDLED CATALOG — ENROLMENT OPENS ONCE THE EDUCATION MIGRATION IS APPLIED"}
+        {edu.mode === "live" ? "LIVE — PROGRESS AND GRADES FROM THE SERVER" : "BUNDLED CATALOG — ENROLLMENT OPENS SOON"}
       </p>
       {edu.catalog.map((c) => {
         const lessons = c.modules.flatMap((m) => m.lessons);

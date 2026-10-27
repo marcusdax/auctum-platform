@@ -52,7 +52,7 @@ export default function Paywall({ feature, tier, title, accent = "var(--oxblood)
             <p className="text-xs leading-relaxed text-slate">{p.blurb}</p>
             {!user ? (
               <Link to={`/account?mode=signup&persona=${tier}&plan=${p.code}`} className="mt-auto border px-3 py-2 text-center font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
-                CREATE ACCOUNT & SUBSCRIBE →
+                SIGN UP & SUBSCRIBE →
               </Link>
             ) : hasTierPlan ? (
               <button type="button" onClick={() => void manage()} disabled={busy !== null} className="mt-auto border px-3 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40" style={{ borderColor: accent, color: accent }}>

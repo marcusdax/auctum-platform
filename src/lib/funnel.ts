@@ -110,11 +110,11 @@ export const PERSONA_TOOLS: Record<PersonaTier, StageTool[]> = {
   ],
   consumer: [
     { stage: "attract", title: "Share a scan", detail: "Share the story behind a cup.", to: "/app/feed" },
-    { stage: "capture", title: "Public profile", detail: "Your page on Auctum.", to: "/app/settings" },
+    { stage: "capture", title: "Public profile", detail: "Your page on AUCTUM.", to: "/app/settings" },
     { stage: "nurture", title: "Learn", detail: "Earn cupper certification free.", to: "/app/learn" },
     { stage: "convert", title: "Community Compositions", detail: "Invite friends into a composition.", to: "/app/market" },
     { stage: "retain", title: "Follow roasters & shops", detail: "Stay close to coffee you trust.", to: "/app/feed" },
-    { stage: "referral", title: "Referral link", detail: "Share Auctum with friends.", to: "/app/funnel?stage=referral&tier=consumer" },
+    { stage: "referral", title: "Referral link", detail: "Share AUCTUM with friends.", to: "/app/funnel?stage=referral&tier=consumer" },
   ],
 };
 

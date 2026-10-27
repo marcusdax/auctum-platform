@@ -787,7 +787,7 @@ export default function ScanPage() {
             AUCTUM AUTOPSY
           </span>
         </span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO LOGIN NEEDED</span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO SIGN-IN NEEDED</span>
       </div>
 
       {/* a shared ?ref= link lands here: let the new customer claim it */}

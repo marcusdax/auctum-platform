@@ -8,7 +8,7 @@ import { imageUrl, initials, type MemberCard } from "@/lib/social/api";
 const PERSONA_DOT: Record<string, string> = { farmer: "#5f7a3a", roaster: "#8a4b2a", shop: "#2f5d73", consumer: "#7a4f8a" };
 
 export function Avatar({ who, size = 36 }: { who: Pick<MemberCard, "name" | "avatar" | "persona"> | null | undefined; size?: number }) {
-  const name = who?.name ?? "Auctum member";
+  const name = who?.name ?? "AUCTUM member";
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
       {who?.avatar ? (

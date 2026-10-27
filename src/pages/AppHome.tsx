@@ -107,7 +107,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
     { label: "LOG HARVEST", icon: Sprout, to: "/app/biz?tool=harvest-log" },
     { label: "PLOT MAP", icon: Map, to: "/app/biz?tool=plot-map" },
     { label: "PRICE CHECK", icon: CloudUpload, to: "/app/biz?tool=price-benchmark" },
-    { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST LOGIN", to: "/app/learn?first=1" },
+    { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST SIGN-IN", to: "/app/learn?first=1" },
   ];
 
   /* floor tracker geometry — scale $2.50 … $4.50 */
@@ -755,7 +755,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
             </span>
           </Link>
           <p className="mt-4 text-center font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-            AUCTUM AUTOPSY — NO LOGIN NEEDED TO SCAN. ALREADY SCANNED? ENTER A LOT ID.
+            AUCTUM AUTOPSY — NO SIGN-IN NEEDED TO SCAN. ALREADY SCANNED? ENTER A LOT ID.
           </p>
         </div>
       </Block>

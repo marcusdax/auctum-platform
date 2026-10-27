@@ -73,7 +73,7 @@ function BoxContents({ door }: { door: Door }) {
         {founding && <p className="mt-1 text-sm text-slate">{founding}</p>}
         <p className="mt-4 bg-[var(--parchment-deep)]/50 p-3 text-[15px] text-ink" style={{ borderLeft: `3px solid ${i.color}` }}><b>Why it pays: </b>{i.why}</p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link to={signupHref(door)} className={`${btn} text-parchment`} style={{ background: i.color }}>Start as {i.name}</Link>
+          <Link to={signupHref(door)} className={`${btn} text-parchment`} style={{ background: i.color }}>Sign up as {i.name}</Link>
           <a href={`/guides/${door}.pdf`} target="_blank" rel="noopener" className={`${btn} border border-[var(--hairline)] text-ink`}>{i.name} guide (PDF)</a>
         </div>
       </div>
@@ -116,7 +116,7 @@ const FLOW = [
   { k: "Farm", c: "var(--c-farmer)", t: "Logs the harvest and lists the lot — paid at least the $3.00/lb floor." },
   { k: "Roastery", c: "var(--c-roaster)", t: "Verifies the lot, versions the roast, and carries its proof forward." },
   { k: "Café", c: "var(--c-shop)", t: "Buys verified, prints a table QR, keeps margin and regulars in one place." },
-  { k: "Cup", c: "var(--c-consumer)", t: "Scans the QR and sees the whole story — no login needed." },
+  { k: "Cup", c: "var(--c-consumer)", t: "Scans the QR and sees the whole story — no sign-in needed." },
 ];
 const LINKS = [
   ["Marketplace", "lots and orders move between boxes"],

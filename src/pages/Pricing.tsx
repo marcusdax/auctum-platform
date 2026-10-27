@@ -34,8 +34,8 @@ function Header() {
           viewport={{ once: true }}
           transition={{ duration: 0.7, delay: 0.4, ease: EASE }}
         >
-          Auctum earns a subscription and a small marketplace fee on settled card trade, paid by the seller. Flavor Foundry lots have
-          their own fees, set out in full below. It does not
+          AUCTUM earns a subscription and a small marketplace fee on settled card trade, paid by the seller. Flavor Foundry, the private-commission service for custom lots, has
+          its own fees, set out in full below. AUCTUM does not
           sell your attention, and it does not sell rank. Verification cannot be bought; it can only be written.
         </motion.p>
       </div>
@@ -406,12 +406,12 @@ const FAQ: [string, string][] = [
   ],
   ["Do you sell ads or placement?", "NO. RANK IS WRITTEN BY EVIDENCE, NOT BOUGHT."],
   [
-    "What do Flavor Foundry lots cost?",
-    "FARMERS PAY NOTHING. THE ROASTER PAYS THE LOT PRICE PLUS A 5% FEE, A $900 DESIGN FEE CREDITED TO THE LOT, AND THE CUPPER FEE ($75, OR $300 FOR A DE NOVO PANEL; AUCTUM KEEPS 20% OF IT). PAYMENTS THROUGH AUCTUM ARE COMING SOON.",
+    "What does a Flavor Foundry commission cost?",
+    "FARMERS PAY NOTHING. THE ROASTER PAYS THE LOT PRICE PLUS A 5% FEE, A $900 DESIGN FEE CREDITED TO THE LOT, AND THE CUPPER FEE ($75, OR $300 FOR A DE NOVO PANEL; AUCTUM KEEPS 20% OF IT). THE FARM RECEIVES THE FULL LOT PRICE, AT LEAST $3.00/LB, PLUS ANY CUP-SCORE BONUS. FUNDING THROUGH AUCTUM IS COMING SOON.",
   ],
   [
-    "What is not in this release?",
-    "EUDR OFFICER TOOLING, EXPORTER/IMPORTER CONSOLES, ENTERPRISE COMPLIANCE — NOT IN THIS RELEASE.",
+    "What is not available yet?",
+    "EUDR OFFICER TOOLING, EXPORTER/IMPORTER CONSOLES, ENTERPRISE COMPLIANCE — NOT AVAILABLE YET.",
   ],
 ];
 
@@ -505,16 +505,19 @@ function FoundryBand() {
   return (
     <section className="border-b border-[var(--hairline)]" aria-label="Flavor Foundry fees">
       <div className="mx-auto max-w-[1296px] px-4 py-12 md:px-8">
-        <p className="kicker">FLAVOR FOUNDRY · LOT FEES</p>
-        <h2 className="mt-2 font-display text-2xl text-ink md:text-3xl">Custom lots: farmers pay nothing, and every fee is written down.</h2>
+        <p className="kicker">FLAVOR FOUNDRY · COMMISSION TERMS</p>
+        <h2 className="mt-2 font-display text-2xl text-ink md:text-3xl">A Foundry commission is priced in the open: farmers pay nothing, and every fee is written down.</h2>
         <dl className="mt-6 grid gap-x-8 md:grid-cols-2">
           {[
             ["Lot fee", `${FUNDING_RULES.feeBps / 100}% of the lot price, paid by the roaster on top`],
             ["Design fee", `$${FUNDING_RULES.designFeeCents / 100}, credited to the lot (kept if no lot within ${FUNDING_RULES.designFeeWindowDays} days)`],
             ["Cupper fee", `$${CUPPER_FEE_USD.SEMI} or $${CUPPER_FEE_USD["DE NOVO"]} for a De Novo panel; AUCTUM keeps ${PLATFORM_SHARE_PCT}%`],
-            ["Recipe royalty", `Buyer pays the royalty +${ROYALTY_SURCHARGE_BPS / 100}%; the author keeps 100%`],
+            ["Recipe royalty", `Buyer pays the royalty plus ${ROYALTY_SURCHARGE_BPS / 100}%; the author keeps 100%`],
             ["Price floor", "$3.00/lb minimum on every lot"],
-            ["Funding", "Payments through AUCTUM are coming soon; switched off today"],
+            ["Cup-score bonus", FUNDING_RULES.bonusLadder.map((b) => `${b.minScore}+ earns ${b.pct}%`).join(", ") + ", paid to the farm"],
+            ["Milestone release", FUNDING_RULES.milestones.map((m) => `${m.pct}%`).join(" / ") + " to the farm across the lot"],
+            ["Independent QC", "A Tier 2 cupper clears every lot; a De Novo lot needs a panel"],
+            ["Funding", "Coming soon; built and under test, switched off today"],
           ].map(([k, v]) => (
             <div key={k} className="flex items-baseline justify-between gap-4 border-b border-[var(--hairline)] py-2">
               <dt className="text-ink">{k}</dt>
@@ -522,7 +525,7 @@ function FoundryBand() {
             </div>
           ))}
         </dl>
-        <div className="mt-6"><GhostButton to="/foundry">HOW FLAVOR FOUNDRY WORKS</GhostButton></div>
+        <div className="mt-6"><GhostButton to="/foundry">READ THE FLAVOR FOUNDRY OVERVIEW</GhostButton></div>
       </div>
     </section>
   );
