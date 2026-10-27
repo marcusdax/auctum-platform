@@ -32,9 +32,10 @@ import PayButton from "@/components/payments/PayButton";
 import { CommunityCompositions } from "@/components/foundry/CommunityCompositions";
 import { CustomLotPipeline, GroupSellBoard } from "@/components/foundry/CustomLots";
 import LotRequestBoard from "@/components/foundry/LotRequests";
+import RelationshipsBoard from "@/components/foundry/Relationships";
 import PayeeSetup from "@/components/foundry/PayeeSetup";
 
-type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "community" | "groupsell" | "requests" | "payouts" | "brave" | "rfq" | "orders" | "map";
+type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "community" | "groupsell" | "requests" | "partners" | "payouts" | "brave" | "rfq" | "orders" | "map";
 
 const TABS: [TabKey, string][] = [
   ["lots", "LOTS"],
@@ -45,6 +46,7 @@ const TABS: [TabKey, string][] = [
   ["community", "COMMUNITY COMPOSITIONS"],
   ["groupsell", "CUSTOM LOT SELLS"],
   ["requests", "LOT REQUESTS"],
+  ["partners", "PARTNERS"],
   ["payouts", "GET PAID"],
   ["brave", "BRAVE FEW"],
   ["rfq", "BUYER REQUESTS"],
@@ -1317,6 +1319,7 @@ export default function Market() {
         {tab === "products" && <NetworkCatalog accent={accent} />}
         {tab === "groupsell" && <GroupSellBoard accent={accent} />}
         {tab === "requests" && <LotRequestBoard accent={accent} />}
+        {tab === "partners" && <RelationshipsBoard accent={accent} />}
         {tab === "payouts" && <PayeeSetup accent={accent} />}
         {tab === "orders" && <BuyerOrders accent={accent} />}
         {tab === "orders" && (

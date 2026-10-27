@@ -67,7 +67,10 @@ const SHOP_TOOLS = tools(
 /** Shop Business adds the marketing-automation layer inside Customer Feed. */
 export const SHOP_BUSINESS_FEATURES = ["shop:campaigns", "shop:automations", "shop:crm", "locations:multi"];
 const SHOP_BUSINESS = [...SHOP_TOOLS, "biz:orders", "biz:products", ...SHOP_BUSINESS_FEATURES, "biz:crm", "biz:campaigns", "biz:automations"];
-const ROASTER_BUSINESS = [...ROASTER_PRO_TOOLS, "tool:compliance-license", "seats:multi", ...ROASTER_PRO_BIZ, "biz:campaigns", "biz:automations"];
+/** Flavor Foundry Phase 6: verified farmer-roaster relationships and De Novo lots are bundled into Roaster Business ($199) and up. Farmers are always free. */
+export const FOUNDRY_FEATURES = { verifiedRelationships: "foundry:verified-relationships", deNovo: "foundry:de-novo" } as const;
+const FOUNDRY_BUSINESS = [FOUNDRY_FEATURES.verifiedRelationships, FOUNDRY_FEATURES.deNovo];
+const ROASTER_BUSINESS = [...ROASTER_PRO_TOOLS, "tool:compliance-license", "seats:multi", ...ROASTER_PRO_BIZ, "biz:campaigns", "biz:automations", ...FOUNDRY_BUSINESS];
 /** Scale = Business + multi-seat and multi-location (SPEC §5.1). */
 const SCALE_EXTRAS = ["seats:multi", "locations:multi"];
 const uniq = (xs: string[]) => [...new Set(xs)];
@@ -108,7 +111,7 @@ export const PLANS: Plan[] = [
     amount_cents: 19900,
     interval: "month",
     rank: 2,
-    blurb: "Everything in Pro + email campaigns and automations, License Compliance (distillers), multi-seat.",
+    blurb: "Everything in Pro + email campaigns and automations, License Compliance (distillers), multi-seat, verified farmer relationships with direct lot requests, and De Novo lots.",
     features: [...ROASTER_BUSINESS, ...FUNNEL_BUSINESS],
   },
   {

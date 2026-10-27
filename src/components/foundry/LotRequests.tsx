@@ -9,6 +9,9 @@ import { Link } from "react-router-dom";
 import { FundingPanel } from "@/components/foundry/LotFunding";
 import { PayoutPlanPanel } from "@/components/foundry/PayeeSetup";
 import { useAuth } from "@/lib/auth";
+import Paywall from "@/components/billing/Paywall";
+import { DirectRequestForm, VerifiedBadge } from "@/components/foundry/Relationships";
+import { FEATURE_DE_NOVO, openRequestPlanRefusal } from "@/lib/relationships";
 import { Field, FormError, SelectInput, TextInput } from "@/components/primitives/biztools";
 import { useProtocolData } from "@/components/foundry/protocolData";
 import { useLabSlots } from "@/lib/labSlotsData";
@@ -66,6 +69,7 @@ export function LotStrip({ stage, accent }: { stage: AnyStage; accent: string })
 }
 
 function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: FarmerOption[]; onDone: () => void }) {
+  const { can } = useAuth();
   const { protocols, pversions } = useProtocolData();
   const [pv, setPv] = useState("");
   const [farmer, setFarmer] = useState("");
@@ -83,6 +87,7 @@ function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: Far
   const chosen = options.find((o) => o.v.id === pv);
   const tier = lotTier(chosen?.v.tier);
   const f = farmers.find((x) => x.id === farmer);
+  const deNovoLocked = tier === "DE NOVO" && !can(FEATURE_DE_NOVO);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +95,8 @@ function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: Far
     setOk(null);
     const refusal = requestRefusal({ kg: Number(kg), tier, roastTarget: target, farmerId: farmer || null, protocolVersionId: pv || null });
     if (refusal) return setErr(refusal);
+    const planGate = openRequestPlanRefusal(tier, can);
+    if (planGate) return setErr(planGate);
     setBusy(true);
     try {
       await requestLot({ farmer, protocolVersion: pv, kg: Number(kg), roastTarget: target.trim(), slot: slot || null });
@@ -151,8 +158,9 @@ function RequestForm({ accent, farmers, onDone }: { accent: string; farmers: Far
         </div>
       )}
       {options.length > 0 && <FeeDisclosure tier={tier} />}
+      {deNovoLocked && <Paywall feature={FEATURE_DE_NOVO} tier="roaster" title="De Novo lots" accent={accent} />}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy || options.length === 0} className={btn} style={{ borderColor: accent, color: accent }}>
+        <button type="submit" disabled={busy || options.length === 0 || deNovoLocked} className={btn} style={{ borderColor: accent, color: accent }}>
           {busy ? "SENDING…" : "SEND REQUEST →"}
         </button>
         <FormError msg={err} />
@@ -205,6 +213,12 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
     <li className="border border-[var(--hairline)] p-3" data-testid="lot-request">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4 className="font-display text-lg text-ink">{lot.title}</h4>
+        {(lot.direct || lot.verifiedRelationship) && (
+          <span className="flex flex-wrap items-center gap-2" data-testid="lot-relationship-marks">
+            {lot.direct && <span className={`border border-[var(--hairline)] px-2 py-0.5 ${mono} text-slate`}>DIRECT REQUEST</span>}
+            {lot.verifiedRelationship && <VerifiedBadge accent={accent} />}
+          </span>
+        )}
         <span className={`${mono} text-slate`}>{lot.tier} · {lot.role === "farmer" ? `FOR ${lot.roaster}` : `FROM ${lot.farmer}`} · YOU ARE THE {lot.role.toUpperCase()}</span>
       </div>
       <p className="mt-1 text-sm text-slate">
@@ -357,6 +371,7 @@ export default function LotRequestBoard({ accent }: { accent: string }) {
         only a lot that passes ships. Every stage is a ledger entry. This release records the lot and shows the fees; it does not move money.
       </p>
       <FormError msg={error} />
+      {persona === "roaster" && <DirectRequestForm accent={accent} onDone={reload} />}
       {persona === "roaster" && <RequestForm accent={accent} farmers={farmers} onDone={reload} />}
       {persona === "farmer" && (
         <p className={`mt-3 ${mono} text-slate`}>

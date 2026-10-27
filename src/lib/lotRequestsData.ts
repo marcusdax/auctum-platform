@@ -23,6 +23,10 @@ export interface BoardLot {
   results: (CuppingResult & { at: string })[];
   feedbackScore: number | null;
   feedbackNote: string | null;
+  /** Phase 6: sent straight to a verified partner, skipping open capacity. */
+  direct: boolean;
+  /** Phase 6: the pair has an admin-verified relationship right now (shown as a badge on the card). */
+  verifiedRelationship: boolean;
   createdAt: string;
   updatedAt: string;
 }
