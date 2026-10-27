@@ -182,6 +182,26 @@ export type ModeKey = (typeof MODES)[number]["key"];
 /** Community Compositions: below the minimum, buy a share of a pooled engineered lot. */
 export const COMMUNITY_SHARE_KG = [25, 50] as const;
 
+/** The platform fee on recipe royalties (decided by Marcus, 2026-10-27): the buyer pays the royalty PLUS 15% on top, the
+ *  author keeps 100% of the royalty, and AUCTUM keeps the 15%. It is shown to the buyer as its own line at the quote and on the
+ *  invoice, never netted out of the author's share. Whole-dollar amounts here (the estimator); the funding rules use cents. */
+export const ROYALTY_SURCHARGE_BPS = 1500;
+
+export interface RoyaltySplit {
+  /** what the author receives: 100% of the royalty */
+  author: number;
+  /** AUCTUM's disclosed platform fee, on top of the royalty */
+  platformFee: number;
+  /** what the buyer pays for the royalty line: author + platformFee */
+  buyerPays: number;
+}
+
+export function royaltySplit(royalty: number): RoyaltySplit {
+  const author = Math.max(0, Math.round(royalty));
+  const platformFee = Math.round((author * ROYALTY_SURCHARGE_BPS) / 10_000);
+  return { author, platformFee, buyerPays: author + platformFee };
+}
+
 export interface Quote {
   mode: ModeKey;
   kg: number;
@@ -189,7 +209,10 @@ export interface Quote {
   basePerKg: number;
   upliftPerKg: number;
   designFee: number;
+  /** the author's royalty (100% goes to the author) */
   royalty: number;
+  /** the 15% AUCTUM platform fee on the royalty, paid by the buyer on top */
+  royaltyFee: number;
   ipPackage: number;
   verification: number;
   total: number;
@@ -199,7 +222,7 @@ export interface Quote {
 }
 
 /** Scenario pricing scaled from the menu's 600 lb Accent example (≈$6.50/lb uplift ≈ $14.33/kg, $900 design fee
- *  credited, $540 royalty, $450 IP package, $350 verification). Base green defaults to the $5.70/lb ≈ $12.57/kg
+ *  credited, $540 royalty + 15% platform fee on it, $450 IP package, $350 verification). Base green defaults to the $5.70/lb ≈ $12.57/kg
  *  verified farmgate. Planning numbers, not a price list — the UI says so. */
 export function quote(mode: ModeKey, kg: number, tier: Prediction["tier"], basePerKg = 12.57): Quote {
   const m = MODES.find((x) => x.key === mode) ?? MODES[0];
@@ -210,9 +233,10 @@ export function quote(mode: ModeKey, kg: number, tier: Prediction["tier"], baseP
   const royalty = Math.round(1.98 * lots * tierMul);
   const ipPackage = 450;
   const verification = 350;
-  const total = Math.round(lots * (basePerKg + upliftPerKg) + royalty + ipPackage + verification); // design fee is credited against the lot
+  const royaltyFee = royaltySplit(royalty).platformFee;
+  const total = Math.round(lots * (basePerKg + upliftPerKg) + royalty + royaltyFee + ipPackage + verification); // design fee is credited against the lot
   const t = TIERS[tier];
-  return { mode: m.key, kg: lots, moqKg: t.moqKg, basePerKg, upliftPerKg, designFee, royalty, ipPackage, verification, total, perKg: lots ? Number((total / lots).toFixed(2)) : 0, lead: t.lead, belowMoq: lots < t.moqKg };
+  return { mode: m.key, kg: lots, moqKg: t.moqKg, basePerKg, upliftPerKg, designFee, royalty, royaltyFee, ipPackage, verification, total, perKg: lots ? Number((total / lots).toFixed(2)) : 0, lead: t.lead, belowMoq: lots < t.moqKg };
 }
 
 /* ------------------------------------------------------------------ */
