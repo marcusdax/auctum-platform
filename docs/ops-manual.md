@@ -542,6 +542,15 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 - Known limit: deleting an `auth.users` row that has custom-lot events is blocked by the append-only guard on `custom_lot_events` (unchanged from Phase 3). `relationship_events` rows cascade with their relationship.
 - Validation run before the PR (rolled back, prod untouched): both parties must confirm; only an admin verifies and only after both confirmed; evidence required; a stranger cannot read or act; the one-live-pair index; decline, withdraw and revoke paths; a Pro roaster is refused (invite, accept, direct request) with the plan message while a Business roaster and every farmer pass; a downgraded roaster loses the gated actions and keeps leaving; De Novo trigger blocks a Pro roaster and lets Semi and House through; a direct request creates a normal request with `direct_request` true and the same fee snapshot; the board puts it first with `verifiedRelationship`; the public badge shows verified pairs only; internal helpers have 0 grants to anon, authenticated or PUBLIC; `request_custom_lot` behaves exactly as before.
 
+### Credential ladder (Phase 8)
+
+- What it is: farmer levels **Listed, Qualified, Proven, Partner**, earned from Track G (Fermentation Operator credential) and the farmer's clean-lot record. Full rules, thresholds and limits: `docs/credential-ladder.md`.
+- It gates two actions in the database (`accept_custom_lot`): any request needs Qualified, a DE NOVO request needs Proven. It also gates `fermenting → qc_cupping` on signed fermentation QC checks. It never changes a fee or a price.
+- **Support:** a farmer who "cannot accept" is almost always Listed: check Learn Track G completion, then the Fermentation Operator credential state in the admin credentials view (lapsed after 365 days, renew by the refresher). `select public.ladder_level('<user uuid>')` is not callable from the client; as an admin use the SQL editor: `select * from farmer_track_record where farmer_id = '<uuid>'` for the counts.
+- **Adjusting thresholds:** `ladder_proven_lots()`, `ladder_partner_score()`, `ladder_partner_lots()` are one-line SQL functions; change them in a migration and the constants in `src/lib/ladder.ts` (the parity test will fail until both agree). Run `select public.ladder_sync(user_id) from accounts where persona_tier = 'farmer'` afterwards to refresh derived credentials.
+- **Certifying a demo or staff account:** insert through `edu_issue_or_renew(user, 'FERMENT_OPERATOR', …)` so the event log records who and why; do not insert into `edu_credentials` directly.
+- Known issue: admin Hide on a QC check is refused by the append-only trigger (pre-existing, not changed here).
+
 ### Croaster
 - Browser-only (Web Bluetooth, service `1cc9b045-a6e9-4bd5-b874-07d4f2d57843`). Nothing is stored until the roaster chains a version into `recipe_versions` (RLS applies as for Artisan import).
 

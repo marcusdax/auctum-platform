@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import type { AcceptCheck, LadderLevel, QcState } from "@/lib/ladder";
 import { lotRequestError, type AnyStage, type CuppingResult, type CuppingState, type LotRole, type LotTier } from "@/lib/lotRequests";
 
 export interface BoardLot {
@@ -27,12 +28,18 @@ export interface BoardLot {
   direct: boolean;
   /** Phase 6: the pair has an admin-verified relationship right now (shown as a badge on the card). */
   verifiedRelationship: boolean;
+  /** Phase 8: the farmer's ladder level, and (for the farmer, on a lot still requested) whether they may accept it. */
+  farmerLevel?: LadderLevel;
+  acceptCheck?: AcceptCheck | null;
+  /** Phase 8: fermentation QC checks on file for a lot that has not shipped. */
+  qc?: QcState | null;
   createdAt: string;
   updatedAt: string;
 }
 export interface FarmerOption {
   id: string;
   name: string;
+  level?: LadderLevel;
   slots: { id: string; starts_on: string; ends_on: string; free_kg: number }[];
 }
 export interface CuppingQueueRow {

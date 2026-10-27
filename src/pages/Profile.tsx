@@ -16,6 +16,7 @@ import { ProducerShopfront } from "@/components/oss/CycleOps";
 import { SellerProducts } from "@/components/business/BusinessSuite";
 import ProfileLinks from "@/components/ProfileLinks";
 import { ProfileVerifiedPartners } from "@/components/foundry/Relationships";
+import { ProfileLadderBadge } from "@/components/foundry/Ladder";
 import AffiliateLinksBlock from "@/components/AffiliateLinksBlock";
 import { LocationLink } from "@/components/map/Location";
 import DemoPill from "@/components/app/DemoPill";
@@ -337,6 +338,7 @@ export default function ProfilePage() {
               </p>
             )}
             <ProfileLinks profileId={profile.id} />
+            <ProfileLadderBadge profileId={profile.id} />
             <ProfileVerifiedPartners profileId={profile.id} persona={profile.persona_tier} />
             <AffiliateLinksBlock profileId={profile.id} />
 
