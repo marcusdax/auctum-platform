@@ -15,6 +15,7 @@ import {
 } from "@/lib/admin";
 import type { CheckItem, ModerationQueue } from "@/lib/admin";
 import { AdminBoxes } from "@/components/circles/HouseBox";
+import PlatformSettings from "@/components/admin/PlatformSettings";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -640,6 +641,7 @@ export default function Admin() {
             <button key={id} className={btn} aria-pressed={section === id} onClick={() => setParams({ section: id }, { replace: true })}>{label}</button>
           ))}
         </nav>
+        {section === "settings" && <PlatformSettings />}
         {section === "curriculum" && <Curriculum />}
         {section === "partners" && <Partners />}
         {section === "circles" && <Circles />}

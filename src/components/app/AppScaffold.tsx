@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import AppNav, { PillarWatermark } from "@/components/AppNav";
 import WaxSeal from "@/components/WaxSeal";
 import PersonaSwitcher from "@/components/app/PersonaSwitcher";
+import ViewAsBanner from "@/components/app/ViewAsBanner";
 import { usePersona, TIER_COLORS } from "@/components/app/persona";
 
 type Primitive = "feed" | "trust" | "biz" | "market" | "learn" | "funnel";
@@ -44,6 +45,7 @@ export default function AppScaffold({
         className="pb-20 md:pb-0 md:pl-[72px]"
         style={{ ["--tier-accent" as string]: TIER_COLORS[tier] }}
       >
+        <ViewAsBanner />
         {children}
         <AppFooter />
       </div>

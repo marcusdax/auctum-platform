@@ -26,3 +26,7 @@ It runs in this order:
 - Other append-only ledgers (`recipe_versions`, `certificates`, `green_inventory`, `fermentation_*`, `fermentation_protocols`, `protocol_versions`, `custom_lot_events`) use `forbid_change()`. That function now allows a delete only when the transaction-local flag `auctum.demo_purge=on` is set **and** the caller is a platform admin. Only the purge sets that flag. Each deleted id is tombstoned.
 
 A dry run against production in `BEGIN … ROLLBACK` on 2026-10-26 removed 12 seed profiles, 20 badges, 6 feed posts, 20 sample POS sales and more. It wrote 24 hashed-row tombstones and 25 log-leaf tombstones, and `transparency_log` stayed at 31 rows.
+
+## Seeing the app as any demo plan (admin)
+
+Platform admins can look at the app as any persona **and plan** with the chips and plan select at the top of every app page (the left-rail persona button opens the same menu). The choice is UI-only and stored for the browser session; it never changes data or what the database allows. **Admin → Settings → Demo switch matrix** lists every persona and plan with the tools each one unlocks, and **Demo logins** lists the demo accounts. Funding remains in test mode.

@@ -1226,7 +1226,8 @@ export default function Market() {
   const [prevTier, setPrevTier] = useState(tier);
   if (prevTier !== tier) {
     setPrevTier(tier);
-    if (tier === "farmer" && hasStoredSession(window.localStorage)) setTab("cherry");
+    // a deep link (?tab=…) is never overridden by the persona resolving after sign-in
+    if (tier === "farmer" && hasStoredSession(window.localStorage) && !new URLSearchParams(window.location.search).get("tab")) setTab("cherry");
   }
   const [openLot, setOpenLot] = useState<MarketLot | null>(null);
   const [orderLot, setOrderLot] = useState<MarketLot | null>(null);

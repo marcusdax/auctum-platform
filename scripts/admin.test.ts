@@ -8,10 +8,10 @@ const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const nav = readFileSync(new URL("../src/components/AppNav.tsx", import.meta.url), "utf8");
 
 test("nine sections; unknown section falls back to health", () => {
-  assert.equal(ADMIN_SECTIONS.length, 9);
+  assert.equal(ADMIN_SECTIONS.length, 10);
   assert.equal(sectionFrom("plans"), "plans");
-  assert.equal(sectionFrom("nope"), "health");
-  assert.equal(sectionFrom(null), "health");
+  assert.equal(sectionFrom("nope"), "settings");
+  assert.equal(sectionFrom(null), "settings");
 });
 
 test("slugs and feature keys match the server checks", () => {

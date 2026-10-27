@@ -230,6 +230,16 @@ Platform admins can paste the AI, email, Stripe, Google and site keys in **Setti
 - Make someone a platform admin with `insert into platform_admins (user_id) values ('<uuid>');`. The migration seeds the owner account.
 - Members manage their own settings on the same page: photo and logo, contact details (phone public only when chosen), website and social links, notification email, a reply-to address for customer emails, payment instructions printed on invoices, POS links, and password, email, sessions and data export.
 
+### Admin → Settings (platform settings, View as, credential grants)
+
+`/app/admin?section=settings` (platform admins only; every call goes through `admin_guard()` and is written to `admin_audit`).
+
+- **Feature flags and fees.** Read-only. Funding stays off until legal and Stripe sign-off; it is never switched from this page. The fees table shows the app's value next to the one the database enforces and marks MATCH or MISMATCH, so a drift after a change is visible.
+- **Demo switch matrix.** Every persona and plan against the tools it unlocks, each with a link. Use **View as** (persona chips plus the plan select in the app chrome) to look at any screen as that plan. It changes only what the screens show; saves and server checks still run as your admin account. Choose OWN ACCESS or EXIT VIEW to return.
+- **Demo logins and sample data.** Lists the demo accounts with persona, plans and credentials (never passwords; sign in with each account's own password to test the true production experience). Operations at a glance links to Admin → Demo data, where the purge lives (`docs/demo-data.md`), and to Moderation, Users & roles and Plans.
+- **Credential grants.** Search a member, pick a credential, give a reason, grant or suspend. The reason is stored in the credential event log and the admin audit. Ladder levels (Proven, Partner) are derived from a farmer's lots and cannot be granted.
+- **Integration keys.** Operations at a glance shows which keys are set, never their values; edit them in Settings → Platform keys.
+
 ### The Copartner (AI expert guide)
 
 Two modes share one floating launcher (drag it anywhere; it snaps to the nearest side and remembers the spot; on wide screens the open panel drags by its top strip):

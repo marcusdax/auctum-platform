@@ -10,12 +10,15 @@
  *   member      signed in: farmer tools free; paid tools need an active plan
  *   unavailable the billing migration is not applied on this project yet
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { PersonaTier } from "@/lib/fallback-data";
 import { FREE_FEATURES, type PlanCode } from "@/lib/plans";
+import { getViewAsPlan, subscribeViewAs, viewAsEntitlements } from "@/lib/viewAs";
+import { parseTier } from "@/lib/persona";
 
 export interface Entitlements {
   mode: "demo" | "member" | "unavailable";
@@ -32,6 +35,8 @@ interface AuthState {
   entitlements: Entitlements;
   /** platform_admins member (is_platform_admin()); false while loading or signed out */
   isAdmin: boolean;
+  /** an admin's active "View as plan" override (UI only; the server still uses the admin's own entitlements), else null */
+  viewAsPlan: PlanCode | null;
   /** the signed-in account's own profile id (accounts.profile_id) — owner of everything this member writes */
   profileId: string | null;
   refreshEntitlements: () => Promise<void>;
@@ -50,7 +55,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [entitlements, setEntitlements] = useState<Entitlements>(DEMO);
+  const [realEntitlements, setEntitlements] = useState<Entitlements>(DEMO);
   const [isAdmin, setIsAdmin] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
 
@@ -103,6 +108,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadEntitlements]);
 
+  // admin "View as plan": the screens read these effective entitlements; everything the server decides still uses the real account
+  const location = useLocation();
+  const storedPlan = useSyncExternalStore(subscribeViewAs, getViewAsPlan, () => null);
+  const urlTier = new URLSearchParams(location.search).get("tier");
+  const ownPersona = realEntitlements.persona;
+  const viewedTier = parseTier(urlTier) ?? parseTier(ownPersona);
+  const override = useMemo(
+    () => (isAdmin && storedPlan ? viewAsEntitlements(storedPlan, viewedTier) : null),
+    [isAdmin, storedPlan, viewedTier]
+  );
+  const viewAsPlan = override ? storedPlan : null;
+  const entitlements = useMemo<Entitlements>(
+    () => (override ? { ...realEntitlements, mode: "member", persona: viewedTier as PersonaTier, plans: override.plans, features: override.features } : realEntitlements),
+    [realEntitlements, override, viewedTier]
+  );
+
   const value = useMemo<AuthState>(
     () => ({
       user: session?.user ?? null,
@@ -110,6 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       entitlements,
       isAdmin,
+      viewAsPlan,
       profileId,
       refreshEntitlements: () => loadEntitlements(session),
       async signUp({ email, password, persona, displayName, businessName }) {
@@ -141,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return FREE_FEATURES.has(feature) || entitlements.features.has(feature) || (biz !== null && entitlements.features.has(biz));
       },
     }),
-    [session, loading, entitlements, isAdmin, profileId, loadEntitlements]
+    [session, loading, entitlements, isAdmin, viewAsPlan, profileId, loadEntitlements]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

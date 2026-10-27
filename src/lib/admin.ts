@@ -4,6 +4,7 @@
  * nothing here grants access — it only shapes input and refuses obviously bad payloads before the round-trip.
  */
 export const ADMIN_SECTIONS = [
+  ["settings", "Platform settings"],
   ["curriculum", "Curriculum maker"],
   ["partners", "Partner program"],
   ["circles", "Circles"],
@@ -20,7 +21,7 @@ export const PURGE_DEMO_CONFIRM = "DELETE DEMO DATA";
 export type AdminSection = (typeof ADMIN_SECTIONS)[number][0];
 
 export function sectionFrom(raw: string | null): AdminSection {
-  return (ADMIN_SECTIONS.find(([id]) => id === raw)?.[0] ?? "health") as AdminSection;
+  return (ADMIN_SECTIONS.find(([id]) => id === raw)?.[0] ?? "settings") as AdminSection;
 }
 
 export const MODERATION_QUEUES = [
@@ -82,3 +83,20 @@ export function dollarsToCents(v: string): number | null {
 export function rate(num: number, den: number): string {
   return den > 0 ? `${Math.round((num / den) * 1000) / 10}%` : "—";
 }
+
+/** Credentials an admin may grant by hand. LADDER_PROVEN and LADDER_PARTNER are derived from a farmer's lots and cannot be (the SQL refuses them). */
+export const GRANTABLE_CREDENTIALS = [
+  ["FERMENT_OPERATOR", "Fermentation Operator (Track G) — a farmer becomes Qualified"],
+  ["CUPPER_TIER_2", "Cupper Tier 2 (Track A)"],
+  ["CUPPER_TIER_1", "Cupper Tier 1 (Q-Grader licence, external)"],
+  ["CUPPER_PANEL", "Cupper Panel seat (De Novo panels)"],
+  ["BUYER_LITERATE", "Buyer Literate (Track F, advisory)"],
+  ["PRODUCER_ONBOARDED", "Producer Onboarded (Track D)"],
+  ["SAMPLE_CUSTODY", "Sample Custody (Track B)"],
+  ["EXCEPTION_ADJUDICATOR", "Exception Adjudicator (Track C)"],
+  ["DOC_OPERATOR", "Document Intake Operator (Track E)"],
+] as const;
+
+/** The grant and revoke RPCs refuse a reason shorter than this; the form checks first. */
+export const CREDENTIAL_REASON_MIN = 10;
+export const credentialReasonOk = (reason: string) => reason.trim().length >= CREDENTIAL_REASON_MIN;
