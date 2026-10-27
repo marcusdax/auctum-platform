@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { PayoutPlanPanel } from "@/components/foundry/PayeeSetup";
 import { useAuth } from "@/lib/auth";
 import { Field, FormError, SelectInput, TextInput } from "@/components/primitives/biztools";
 import { useProtocolData } from "@/components/foundry/protocolData";
@@ -255,6 +256,12 @@ function LotCard({ lot, accent, onChange }: { lot: BoardLot; accent: string; onC
         )}
         {lot.stage === "qc_cupping" && lot.cupping.open && <span className={`${mono} text-slate`}>WAITING FOR AN INDEPENDENT CUPPER</span>}
       </div>
+      {lot.role === "roaster" && !isClosed(lot.stage) && stageIndex(lot.stage) >= 1 && <PayoutPlanPanel lot={lot} payees={[]} />}
+      {lot.role === "farmer" && !isClosed(lot.stage) && stageIndex(lot.stage) >= 1 && (
+        <p className={`mt-2 ${mono} text-slate`}>
+          <Link to="/app/market?tab=payouts" className="underline" style={{ color: accent }}>SEE THIS LOT'S PAYOUT PLAN AND CHOOSE WHO IS PAID</Link> · NOTHING IS PAID IN THIS RELEASE
+        </p>
+      )}
       <div className="mt-2"><FormError msg={err} /></div>
     </li>
   );

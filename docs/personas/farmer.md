@@ -157,3 +157,7 @@ The illustrated guide is at **auctum.coffee/guides/farmer.pdf** (all guides: **a
 ## Share your door
 
 The homepage opens this persona's box directly at `https://auctum.coffee/?door=farmer` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.
+
+## Get paid (Phase 4, set-up only)
+
+Market › **Get paid** lets a farmer record who is paid for custom lots: themselves, their co-op or their exporter (a co-op or exporter needs the `COLLECTOR_PASSTHROUGH_ATTESTED` confirmation). The payee picks a payout rail (Payoneer by default, Wise, or a manual fallback) and only the bank name and last four of the account are kept. Each accepted lot gets a milestone plan (30 / 20 / 40 / 10 plus a cup-score bonus). **No money moves**; payouts are Phase 5. Rails are stubs until AUCTUM's Payoneer and Wise business accounts exist. Only the farmer and AUCTUM admins see payee details.
