@@ -1,7 +1,7 @@
 /** Flavor Foundry dial model (run with `npm test`). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALL_DIALS, PROCESS_DIALS, TIERS, clampToDial, defaultValues, formatDial, fromRecipeVersion, predict, quote, rfqLink, toRecipeFields } from "../src/lib/foundry.ts";
+import { ALL_DIALS, ROYALTY_SURCHARGE_BPS, PROCESS_DIALS, TIERS, clampToDial, defaultValues, formatDial, fromRecipeVersion, predict, quote, royaltySplit, rfqLink, toRecipeFields } from "../src/lib/foundry.ts";
 
 test("nine process dials with house defaults inside range", () => {
   assert.equal(PROCESS_DIALS.length, 9);
@@ -35,6 +35,19 @@ test("quote follows tier minimums and scales with size", () => {
   assert.equal(a.belowMoq, false);
   assert.ok(quote("accent", 100, "SEMI").belowMoq);
   assert.ok(quote("parallel", 600, "SEMI").total > quote("accent", 600, "SEMI").total);
+});
+
+test("royalty: author keeps 100%, buyer pays 15% on top, disclosed", () => {
+  const s = royaltySplit(540);
+  assert.equal(s.author, 540);
+  assert.equal(s.platformFee, 81);
+  assert.equal(s.buyerPays, 621);
+  assert.equal(ROYALTY_SURCHARGE_BPS, 1500);
+  assert.deepEqual(royaltySplit(0), { author: 0, platformFee: 0, buyerPays: 0 });
+  const q = quote("accent", 600, "SEMI");
+  assert.equal(q.royaltyFee, royaltySplit(q.royalty).platformFee);
+  const without = Math.round(600 * (q.basePerKg + q.upliftPerKg) + q.royalty + q.ipPackage + q.verification);
+  assert.equal(q.total, without + q.royaltyFee, "the fee is part of the buyer's total, on top of the royalty");
 });
 
 test("recipe-version round trip", () => {
