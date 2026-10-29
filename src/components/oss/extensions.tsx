@@ -39,6 +39,7 @@ import { FunnelNotes } from "@/components/oss/FunnelNotes";
 import { CampaignPolish } from "@/components/oss/CampaignPolish";
 import { MarketingStudio } from "@/components/oss/MarketingStudio";
 import { BrandBadge } from "@/components/oss/BrandKit";
+import { PersonaProfileEditor, PersonaBadge } from "@/components/oss/PersonaBrand";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
@@ -118,6 +119,8 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
         ["CAMPAIGN POLISH", <CampaignPolish key="cp" />],
         ["MARKETING STUDIO", <MarketingStudio key="ms" />],
         ["BRAND PREVIEW", <BrandBadge key="bb" />],
+        ["MY PROFILE", <PersonaProfileEditor key="pp" />],
+        ["PROFILE BADGE", <PersonaBadge key="pb" />],
         ["EMAIL CAMPAIGNS", <Gated key="c" feature="shop:campaigns" title="Email campaigns" accent={accent}><Campaigns /></Gated>],
         ["AUTOMATIONS", <Gated key="a" feature="shop:automations" title="Automations" accent={accent}><Automations /></Gated>],
         ["CRM", <Gated key="m" feature="shop:crm" title="CRM" accent={accent}><Crm /></Gated>],
