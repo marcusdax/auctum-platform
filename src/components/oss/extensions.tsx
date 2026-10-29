@@ -40,6 +40,7 @@ import { CampaignPolish } from "@/components/oss/CampaignPolish";
 import { MarketingStudio } from "@/components/oss/MarketingStudio";
 import { BrandBadge } from "@/components/oss/BrandKit";
 import { PersonaProfileEditor, PersonaBadge } from "@/components/oss/PersonaBrand";
+import { CupperBrandHeader, CupperProBadge } from "@/components/oss/CupperBrand";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
@@ -110,16 +111,16 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
       accent={accent}
       tabs={[
         ["POSTS", base],
-        ["CUPPING LOG", <CuppingLog key="cup" />],
+        ["CUPPING LOG", <><CupperBrandHeader /><CuppingLog key="cup" /></>],
         ["POST CUPPING", <FeedCuppingPost key="fcup" />],
-        ["CUPPER PRO", <Gated key="pro" feature="cupper:samples" title="Cupper Pro sessions" accent={accent}><CupperProSessions /></Gated>],
+        ["CUPPER PRO", <Gated key="pro" feature="cupper:samples" title="Cupper Pro sessions" accent={accent}><><CupperProBadge /><CupperProSessions /></></Gated>],
         ["STORY CUPPINGS", <StoryCupping key="sc" />],
         ["PARTNER PORTAL", <PartnerPortal key="pp" />],
         ["FUNNEL NOTES", <FunnelNotes key="fn" />],
         ["CAMPAIGN POLISH", <CampaignPolish key="cp" />],
         ["MARKETING STUDIO", <MarketingStudio key="ms" />],
         ["BRAND PREVIEW", <BrandBadge key="bb" />],
-        ["MY PROFILE", <PersonaProfileEditor key="pp" />],
+        ["MY PROFILE", <><CupperBrandHeader /><PersonaProfileEditor key="pp" /></>],
         ["PROFILE BADGE", <PersonaBadge key="pb" />],
         ["EMAIL CAMPAIGNS", <Gated key="c" feature="shop:campaigns" title="Email campaigns" accent={accent}><Campaigns /></Gated>],
         ["AUTOMATIONS", <Gated key="a" feature="shop:automations" title="Automations" accent={accent}><Automations /></Gated>],
