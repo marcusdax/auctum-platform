@@ -28,6 +28,7 @@ import {
   PatternCaption,
   demoHash,
   hash8,
+  useShopKpis,
 } from "@/components/primitives/biztools";
 import { FARMER_TOOLS } from "@/components/primitives/farmertools";
 import { ROASTER_TOOLS } from "@/components/primitives/roastertools";
@@ -211,17 +212,25 @@ function KpiStrip({ tier }: { tier: Exclude<PersonaTier, "consumer"> }) {
         </Kpi>
       </div>
     );
+  return <ShopKpiStrip />;
+}
+
+/** Shop KPIs read live from listings/orders/scan_events — no literal numbers here. */
+function ShopKpiStrip() {
+  const { marginPct, skusLive, qrScansToday } = useShopKpis();
   return (
     <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
       <Kpi label="MARGIN PER SKU">
-        <CountUp value={61} />%
+        {marginPct != null ? (
+          <>
+            <CountUp value={marginPct} />%
+          </>
+        ) : (
+          "—"
+        )}
       </Kpi>
-      <Kpi label="SKUS LIVE">
-        <CountUp value={26} />
-      </Kpi>
-      <Kpi label="QR SCANS — TODAY">
-        <CountUp value={142} />
-      </Kpi>
+      <Kpi label="SKUS LIVE">{skusLive != null ? <CountUp value={skusLive} /> : "—"}</Kpi>
+      <Kpi label="QR SCANS — TODAY">{qrScansToday != null ? <CountUp value={qrScansToday} /> : "—"}</Kpi>
     </div>
   );
 }

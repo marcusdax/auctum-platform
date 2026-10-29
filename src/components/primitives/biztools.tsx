@@ -1035,6 +1035,50 @@ interface MarginRow {
 
 type MarginSort = "sku" | "cost" | "sell" | "margin" | "sold";
 
+export interface ShopKpis { marginPct: number | null; skusLive: number | null; qrScansToday: number | null }
+
+/** Live hero numbers for the shop KPI strip — same listings/orders/scan_events tables the
+ *  Margin Dashboard tool reads, computed platform-wide (no per-seller scoping exists yet here;
+ *  matches every other read in this file). null fields mean "still loading or unreachable". */
+export function useShopKpis(): ShopKpis {
+  const [kpis, setKpis] = useState<ShopKpis>({ marginPct: null, skusLive: null, qrScansToday: null });
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [l, dayCount] = await Promise.all([
+        selectTable<ListingRow>("listings"),
+        (async () => {
+          const dayStart = new Date();
+          dayStart.setHours(0, 0, 0, 0);
+          const { count, error } = await supabase
+            .from("scan_events")
+            .select("id", { count: "exact", head: true })
+            .gte("scanned_at", dayStart.toISOString());
+          return error ? null : count;
+        })(),
+      ]);
+      if (cancelled) return;
+      const listings = (l ?? []).filter((x) => x.price_per_kg != null && x.price_per_kg > 0);
+      const margins = listings.map((li) => {
+        const sell = li.price_per_kg ?? 0;
+        const m = li.description?.match(/[Ff]armgate\s*\$(\d+(?:\.\d+)?)\s*\/\s*lb/i);
+        const cost = m ? parseFloat(m[1]) * 2.20462 : sell * 0.55;
+        return sell > 0 ? ((sell - cost) / sell) * 100 : 0;
+      });
+      const avgMargin = margins.length ? margins.reduce((a, b) => a + b, 0) / margins.length : null;
+      setKpis({
+        marginPct: avgMargin != null ? Math.round(avgMargin) : null,
+        skusLive: l ? listings.length : null,
+        qrScansToday: dayCount,
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return kpis;
+}
+
 export function MarginDashboardLive({
   accent,
   verifyFor,
