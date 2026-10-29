@@ -6,7 +6,7 @@ import { loadSettings, setting } from "../_shared/settings.ts";
 
 const NAMES = ["ANTHROPIC_API_KEY", "COPARTNER_DAILY_LIMIT", "FALLBACK_AI_API_KEY", "FALLBACK_AI_PROVIDER", "FALLBACK_AI_MODEL", "EMAIL_PROVIDER", "RESEND_API_KEY",
   "POSTMARK_SERVER_TOKEN", "EMAIL_FROM", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "SITE_URL", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_STREAM_TOKEN",
-  "SENTINEL_HUB_CLIENT_ID", "SENTINEL_HUB_CLIENT_SECRET"];
+  "SENTINEL_HUB_CLIENT_ID", "SENTINEL_HUB_CLIENT_SECRET", "GFW_API_KEY"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -26,6 +26,7 @@ Deno.serve(async (req) => {
       google_reviews: setting("GOOGLE_CLIENT_ID") && setting("GOOGLE_CLIENT_SECRET") ? "ready" : "off",
       video: setting("CLOUDFLARE_ACCOUNT_ID") && setting("CLOUDFLARE_STREAM_TOKEN") ? "ready" : "off",
       satellite_ndvi: setting("SENTINEL_HUB_CLIENT_ID") && setting("SENTINEL_HUB_CLIENT_SECRET") ? "ready" : "off",
+      forest_screen: setting("GFW_API_KEY") ? "ready" : "off",
     },
   });
 });

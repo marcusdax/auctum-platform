@@ -1351,6 +1351,7 @@ function ExportReadinessTool() {
   const [profile, setProfile] = useState<{ display_name: string; business_name: string | null; location: string | null; country: string | null } | null>(
     null
   );
+  const [riskChecks, setRiskChecks] = useState<Record<string, { deforestation_flagged: boolean; checked_at: string }>>({});
 
   useEffect(() => {
     if (!bizId) {
@@ -1384,11 +1385,38 @@ function ExportReadinessTool() {
     };
   }, [bizId, sample]);
 
+  // plot_risk_checks is publicly readable (demo-parity RLS) — only completed, reviewer-submitted
+  // checks appear here; nothing is computed on the farmer's own device
+  useEffect(() => {
+    if (!plots.length) {
+      setRiskChecks({});
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from("plot_risk_checks")
+        .select("plot_id, deforestation_flagged, checked_at")
+        .in("plot_id", plots.map((p) => p.id))
+        .order("checked_at", { ascending: false });
+      if (cancelled || !data) return;
+      const byPlot: Record<string, { deforestation_flagged: boolean; checked_at: string }> = {};
+      for (const row of data as { plot_id: string; deforestation_flagged: boolean; checked_at: string }[]) {
+        if (!byPlot[row.plot_id]) byPlot[row.plot_id] = { deforestation_flagged: row.deforestation_flagged, checked_at: row.checked_at };
+      }
+      setRiskChecks(byPlot);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [plots]);
+
   const ready = plots.filter((p) => p.boundary);
   const needsHelp = plots.filter((p) => !p.boundary);
   const pct = plots.length ? Math.round((ready.length / plots.length) * 100) : 0;
 
   const downloadRecord = (plot: Plot) => {
+    const check = riskChecks[plot.id];
     const record = {
       generated_at: new Date().toISOString(),
       producer: profile?.business_name || profile?.display_name || "—",
@@ -1400,7 +1428,9 @@ function ExportReadinessTool() {
         geolocation: plot.boundary ?? { type: "Point", coordinates: [plot.geo_lng, plot.geo_lat] },
         capture_method: plot.capture_method ?? "point",
       },
-      risk_screening: "NOT CONFIGURED — no forest-monitoring data source is connected yet",
+      risk_screening: check
+        ? `Checked ${check.checked_at.slice(0, 10)} — ${check.deforestation_flagged ? "flagged for review by the exporter" : "no concern noted"}`
+        : "NOT YET CHECKED — this plot is in the review queue",
     };
     const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -1441,8 +1471,11 @@ function ExportReadinessTool() {
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
             <div>
               <p className="font-display text-base text-ink">{p.name}</p>
-              <p className="font-mono text-[10px] uppercase tracking-[0.12em]" style={{ color: p.boundary ? GREEN : "var(--oxblood)" }}>
-                {p.boundary ? "READY ✓" : "NEEDS YOUR HELP — WALK THE EDGE IN PLOT MAP"}
+              <p
+                className="font-mono text-[10px] uppercase tracking-[0.12em]"
+                style={{ color: !p.boundary ? "var(--oxblood)" : riskChecks[p.id] ? GREEN : "var(--status-review)" }}
+              >
+                {!p.boundary ? "NEEDS YOUR HELP — WALK THE EDGE IN PLOT MAP" : riskChecks[p.id] ? "READY ✓" : "BEING CHECKED"}
               </p>
             </div>
             {p.boundary && (
@@ -1464,8 +1497,8 @@ function ExportReadinessTool() {
         </p>
       )}
       <p className="mt-3 font-mono text-[9px] uppercase leading-relaxed tracking-[0.14em] text-slate">
-        THE RECORD HAS YOUR PLOT'S LOCATION, AREA AND HOW IT WAS MARKED — WHAT A BUYER'S EXPORT PAPERWORK NEEDS. DEFORESTATION SCREENING IS NOT
-        CONFIGURED YET — NO DATA SOURCE IS CONNECTED.
+        THE RECORD HAS YOUR PLOT'S LOCATION, AREA AND HOW IT WAS MARKED — WHAT A BUYER'S EXPORT PAPERWORK NEEDS. "BEING CHECKED" MEANS AUCTUM
+        STAFF ARE LOOKING AT IT — THIS NEVER HOLDS UP YOUR PAYMENT AT THE FLOOR PRICE.
       </p>
       <PatternCaption toolSlug="eudr-compliance" className="mt-4" />
     </div>

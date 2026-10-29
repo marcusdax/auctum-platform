@@ -95,7 +95,7 @@ Log soil moisture, soil temperature, air temperature, humidity and rainfall read
 
 ### 2.9 Export Readiness
 
-Shows which of your plots are ready for export — a plot is ready once its edges are marked in Plot Map — and lets you download a plain export record (your name, location, the plot's location, area and how it was marked) for a buyer's paperwork. Deforestation risk screening is not connected to a data source yet, so that section always reads "not configured" rather than showing a guess.
+Shows which of your plots are ready for export, in three states: **Needs your help** (mark its edges in Plot Map), **Being checked** (edges marked, AUCTUM staff are looking at it — this never holds up your payment at the floor price), and **Ready** (checked, no concern noted). Download a plain export record for a buyer's paperwork — your name, location, the plot's location, area, how it was marked, and the check result once there is one.
 
 ### 2.10 Marketing Studio
 

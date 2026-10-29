@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppScaffold from "@/components/app/AppScaffold";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase";
 import { fmtMoney } from "@/lib/plans";
 import {
   ADMIN_SECTIONS, MODERATION_QUEUES, PURGE_DEMO_CONFIRM, TRACKS, checkProblems, dollarsToCents, normalizeCheck, rate, sectionFrom, slugify, validFeature,
@@ -666,6 +666,141 @@ function Patrons() {
   );
 }
 
+/* ------------------------------------------------------- deforestation risk review */
+interface RiskQueuePlot {
+  plotId: string;
+  name: string;
+  ownerId: string;
+  areaHa: number | null;
+  geoLat: number;
+  geoLng: number;
+  captureMethod: string | null;
+}
+interface ForestScreenDataset {
+  name: string;
+  result: { loss_ha?: number; alert_count?: number } | null;
+  error?: string;
+}
+
+function RiskReview() {
+  const { data: queue, err, reload } = useRpc<RiskQueuePlot[]>("plot_risk_review_queue");
+  const [open, setOpen] = useState<string | null>(null);
+  const [screens, setScreens] = useState<Record<string, ForestScreenDataset[]>>({});
+  const [screening, setScreening] = useState<string | null>(null);
+  const [screenErr, setScreenErr] = useState<Record<string, string>>({});
+  const [flagged, setFlagged] = useState<Record<string, boolean>>({});
+  const [evidence, setEvidence] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [submitErr, setSubmitErr] = useState<Record<string, string>>({});
+
+  const runScreen = async (plotId: string) => {
+    setScreening(plotId);
+    setScreenErr((m) => ({ ...m, [plotId]: "" }));
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error("sign in again");
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/forest-screen?plot_id=${encodeURIComponent(plotId)}`, {
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
+      });
+      const j = (await res.json().catch(() => ({}))) as { datasets?: ForestScreenDataset[]; error?: string };
+      if (!res.ok) throw new Error(j.error ?? `${res.status}`);
+      setScreens((m) => ({ ...m, [plotId]: j.datasets ?? [] }));
+    } catch (e) {
+      setScreenErr((m) => ({ ...m, [plotId]: (e as Error).message }));
+    } finally {
+      setScreening(null);
+    }
+  };
+
+  const submit = async (plotId: string) => {
+    const ds = screens[plotId];
+    const usable = (ds ?? []).filter((d) => !d.error).map((d) => d.name);
+    if (usable.length < 2) {
+      setSubmitErr((m) => ({ ...m, [plotId]: "Run the screen first — at least two datasets must read successfully before you can record a check." }));
+      return;
+    }
+    setBusy(plotId);
+    setSubmitErr((m) => ({ ...m, [plotId]: "" }));
+    const e = await call("submit_plot_risk_check", {
+      p_plot: plotId,
+      p_deforestation_flagged: !!flagged[plotId],
+      p_datasets_used: usable,
+      p_evidence_ref: evidence[plotId] ?? "",
+    });
+    setBusy(null);
+    if (e) return setSubmitErr((m) => ({ ...m, [plotId]: e }));
+    setOpen(null);
+    reload();
+  };
+
+  return (
+    <Card title="DEFORESTATION RISK REVIEW">
+      <p className="text-sm text-slate">
+        Plots that have a marked boundary and no completed check yet. Per docs/eudr-compliance-concept.md §3: a check needs two
+        independent datasets read by a credentialed Risk Reviewer — nothing here writes a check automatically. This never blocks a
+        farmer's payment; it only informs an export shipment later in the chain.
+      </p>
+      <Err e={err} />
+      {queue == null ? (
+        <p className="mt-4 text-sm text-slate">Reading the queue…</p>
+      ) : queue.length === 0 ? (
+        <p className="mt-4 text-sm text-slate">Nothing waiting for review.</p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {queue.map((p) => (
+            <li key={p.plotId} className="border border-[var(--hairline)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-display text-lg text-ink">{p.name}</p>
+                  <p className="text-xs text-slate">
+                    {p.geoLat.toFixed(4)}, {p.geoLng.toFixed(4)} · {p.areaHa != null ? `${p.areaHa} ha` : "area unknown"} · {p.captureMethod ?? "point"}
+                  </p>
+                </div>
+                <button className={btn} onClick={() => setOpen(open === p.plotId ? null : p.plotId)}>{open === p.plotId ? "CLOSE" : "REVIEW"}</button>
+              </div>
+              {open === p.plotId && (
+                <div className="mt-3 border-t border-[var(--hairline)] pt-3">
+                  <button className={btn} disabled={screening === p.plotId} onClick={() => void runScreen(p.plotId)}>
+                    {screening === p.plotId ? "READING DATASETS…" : "RUN AUTOMATED SCREEN"}
+                  </button>
+                  <Err e={screenErr[p.plotId] || null} />
+                  {screens[p.plotId] && (
+                    <ul className="mt-3 space-y-1 text-sm text-ink">
+                      {screens[p.plotId].map((d) => (
+                        <li key={d.name}>
+                          <span className="text-slate">{d.name}:</span>{" "}
+                          {d.error ? <span className="text-oxblood">could not be read — {d.error}</span> : JSON.stringify(d.result)}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-3 flex flex-wrap items-center gap-4">
+                    <label className="flex items-center gap-2 text-sm text-ink">
+                      <input type="checkbox" checked={!!flagged[p.plotId]} onChange={(e) => setFlagged((m) => ({ ...m, [p.plotId]: e.target.checked }))} />
+                      Flag this plot for review by the exporter
+                    </label>
+                  </div>
+                  <input
+                    className={`${input} mt-2`}
+                    placeholder="Evidence / notes (loss polygon id, reading date, your reasoning)"
+                    value={evidence[p.plotId] ?? ""}
+                    onChange={(e) => setEvidence((m) => ({ ...m, [p.plotId]: e.target.value }))}
+                  />
+                  <Err e={submitErr[p.plotId] || null} />
+                  <button className={`${btn} mt-2`} disabled={busy === p.plotId} onClick={() => void submit(p.plotId)}>
+                    {busy === p.plotId ? "RECORDING…" : "RECORD CHECK"}
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 export default function Admin() {
   const { user, loading } = useAuth();
   const [admin, setAdmin] = useState<boolean | null>(null);
@@ -703,6 +838,7 @@ export default function Admin() {
         {section === "patrons" && <Patrons />}
         {section === "health" && <Health />}
         {section === "demo" && <DemoData />}
+        {section === "risk_review" && <RiskReview />}
       </>
     );
 

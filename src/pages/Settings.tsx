@@ -637,6 +637,11 @@ const KEY_GROUPS: { title: string; note: string; keys: { name: string; label: st
     ],
   },
   {
+    title: "DEFORESTATION SCREEN (GLOBAL FOREST WATCH)",
+    note: "Gives Risk Reviewers (Admin → Deforestation risk review) two independent forest-loss datasets to read before they record a plot's check — never written automatically. Free API key at globalforestwatch.org (My GFW account → Developer settings).",
+    keys: [{ name: "GFW_API_KEY", label: "API key", secret: true }],
+  },
+  {
     title: "SITE",
     note: "The public address of the app (used for checkout returns and links in widgets).",
     keys: [{ name: "SITE_URL", label: "Site URL", secret: false, placeholder: "https://auctum.app" }],

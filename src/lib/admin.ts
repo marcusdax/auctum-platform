@@ -15,6 +15,7 @@ export const ADMIN_SECTIONS = [
   ["patrons", "Patron applications"],
   ["health", "Platform health"],
   ["demo", "Demo data"],
+  ["risk_review", "Deforestation risk review"],
 ] as const;
 
 /** Typed confirmation required by admin_purge_demo (must match the SQL). */
@@ -96,6 +97,7 @@ export const GRANTABLE_CREDENTIALS = [
   ["SAMPLE_CUSTODY", "Sample Custody (Track B)"],
   ["EXCEPTION_ADJUDICATOR", "Exception Adjudicator (Track C)"],
   ["DOC_OPERATOR", "Document Intake Operator (Track E)"],
+  ["RISK_REVIEWER", "Risk Reviewer (deforestation screening — docs/eudr-compliance-concept.md §3)"],
 ] as const;
 
 /** The grant and revoke RPCs refuse a reason shorter than this; the form checks first. */

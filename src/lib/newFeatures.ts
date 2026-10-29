@@ -72,7 +72,7 @@ export const NEW_FEATURES: NewFeature[] = [
   { id: "sensor-monitor", name: "Sensor Readings", line: "Log soil and weather readings from the field, with a flag when soil moisture runs low.",
     doors: ["farmer"], to: "/app/biz?tool=sensor-monitor", plan: "Free for farmers", note: "Logged by hand today; device ingest is coming soon." },
   { id: "eudr-compliance", name: "Export Readiness", line: "See which of your plots are ready for export and download the record a buyer's paperwork needs.",
-    doors: ["farmer"], to: "/app/biz?tool=eudr-compliance", plan: "Free for farmers", note: "Deforestation risk screening is not connected yet." },
+    doors: ["farmer"], to: "/app/biz?tool=eudr-compliance", plan: "Free for farmers" },
   { id: "marketing-studio", name: "Marketing Studio", line: "Posters and signs with your logo, your own colors and a scannable link, generated on your device.",
     doors: ["farmer", "roaster", "shop"], to: "/app/biz?tool=marketing-studio", plan: "Free for farmers, roasters and shops" },
 ];
