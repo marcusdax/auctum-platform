@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import { ToolTabs } from "@/components/oss/kit";
 import { CommunityShares } from "@/components/foundry/CommunityCompositions";
-import { FarmLogs, OdkForm, PlotGeo } from "@/components/oss/FarmerOps";
+import { FarmLogs, OdkForm, PlotGeo, PlotWalk } from "@/components/oss/FarmerOps";
 import { ArtisanImport, CroasterLive, RecipeDiff } from "@/components/oss/RoastProfiles";
 import { CustomLotPipeline } from "@/components/foundry/CustomLots";
 import { CooperativePurchaseTool } from "@/components/primitives/roastertools";
@@ -49,7 +49,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
   "harvest-log": ({ accent, base }) => (
     <ToolTabs accent={accent} tabs={[["QUICK CAPTURE", base], ["ODK FORM", <OdkForm key="o" />], ["FARM RECORDS", <FarmLogs key="f" />]]} />
   ),
-  "plot-map": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PLOTS & SCORES", base], ["GEOJSON", <PlotGeo key="g" />]]} />,
+  "plot-map": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["MARK YOUR PLOT", <PlotWalk key="w" />], ["PLOTS & SCORES", base], ["ADVANCED / GEOJSON", <PlotGeo key="g" />]]} />,
   "learn-catalog": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["OFFLINE PACKS", <LearnPacks key="p" accent={accent} view="packs" />], ["CHANNELS", <LearnPacks key="c" accent={accent} view="channels" />], ["COHORTS", <LearnPacks key="h" accent={accent} view="cohorts" />]]} />,
 
   /* ROASTER */

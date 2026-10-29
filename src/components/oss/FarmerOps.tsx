@@ -42,6 +42,7 @@ interface Plot {
   area_ha: number | null;
   variety: string | null;
   boundary?: { type: "Polygon"; coordinates: [number, number][][] } | null;
+  capture_method?: "point" | "walked_boundary" | "drawn_boundary" | null;
 }
 
 function usePlots() {
@@ -698,6 +699,209 @@ export function polygonStats(ring: Pos[]): { lat: number; lng: number; ha: numbe
     a += x1 * y2 - x2 * y1;
   }
   return { lat: lat0, lng: lng0, ha: Math.abs(a) / 2 / 10_000 };
+}
+
+/* ================================================================== */
+/* Mark your plot — guided walk, farmer-facing, no map or file needed  */
+/* ================================================================== */
+
+/** One of three plain states for a plot card — never a form, never a field list. */
+function plotStatus(p: Plot): { label: string; hint: string; accent: "ready" | "help" } {
+  if (p.boundary) return { label: "Ready", hint: "The edges of this plot are marked.", accent: "ready" };
+  return { label: "Needs your help", hint: "Walk the edge of this plot to finish marking it.", accent: "help" };
+}
+
+export function PlotStatusList() {
+  const { plots } = usePlots();
+  if (!plots.length) return null;
+  return (
+    <ul className="mt-3 space-y-2">
+      {plots.map((p) => {
+        const s = plotStatus(p);
+        return (
+          <li key={p.id} className="flex items-center justify-between gap-3 border border-[var(--hairline)] p-3">
+            <div>
+              <p className="font-medium">{p.name}</p>
+              <p className="mt-0.5 text-sm text-slate">{s.hint}</p>
+            </div>
+            <span
+              className="shrink-0 rounded-full px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.14em]"
+              style={s.accent === "ready" ? { background: "var(--c-farmer)", color: "white" } : { background: "var(--parchment-deep)", color: "var(--oxblood)", border: "1px solid var(--oxblood)" }}
+            >
+              {s.label.toUpperCase()}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+type WalkStep = "idle" | "name" | "walking" | "review";
+
+/** 5 m minimum spacing between kept trail points so a slow walk doesn't flood the ring with near-duplicate corners. */
+const MIN_STEP_M = 5;
+const metersBetween = (a: Pos, b: Pos) => {
+  const dLat = (b[1] - a[1]) * 111_320;
+  const dLng = (b[0] - a[0]) * 111_320 * Math.cos((b[1] * Math.PI) / 180);
+  return Math.hypot(dLat, dLng);
+};
+
+export function PlotWalk() {
+  const { reload } = usePlots();
+  const bizId = useBusinessId(FARMER_HIEU);
+  const online = useOnline();
+  const [step, setStep] = useState<WalkStep>("idle");
+  const [name, setName] = useState("");
+  const [trail, setTrail] = useState<Pos[]>([]);
+  const [watchId, setWatchId] = useState<number | null>(null);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const stopWatch = () => {
+    if (watchId != null) navigator.geolocation.clearWatch(watchId);
+    setWatchId(null);
+  };
+
+  const startWalk = () => {
+    setErr(null);
+    if (!name.trim()) return setErr("NAME THIS PLOT FIRST.");
+    if (!("geolocation" in navigator)) return setErr("THIS PHONE CANNOT SHARE ITS LOCATION — ASK SOMEONE TO HELP YOU MARK THIS PLOT.");
+    setTrail([]);
+    setStep("walking");
+    const id = navigator.geolocation.watchPosition(
+      (p) => {
+        setAccuracy(Math.round(p.coords.accuracy));
+        const next: Pos = [Number(p.coords.longitude.toFixed(6)), Number(p.coords.latitude.toFixed(6))];
+        setTrail((prev) => {
+          const last = prev[prev.length - 1];
+          if (last && metersBetween(last, next) < MIN_STEP_M) return prev;
+          return [...prev, next];
+        });
+      },
+      () => {
+        setErr("YOUR PHONE DIDN'T SHARE ITS LOCATION — CHECK LOCATION PERMISSION AND TRY AGAIN.");
+        stopWatch();
+        setStep("name");
+      },
+      { enableHighAccuracy: true, maximumAge: 2000 }
+    );
+    setWatchId(id);
+  };
+
+  const finishWalk = () => {
+    stopWatch();
+    if (trail.length < 4) {
+      setErr("KEEP WALKING — MARK AT LEAST 4 POINTS AROUND THE EDGE BEFORE YOU FINISH.");
+      return;
+    }
+    setStep("review");
+  };
+
+  const cancelWalk = () => {
+    stopWatch();
+    setTrail([]);
+    setErr(null);
+    setStep("idle");
+  };
+
+  const startOver = () => {
+    setTrail([]);
+    setErr(null);
+    setStep("name");
+  };
+
+  const stats = trail.length >= 4 ? polygonStats(trail) : null;
+
+  const save = async () => {
+    if (!stats) return;
+    if (!bizId) return setErr(NO_BUSINESS);
+    const closed = [...trail, trail[0]].map(([x, y]) => [Math.round(x * 1e6) / 1e6, Math.round(y * 1e6) / 1e6] as Pos);
+    const record = {
+      owner_id: bizId,
+      name: name.trim(),
+      geo_lat: Math.round(stats.lat * 1e6) / 1e6,
+      geo_lng: Math.round(stats.lng * 1e6) / 1e6,
+      area_ha: Math.round(stats.ha * 100) / 100,
+      boundary: { type: "Polygon" as const, coordinates: [closed] },
+      capture_method: "walked_boundary" as const,
+    };
+    const done = (savedMsg: string) => {
+      setMsg(savedMsg);
+      setStep("idle");
+      setName("");
+      setTrail([]);
+    };
+    if (online) {
+      const { error } = await supabase.from("plots").insert(record);
+      if (!error) {
+        await reload();
+        return done(`${name.trim()} is marked — about ${record.area_ha} hectares.`.toUpperCase());
+      }
+    }
+    const queued = outboxRead<typeof record & { queued_at: string }>("plot-walks");
+    outboxWrite("plot-walks", [...queued, { ...record, queued_at: new Date().toISOString() }]);
+    done("SAVED ON THIS PHONE — IT WILL UPLOAD WHEN YOU'RE BACK ONLINE.");
+  };
+
+  return (
+    <div>
+      <Cap>MARK YOUR PLOT</Cap>
+      <PlotStatusList />
+      {step === "idle" && (
+        <div className="mt-4">
+          <Btn accent={FARMER} solid onClick={() => setStep("name")}>
+            ADD A NEW PLOT
+          </Btn>
+        </div>
+      )}
+      {step === "name" && (
+        <div className="mt-4 border border-[var(--hairline)] p-4">
+          <Lbl label="WHAT DO YOU CALL THIS PLOT?">
+            <In value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Back field, Near the creek" />
+          </Lbl>
+          <p className="mt-3 text-sm text-slate">Walk all the way around the edge of the plot with your phone. We'll mark the shape as you go.</p>
+          <div className="mt-3 flex gap-2">
+            <Btn accent={FARMER} solid onClick={startWalk}>
+              START WALKING
+            </Btn>
+            <Btn onClick={cancelWalk}>CANCEL</Btn>
+          </div>
+        </div>
+      )}
+      {step === "walking" && (
+        <div className="mt-4 border border-[var(--hairline)] p-4">
+          <p className="font-medium">Walking the edge of {name || "this plot"}…</p>
+          <p className="mt-1 text-sm text-slate">
+            {trail.length} point{trail.length === 1 ? "" : "s"} marked so far
+            {accuracy != null ? ` · phone accuracy about ${accuracy} m` : ""}.
+          </p>
+          <p className="mt-1 text-sm text-slate">Keep your phone with you and walk the full edge, then come back and tap finish.</p>
+          <div className="mt-3 flex gap-2">
+            <Btn accent={FARMER} solid onClick={finishWalk}>
+              FINISH — I'M BACK WHERE I STARTED
+            </Btn>
+            <Btn onClick={cancelWalk}>CANCEL</Btn>
+          </div>
+        </div>
+      )}
+      {step === "review" && stats && (
+        <div className="mt-4 border border-[var(--hairline)] p-4">
+          <p className="font-medium">{name} is about {Math.round(stats.ha * 100) / 100} hectares.</p>
+          <p className="mt-1 text-sm text-slate">Does that look right for this plot?</p>
+          <div className="mt-3 flex gap-2">
+            <Btn accent={FARMER} solid onClick={() => void save()}>
+              YES — SAVE THIS PLOT
+            </Btn>
+            <Btn onClick={startOver}>START OVER</Btn>
+          </div>
+        </div>
+      )}
+      <Receipt msg={msg} accent={FARMER} />
+      <Err msg={err} />
+    </div>
+  );
 }
 
 export function PlotGeo() {
