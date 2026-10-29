@@ -65,7 +65,7 @@ const PATTERN_BY_SLUG: Record<string, string> = {
   "marketing-composer": "LEDGER-TIED COMPOSER",
   "fermentation-lab": "FIELD-CAPTURE LEDGER",
   "crop-health": "PHOTO-TO-OBSERVATION LEDGER",
-  "field-intelligence": "LIVE WEATHER + SOIL READ, BY PLOT",
+  "field-intelligence": "LIVE WEATHER + SOIL + SATELLITE READ, BY PLOT",
   "farm-management": "ACTIVITY + CERTIFICATION LEDGER",
   "sensor-monitor": "FIELD-READING LEDGER",
   "eudr-compliance": "PLOT GEOLOCATION EXPORT RECORD",

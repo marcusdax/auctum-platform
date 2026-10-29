@@ -41,7 +41,7 @@ import {
 } from "@/components/primitives/biztools";
 import type { Plot } from "@/components/primitives/biztools";
 import CameraCapture from "@/components/camera/CameraCapture";
-import { fetchWeather, fetchSoilProfile, type WeatherResult, type SoilProfile } from "@/lib/fieldIntelligence";
+import { fetchWeather, fetchSoilProfile, fetchNdviCached, runNdviCheck, ndviLabel, type WeatherResult, type SoilProfile, type NdviReading } from "@/lib/fieldIntelligence";
 
 import { FermentationLab } from "@/components/foundry/FermentationLab";
 
@@ -766,6 +766,9 @@ function FieldIntelligenceTool() {
   const [soil, setSoil] = useState<SoilProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [ndvi, setNdvi] = useState<NdviReading | null>(null);
+  const [ndviChecking, setNdviChecking] = useState(false);
+  const [ndviErr, setNdviErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!bizId) {
@@ -809,6 +812,33 @@ function FieldIntelligenceTool() {
       cancelled = true;
     };
   }, [plot]);
+
+  // the last stored satellite reading, if any — free; a fresh check is the farmer's own action (runNdviCheck)
+  useEffect(() => {
+    setNdviErr(null);
+    if (!plot) {
+      setNdvi(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const cached = await fetchNdviCached(plot.id);
+      if (!cancelled) setNdvi(cached);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [plot]);
+
+  const checkSatellite = async () => {
+    if (!plot) return;
+    setNdviChecking(true);
+    setNdviErr(null);
+    const { reading, error } = await runNdviCheck(plot.id);
+    if (reading) setNdvi(reading);
+    if (error) setNdviErr(error);
+    setNdviChecking(false);
+  };
 
   if (!plots.length) {
     return (
@@ -884,9 +914,46 @@ function FieldIntelligenceTool() {
         </section>
       )}
 
-      <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-        SATELLITE VEGETATION INDICES (NDVI/EVI) NEED A PROVIDER KEY — NOT CONFIGURED YET.
-      </p>
+      <section className="mt-4 border border-[var(--hairline)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="caption">SATELLITE VIEW — SENTINEL-2</p>
+          <button
+            type="button"
+            onClick={() => void checkSatellite()}
+            disabled={ndviChecking || !plot}
+            className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            style={{ borderColor: GREEN, color: GREEN }}
+          >
+            {ndviChecking ? "CHECKING…" : "CHECK NOW"}
+          </button>
+        </div>
+        {ndvi ? (
+          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">VEGETATION</p>
+              <p className="font-mono text-xl font-semibold text-ink">{ndvi.ndvi_mean.toFixed(2)}</p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-slate">{ndviLabel(ndvi.ndvi_mean)}</p>
+            </div>
+            {ndvi.scene_date && (
+              <div>
+                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">SATELLITE PASS</p>
+                <p className="font-mono text-sm font-semibold text-ink">{ndvi.scene_date}</p>
+              </div>
+            )}
+            {ndvi.cloud_pct != null && (
+              <div>
+                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">CLOUD COVER</p>
+                <p className="font-mono text-sm font-semibold text-ink">{ndvi.cloud_pct}%</p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            NO READING YET FOR THIS PLOT — PRESS CHECK NOW.
+          </p>
+        )}
+        <FormError msg={ndviErr} />
+      </section>
       <PatternCaption toolSlug="field-intelligence" className="mt-4" />
     </div>
   );

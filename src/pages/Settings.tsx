@@ -629,6 +629,14 @@ const KEY_GROUPS: { title: string; note: string; keys: { name: string; label: st
     ],
   },
   {
+    title: "SATELLITE IMAGERY (SENTINEL HUB)",
+    note: "Powers the satellite crop view in Field Intelligence (vegetation reading from Sentinel-2, free Copernicus imagery). Create an account at Sentinel Hub / the Copernicus Data Space Ecosystem, then an OAuth client under Account Settings.",
+    keys: [
+      { name: "SENTINEL_HUB_CLIENT_ID", label: "OAuth client id", secret: false },
+      { name: "SENTINEL_HUB_CLIENT_SECRET", label: "OAuth client secret", secret: true },
+    ],
+  },
+  {
     title: "SITE",
     note: "The public address of the app (used for checkout returns and links in widgets).",
     keys: [{ name: "SITE_URL", label: "Site URL", secret: false, placeholder: "https://auctum.app" }],

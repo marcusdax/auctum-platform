@@ -83,7 +83,7 @@ Photograph a leaf (the camera opens in-app) and get a same-minute classification
 
 ### 2.6 Field Intelligence
 
-Pick a plot and see its live 7-day weather forecast, growing-degree days (base 10°C) and total rainfall, plus a soil profile (pH, organic carbon, nitrogen, clay, sand) read straight from that plot's coordinates — no typing required. Satellite vegetation layers (NDVI/EVI) are not connected yet.
+Pick a plot and see its live 7-day weather forecast, growing-degree days (base 10°C) and total rainfall, plus a soil profile (pH, organic carbon, nitrogen, clay, sand) read straight from that plot's coordinates — no typing required. Press **Check now** under Satellite View for a vegetation reading from the latest cloud-free Sentinel-2 pass over the plot — how dense and healthy the canopy looks from space, with the pass date and cloud cover. This needs an administrator to switch it on; until then it reads "not switched on for this server yet."
 
 ### 2.7 Farm Activities
 

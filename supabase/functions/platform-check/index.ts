@@ -5,7 +5,8 @@ import { admin, corsHeaders, json, userFromRequest } from "../_shared/billing.ts
 import { loadSettings, setting } from "../_shared/settings.ts";
 
 const NAMES = ["ANTHROPIC_API_KEY", "COPARTNER_DAILY_LIMIT", "FALLBACK_AI_API_KEY", "FALLBACK_AI_PROVIDER", "FALLBACK_AI_MODEL", "EMAIL_PROVIDER", "RESEND_API_KEY",
-  "POSTMARK_SERVER_TOKEN", "EMAIL_FROM", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "SITE_URL", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_STREAM_TOKEN"];
+  "POSTMARK_SERVER_TOKEN", "EMAIL_FROM", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "SITE_URL", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_STREAM_TOKEN",
+  "SENTINEL_HUB_CLIENT_ID", "SENTINEL_HUB_CLIENT_SECRET"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -24,6 +25,7 @@ Deno.serve(async (req) => {
       stripe: setting("STRIPE_SECRET_KEY") && setting("STRIPE_WEBHOOK_SECRET") ? "ready" : setting("STRIPE_SECRET_KEY") ? "webhook secret missing" : "off",
       google_reviews: setting("GOOGLE_CLIENT_ID") && setting("GOOGLE_CLIENT_SECRET") ? "ready" : "off",
       video: setting("CLOUDFLARE_ACCOUNT_ID") && setting("CLOUDFLARE_STREAM_TOKEN") ? "ready" : "off",
+      satellite_ndvi: setting("SENTINEL_HUB_CLIENT_ID") && setting("SENTINEL_HUB_CLIENT_SECRET") ? "ready" : "off",
     },
   });
 });
