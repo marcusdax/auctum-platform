@@ -17,8 +17,10 @@ export interface SpaceSummary {
 export type Reaction = "like" | "love" | "fire" | "clap" | "coffee" | "insight";
 export interface LiveInfo { id: string; title: string; status: "idle" | "live" | "ended"; inputUid: string; host: string | null; replayUid: string | null; startedAt: string | null; endedAt: string | null; isHost: boolean }
 export interface CuppingResult { cuppers: number; mean: number; median: number; min: number; max: number; sd: number; attributes: Record<string, number>; descriptors: string[] }
+export interface PostDocument { path: string; name: string; size: number; mime: string }
 export interface Post {
-  id: string; spaceId: string; streamId: string | null; kind: "text" | "photo" | "video" | "live" | "cupping"; body: string; images: string[];
+  id: string; spaceId: string; streamId: string | null; kind: "text" | "photo" | "video" | "live" | "cupping" | "document"; body: string; images: string[];
+  documents: PostDocument[];
   tags: string[]; mentions: MemberCard[]; createdAt: string; editedAt: string | null; pinnedAt: string | null; hidden: boolean; hiddenReason: string | null;
   author: MemberCard; space: { id: string; slug: string; name: string; kind: string };
   reactions: Partial<Record<Reaction, number>>; reactionCount: number; recentReactors: string[]; myReaction: Reaction | null; commentCount: number;
@@ -117,10 +119,10 @@ export const commonsFeed = (mode: CommonsMode, opts: { before?: string | null; o
 export const getPost = (id: string) => rpc<Post | null>("space_post_get", { p_post: id });
 export const trendingTags = () => rpc<{ tag: string; posts: number }[]>("trending_tags", { p_limit: 12 });
 
-export async function createPost(input: { spaceId: string; streamId?: string | null; body: string; images?: string[]; videoId?: string | null; lotId?: string | null; mentions?: string[] }) {
+export async function createPost(input: { spaceId: string; streamId?: string | null; body: string; images?: string[]; documents?: PostDocument[]; videoId?: string | null; lotId?: string | null; mentions?: string[] }) {
   const { data, error } = await supabase.from("space_posts")
     .insert({ space_id: input.spaceId, stream_id: input.streamId ?? null, author_label: "", body: input.body, images: input.images ?? [],
-              video_id: input.videoId ?? null, lot_id: input.lotId ?? null, mentions: input.mentions ?? [] })
+              documents: input.documents ?? [], video_id: input.videoId ?? null, lot_id: input.lotId ?? null, mentions: input.mentions ?? [] })
     .select("id").single();
   if (error) throw new Error(errText(error));
   return (data as { id: string }).id;
@@ -182,6 +184,28 @@ export async function uploadImage(file: File, userId: string): Promise<string> {
   const { error } = await supabase.storage.from("space-images").upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false });
   if (error) throw new Error(errText(error));
   return path;
+}
+
+/* ------------------------------------------------------------------ documents (HumHub pattern) */
+
+export const DOCUMENT_MIME_TYPES = [
+  "application/pdf", "text/plain", "text/csv",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/msword", "application/vnd.ms-excel",
+] as const;
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+
+export const documentUrl = (path: string) => supabase.storage.from("space-documents").getPublicUrl(path).data.publicUrl;
+
+export async function uploadDocument(file: File, userId: string): Promise<PostDocument> {
+  if (!(DOCUMENT_MIME_TYPES as readonly string[]).includes(file.type)) throw new Error("PDF, Word, Excel, CSV or plain text only.");
+  if (file.size > DOCUMENT_MAX_BYTES) throw new Error("documents are limited to 10 MB.");
+  const ext = file.name.split(".").pop() ?? "pdf";
+  const path = `${userId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("space-documents").upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw new Error(errText(error));
+  return { path, name: file.name.slice(0, 200), size: file.size, mime: file.type };
 }
 
 /* ------------------------------------------------------------------ video and live (Cloudflare Stream) */

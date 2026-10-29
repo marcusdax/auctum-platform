@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { MessageCircle, MoreHorizontal, Pin, Share2 } from "lucide-react";
+import { FileText, MessageCircle, MoreHorizontal, Pin, Share2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import {
-  REACTIONS, addComment, comments as loadComments, deleteComment, deletePost, editPost, liveStatus, moderate, pinPost, playerUrl, react, report,
-  shareLink, timeAgo, videoStatus, type Comment, type Post, type Reaction,
+  REACTIONS, addComment, comments as loadComments, deleteComment, deletePost, documentUrl, editPost, liveStatus, moderate, pinPost, playerUrl, react, report,
+  shareLink, timeAgo, videoStatus, type Comment, type Post, type PostDocument, type Reaction,
 } from "@/lib/social/api";
 import { Avatar, PhotoGrid, Pill, RichText, StreamPlayer } from "@/components/social/ui";
 import GoLive from "@/components/social/GoLive";
@@ -150,6 +150,22 @@ function Thread({ post, accent, onCount }: { post: Post; accent: string; onCount
   );
 }
 
+function DocumentList({ documents }: { documents: PostDocument[] }) {
+  if (!documents.length) return null;
+  return (
+    <div className="mt-2 space-y-1">
+      {documents.map((d) => (
+        <a key={d.path} href={documentUrl(d.path)} target="_blank" rel="noreferrer"
+          className="flex items-center gap-2 border border-[var(--hairline)] px-2 py-1.5 font-mono text-[11px] text-ink hover:border-ink">
+          <FileText size={14} className="shrink-0 text-slate" />
+          <span className="truncate">{d.name}</span>
+          <span className="ml-auto shrink-0 font-mono text-[9px] uppercase tracking-[0.1em] text-slate">{Math.round(d.size / 1024)} KB</span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
 function VideoBlock({ post }: { post: Post }) {
   const [v, setV] = useState(post.video);
   useEffect(() => {
@@ -280,6 +296,7 @@ export default function PostCard({ post: initial, accent, onTag, onRemoved, show
           </span>
         )}
         <PhotoGrid paths={post.images} />
+        <DocumentList documents={post.documents} />
         {post.kind === "video" && <VideoBlock post={post} />}
         {post.kind === "live" && post.live && <LiveBlock post={post} accent={accent} onRefresh={() => undefined} />}
         {post.kind === "cupping" && post.cupping && <CuppingBlock post={post} accent={accent} />}

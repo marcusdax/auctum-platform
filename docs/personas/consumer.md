@@ -46,7 +46,7 @@ Open **Trust** (`/trust`) — it's your home page as a consumer.
 
 ## 4. Follow farms and roasters (Feed)
 
-On **Feed → Spaces**, **Follow** a farm or roaster to see their posts, photos, videos and live sessions under **Commons → Following**, and react or reply. Trade-only and farmers-only spaces stay hidden from consumer accounts.
+On **Feed → Spaces**, **Follow** a farm or roaster to see their posts, photos, videos, documents (a lab report, a certification, a price list — PDF, Word, Excel or CSV, up to 5 per post) and live sessions under **Commons → Following**, and react or reply. Trade-only and farmers-only spaces stay hidden from consumer accounts.
 
 - Open **Feed** and press **Follow** on farms, roasters and shops; the **Following** filter shows only them.
 - **Spaces:** join public spaces such as a farm's space to see harvest and drying updates. Trade spaces show their description only; the farmers-only space is hidden.
