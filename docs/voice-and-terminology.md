@@ -85,6 +85,8 @@ Use the first column. The third column lists wording that is retired.
 | **Ledger** | The append-only record; every stage is an entry. | "blockchain", "database" |
 | **Minimum** | The least a tier can run: House 300 kg, Semi 600 kg, De Novo 600 kg (compact tables may write MOQ). | |
 | **De Novo** | A process authored from zero. "De Novo" in prose, "DE NOVO" in mono labels. | "Denovo", "de-novo" |
+| **Table Kit** | The Cupper and Cupper Pro studio at `/app/studio`: profile cover, score card (credential card on Pro) and table invite. | "Cupper Marketing Studio" |
+| **Patron Atelier** | The Patron studio at `/app/studio`: profile cover, private provenance card and name card. Real photographs only. "ATELIER" in the app bar. | "Patron Studio", "Patron Marketing" |
 | **Provenance check** | The consumer scan page's breakdown of one bag: where every dollar went and the evidence behind each badge. "AUCTUM PROVENANCE CHECK" in mono labels. | "autopsy" |
 | **Brand line** | `BRAND_LINE` in `src/lib/brand.ts`: "AUCTUM.COFFEE · VERIFIED, FROM ORIGIN", under a member's own brand on posters, signs, badges and the app footer. | "Powered by auctum.coffee" |
 | **Member identity** | What a member reads for their own persona: FARMER, ROASTER, SHOP, PATRON, CUPPER PRO, PARTNER or MEMBER (`src/lib/identity.ts`). | "CONSUMER" shown to a member |

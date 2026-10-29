@@ -91,3 +91,13 @@ The homepage opens this persona's box directly at `https://auctum.coffee/?door=c
 ## Profile backgrounds
 
 Settings → Appearance sets your profile cover. Upload your own photo; on a paid plan you can also generate one, which is labeled AI-GENERATED. Cupping scores always show real data.
+
+## Table Kit
+
+The **Table Kit** (the fifth icon in the app bar, also on Today; `/app/studio`) brings Marketing Studio's personal pieces to cuppers:
+
+- **Profile cover.** On the free Cupper plan, upload your own photograph or keep the default plate; there is no generation. On Cupper Pro you may also draft a cover when AI backgrounds are switched on for paid plans. Drafts carry the AI-GENERATED label and stay private until you approve one.
+- **Score card** (Cupper) or **credential card** (Cupper Pro). Set from a score you submitted, every attribute as recorded, on a plain ground. No photograph or generated image ever appears on or beside a score.
+- **Table invite.** A card for a cupping session you convene: name, time, place and protocol, with a scannable link.
+
+Spaces tied to a Foundry lot or a cupping session take real photos only.

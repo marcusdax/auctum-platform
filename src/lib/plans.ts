@@ -100,7 +100,7 @@ const FUNNEL_SCALE = [...FUNNEL_BUSINESS, "funnel:multi-location"];
 
 export const PLANS: Plan[] = [
   { code: "farmer_free", persona_tier: "farmer", name: "Farmer", amount_cents: 0, interval: "month", rank: 0, blurb: "Free forever — every farmer tool, your products and orders, buyers CRM and buyer updates, Learn, Feed, Trust.", features: [...FARMER_TOOLS, ...FARMER_BIZ_FEATURES, ...FUNNEL_FREE] },
-  { code: "consumer_free", persona_tier: "consumer", name: "Cupper", amount_cents: 0, interval: "month", rank: 0, blurb: "Free — Your profile, scan-to-story, follow, Feed, Learn, and share cups.", features: [...FUNNEL_FREE] },
+  { code: "consumer_free", persona_tier: "consumer", name: "Cupper", amount_cents: 0, interval: "month", rank: 0, blurb: "Free — Your profile, scan-to-story, follow, Feed, Learn, share cups, and the Table Kit: a score card from your own scores, a profile cover from your photograph, and table invites.", features: [...FUNNEL_FREE] },
   {
     code: "cupper_pro",
     persona_tier: "consumer",
@@ -108,7 +108,7 @@ export const PLANS: Plan[] = [
     amount_cents: 1900,
     interval: "month",
     rank: 1,
-    blurb: "Everything free, plus up to 3 sample packages a month, shared cupping sessions, and export — for certified cuppers (CUPPER_TIER_1 or CUPPER_TIER_2, earned free in Learn).",
+    blurb: "Everything free, plus up to 3 sample packages a month, shared cupping sessions, export, and the Cupper Pro Table Kit (credential card from your real scores; cover drafts when AI backgrounds are on, never on a score card) — for certified cuppers (CUPPER_TIER_1 or CUPPER_TIER_2, earned free in Learn).",
     features: ["cupper:samples", ...FUNNEL_FREE],
   },
   {

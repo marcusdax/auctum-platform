@@ -14,3 +14,11 @@ See [docs/patron.md](../patron.md) for how access works, who pays, and the opera
 ## Profile backgrounds
 
 Settings → Appearance sets your profile cover from your own photos. Patron pages and provenance dossiers show real photos only, so AI generation is not offered.
+
+## Patron Atelier
+
+The **Atelier** (the fifth icon in the app bar, also on Today; `/app/studio`) holds three things, all set from real records:
+
+- **Profile cover.** Your own photograph, cropped on your device with location data removed, or the default plate. No generated images.
+- **Provenance card.** A private card for one commission: tier, weight, roaster of record, farm, protocol, independent cupping and status, as each is recorded. Anything not yet recorded says so. It downloads to your device and is posted nowhere.
+- **Name card.** Your monogram and name, with a line beneath that you choose.

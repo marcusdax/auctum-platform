@@ -22,6 +22,7 @@ import AppScaffold from "@/components/app/AppScaffold";
 import KpiStrip from "@/components/app/KpiStrip";
 import type { Kpi } from "@/components/app/KpiStrip";
 import { useAuth } from "@/lib/auth";
+import { studioFor } from "@/lib/personaStudio";
 import GettingStarted from "@/components/onboarding/GettingStarted";
 import { usePersona, usePersonaSwitch, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
 import { NewForYou } from "@/components/NewFeatures";
@@ -718,6 +719,25 @@ const BADGE_ROW_LABEL: Record<string, string> = {
 };
 
 
+/** Home entry to the member's own studio (Table Kit or Patron Atelier). */
+function StudioEntry({ accent, delay }: { accent: string; delay: number }) {
+  const { entitlements } = useAuth();
+  const spec = studioFor(entitlements.persona, entitlements.plans);
+  if (!spec) return null;
+  return (
+    <Block className="mt-10" delay={delay}>
+      <div className="border border-[var(--hairline)] p-6 md:p-8" data-testid="studio-entry">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>{spec.nav}</p>
+        <p className="mt-2 font-display text-2xl text-ink">{spec.title}</p>
+        <p className="mt-2 max-w-xl text-sm text-slate">{spec.line}</p>
+        <Link to="/app/studio" className="mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+          OPEN {spec.nav} <ArrowRight size={14} />
+        </Link>
+      </div>
+    </Block>
+  );
+}
+
 function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
   const accent = TIER_COLORS.consumer;
   const scanned = lots.find((l) => l.lot_code === "24-017") ?? lots[0];
@@ -762,6 +782,8 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
           </p>
         </div>
       </Block>
+
+      <StudioEntry accent={accent} delay={0.15} />
 
       {/* why should I trust this coffee? — last scanned lot, badges plainly listed */}
       {scanned && (
@@ -885,6 +907,7 @@ function PatronToday() {
           </div>
         </Block>
       )}
+      <StudioEntry accent={accent} delay={0.25} />
       <Block className="mt-10" delay={0.3}><WhoPays /></Block>
     </div>
   );

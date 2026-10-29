@@ -435,6 +435,12 @@ The True Price Floor is $3.00/lb. Milestone releases are 30 / 20 / 40 / 10 %, pl
 - **Reports:** members report a background, video or Space cover; admins hide or dismiss it in the same card. A hidden image cannot be set again.
 - Loop videos use Cloudflare Stream through the `media` function (`profile_video_upload`, `profile_video_save`, `profile_video_delete`) and stay off until the Stream keys are set.
 - Tests: `scripts/appearance.test.ts`.
+- **Table Kit and Patron Atelier** (`/app/studio`, `src/pages/PersonaStudio.tsx`, rules in `src/lib/personaStudio.ts`, cards in `src/lib/personaCards.ts`). These bring Marketing Studio's personal pieces to members who are not businesses. In the app bar they take the BIZ slot, which those members never had: **TABLE KIT** for Cupper and Cupper Pro, **ATELIER** for Patron. Today links to them too.
+  - **Table Kit:** a profile cover, a score card (a credential card on Cupper Pro) and a table invite. Free Cuppers upload only. Cupper Pro is offered drafts only when `profile_ai_eligibility` allows paid plans.
+  - **Atelier:** a profile cover from a real photograph or the default plate, a private provenance card from the commission record, and a monogram name card.
+  - **Real data only:** score, invite, provenance and name cards are drawn on the device from real records on flat color. The renderers take no image input, so nothing generated can sit behind or beside a score.
+  - **Business personas:** they are redirected to Marketing Studio.
+  - **Tests:** `scripts/personaStudio.test.ts`.
 
 ---
 

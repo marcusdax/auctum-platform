@@ -152,3 +152,12 @@ test("Marketing Studio states who it is free for, matching the plan rules (farme
   assert.doesNotMatch(s, /all personas/i);
   assert.match(s, /Free for farmers, roasters and shops/);
 });
+
+test("the persona studios are named Table Kit and Patron Atelier, with no hype or exclamation marks in their copy", () => {
+  const s = read("src/lib/personaStudio.ts") + read("src/pages/PersonaStudio.tsx");
+  assert.match(s, /title: "Table Kit"/);
+  assert.match(s, /title: "Patron Atelier"/);
+  // quoted strings and JSX text lines (text between tags that starts with a capital letter)
+  const copy = [...s.matchAll(/"([^"\n]{12,})"|>([A-Z][a-z][^<{}\n]{10,})</g)].map((m) => m[1] ?? m[2]);
+  assert.deepEqual(copy.filter((t) => /[A-Za-z]! |[a-z]!$|amazing|stunning|exclusive|luxury|\bconsumer\b/i.test(t) || /\bAuctum\b/.test(t)), []);
+});
