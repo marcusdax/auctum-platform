@@ -31,6 +31,9 @@ import { PosSummary } from "@/components/oss/PosSummary";
 import { PaymentGateway } from "@/components/oss/PaymentGateway";
 import { CuppingLog } from "@/components/oss/CuppingLog";
 import { FeedCuppingPost } from "@/components/oss/FeedCupping";
+import { CupperProSessions } from "@/components/oss/CupperPro";
+import { LotCuppingNote } from "@/components/oss/LotCuppingNote";
+import { StoryCupping } from "@/components/oss/StoryCupping";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
@@ -85,7 +88,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
   "recipe-versioning": ({ accent, base }) => (
     <ToolTabs accent={accent} tabs={[["VERSIONS", base], ["FLAVOR FOUNDRY", <FlavorFoundry key="ff" />], ["ARTISAN IMPORT", <ArtisanImport key="a" />], ["CROASTER LIVE", <CroasterLive key="c" />], ["DIFF", <RecipeDiff key="d" />]]} />
   ),
-  "lot-verify": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["BADGE LEDGER", base], ["INTAKE QC", <QualityInspectionPanel key="q" />], ["GREEN INVENTORY", <GreenInventory key="g" lots={INTAKE_LOTS} />]]} />,
+  "lot-verify": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["BADGE LEDGER", base], ["INTAKE QC", <QualityInspectionPanel key="q" />], ["CUPPING SCORES", <LotCuppingNote key="cup" />], ["GREEN INVENTORY", <GreenInventory key="g" lots={INTAKE_LOTS} />]]} />,
   "order-pipeline": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PIPELINE", base], ["RFQ", <RfqBoard key="r" />], ["CUSTOM LOTS", <CustomLotPipeline key="cl" accent={accent} />], ["COMMUNITY SHARES", <CommunityShares key="cs" />]]} />,
   "menu-builder": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["PRICE LISTS", <PriceLists key="p" />]]} />,
   "cooperative-purchase": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["GROUP BUYS", base], ["ORDER CYCLES", <OrderCycles key="c" accent={accent} />], ["MY ACCOUNT", <MyCycleAccount key="m" accent={accent} />]]} />,
@@ -103,6 +106,8 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
         ["POSTS", base],
         ["CUPPING LOG", <CuppingLog key="cup" />],
         ["POST CUPPING", <FeedCuppingPost key="fcup" />],
+        ["CUPPER PRO", <Gated key="pro" feature="cupper:samples" title="Cupper Pro sessions" accent={accent}><CupperProSessions /></Gated>],
+        ["STORY CUPPINGS", <StoryCupping key="sc" />],
         ["EMAIL CAMPAIGNS", <Gated key="c" feature="shop:campaigns" title="Email campaigns" accent={accent}><Campaigns /></Gated>],
         ["AUTOMATIONS", <Gated key="a" feature="shop:automations" title="Automations" accent={accent}><Automations /></Gated>],
         ["CRM", <Gated key="m" feature="shop:crm" title="CRM" accent={accent}><Crm /></Gated>],
