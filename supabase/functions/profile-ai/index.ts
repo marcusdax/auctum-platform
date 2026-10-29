@@ -9,10 +9,10 @@
 import { admin, corsHeaders, json, userFromRequest } from "../_shared/billing.ts";
 import { loadSettings, setting } from "../_shared/settings.ts";
 import { originOf, stream } from "../_shared/stream.ts";
+import { MARKETING, MARKETING_ASPECTS, MARKETING_STYLE, modelInput, shouldFallback, wanFallback } from "../_shared/marketingAi.ts";
 
 const SUNRA = "https://api.sunra.ai/v1";
 const DRAFTS = "profile-ai-drafts";
-const ASPECT: Record<string, string> = { hero: "21:9", storefront: "16:9", space_cover: "21:9" };
 
 // the AUCTUM look: editorial, warm parchment and ink, room for type; never text, logos or real people
 const STYLE =
@@ -31,7 +31,7 @@ const BLOCKED = /\b(nude|naked|nsfw|sex|porn|gore|blood|weapon|gun|nazi|swastika
 type Gen = {
   id: string; user_id: string; surface: string; space_id: string | null; kind: "image" | "video"; model: string; prompt: string;
   status: string; sunra_request_id: string | null; est_cost_usd: number; cost_usd: number | null; draft_path: string | null;
-  public_url: string | null; stream_uid: string | null; error: string | null; created_at: string;
+  public_url: string | null; aspect?: string | null; stream_uid: string | null; error: string | null; created_at: string;
 };
 
 async function sunra(method: string, path: string, body?: unknown) {
@@ -51,18 +51,7 @@ async function sunra(method: string, path: string, body?: unknown) {
 }
 
 /** The request body for each allowlisted model family, always at the fixed size and length (1K images; 720p, 5 s video). */
-function modelInput(model: string, prompt: string, surface: string, startImage: string | null) {
-  if (model.endsWith("/text-to-image")) {
-    return { prompt, aspect_ratio: ASPECT[surface] ?? "16:9", resolution: "1K", output_format: "jpeg", enable_safety_checker: true };
-  }
-  const wan = model.startsWith("alibaba/wan-");
-  const base: Record<string, unknown> = wan
-    ? { prompt, duration: 5, resolution: "720p", audio: false, aspect_ratio: startImage ? "adaptive" : "16:9" }
-    : { prompt, duration: 5, resolution: "720p", camera_fixed: true, ...(startImage ? {} : { ratio: "16:9" }) };
-  if (startImage && model.endsWith("/image-to-video")) base.start_image = startImage;
-  return base;
-}
-
+/** The request body for each allowlisted model family, always at the fixed size and length (1K images; 720p, 5 s video). */
 /** first http(s) URL in a sunra output (images[0].url, video.url, …) */
 function firstUrl(o: unknown): string | null {
   if (!o || typeof o !== "object") return null;
@@ -96,7 +85,7 @@ Deno.serve(async (req) => {
   const signed = async (path: string | null) =>
     path ? (await db.storage.from(DRAFTS).createSignedUrl(path, 3600)).data?.signedUrl ?? null : null;
   const view = async (g: Gen) => ({
-    id: g.id, surface: g.surface, kind: g.kind, status: g.status, prompt: g.prompt, spaceId: g.space_id, createdAt: g.created_at,
+    id: g.id, surface: g.surface, kind: g.kind, status: g.status, prompt: g.prompt, spaceId: g.space_id, aspect: g.aspect ?? null, createdAt: g.created_at,
     error: g.error, publicUrl: g.public_url, streamUid: g.stream_uid,
     previewUrl: g.status === "draft" && g.kind === "image" ? await signed(g.draft_path) : null,
   });
@@ -128,35 +117,56 @@ Deno.serve(async (req) => {
       case "list": {
         await purgeExpired();
         const { data } = await db.from("profile_ai_generations").select("*").eq("user_id", user.id)
-          .in("status", ["queued", "running", "draft", "failed"]).order("created_at", { ascending: false }).limit(20);
+          .in("status", body.marketing ? ["queued", "running", "draft", "failed", "approved"] : ["queued", "running", "draft", "failed"])
+          .in("surface", body.marketing ? MARKETING : ["hero", "storefront", "space_cover", "video"]).order("created_at", { ascending: false }).limit(20);
         return json({ items: await Promise.all(((data ?? []) as Gen[]).map(view)) });
       }
 
       case "generate": {
         await purgeExpired();
         const surface = String(body.surface ?? "");
-        if (!["hero", "storefront", "space_cover", "video"].includes(surface)) return json({ error: "pick hero, storefront, Space cover or video" }, 400);
+        if (!["hero", "storefront", "space_cover", "video", ...MARKETING].includes(surface)) return json({ error: "pick hero, storefront, Space cover, video or a Marketing Studio format" }, 400);
+        const isMarketing = MARKETING.includes(surface);
+        const isVideo = surface === "video" || surface === "marketing_video";
+        const aspect = isMarketing ? String(body.aspect ?? "") : null;
+        if (isMarketing && !(MARKETING_ASPECTS as readonly string[]).includes(aspect!)) return json({ error: "pick a Marketing Studio format" }, 400);
+        // real-data layouts (Patron, Foundry provenance, Cupper scores) never get generated imagery
+        if (isMarketing && body.realData === true) return json({ error: "this layout uses real photos and real data only" }, 403);
         const idea = String(body.prompt ?? "").replace(/\s+/g, " ").trim().slice(0, 400);
         if (idea.length < 3) return json({ error: "describe the scene in a few words" }, 400);
         if (BLOCKED.test(idea)) return json({ error: "that description isn't allowed — keep it to your coffee, place and craft" }, 400);
-        if (surface === "video" && !stream()) return json({ error: "loop videos are not switched on yet — a platform admin adds the Cloudflare Stream keys" }, 503);
-        const { data: s } = await db.from("profile_ai_settings").select("image_model,video_model,model_allowlist").eq("id", 1).single();
+        if (isVideo && !stream()) return json({ error: "loop videos are not switched on yet — a platform admin adds the Cloudflare Stream keys" }, 503);
+        const { data: s } = await db.from("profile_ai_settings").select("image_model,video_model,model_allowlist,model_prices").eq("id", 1).single();
+        if (!s) return json({ error: "AI settings are missing" }, 503);
         const { data: acct } = await db.from("accounts").select("persona_tier").eq("user_id", user.id).maybeSingle();
         const { data: prof } = await db.from("profiles").select("appearance").eq("user_id", user.id).order("created_at").limit(1).maybeSingle();
         const hero = prof?.appearance?.hero?.url ?? null;
-        let model = surface === "video" ? String(s.video_model) : String(s.image_model);
-        if (surface === "video" && !hero && model.endsWith("/image-to-video")) {
+        let model = isVideo ? String(s.video_model) : String(s.image_model);
+        // Marketing videos are text-to-video: they do not start from the profile cover
+        if (isVideo && (isMarketing || !hero) && model.endsWith("/image-to-video")) {
           const t2v = model.replace(/\/image-to-video$/, "/text-to-video");
           if ((s.model_allowlist as string[]).includes(t2v)) model = t2v;
           else return json({ error: "set a hero image first — the loop video starts from it" }, 400);
         }
-        const prompt = `${STYLE} ${PERSONA_HINT[acct?.persona_tier ?? ""] ?? ""} Scene: ${idea}${surface === "video" ? " Slow, subtle, seamless looping motion; locked-off camera." : ""}`;
+        const prompt = `${isMarketing ? MARKETING_STYLE : STYLE} ${PERSONA_HINT[acct?.persona_tier ?? ""] ?? ""} Scene: ${idea}${isVideo ? " Slow, subtle, seamless looping motion; locked-off camera." : ""}`;
         const { data: id, error: re } = await db.rpc("profile_ai_reserve", {
           p_user: user.id, p_surface: surface, p_space: body.spaceId ?? null, p_model: model, p_prompt: idea,
         });
         if (re) return json({ error: re.message }, re.code === "42501" ? 403 : 409);
+        if (aspect) await patch(String(id), { aspect });
         try {
-          const sub = await sunra("POST", `/queue/${model}`, modelInput(model, prompt, surface, model.endsWith("/image-to-video") ? hero : null));
+          const submit = (m: string) => sunra("POST", `/queue/${m}`, modelInput(m, prompt, surface, m.endsWith("/image-to-video") ? hero : null, aspect));
+          let sub;
+          try {
+            sub = await submit(model);
+          } catch (e) {
+            // Seedance Pro Fast failed for a reason other than balance or policy: try Wan 3.0 once
+            const alt = isVideo ? wanFallback(s.model_allowlist as string[], model) : null;
+            if (!alt || !shouldFallback(e as { message?: string; status?: number })) throw e;
+            sub = await submit(alt);
+            const est = Number((s as { model_prices?: Record<string, number> }).model_prices?.[alt] ?? 0.5);
+            await patch(String(id), { model: alt, est_cost_usd: est });
+          }
           const { data: g } = await patch(String(id), { status: "running", sunra_request_id: sub.request_id });
           return json(await view(g as Gen));
         } catch (e) {
@@ -203,7 +213,15 @@ Deno.serve(async (req) => {
         const g = await mine(String(body.id ?? ""));
         if (!g || g.status !== "draft") return json({ error: "nothing to approve" }, 404);
         const { data: prof } = await db.from("profiles").select("id,appearance").eq("user_id", user.id).order("created_at").limit(1).maybeSingle();
-        if (!prof && g.surface !== "space_cover") return json({ error: "no profile yet" }, 404);
+        if (!prof && g.surface !== "space_cover" && !MARKETING.includes(g.surface)) return json({ error: "no profile yet" }, 404);
+        if (g.surface === "marketing_video") {
+          // stays in Stream for the Studio to use; never written onto the profile
+          const cf = stream();
+          const v = cf ? await cf.call("GET", `/${g.stream_uid}`).catch(() => null) : null;
+          if (!v?.readyToStream) return json({ error: "the video is still processing — try again in a minute" }, 409);
+          const { data } = await patch(g.id, { status: "approved", decided_at: new Date().toISOString() });
+          return json({ ...(await view(data as Gen)), streamHost: originOf(v?.preview ?? v?.playback?.hls) });
+        }
         if (g.kind === "video") {
           const cf = stream();
           const v = cf ? await cf.call("GET", `/${g.stream_uid}`).catch(() => null) : null;
@@ -227,6 +245,16 @@ Deno.serve(async (req) => {
           if (up.error) throw up.error;
           await db.from("spaces").update({ cover_path: path }).eq("id", sp.id);
           const publicUrl = db.storage.from("space-images").getPublicUrl(path).data.publicUrl;
+          await db.storage.from(DRAFTS).remove([g.draft_path!]);
+          const { data } = await patch(g.id, { status: "approved", public_url: publicUrl, draft_path: null, decided_at: new Date().toISOString() });
+          return json(await view(data as Gen));
+        }
+        if (g.surface === "marketing") {
+          // approved Marketing Studio images live under ai/… (members cannot write there), so they stay labeled AI-GENERATED
+          const mpath = `ai/${user.id}/marketing-${g.id}.${ext}`;
+          const mu = await db.storage.from("profile-backgrounds").upload(mpath, file.data, { contentType, upsert: true });
+          if (mu.error) throw mu.error;
+          const publicUrl = db.storage.from("profile-backgrounds").getPublicUrl(mpath).data.publicUrl;
           await db.storage.from(DRAFTS).remove([g.draft_path!]);
           const { data } = await patch(g.id, { status: "approved", public_url: publicUrl, draft_path: null, decided_at: new Date().toISOString() });
           return json(await view(data as Gen));

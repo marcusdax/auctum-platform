@@ -8,7 +8,8 @@ import {
 
 const SB = "https://mgibqeyjobhbuepxnoam.supabase.co/storage/v1/object/public";
 const sql = readFileSync(new URL("../supabase/migrations/20261234000000_profile_appearance_ai.sql", import.meta.url), "utf8");
-const fn = readFileSync(new URL("../supabase/functions/profile-ai/index.ts", import.meta.url), "utf8");
+const fn = readFileSync(new URL("../supabase/functions/profile-ai/index.ts", import.meta.url), "utf8") +
+  readFileSync(new URL("../supabase/functions/_shared/marketingAi.ts", import.meta.url), "utf8");
 
 test("only our own Storage URLs render as backgrounds", () => {
   assert.equal(safeStorageUrl(`${SB}/profile-backgrounds/u1/hero-1.webp`), `${SB}/profile-backgrounds/u1/hero-1.webp`);

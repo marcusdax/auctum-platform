@@ -26,7 +26,7 @@ export type AiStatus = {
   resetsAt?: string; videoReady?: boolean; ready?: boolean;
 };
 export type AiDraft = {
-  id: string; surface: Surface | "video"; kind: "image" | "video"; status: string; prompt: string; spaceId: string | null;
+  id: string; surface: Surface | "video" | "marketing" | "marketing_video"; aspect?: string | null; kind: "image" | "video"; status: string; prompt: string; spaceId: string | null;
   createdAt: string; error: string | null; publicUrl: string | null; streamUid: string | null; previewUrl: string | null; queue?: string;
 };
 
@@ -37,6 +37,14 @@ export const ai = {
   poll: (id: string) => fn<AiDraft>("profile-ai", { action: "poll", id }),
   approve: (id: string) => fn<AiDraft>("profile-ai", { action: "approve", id }),
   reject: (id: string) => fn<AiDraft>("profile-ai", { action: "reject", id }),
+};
+
+export type MarketingAspect = "1:1" | "3:4" | "4:3" | "2:3" | "3:2" | "9:16" | "16:9";
+/** Marketing Studio drafts: same profile-ai function, same caps (20 images, 3 videos, $100 platform month). */
+export const marketingAi = {
+  list: () => fn<{ items: AiDraft[] }>("profile-ai", { action: "list", marketing: true }).then((r) => r.items ?? []),
+  generate: (kind: "image" | "video", prompt: string, aspect: MarketingAspect) =>
+    fn<AiDraft>("profile-ai", { action: "generate", surface: kind === "video" ? "marketing_video" : "marketing", prompt, aspect }),
 };
 
 export const loopVideo = {

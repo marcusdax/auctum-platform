@@ -6,18 +6,32 @@ import QRCode from "qrcode";
 import type { Brand } from "@/lib/brandKit";
 import { BRAND_LINE } from "@/lib/brand";
 
-export type PosterInput = { brand: Brand; link: string; templateLabel: string; size: { w: number; h: number } };
+export type PosterInput = {
+  brand: Brand; link: string; templateLabel: string; size: { w: number; h: number };
+  /** optional photo behind the layout (an upload, or an approved AI image which is labeled on the poster) */
+  background?: { src: string; ai: boolean } | null;
+};
+export const AI_POSTER_LABEL = "AI-GENERATED";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("The logo could not be read. Upload a PNG, JPEG or SVG and try again."));
     img.src = src;
   });
 }
 
-export async function renderPoster({ brand, link, templateLabel, size }: PosterInput): Promise<Blob> {
+/** Cover-fit source rectangle for drawing an image into a w × h frame. */
+export function coverRect(iw: number, ih: number, w: number, h: number) {
+  const s = Math.max(w / iw, h / ih);
+  const sw = w / s;
+  const sh = h / s;
+  return { sx: (iw - sw) / 2, sy: (ih - sh) / 2, sw, sh };
+}
+
+export async function renderPoster({ brand, link, templateLabel, size, background }: PosterInput): Promise<Blob> {
   const { w, h } = size;
   const c = document.createElement("canvas");
   c.width = w;
@@ -27,6 +41,19 @@ export async function renderPoster({ brand, link, templateLabel, size }: PosterI
   const pad = Math.round(w * 0.07);
   g.fillStyle = brand.primary || "#1a4d2e";
   g.fillRect(0, 0, w, h);
+  if (background?.src) {
+    const bg = await loadImage(background.src);
+    const r = coverRect(bg.naturalWidth || bg.width, bg.naturalHeight || bg.height, w, h);
+    g.drawImage(bg, r.sx, r.sy, r.sw, r.sh, 0, 0, w, h);
+    g.fillStyle = "rgba(20,17,15,0.45)"; // scrim keeps type and the QR readable
+    g.fillRect(0, 0, w, h);
+    if (background.ai) {
+      g.font = `600 ${Math.max(14, Math.round(w * 0.016))}px ui-monospace, Menlo, monospace`;
+      g.fillStyle = "rgba(255,255,255,0.85)";
+      const t = AI_POSTER_LABEL;
+      g.fillText(t, w - pad - g.measureText(t).width, pad);
+    }
+  }
   g.fillStyle = brand.accent || "#c4a35a";
   g.fillRect(0, h - Math.round(h * 0.012), w, Math.round(h * 0.012));
   let y = pad;
