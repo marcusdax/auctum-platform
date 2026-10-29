@@ -27,6 +27,7 @@ import { KitchenDisplay } from "@/components/oss/KitchenDisplay";
 import { LoyaltyLedger } from "@/components/oss/LoyaltyLedger";
 import { InventoryAlerts } from "@/components/oss/InventoryAlerts";
 import { RecipeStockNote } from "@/components/oss/RecipeStockNote";
+import { PosSummary } from "@/components/oss/PosSummary";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
@@ -124,7 +125,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
     />
   ),
   "online-store": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PRODUCTS", base], ["ORDERS & INVOICES", <SalesOrders key="o" accent={accent} />]]} />,
-  "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", <PosRegister key="r" demo={base} />], ["KITCHEN DISPLAY", <KitchenDisplay key="k" />], ["INVENTORY", <InventoryWithAlerts key="i" />], ["SHIFT & Z-REPORT", <PosShift key="s" />]]} />,
+  "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SUMMARY", <PosSummary key="sum" />], ["REGISTER", <PosRegister key="r" demo={base} />], ["KITCHEN DISPLAY", <KitchenDisplay key="k" />], ["INVENTORY", <InventoryWithAlerts key="i" />], ["SHIFT & Z-REPORT", <PosShift key="s" />]]} />,
   "qr-generator": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SHEET", base], ["PRINT BATCH", <QrBatch key="b" />]]} />,
   "review-aggregation": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["ROLLUP", base], ["GOOGLE IMPORT", <GoogleImport key="g" />], ["GOOGLE SYNC & WIDGET", <GoogleSync key="s" />]]} />,
 };
