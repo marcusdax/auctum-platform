@@ -3,7 +3,7 @@
  * Personal coffee identity — cup icon, flavor notes, and profile flair.
  */
 import { useEffect, useState } from "react";
-import { loadProfile, pullProfile, type PersonaProfile } from "@/components/oss/PersonaBrand";
+import { loadProfile, pullProfile, type PersonaProfile } from "@/lib/personaProfile";
 import { useAuth } from "@/lib/auth";
 
 export function CupperBrandHeader() {

@@ -81,6 +81,9 @@ export interface FeedPost {
   body: string;
   pillar: "community" | "small_business";
   created_at: string;
+  /** live rows: feed_posts.content and feed_posts.media_url (a public image, e.g. a Marketing Studio poster) */
+  content?: string;
+  media_url?: string | null;
 }
 
 export interface Listing {

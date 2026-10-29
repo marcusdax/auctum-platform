@@ -12,3 +12,6 @@ export const BRAND_DOMAIN = "auctum.coffee";
 
 /** "AUCTUM.COFFEE — Your coffee business, in a box." */
 export const pageTitle = (rest?: string): string => (rest ? `${BRAND_MARK} — ${rest}` : BRAND_MARK);
+
+/** The line under a member's own brand on posters, signs and badges made with AUCTUM. */
+export const BRAND_LINE = `${BRAND_MARK} · VERIFIED, FROM ORIGIN`;

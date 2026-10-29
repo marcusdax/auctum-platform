@@ -1,62 +1,9 @@
-/**
- * Persona-aware branding and profile personalization.
- * Farmers/roasters/shops use business brand kit.
- * Cuppers, Cupper Pro, and Patrons get personal profile customization.
- *
- * Cached in localStorage for instant, offline-safe reads, and synced to the
- * signed-in member's own profiles.metadata (update_profile_metadata, added in
- * 20261226000000_profile_metadata.sql) so it follows them across devices.
- */
+/** Persona profile editor and badge for cuppers, Cupper Pro and Patrons. Data: @/lib/personaProfile. */
 import { useEffect, useState } from "react";
 import { Cap, Btn, In, Lbl } from "@/components/oss/kit";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
-
-export type PersonaProfile = {
-  displayName: string;
-  bio: string;
-  avatar: string | null;
-  accent: string;
-  favoriteOrigin: string;
-  cuppingNotes: string;
-};
-
-const PROFILE_KEY = "auctum-persona-profile";
-
-export function loadProfile(): PersonaProfile {
-  try {
-    const raw = localStorage.getItem(PROFILE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  return { displayName: "", bio: "", avatar: null, accent: "#c4a35a", favoriteOrigin: "", cuppingNotes: "" };
-}
-
-export function saveProfile(p: PersonaProfile) {
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
-}
-
-/** Pull the signed-in member's persona profile from the server and cache it locally. Signed out or offline: the local cache stands. */
-export async function pullProfile(profileId: string): Promise<PersonaProfile> {
-  try {
-    const { data } = await supabase.from("profiles").select("metadata").eq("id", profileId).maybeSingle();
-    const server = (data as any)?.metadata?.persona_profile as PersonaProfile | undefined;
-    if (server) {
-      saveProfile(server);
-      return server;
-    }
-  } catch {}
-  return loadProfile();
-}
-
-/** Save locally and push to the server (the RPC scopes to the caller's own profile) so other devices and sign-ins pick it up. */
-export async function pushProfile(p: PersonaProfile): Promise<void> {
-  saveProfile(p);
-  try {
-    await supabase.rpc("update_profile_metadata", { p_key: "persona_profile", p_value: p });
-  } catch {
-    /* offline — the local save still stands, pullProfile retries next time */
-  }
-}
+import { loadProfile, pullProfile, pushProfile, type PersonaProfile } from "@/lib/personaProfile";
+import { BRAND_MARK } from "@/lib/brand";
 
 export function PersonaProfileEditor() {
   const { profileId } = useAuth();
@@ -76,8 +23,8 @@ export function PersonaProfileEditor() {
   };
 
   const save = () => {
-    void pushProfile(profile);
-    setMsg("Profile saved");
+    void pushProfile(profile).then((ok) => setMsg(ok ? "Profile saved." : "Saved on this device. It syncs when you are back online."));
+    
   };
 
   return (
@@ -143,7 +90,7 @@ export function PersonaBadge() {
       <div>
         <p className="font-mono text-xs font-semibold">{profile.displayName || "Cupper"}</p>
         <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-          {profile.favoriteOrigin ? `Favorite: ${profile.favoriteOrigin}` : "On auctum.coffee"}
+          {profile.favoriteOrigin ? `Favorite: ${profile.favoriteOrigin}` : BRAND_MARK}
         </p>
       </div>
     </div>
