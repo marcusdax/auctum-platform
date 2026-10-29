@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from "react";
 import { Cap, Btn, In, Lbl, Sel } from "@/components/oss/kit";
+import { loadBrand, saveBrand } from "@/components/oss/BrandKit";
 
 const TEMPLATES = [
   { id: "shop-poster", label: "Shop Counter Poster", persona: "shop" },
@@ -16,10 +17,11 @@ const TEMPLATES = [
 ];
 
 export function MarketingStudio() {
-  const [logo, setLogo] = useState<string | null>(null);
-  const [primary, setPrimary] = useState("#1a4d2e");
-  const [accent, setAccent] = useState("#c4a35a");
-  const [business, setBusiness] = useState("");
+  const initial = loadBrand();
+  const [logo, setLogo] = useState<string | null>(initial.logo);
+  const [primary, setPrimary] = useState(initial.primary);
+  const [accent, setAccent] = useState(initial.accent);
+  const [business, setBusiness] = useState(initial.business);
   const [link, setLink] = useState("https://auctum.coffee");
   const [template, setTemplate] = useState(TEMPLATES[0].id);
   const [msg, setMsg] = useState<string | null>(null);
@@ -37,7 +39,10 @@ export function MarketingStudio() {
     return `https://api.qrserver.com/v1/create-qr-code/?${params}`;
   }, [link]);
 
+  const persist = () => saveBrand({ logo, primary, accent, business });
+
   const exportPoster = () => {
+    persist();
     setMsg("Poster ready — download from preview or share to feed");
   };
 
