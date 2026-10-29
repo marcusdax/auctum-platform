@@ -183,7 +183,7 @@ export type ModeKey = (typeof MODES)[number]["key"];
 /** Community Compositions: below the minimum, buy a share of a pooled engineered lot. */
 export const COMMUNITY_SHARE_KG = [25, 50] as const;
 
-/** The platform fee on recipe royalties (decided by Marcus, 2026-10-27): the buyer pays the royalty PLUS 15% on top, the
+/** The royalty surcharge on recipe royalties (decided by Marcus, 2026-10-27): the buyer pays the royalty PLUS 15% on top, the
  *  author keeps 100% of the royalty, and AUCTUM keeps the 15%. It is shown to the buyer as its own line at the quote and on the
  *  invoice, never netted out of the author's share. Whole-dollar amounts here (the estimator); the funding rules use cents. */
 export const ROYALTY_SURCHARGE_BPS = 1500;
@@ -191,7 +191,7 @@ export const ROYALTY_SURCHARGE_BPS = 1500;
 export interface RoyaltySplit {
   /** what the author receives: 100% of the royalty */
   author: number;
-  /** AUCTUM's disclosed platform fee, on top of the royalty */
+  /** the 15% royalty surcharge, disclosed, on top of the royalty */
   platformFee: number;
   /** what the buyer pays for the royalty line: author + platformFee */
   buyerPays: number;
@@ -217,7 +217,7 @@ export interface Quote {
   cupperFee: number;
   /** the author's royalty (100% goes to the author) */
   royalty: number;
-  /** the 15% AUCTUM platform fee on the royalty, paid by the buyer on top */
+  /** the 15% royalty surcharge, paid by the buyer on top of the royalty */
   royaltyFee: number;
   ipPackage: number;
   verification: number;

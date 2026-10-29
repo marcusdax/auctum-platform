@@ -161,7 +161,7 @@ export function buildAlog(v: ExportVersion): AlogExport {
 /** Dispatch by drop-down key. Targets that are not enabled throw, so a stale UI state cannot produce a bogus file. */
 export function exportFor(target: ExportTarget["key"], v: ExportVersion): AlogExport {
   const t = EXPORT_TARGETS.find((x) => x.key === target);
-  if (!t?.enabled) throw new Error(`${t?.label ?? target} export is coming soon`);
+  if (!t?.enabled) throw new Error(`${t?.label ?? target} export is coming soon. Export to Artisan instead.`);
   if (target === "kaffelogic") return buildKpro(v);
   return buildAlog(v);
 }

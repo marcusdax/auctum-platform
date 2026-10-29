@@ -125,3 +125,30 @@ test("spelling is American in product files and English lesson content", () => {
   }
   assert.deepEqual(bad, []);
 });
+
+// ---- platform audit 2026-10-29: wording that must not come back ----------------------------------------------------------
+test("the member's own brand line is the full mark, never 'Powered by auctum.coffee'", () => {
+  const bad = SRC.flatMap((f) => code(f).map((l, i) => (/Powered by auctum/i.test(l) ? `${f}:${i + 1}` : "")).filter(Boolean));
+  assert.deepEqual(bad, []);
+});
+
+test("a fallback says either 'coming soon' (planned) or 'not switched on yet' (built, off), never both at once", () => {
+  const bad = SRC.flatMap((f) => code(f).map((l, i) => (/coming soon[^"`]{0,30}not switched on/i.test(l) ? `${f}:${i + 1}` : "")).filter(Boolean));
+  assert.deepEqual(bad, []);
+});
+
+test("retired wording stays retired: no 'autopsy', no unlabeled 'platform fee', no stale 5% lot fee in customer copy", () => {
+  const bad: string[] = [];
+  for (const f of SRC) code(f).forEach((l, i) => {
+    if (/autopsy/i.test(l)) bad.push(`${f}:${i + 1} autopsy`);
+    if (/["'`>][^"'`<]*platform fee/i.test(l)) bad.push(`${f}:${i + 1} platform fee`);
+    if (/5% (lot|coordinator|platform) fee/i.test(l)) bad.push(`${f}:${i + 1} 5% fee`);
+  });
+  assert.deepEqual(bad, []);
+});
+
+test("Marketing Studio states who it is free for, matching the plan rules (farmers, roasters and shops)", () => {
+  const s = read("src/components/oss/MarketingStudio.tsx");
+  assert.doesNotMatch(s, /all personas/i);
+  assert.match(s, /Free for farmers, roasters and shops/);
+});

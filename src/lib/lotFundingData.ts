@@ -22,7 +22,7 @@ export interface FundingOverview { gate: FundingGate; funding: FundingView | nul
 
 export function fundingError(e: { message?: string } | null): string {
   const m = e?.message ?? "Something went wrong.";
-  if (/could not find the function|does not exist|schema cache/i.test(m)) return "Funding is coming soon and is not switched on yet.";
+  if (/could not find the function|does not exist|schema cache/i.test(m)) return "Funding is coming soon.";
   return m;
 }
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {

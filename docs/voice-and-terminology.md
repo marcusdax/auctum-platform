@@ -85,6 +85,9 @@ Use the first column. The third column lists wording that is retired.
 | **Ledger** | The append-only record; every stage is an entry. | "blockchain", "database" |
 | **Minimum** | The least a tier can run: House 300 kg, Semi 600 kg, De Novo 600 kg (compact tables may write MOQ). | |
 | **De Novo** | A process authored from zero. "De Novo" in prose, "DE NOVO" in mono labels. | "Denovo", "de-novo" |
+| **Provenance check** | The consumer scan page's breakdown of one bag: where every dollar went and the evidence behind each badge. "AUCTUM PROVENANCE CHECK" in mono labels. | "autopsy" |
+| **Brand line** | `BRAND_LINE` in `src/lib/brand.ts`: "AUCTUM.COFFEE · VERIFIED, FROM ORIGIN", under a member's own brand on posters, signs, badges and the app footer. | "Powered by auctum.coffee" |
+| **Member identity** | What a member reads for their own persona: FARMER, ROASTER, SHOP, PATRON, CUPPER PRO, PARTNER or MEMBER (`src/lib/identity.ts`). | "CONSUMER" shown to a member |
 | **Door** | A persona's entry to the platform (Farmers, Roasters, Shops, Drinkers). | |
 | **Plan** | A paid subscription (Roaster Pro, Shop Business…). | "tier" for plans |
 | **Tier** | A cupper credential (Tier 1, Tier 2) or a lot tier (House, Semi, De Novo). | "plan" for these |
@@ -125,6 +128,10 @@ A feature that exists but is not enabled for a workspace says "… is not switch
 - The certificate `issuer` field keeps its historical spelling ("Auctum Learn") because it is part of the hashed certificate payload. Only the displayed label (title, kicker) uses AUCTUM.COFFEE. The test pins both.
 - American spelling applies to English text only. Other languages keep their own orthography; only the brand is held constant.
 
-## 8. Known follow-ups
+## 8. Automated checks added 2026-10-29
+
+`scripts/voice.test.ts` also fails on "Powered by auctum", on a line that says "coming soon" and "not switched on" at once, on "autopsy", on a quoted "platform fee", on a "5% lot/coordinator/platform fee", and on Marketing Studio copy that claims "all personas".
+
+## 9. Known follow-ups
 
 - Non-English strings other than the brand were not rewritten; only the English source was audited.

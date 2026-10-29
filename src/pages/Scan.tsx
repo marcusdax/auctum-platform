@@ -144,9 +144,9 @@ function VerificationSection({ lot, badges, verifiedToday }: { lot: Lot; badges:
   );
 }
 
-/* ---------------- S2 — the six-layer autopsy ---------------- */
+/* ---------------- S2 — the six-layer provenance check ---------------- */
 
-function AutopsySection({ lot }: { lot: Lot }) {
+function ProvenanceSection({ lot }: { lot: Lot }) {
   const [open, setOpen] = useState<number>(0); // TRUE COST auto-opens
   const qty = 1000;
   const floorPerLb = 3.0;
@@ -250,8 +250,8 @@ function AutopsySection({ lot }: { lot: Lot }) {
   ];
 
   return (
-    <section aria-label="The autopsy of this bag" className="mt-14">
-      <p className="kicker">THE AUTOPSY OF THIS BAG</p>
+    <section aria-label="The provenance check of this bag" className="mt-14">
+      <p className="kicker">THE PROVENANCE CHECK OF THIS BAG</p>
       <hr className="rule mt-4 mb-8" />
       <h2 className="statement text-3xl text-ink md:text-4xl">Where every dollar went.</h2>
       <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">
@@ -784,7 +784,7 @@ export default function ScanPage() {
         <span className="flex items-center gap-2">
           <WaxSeal variant="light" size={24} />
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-ink">
-            AUCTUM AUTOPSY
+            AUCTUM PROVENANCE CHECK
           </span>
         </span>
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO SIGN-IN NEEDED</span>
@@ -802,7 +802,7 @@ export default function ScanPage() {
         <VerificationSection lot={lot} badges={orderedBadges} verifiedToday={verifiedToday} />
       </motion.div>
 
-      <AutopsySection lot={lot} />
+      <ProvenanceSection lot={lot} />
       <PeopleSection lot={lot} badges={orderedBadges} />
       <LotPlots lotId={lot.id} />
       <CuppingResultsSection lot={lot} />
