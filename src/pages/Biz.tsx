@@ -26,8 +26,6 @@ import {
   MarginDashboardLive,
   LicenseComplianceTool,
   PatternCaption,
-  demoHash,
-  hash8,
   useShopKpis,
   useFarmerKpis,
   useRoasterKpis,
@@ -42,6 +40,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { cheapestPlanFor, fmtPlanPrice, paidPlansFor, planByCode } from "@/lib/plans";
 import Paywall, { DemoBanner } from "@/components/billing/Paywall";
+import { ComplianceDashboard } from "@/components/farmer/ComplianceDashboard";
 
 /* Every expansion tool resolves here — a slug with no entry renders blank,
    so the registry must cover all persona tool slugs. */
@@ -262,81 +261,6 @@ function ShopKpiStrip() {
       </Kpi>
       <Kpi label="SKUS LIVE">{skusLive != null ? <CountUp value={skusLive} /> : "—"}</Kpi>
       <Kpi label="QR SCANS — TODAY">{qrScansToday != null ? <CountUp value={qrScansToday} /> : "—"}</Kpi>
-    </div>
-  );
-}
-
-/* ================================================================== */
-/* Farmer blocks (S7)                                                  */
-/* ================================================================== */
-
-function FarmerBlocks() {
-  return (
-    <div className="mt-8 grid gap-3 md:grid-cols-2">
-      {/* income guarantee tracker */}
-      <section className="border border-[var(--hairline)] p-4">
-        <p className="caption">INCOME GUARANTEE TRACKER — LIVE</p>
-        <div className="mt-3">
-          <div className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-            <span>REALIZED $5.70/LB</span>
-            <span className="text-oxblood">FLOOR $3.00</span>
-          </div>
-          <div className="relative mt-1 h-3 w-full bg-[var(--parchment-deep)]">
-            <div
-              className="absolute inset-y-0 left-0 bg-[var(--c-farmer)] transition-all duration-700"
-              style={{ width: "100%" }}
-            />
-            <div
-              className="absolute inset-y-0 w-0.5 bg-[var(--oxblood)]"
-              style={{ left: `${(3.0 / 5.7) * 100}%` }}
-              role="img"
-              aria-label="Floor line"
-            />
-          </div>
-          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-            WHEN THE MARKET FALLS, THE FLOOR DOES NOT · NEVER CLAWED BACK EXCEPT CONFIRMED FRAUD
-          </p>
-        </div>
-        <ul className="mt-4 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-          {[
-            ["$3,000", "FLOOR — SETTLED 3 BD ✓"],
-            ["$420", "REVENUE SHARE 35% — SETTLED 11 BD ✓"],
-          ].map(([amt, line]) => (
-            <li key={line} className="flex items-baseline justify-between gap-3 py-2">
-              <span className="font-mono text-sm font-semibold text-ink">{amt}</span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">{line}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* benchmark card */}
-      <section className="border border-[var(--hairline)] p-4">
-        <p className="caption">YOUR $/KG vs DISTRICT vs FLOOR</p>
-        <div className="mt-4 space-y-3">
-          {[
-            { label: "YOU — $12.56/KG", pct: 100, color: "var(--c-farmer)" },
-            { label: "DISTRICT — $9.40/KG", pct: 75, color: "var(--sage)" },
-            { label: "FLOOR — $6.61/KG", pct: 53, color: "var(--oxblood)" },
-          ].map((b) => (
-            <div key={b.label}>
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">{b.label}</p>
-              <div className="mt-1 h-2.5 w-full bg-[var(--parchment-deep)]">
-                <div
-                  className="h-full transition-all duration-700"
-                  style={{ width: `${b.pct}%`, backgroundColor: b.color, transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-          BENCHMARKS RENDER FROM LEDGERED SETTLEMENTS ONLY
-        </p>
-        <p className="mt-2 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink">
-          SNAPSHOT ANCHORED — {hash8(demoHash("benchmark|you:12.56|district:9.40|floor:6.61"))} · TAMPER-EVIDENT
-        </p>
-      </section>
     </div>
   );
 }
@@ -579,8 +503,8 @@ export default function Biz() {
             <KpiStrip tier={tier} />
           </header>
 
-          {/* S7 — farmer blocks above the tool grid */}
-          {tier === "farmer" && <FarmerBlocks />}
+          {/* S7 — compliance + business metrics dashboard, above the tool grid */}
+          {tier === "farmer" && <ComplianceDashboard />}
 
           {/* S2 — the Inheritance Layer: serial position, above native tools */}
           <section className="mt-10" aria-label="Inheritance layer">
