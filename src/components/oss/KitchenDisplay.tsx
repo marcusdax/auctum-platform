@@ -1,13 +1,14 @@
 /**
- * Kitchen Display (KDS) — FloCafe-inspired pattern.
- * Simple ticket board for non-technical baristas: Waiting → Preparing → Ready.
- * Uses existing pos_tickets. Offline-friendly (reads live when online).
+ * Kitchen Display (KDS) — FloCafe-inspired pattern with aesthetic polish.
+ * Clean status cards, shop accent, simple for non-technical baristas.
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Cap, Btn } from "@/components/oss/kit";
 
 const SHOP = "var(--c-shop)";
+const WAITING = "var(--status-review)";
+const READY = "var(--status-verified)";
 
 interface SimpleTicket {
   id: string;
@@ -44,48 +45,52 @@ export function KitchenDisplay() {
   }, []);
 
   const setStatus = async (id: string, status: "waiting" | "preparing" | "ready") => {
-    // Pattern: local optimistic update; real persistence can be added via a kds_status column later
     setTickets((ts) => ts.map((t) => (t.id === id ? { ...t, kds_status: status } : t)));
     setMsg(`Ticket moved to ${status.toUpperCase()}`);
   };
 
   const columns = [
-    { key: "waiting" as const, label: "WAITING", color: "var(--status-review)" },
+    { key: "waiting" as const, label: "WAITING", color: WAITING },
     { key: "preparing" as const, label: "PREPARING", color: SHOP },
-    { key: "ready" as const, label: "READY", color: "var(--status-verified)" },
+    { key: "ready" as const, label: "READY", color: READY },
   ];
 
   return (
     <div>
-      <Cap>KITCHEN DISPLAY — SIMPLE BOARD (FLOCAFE PATTERN)</Cap>
-      <p className="mt-1 text-sm text-slate">Drag-free. Tap to move tickets. Baristas see what to make next. Refreshes every 15s.</p>
-      {msg && <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">{msg}</p>}
+      <Cap>KITCHEN DISPLAY — CLEAN BOARD</Cap>
+      <p className="mt-1 text-sm text-slate">Tap to advance. Designed for the pass — big type, clear status, no extra steps.</p>
+      {msg && <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ color: SHOP }}>{msg}</p>}
 
-      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
         {columns.map((col) => (
-          <section key={col.key} className="border border-[var(--hairline)] p-3">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: col.color }}>
-              {col.label} · {tickets.filter((t) => t.kds_status === col.key).length}
-            </p>
-            <ul className="mt-2 space-y-2">
+          <section key={col.key} className="rounded-sm border border-[var(--hairline)] bg-[var(--parchment)] p-3 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: col.color }}>
+                {col.label}
+              </p>
+              <span className="rounded-full border px-2 py-0.5 font-mono text-[9px]" style={{ borderColor: col.color, color: col.color }}>
+                {tickets.filter((t) => t.kds_status === col.key).length}
+              </span>
+            </div>
+            <ul className="mt-3 space-y-2">
               {tickets
                 .filter((t) => t.kds_status === col.key)
                 .map((t) => (
-                  <li key={t.id} className="border border-[var(--hairline)] p-2">
-                    <p className="font-mono text-[11px] font-semibold">R{t.receipt_no}</p>
-                    <ul className="mt-1 font-mono text-[10px] text-slate">
+                  <li key={t.id} className="rounded-sm border border-[var(--hairline)] bg-white p-2.5">
+                    <p className="font-mono text-sm font-semibold text-ink">R{t.receipt_no}</p>
+                    <ul className="mt-1 space-y-0.5 font-mono text-[11px] text-slate">
                       {t.lines.map((l, i) => (
                         <li key={i}>{l.qty}× {l.name}</li>
                       ))}
                     </ul>
-                    <div className="mt-2 flex flex-wrap gap-1">
+                    <div className="mt-2 flex flex-wrap gap-1.5">
                       {col.key !== "preparing" && (
                         <Btn accent={SHOP} onClick={() => void setStatus(t.id, "preparing")}>
                           PREP
                         </Btn>
                       )}
                       {col.key !== "ready" && (
-                        <Btn accent="var(--status-verified)" onClick={() => void setStatus(t.id, "ready")}>
+                        <Btn accent={READY} onClick={() => void setStatus(t.id, "ready")}>
                           READY
                         </Btn>
                       )}
@@ -93,14 +98,14 @@ export function KitchenDisplay() {
                   </li>
                 ))}
               {tickets.filter((t) => t.kds_status === col.key).length === 0 && (
-                <li className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">—</li>
+                <li className="py-4 text-center font-mono text-[9px] uppercase tracking-[0.12em] text-slate">Empty</li>
               )}
             </ul>
           </section>
         ))}
       </div>
-      <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-        PATTERN FROM FLOCAFE KDS · NO NEW TABLES REQUIRED · WORKS WITH EXISTING POS TICKETS
+      <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+        FLOCAFE KDS PATTERN · CLEAN CARDS · SHOP ACCENT · WORKS WITH EXISTING TICKETS
       </p>
     </div>
   );
