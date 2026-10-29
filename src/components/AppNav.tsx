@@ -4,6 +4,7 @@ import { Settings, ChevronUp, Users } from "lucide-react";
 import type { PersonaTier } from "@/lib/fallback-data";
 import { usePersona, usePersonaSwitch } from "@/components/app/persona";
 import ViewAsPlanSelect from "@/components/app/ViewAsPlanSelect";
+import { useIdentity } from "@/lib/identity";
 
 const TIER_COLORS: Record<PersonaTier, string> = {
   farmer: "var(--c-farmer)",
@@ -30,22 +31,7 @@ const PRIMITIVES = [
   { key: "funnel", label: "FUNNEL", to: "/app/funnel", icon: "/icon-funnel.svg" },
 ] as const;
 
-const PILLAR_BY_PRIMITIVE: Record<string, string> = {
-  feed: "PILLAR — SOCIAL & PROFESSIONAL COMMUNITY",
-  learn: "PILLAR — SOCIAL & PROFESSIONAL COMMUNITY",
-  biz: "PILLAR — SMALL BUSINESS MANAGEMENT",
-  market: "PILLAR — SMALL BUSINESS MANAGEMENT",
-  funnel: "PILLAR — SMALL BUSINESS MANAGEMENT",
-  trust: "PILLAR — BOTH / THE HUB",
-};
 
-export function PillarWatermark({ primitive }: { primitive: keyof typeof PILLAR_BY_PRIMITIVE }) {
-  return (
-    <span className="pointer-events-none fixed bottom-4 right-4 z-40 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--slate)]">
-      {PILLAR_BY_PRIMITIVE[primitive]}
-    </span>
-  );
-}
 
 /**
  * §5.2 AppNav — the five primitives plus SALES FUNNEL (approved 2026-10-24), locked at six icons.
@@ -58,6 +44,7 @@ export default function AppNav() {
   const [tier, setTier] = usePersona();
   const { canSwitch } = usePersonaSwitch();
   const [personaMenu, setPersonaMenu] = useState(false);
+  const identity = useIdentity();
   const accent = TIER_COLORS[tier];
 
   const items = PRIMITIVES.map((p) => ({
@@ -128,7 +115,7 @@ export default function AppNav() {
           >
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: accent }} />
             <span className="font-mono text-[8px] font-medium uppercase tracking-[0.14em] text-ink">
-              {TIER_LABELS[tier]}
+              {canSwitch ? TIER_LABELS[tier] : identity ?? TIER_LABELS[tier]}
             </span>
           </button>
           {canSwitch && personaMenu && (
@@ -158,7 +145,7 @@ export default function AppNav() {
 
         {/* bottom: settings + expand tier */}
         <div className="border-t border-[var(--hairline)] p-2">
-          {tier !== "consumer" && tier !== "shop" && (
+          {(tier === "farmer" || tier === "roaster") && (
             <span
               className="mb-1 flex flex-col items-center gap-1 px-1 py-2 font-mono text-[8px] uppercase tracking-[0.12em] text-slate"
               title="Expand tier — keeps your data, your tools, your Trust profile. One account."

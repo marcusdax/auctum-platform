@@ -29,6 +29,7 @@ import { downloadText } from "@/lib/zip";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
 import { DEFAULT_AFFILIATE_SETTINGS, affiliateUrlOk, canAddLink } from "@/lib/affiliate";
 import AppearanceSettings from "@/components/profile/AppearanceSettings";
+import { isBusinessPersona, useIdentity, useIsPartner } from "@/lib/identity";
 import type { AffiliateLink, AffiliateProgram, AffiliateSettings } from "@/lib/affiliate";
 
 const errText = (e: { message?: string } | null) => e?.message?.replace(/^.*?:\s*/, "") ?? "unreachable";
@@ -119,6 +120,8 @@ function ImageUpload({ label, url, onUrl, accent, round }: { label: string; url:
 
 function ProfileSection({ accent, account, profile, reload }: { accent: string; account: Account; profile: Profile | null; reload: () => void }) {
   const [f, setF] = useState({ display_name: account.display_name, business_name: account.business_name ?? "", certificate_name: account.certificate_name ?? "", bio: profile?.bio ?? "", location: profile?.location ?? "", country: profile?.country ?? "", avatar_url: profile?.avatar_url ?? null, logo_url: profile?.logo_url ?? null });
+  const { entitlements } = useAuth();
+  const identity = useIdentity();
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const save = async () => {
@@ -138,11 +141,13 @@ function ProfileSection({ accent, account, profile, reload }: { accent: string; 
     <Section title="PROFILE" note="How you appear on your public page, in the Feed, on products, invoices and customer emails.">
       <div className="grid gap-4 sm:grid-cols-2">
         <ImageUpload label="YOUR PHOTO" url={f.avatar_url} onUrl={(u) => setF({ ...f, avatar_url: u })} accent={accent} round />
-        <ImageUpload label="BUSINESS LOGO" url={f.logo_url} onUrl={(u) => setF({ ...f, logo_url: u })} accent={accent} />
+        {isBusinessPersona(entitlements.persona) && <ImageUpload label="BUSINESS LOGO" url={f.logo_url} onUrl={(u) => setF({ ...f, logo_url: u })} accent={accent} />}
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Lbl label="YOUR NAME"><In value={f.display_name} onChange={(e) => setF({ ...f, display_name: e.target.value })} autoComplete="name" /></Lbl>
-        <Lbl label="FARM / BUSINESS NAME"><In value={f.business_name} onChange={(e) => setF({ ...f, business_name: e.target.value })} autoComplete="organization" /></Lbl>
+        {isBusinessPersona(entitlements.persona) && (
+          <Lbl label={entitlements.persona === "farmer" ? "FARM NAME" : "BUSINESS NAME"}><In value={f.business_name} onChange={(e) => setF({ ...f, business_name: e.target.value })} autoComplete="organization" /></Lbl>
+        )}
         <Lbl label="LOCATION (TOWN, PROVINCE)"><In value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} /></Lbl>
         <Lbl label="COUNTRY"><In value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} autoComplete="country-name" /></Lbl>
         <Lbl label="NAME ON CERTIFICATES"><In value={f.certificate_name} onChange={(e) => setF({ ...f, certificate_name: e.target.value })} placeholder={f.display_name} /></Lbl>
@@ -151,7 +156,7 @@ function ProfileSection({ accent, account, profile, reload }: { accent: string; 
         <textarea value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} rows={3} maxLength={600} className="w-full border border-[var(--hairline)] bg-transparent p-2 text-sm text-ink" />
       </Lbl>
       <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-        PERSONA: {account.persona_tier.toUpperCase()} — FIXED AT SIGN-UP (CONTACT AUCTUM TO CHANGE) · PUBLIC PAGE: <Link to={`/p/${slugify(f.display_name)}`} className="underline">/p/{slugify(f.display_name)}</Link>
+        PERSONA: {identity ?? account.persona_tier.toUpperCase()} — FIXED AT SIGN-UP (CONTACT AUCTUM TO CHANGE) · PUBLIC PAGE: <Link to={`/p/${slugify(f.display_name)}`} className="underline">/p/{slugify(f.display_name)}</Link>
       </p>
       <div className="mt-3"><Btn accent={accent} solid onClick={() => void save()}>SAVE PROFILE</Btn></div>
       <Receipt msg={msg} accent={accent} />
@@ -758,18 +763,27 @@ function PlatformSection({ accent }: { accent: string }) {
 export default function Settings() {
   const [tier, setTier] = usePersona();
   const accent = TIER_COLOR[tier];
-  const { user, loading } = useAuth();
+  const { user, loading, entitlements } = useAuth();
   const [params, setParams] = useSearchParams();
   const { account, profile, load } = useAccount();
   const [admin, setAdmin] = useState(false);
   useEffect(() => {
     if (user) void supabase.rpc("is_platform_admin").then(({ data }) => setAdmin(data === true));
   }, [user]);
-  const sections = SECTIONS.filter(([id]) => id !== "platform" || admin);
-  const current = sections.find(([id]) => id === params.get("section"))?.[0] ?? "profile";
+  const business = isBusinessPersona(entitlements.persona);
+  const partner = useIsPartner();
+  const cupper = entitlements.plans.includes("cupper_pro");
+  const sections = SECTIONS.filter(([id]) =>
+    (id !== "platform" || admin) &&
+    (id !== "pos" || entitlements.persona === "shop") &&
+    (id !== "paid" || business || cupper || partner));
+  // ?section= is canonical; ?tab= is accepted so older links (and the guides) open the right section
+  const wanted = params.get("section") ?? params.get("tab");
+  const current = sections.find(([id]) => id === wanted)?.[0] ?? "profile";
   const open = (id: string) => {
     const next = new URLSearchParams(params);
     next.set("section", id);
+    next.delete("tab");
     setParams(next, { replace: true });
   };
 
