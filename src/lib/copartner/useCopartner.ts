@@ -147,6 +147,9 @@ export function useCopartner(userId: string | null, navigate: (path: string) => 
         } else if (ev.type === "error") setError(ev.error ?? "The Copartner ran into a problem.");
       }
     }
+    // the connection closed before a final answer arrived — the server was killed mid-turn
+    // (a timeout on a long Deep/Opus generation is the usual cause) rather than finishing cleanly
+    if (!final) setError(text ? "The reply was cut off before it finished — try again, or turn Deep off for a quicker answer." : "The Copartner didn't answer — try again, or turn Deep off for a quicker answer.");
     return final;
   }, []);
 

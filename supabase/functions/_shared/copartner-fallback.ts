@@ -65,6 +65,8 @@ function plainSchema(s: unknown): unknown {
 
 function toChat(system: string, messages: Msg[]) {
   const out: Record<string, unknown>[] = [{ role: "system", content: system }];
+  // tool_use id -> tool name, so a later tool_result can name what it's a result of
+  const toolNames = new Map<string, string>();
   for (const m of messages) {
     if (typeof m.content === "string") {
       out.push({ role: m.role, content: m.content });
@@ -72,13 +74,23 @@ function toChat(system: string, messages: Msg[]) {
     }
     if (m.role === "assistant") {
       const text = m.content.filter((b) => b.type === "text").map((b) => b.text as string).join("");
-      const calls = m.content.filter((b) => b.type === "tool_use").map((b) => ({ id: b.id, type: "function", function: { name: b.name, arguments: JSON.stringify(b.input ?? {}) } }));
-      if (text || calls.length) out.push({ role: "assistant", content: text || null, ...(calls.length ? { tool_calls: calls } : {}) });
+      const calls = m.content.filter((b) => b.type === "tool_use");
+      for (const c of calls) toolNames.set(c.id as string, c.name as string);
+      // Prior tool calls are summarized as plain text rather than replayed as native function
+      // calls: this history is Claude-shaped and carries no Gemini thought_signature, and Gemini's
+      // OpenAI-compatible endpoint 400s ("missing a thought_signature in functionCall parts") on
+      // any replayed function call that lacks one. A fresh call the model makes this turn is
+      // unaffected — only history replay needs a signature.
+      const callNote = calls.map((c) => `[Used tool ${c.name as string}(${JSON.stringify(c.input ?? {})})]`).join("\n");
+      const combined = [text, callNote].filter(Boolean).join("\n");
+      if (combined) out.push({ role: "assistant", content: combined });
       continue;
     }
     for (const b of m.content.filter((x) => x.type === "tool_result")) {
       const c = b.content;
-      out.push({ role: "tool", tool_call_id: b.tool_use_id, content: typeof c === "string" ? c : JSON.stringify(c ?? "") });
+      const body = typeof c === "string" ? c : JSON.stringify(c ?? "");
+      const name = toolNames.get(b.tool_use_id as string) ?? "tool";
+      out.push({ role: "user", content: `[Result of ${name}]: ${body}` });
     }
     const text = m.content.filter((b) => b.type === "text").map((b) => b.text as string).join("\n\n");
     if (text) out.push({ role: "user", content: text });
