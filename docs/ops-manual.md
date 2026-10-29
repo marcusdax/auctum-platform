@@ -652,3 +652,9 @@ Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a 
 - **Drafts:** pg_cron job `profile_ai_expire_drafts` (03:23 UTC daily) marks drafts older than 30 days expired; the next `profile-ai` call removes their files.
 - **Reports:** the REPORTED BACKGROUNDS card hides or dismisses reported media. Hiding removes it from the page and adds it to the profile's hidden list.
 - **Loop videos** stay off until the Cloudflare Stream keys are set.
+
+## Security notes (2026-10-29, migration 20261235000000)
+- POS merchant keys (MoMo, ZaloPay, VNPay) live in `pos_payment_settings`, owner-only RLS. Never put a key in `profiles.metadata`: profiles are publicly readable.
+- `demo_hidden` on `profiles` must stay RESTRICTIVE (the migration asserts it); demo profiles are visible only to their own login and platform admins.
+- `space-documents` is a private bucket. Reads use signed URLs (`documentUrl()`, 5 minutes) and the `space_documents_read` policy: the uploader, or a reader `space_can_read` allows on the post that carries the document.
+- `ndvi_readings` is written by the `satellite-ndvi` Edge Function (service role) or the plot's owner; anon cannot write.

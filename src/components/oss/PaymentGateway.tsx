@@ -1,7 +1,8 @@
 /**
  * Payment Gateway — configuration, API credentials, and reference capture.
  * Supports Cash, Card, MoMo, ZaloPay, VNPay, Bank Transfer.
- * Offline-friendly: records method + reference. Optional API keys stored in profile metadata.
+ * Offline-friendly: records method + reference. Optional merchant keys live in pos_payment_settings,
+ * a table only the signed-in owner can read or write (never the public profile).
  */
 import { useEffect, useState } from "react";
 import { Cap, Btn, In, Lbl, Sel } from "@/components/oss/kit";
@@ -21,7 +22,8 @@ const METHODS = [
 ];
 
 export function PaymentGateway() {
-  const { profileId } = useAuth();
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [enabled, setEnabled] = useState<string[]>(["cash", "card", "momo"]);
   const [defaultMethod, setDefaultMethod] = useState("card");
   const [momoKey, setMomoKey] = useState("");
@@ -31,40 +33,38 @@ export function PaymentGateway() {
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!profileId) return;
+    if (!userId) return;
     void (async () => {
-      const { data } = await supabase.from("profiles").select("metadata").eq("id", profileId).maybeSingle();
-      const meta = (data as any)?.metadata?.payment_methods;
-      if (meta?.enabled) setEnabled(meta.enabled);
-      if (meta?.default) setDefaultMethod(meta.default);
-      if (meta?.momoKey) setMomoKey(meta.momoKey);
-      if (meta?.zalopayKey) setZalopayKey(meta.zalopayKey);
-      if (meta?.vnpayKey) setVnpayKey(meta.vnpayKey);
+      const { data } = await supabase.from("pos_payment_settings").select("enabled, default_method, keys").eq("user_id", userId).maybeSingle();
+      const row = data as { enabled: string[]; default_method: string; keys: Record<string, string> } | null;
+      if (!row) return;
+      setEnabled(row.enabled);
+      setDefaultMethod(row.default_method);
+      setMomoKey(row.keys?.momo ?? "");
+      setZalopayKey(row.keys?.zalopay ?? "");
+      setVnpayKey(row.keys?.vnpay ?? "");
     })();
-  }, [profileId]);
+  }, [userId]);
 
   const toggle = (id: string) => {
     setEnabled((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
   };
 
   const save = async () => {
-    let error: unknown = null;
-    try {
-      ({ error } = await supabase.rpc("update_profile_metadata", {
-        p_key: "payment_methods",
-        p_value: { enabled, default: defaultMethod, momoKey, zalopayKey, vnpayKey },
-      }));
-    } catch {
-      error = { message: "local" };
+    if (!userId) {
+      setMsg("Sign in to save payment settings.");
+      return;
     }
-    setMsg(error ? "Saved locally — will sync when online" : "Payment settings saved");
+    const keys = Object.fromEntries(Object.entries({ momo: momoKey, zalopay: zalopayKey, vnpay: vnpayKey }).filter(([, v]) => v.trim() !== ""));
+    const { error } = await supabase.from("pos_payment_settings").upsert({ user_id: userId, enabled, default_method: defaultMethod, keys, updated_at: new Date().toISOString() });
+    setMsg(error ? "Payment settings were not saved. Check your connection and save again." : "Payment settings saved.");
   };
 
   return (
     <div>
       <Cap>PAYMENT GATEWAY</Cap>
       <p className="mt-1 text-sm text-slate">
-        Configure methods, optional API keys, and how references are captured. Offline-first — keys are stored in your profile metadata and never sent to a third-party SDK.
+        Choose the payment methods you take, the default, and how references are captured. Merchant keys are stored privately and only you can read them; they are never shown on your public profile or sent to a third-party SDK.
       </p>
 
       <div className="mt-4 space-y-2">
@@ -88,7 +88,7 @@ export function PaymentGateway() {
 
       <div className="mt-6 border border-[var(--hairline)] p-4">
         <Cap>API CREDENTIALS (OPTIONAL)</Cap>
-        <p className="mt-1 text-sm text-slate">Merchant keys for future live integration. Stored only in your profile. Leave blank to keep fully offline.</p>
+        <p className="mt-1 text-sm text-slate">Merchant keys for a later live integration. Stored privately; only you can read them. Leave blank to stay fully offline.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <Lbl label="MOMO PARTNER KEY">
             <In value={momoKey} onChange={(e) => setMomoKey(e.target.value)} placeholder="optional" />

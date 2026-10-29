@@ -196,7 +196,12 @@ export const DOCUMENT_MIME_TYPES = [
 ] as const;
 export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 
-export const documentUrl = (path: string) => supabase.storage.from("space-documents").getPublicUrl(path).data.publicUrl;
+/** Space documents live in a private bucket: a short-lived signed URL, issued only to a reader the Space allows. */
+export async function documentUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from("space-documents").createSignedUrl(path, 300);
+  if (error || !data) throw new Error("This document is only open to members of its Space.");
+  return data.signedUrl;
+}
 
 export async function uploadDocument(file: File, userId: string): Promise<PostDocument> {
   if (!(DOCUMENT_MIME_TYPES as readonly string[]).includes(file.type)) throw new Error("PDF, Word, Excel, CSV or plain text only.");
