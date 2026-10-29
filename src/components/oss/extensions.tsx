@@ -22,6 +22,7 @@ import { GoogleImport, Inventory, QrBatch, RecipeCosting } from "@/components/os
 import { GoogleSync } from "@/components/oss/GoogleSync";
 import { Channels, OfflinePacks } from "@/components/oss/LearnOps";
 import { Cohorts } from "@/components/oss/LearnCohorts";
+import { GroundGuide } from "@/components/oss/GroundGuide";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
@@ -47,7 +48,7 @@ function LearnPacks({ accent, view }: { accent: string; view: "packs" | "channel
 export const TOOL_EXTENSIONS: Record<string, Ext> = {
   /* FARMER */
   "harvest-log": ({ accent, base }) => (
-    <ToolTabs accent={accent} tabs={[["QUICK CAPTURE", base], ["ODK FORM", <OdkForm key="o" />], ["FARM RECORDS", <FarmLogs key="f" />]]} />
+    <ToolTabs accent={accent} tabs={[["QUICK CAPTURE", base], ["ODK FORM", <OdkForm key="o" />], ["OPEN FORIS GROUND", <GroundGuide key="g" />], ["FARM RECORDS", <FarmLogs key="f" />]]} />
   ),
   "plot-map": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PLOTS & SCORES", base], ["GEOJSON", <PlotGeo key="g" />]]} />,
   "learn-catalog": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["CATALOG", base], ["OFFLINE PACKS", <LearnPacks key="p" accent={accent} view="packs" />], ["CHANNELS", <LearnPacks key="c" accent={accent} view="channels" />], ["COHORTS", <LearnPacks key="h" accent={accent} view="cohorts" />]]} />,
