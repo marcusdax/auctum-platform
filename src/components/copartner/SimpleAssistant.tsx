@@ -93,7 +93,7 @@ export default function SimpleAssistant({ persona, accent, onOpen, onExpert }: {
     window.addEventListener("offline", off);
     if (!navigator.onLine) off();
     return () => window.removeEventListener("offline", off);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);  
 
   const ask = async (q: string) => {
     const text = q.trim();

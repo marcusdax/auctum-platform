@@ -2,16 +2,20 @@
  * Cupping score note for lot-verify / intake.
  * Shows recent cupping scores that can be attached to a lot.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
+type CuppingLogEntry = { sample?: string; total?: number; notes?: string; [k: string]: unknown };
 import { Cap } from "@/components/oss/kit";
 
 export function LotCuppingNote() {
-  const [logs, setLogs] = useState<any[]>([]);
-
-  useEffect(() => {
-    const raw = localStorage.getItem("cupping-log");
-    setLogs(raw ? JSON.parse(raw).slice(0, 5) : []);
-  }, []);
+  const [logs] = useState<CuppingLogEntry[]>(() => {
+    try {
+      const raw = localStorage.getItem("cupping-log");
+      return raw ? (JSON.parse(raw) as CuppingLogEntry[]).slice(0, 5) : [];
+    } catch {
+      return [];
+    }
+  });
 
   if (!logs.length) return null;
 

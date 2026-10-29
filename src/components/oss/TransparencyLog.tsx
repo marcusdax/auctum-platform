@@ -271,7 +271,7 @@ export default function TransparencyLog() {
       </div>
 
       {/* tree head */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-3 [&>*]:min-w-0">
         <div className="border border-[var(--hairline)] p-3">
           <Cap>TREE SIZE</Cap>
           <p className="mt-1 font-mono text-3xl text-ink">{hashes.length}</p>
@@ -295,7 +295,7 @@ export default function TransparencyLog() {
       <Err msg={err} />
 
       {/* inclusion */}
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <div className="mt-5 grid gap-4 md:grid-cols-2 [&>*]:min-w-0 [overflow-wrap:anywhere]">
         <div>
           <Cap>1 · PICK A LEAF — PROVE IT IS IN THE LOG</Cap>
           <ul className="mt-2 max-h-56 overflow-y-auto border-y border-[var(--hairline)]">

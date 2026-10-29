@@ -38,7 +38,9 @@ export default function MapPage() {
 export function MemberMap() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const focus = parseFocus(params.get("focus"));
+  const focusParam = params.get("focus");
+  const placeParam = params.get("place");
+  const focus = parseFocus(focusParam);
   const [pins, setPins] = useState<MapPin[] | null>(null);
   const [live, setLive] = useState(false);
   // ?persona=farmer,roaster shows only those; ?verified=1 starts with verified origins only
@@ -57,11 +59,11 @@ export function MemberMap() {
   const visible = useMemo(() => (pins ?? []).filter((p) => show[p.persona] && (!verifiedOnly || p.verified)
     && (!q.trim() || fold(`${p.name} ${p.place} ${p.lots.map((l) => l.name).join(" ")}`).includes(fold(q.trim())))), [pins, show, verifiedOnly, q]);
   const focused = useMemo(() => {
-    if (!pins || !focus) return [];
-    const direct = resolveFocus(pins, focus);
-    const place = params.get("place");
-    return direct.length || !place ? direct : resolveFocus(pins, { kind: "q", value: place });
-  }, [pins, params.get("focus"), params.get("place")]); // eslint-disable-line react-hooks/exhaustive-deps
+    const f = parseFocus(focusParam);
+    if (!pins || !f) return [];
+    const direct = resolveFocus(pins, f);
+    return direct.length || !placeParam ? direct : resolveFocus(pins, { kind: "q", value: placeParam });
+  }, [pins, focusParam, placeParam]);
   useEffect(() => { if (focused.length === 1) setSel(focused[0]); }, [focused]);
 
   const nearMe = () => {

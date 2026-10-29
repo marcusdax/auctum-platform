@@ -16,6 +16,7 @@
  *
  * ?section=<id> opens a section.
  */
+import type { EditableProfile } from "@/lib/profile";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppSurface from "@/components/primitives/chrome";
@@ -51,7 +52,7 @@ const SECTIONS: [string, string][] = [
 ];
 
 interface Account { user_id: string; persona_tier: string; display_name: string; business_name: string | null; profile_id: string | null; notify_email: boolean; certificate_name: string | null; phone: string | null; show_phone: boolean; reply_to_email: string | null; invoice_payment_instructions: string; default_currency: string; timezone: string }
-interface Profile { id: string; display_name: string; business_name: string | null; bio: string | null; location: string | null; country: string | null; avatar_url: string | null; logo_url: string | null; website: string | null; instagram: string | null; facebook: string | null; tiktok: string | null; whatsapp: string | null; appearance?: unknown }
+type Profile = EditableProfile;
 
 function Section({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
   return (

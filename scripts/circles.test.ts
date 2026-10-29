@@ -73,5 +73,5 @@ test("fraud hooks: staff self-referral flag, card/household fingerprints are ser
   assert.match(sql, /'staff_self_referral'/);
   assert.match(sql, /revoke execute on function public\.circle_record_fingerprint\(uuid, text, text\) from public, anon, authenticated/);
   assert.match(sql, /revoke all on public\.referral_fingerprints from anon, authenticated/);
-  assert.match(sql, /perform public\.admin_guard\(\);\r?\n  select \* into r from partner_referrals where id = p_referral and circle_id is not null/);
+  assert.match(sql, /perform public\.admin_guard\(\);\r?\n {2}select \* into r from partner_referrals where id = p_referral and circle_id is not null/);
 });

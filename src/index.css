@@ -71,11 +71,14 @@
   }
   html {
     scroll-behavior: smooth;
+    /* decorative overhang (spinning seals, long hashes) must never widen the page on phones; clip keeps sticky working */
+    overflow-x: clip;
   }
   body {
     @apply bg-parchment text-ink font-sans antialiased;
     font-size: 16px;
     line-height: 1.7;
+    overflow-x: clip;
   }
   ::selection {
     background: var(--oxblood);

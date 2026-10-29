@@ -8,17 +8,8 @@ export type PersonaTier = "farmer" | "roaster" | "shop" | "consumer" | "patron";
 export type BadgeType = "origin" | "process" | "quality" | "logistics" | "story";
 export type BadgeStatus = "verified" | "in_review" | "flagged";
 
-export interface Profile {
-  id: string;
-  handle: string;
-  display_name: string;
-  persona_tier: PersonaTier;
-  tier_rank: number;
-  region: string;
-  bio: string;
-  /** seeded sample / demo-login profile (profiles.is_demo) — only admins receive these from the DB */
-  is_demo?: boolean;
-}
+/** The display card type; the full row type lives in src/lib/profile.ts. */
+export type Profile = import("./profile").ProfileCard;
 
 export interface Tool {
   id: string;
