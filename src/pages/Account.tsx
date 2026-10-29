@@ -21,6 +21,10 @@ const TIERS: { key: PersonaTier; label: string; color: string; promise: string }
   { key: "consumer", label: "Coffee drinker", color: "var(--c-consumer)", promise: "Know where it came from" },
 ];
 
+// Stripe isn't connected yet (see Settings → Platform Keys → STRIPE). Flip this once a plan's
+// first live checkout has been rehearsed — nothing else about the plan cards needs to change.
+const PAID_PLANS_LIVE = false;
+
 const input = "w-full border border-[var(--hairline)] bg-transparent px-3 py-2 text-sm text-ink focus:border-[var(--ink)] focus:outline-none";
 const label = "font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate";
 const btn = "border px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-40";
@@ -193,7 +197,7 @@ function MemberPanel() {
     next.delete("mode");
     next.delete("persona");
     setParams(next, { replace: true });
-    if (plan.persona_tier === persona && !entitlements.plans.includes(plan.code)) void go("create-checkout-session", { plan_code: plan.code }, plan.code);
+    if (PAID_PLANS_LIVE && plan.persona_tier === persona && !entitlements.plans.includes(plan.code)) void go("create-checkout-session", { plan_code: plan.code }, plan.code);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entitlements.mode, persona]);
 
@@ -274,6 +278,10 @@ function MemberPanel() {
                   {mine ? (
                     <p className="mt-auto font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: tier.color }}>
                       YOUR PLAN ✓
+                    </p>
+                  ) : !PAID_PLANS_LIVE ? (
+                    <p className={`${btn} mt-auto text-center`} style={{ borderColor: "var(--hairline)", color: "var(--slate)" }}>
+                      COMING SOON
                     </p>
                   ) : current ? (
                     <button type="button" onClick={() => void go("customer-portal")} disabled={busy !== null} className={`${btn} mt-auto`} style={{ borderColor: tier.color, color: tier.color }}>
