@@ -161,3 +161,6 @@ Funding is coming soon. When it is switched on, a request lot shows a **Funding*
 - **Plans.** Verified relationships and **De Novo** protocols need Roaster Business ($199/mo) or higher. On Pro you will see an upgrade card; you can still decline an invitation, leave a relationship, and use House and Semi lots. If you downgrade, your relationships stay but you cannot invite, accept or send direct requests until you upgrade again.
 - **Ending it.** Either of you can end a relationship at any time, with an optional reason. It stays on record as ended.
 
+## Profile backgrounds
+
+Settings → Appearance sets your profile cover, the background behind your storefront and an optional 15-second loop video. Upload a photo (JPEG, PNG or WebP, up to 5 MB) or generate a draft from a short description: up to 20 images a month, plus 3 loop videos on a paid plan. Drafts stay private until you approve one, and anything generated carries the AI-GENERATED label on your page.

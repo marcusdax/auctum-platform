@@ -14,6 +14,7 @@ import { FOUNDRY_SURFACES, setViewAsPlan, surfaceOpen, viewAsPlans } from "@/lib
 import type { ViewTier } from "@/lib/viewAs";
 import { PLANS, fmtPlanPrice, planByCode } from "@/lib/plans";
 import type { PlanCode } from "@/lib/plans";
+import { ProfileAiCard } from "@/components/admin/ProfileAiAdmin";
 import { CREDENTIAL_REASON_MIN, GRANTABLE_CREDENTIALS, credentialReasonOk } from "@/lib/admin";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -301,6 +302,7 @@ export default function PlatformSettings() {
       <FlagsAndFees s={s} />
       <ViewAs accounts={accounts} />
       <Credentials />
+      <ProfileAiCard />
       <Operations s={s} demo={demo} keys={keys} queues={queues} />
     </>
   );

@@ -181,3 +181,7 @@ The illustrated guide is at **auctum.coffee/guides/shop.pdf** (all guides: **auc
 ## Share your door
 
 The homepage opens this persona's box directly at `https://auctum.coffee/?door=shop` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.
+
+## Profile backgrounds
+
+Settings → Appearance sets your profile cover, the background behind your storefront and an optional 15-second loop video. Upload a photo (JPEG, PNG or WebP, up to 5 MB) or generate a draft from a short description: up to 20 images a month, plus 3 loop videos on a paid plan. Drafts stay private until you approve one, and anything generated carries the AI-GENERATED label on your page.

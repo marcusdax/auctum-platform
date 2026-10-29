@@ -197,6 +197,7 @@ Migrations `20261023000000_tenant_rls.sql` → `20261109000000_social.sql` add t
 | `review-widget` | `--no-verify-jwt` | Public review widget: iframe HTML, `&format=js`, `&format=json` | `SITE_URL` |
 | `pos-ingest` | `--no-verify-jwt` (POS link token as Bearer) | Imports till sales from a linked POS by SKU or barcode; resending a sale never double-counts | — |
 | `media` | verified (signed-in members) | Spaces video and live on Cloudflare Stream: one-time direct upload URLs, processing status, live inputs (keys only to the host), live status and replays, ending a broadcast | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_TOKEN` (or Settings → Platform keys). Never set `CLOUDFLARE_API_BASE` on a hosted project — it exists for the local mock |
+| `profile-ai` | verified (signed-in members) | AI background drafts with sunra.ai: status, generate (reserves budget in SQL first), poll, approve (copies to the public `ai/` path and labels it AI-GENERATED), discard; removes files of expired drafts. Images 1K, video 720p for 5 s | `SUNRA_KEY` (function secret or Settings → Platform keys). Video also needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_STREAM_TOKEN` |
 | `platform-check` | verified (platform admins only) | Reports which integration keys the functions use and where each comes from (function secret or Settings); never returns a value | — |
 
 ```bash
@@ -642,3 +643,12 @@ Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a 
 | `payments`, `fee_ledger` | the two parties | service role only; `fee_ledger` append-only |
 | `connected_accounts`, `payouts` | the seller | service role only |
 | `payment_events` | nobody | service role only |
+
+## 13. AI backgrounds (sunra.ai)
+
+- **Key:** `npx supabase secrets set SUNRA_KEY=... --project-ref <ref>` (never in the web app or the repo). Deploy with `npx supabase functions deploy profile-ai --project-ref <ref>`.
+- **Controls:** Admin → Platform settings → AI BACKGROUNDS. Switch generation off, change the monthly cap (default $100), per-member caps (20 images, 3 videos), eligible personas, the model allowlist and the per-request prices used to reserve budget. Every save is in `admin_audit`.
+- **Spend:** `profile_ai_generations` records an estimate when the request is made and the billed amount from sunra.ai when it finishes. The banner on every admin section appears at 80% and at 100%. At 100% generation pauses for everyone until the 1st of the next month (UTC); uploads keep working.
+- **Drafts:** pg_cron job `profile_ai_expire_drafts` (03:23 UTC daily) marks drafts older than 30 days expired; the next `profile-ai` call removes their files.
+- **Reports:** the REPORTED BACKGROUNDS card hides or dismisses reported media. Hiding removes it from the page and adds it to the profile's hidden list.
+- **Loop videos** stay off until the Cloudflare Stream keys are set.

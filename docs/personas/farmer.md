@@ -196,3 +196,6 @@ Funding is coming soon. When it is switched on, your lot shows what you receive 
 - **No price change, no cost to you.** It is free for farmers, AUCTUM's fees (the $900 Design & Protocol Fee and the 1.5% Ledger & Escrow Fee) fall on the roaster, and the $3/lb floor holds for every lot. Roasters need Roaster Business ($199/mo) to invite, accept or send direct requests; you can always decline or end a relationship.
 - **Ending it.** Either of you can end it at any time, with an optional reason.
 
+## Profile backgrounds
+
+Settings → Appearance sets your profile cover and the background behind your shopfront. Upload your own photos of the farm (JPEG, PNG or WebP, up to 5 MB). On a paid plan you can also generate a draft from a short description; it carries the AI-GENERATED label once you approve it.

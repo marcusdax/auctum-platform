@@ -87,3 +87,7 @@ The illustrated guide is at **auctum.coffee/guides/cupper.pdf** (all guides: **a
 ## Share your door
 
 The homepage opens this persona's box directly at `https://auctum.coffee/?door=cupper` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.
+
+## Profile backgrounds
+
+Settings → Appearance sets your profile cover. Upload your own photo; on a paid plan you can also generate one, which is labeled AI-GENERATED. Cupping scores always show real data.

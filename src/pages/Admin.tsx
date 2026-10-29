@@ -16,6 +16,7 @@ import {
 import type { CheckItem, ModerationQueue } from "@/lib/admin";
 import { AdminBoxes } from "@/components/circles/HouseBox";
 import PlatformSettings from "@/components/admin/PlatformSettings";
+import { AiSpendBanner } from "@/components/admin/ProfileAiAdmin";
 import { SCALE_LABEL, type AdminApplication } from "@/lib/patron";
 import { decideApplication, listApplications } from "@/lib/patronData";
 
@@ -827,6 +828,7 @@ export default function Admin() {
             <button key={id} className={btn} aria-pressed={section === id} onClick={() => setParams({ section: id }, { replace: true })}>{label}</button>
           ))}
         </nav>
+        <AiSpendBanner />
         {section === "settings" && <PlatformSettings />}
         {section === "curriculum" && <Curriculum />}
         {section === "partners" && <Partners />}
