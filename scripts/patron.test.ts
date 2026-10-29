@@ -41,7 +41,7 @@ test("the database refuses anon on every Patron function and table, and a client
 
 test("the migration adds no rate, leaves funding off, and keeps every decided fee", () => {
   assert.ok(!/fee_bps|platform_fee|membership|app_LOT_FUNDING_ENABLED|insert into plans|plan_catalog/i.test(sql));
-  assert.equal(FUNDING_RULES.feeBps, 500);
+  assert.equal(FUNDING_RULES.feeBps, 150);
   assert.equal(FUNDING_RULES.designFeeCents, 90_000);
   assert.equal(PLATFORM_SHARE_PCT, 20);
   assert.equal(CUPPER_FEE_USD.SEMI, 75);

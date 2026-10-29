@@ -189,6 +189,6 @@ Funding is coming soon. When it is switched on, your lot shows what you receive 
 ## Verified roasters (Phase 6, free for farmers)
 - **Prove who you have worked with.** Open **Market › PARTNERS**, find a roaster you have shipped to and invite them with a short note, or accept an invitation that arrives there. When you both confirm, an AUCTUM admin checks a prior verified lot or invoice and verifies it. Nothing else is needed from you.
 - **What you get.** A **Verified relationship** badge on your profile (it shows the roaster's name) and on lots you run together. A verified roaster can send you a **direct lot request**: it appears first on your LOT REQUESTS board marked DIRECT REQUEST, and you do not need an open slot to receive it. You still choose whether to accept, and the cupper fee and the fees shown are the same as on any other lot.
-- **No price change, no cost to you.** It is free for farmers, the 5% fee falls on the roaster, and the $3/lb floor holds for every lot. Roasters need Roaster Business ($199/mo) to invite, accept or send direct requests; you can always decline or end a relationship.
+- **No price change, no cost to you.** It is free for farmers, AUCTUM's fees (the $900 Design & Protocol Fee and the 1.5% Ledger & Escrow Fee) fall on the roaster, and the $3/lb floor holds for every lot. Roasters need Roaster Business ($199/mo) to invite, accept or send direct requests; you can always decline or end a relationship.
 - **Ending it.** Either of you can end it at any time, with an optional reason.
 

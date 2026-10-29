@@ -38,9 +38,8 @@ const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minim
 function FlagsAndFees({ s }: { s: Json }) {
   const f = s.funding ?? {};
   const rules: [string, string, string | null, boolean | null][] = [
-    ["Lot fee (roaster pays on top)", `${FUNDING_RULES.feeBps / 100}%`, `${s.rules.feeBps / 100}%`, s.rules.feeBps === FUNDING_RULES.feeBps],
-    ["Design fee (credited to the lot)", usd(FUNDING_RULES.designFeeCents), usd(s.rules.designFeeCents), s.rules.designFeeCents === FUNDING_RULES.designFeeCents],
-    ["Design fee window", `${FUNDING_RULES.designFeeWindowDays} days`, `${s.rules.designWindowDays} days`, s.rules.designWindowDays === FUNDING_RULES.designFeeWindowDays],
+    ["Ledger & Escrow Fee (roaster pays on top)", `${FUNDING_RULES.feeBps / 100}%`, `${s.rules.feeBps / 100}%`, s.rules.feeBps === FUNDING_RULES.feeBps],
+    ["Design & Protocol Fee (per lot; 50% creditable to a later lot)", usd(FUNDING_RULES.designFeeCents), usd(s.rules.designFeeCents), s.rules.designFeeCents === FUNDING_RULES.designFeeCents],
     ["Price floor", `${usd(FUNDING_RULES.floorCentsPerLb)}/lb`, `${usd(s.rules.floorCentsPerLb)}/lb`, s.rules.floorCentsPerLb === FUNDING_RULES.floorCentsPerLb],
     ["Cupper fee (House / Semi · De Novo)", `$${CUPPER_FEE_USD.SEMI} · $${CUPPER_FEE_USD["DE NOVO"]}`, null, null],
     ["AUCTUM share of the cupper fee", `${PLATFORM_SHARE_PCT}%`, null, null],

@@ -79,7 +79,7 @@ export function FundingPanel({ lotId, role, kg, accent }: { lotId: string; role:
 
   return (
     <div className="mt-3 border border-dashed border-[var(--hairline)] p-3" data-testid="funding-panel">
-      <p className={`${mono} text-slate`}>FUNDING AND MILESTONE RELEASES · {role === "farmer" ? "YOU PAY NOTHING" : "5% FEE ON TOP, PAID BY THE ROASTER"}</p>
+      <p className={`${mono} text-slate`}>FUNDING AND MILESTONE RELEASES · {role === "farmer" ? "YOU PAY NOTHING" : "1.5% LEDGER & ESCROW FEE AND $900 DESIGN & PROTOCOL FEE ON TOP, PAID BY THE ROASTER"}</p>
       <div className="mt-2"><GateBanner /></div>
 
       {!f && role === "roaster" && (
@@ -109,8 +109,8 @@ export function FundingPanel({ lotId, role, kg, accent }: { lotId: string; role:
           <p className="text-sm text-ink" data-testid="funding-status">{STATUS_LABEL[f.status]} · {f.mode.toUpperCase()} MODE</p>
           {f.viewer !== "farmer" && f.totalChargeCents != null && (
             <p className={`${mono} text-slate`}>
-              LOT {usd(f.lotPriceCents)} + 5% FEE {usd(f.feeCents ?? 0)} + CUPPER FEE {usd(f.cupperFeeCents ?? 0)}
-              {(f.designCreditCents ?? 0) > 0 && ` − DESIGN FEE CREDIT ${usd(f.designCreditCents ?? 0)}`} = CHARGE {usd(f.totalChargeCents)}
+              FARMER OSP {usd(f.lotPriceCents)} + {FUNDING_RULES.feeBps / 100}% LEDGER &amp; ESCROW FEE {usd(f.feeCents ?? 0)} + DESIGN &amp; PROTOCOL FEE {usd(f.designFeeCents ?? 0)} + CUPPER FEE {usd(f.cupperFeeCents ?? 0)}
+              {(f.designCreditCents ?? 0) > 0 && ` − CREDIT FROM AN EARLIER LOT ${usd(f.designCreditCents ?? 0)}`} = CHARGE {usd(f.totalChargeCents)}
             </p>
           )}
           {role === "farmer" && <p className={`${mono} text-slate`}>YOU RECEIVE {usd(f.lotPriceCents)} FOR THIS LOT · AUCTUM'S FEE IS PAID BY THE ROASTER</p>}
@@ -124,7 +124,7 @@ export function FundingPanel({ lotId, role, kg, accent }: { lotId: string; role:
             ))}
           </ul>
           {f.bonusStatus === "due" && (
-            <p className={`${mono} text-slate`}>CUP-SCORE BONUS {usd(f.bonusCents)} (+5% FEE {usd(f.bonusFeeCents ?? 0)}) IS DUE FROM THE ROASTER · PROPOSED LADDER, NOT FINAL</p>
+            <p className={`${mono} text-slate`}>CUP-SCORE BONUS {usd(f.bonusCents)} (+{FUNDING_RULES.feeBps / 100}% FEE {usd(f.bonusFeeCents ?? 0)}) IS DUE FROM THE ROASTER · PROPOSED LADDER, NOT FINAL</p>
           )}
           {f.disputeReason && f.status === "disputed" && <p className="text-sm text-[var(--oxblood)]">Dispute: {f.disputeReason}</p>}
           {f.refundedCents ? <p className={`${mono} text-slate`}>REFUNDED TO THE ROASTER {usd(f.refundedCents)}</p> : null}
@@ -177,10 +177,11 @@ function QuoteLines({ q }: { q: FundingQuote }) {
   return (
     <div className="text-sm" data-testid="quote-lines">
       <ul className="divide-y divide-[var(--hairline)]">
-        <Line label={`Lot price (${q.kg} kg × ${usd(q.pricePerKgCents)}/kg)`} v={usd(q.lotPriceCents)} />
-        <Line label={`AUCTUM fee, ${FUNDING_RULES.feeBps / 100}% on top, paid by the roaster`} v={usd(q.feeCents)} />
+        <Line label={`Farmer OSP (${q.kg} kg × ${usd(q.pricePerKgCents)}/kg), paid to the farm in full`} v={usd(q.lotPriceCents)} />
+        <Line label="Design & Protocol Fee" v={usd(q.designFeeCents)} />
         <Line label="Cupper fee" v={usd(q.cupperFeeCents)} />
-        {q.designCreditCents > 0 && <Line label="Design fee credited to this lot" v={`− ${usd(q.designCreditCents)}`} />}
+        <Line label={`Ledger & Escrow Fee, ${FUNDING_RULES.feeBps / 100}% of the OSP, paid by the roaster`} v={usd(q.feeCents)} />
+        {q.designCreditCents > 0 && <Line label="Design & Protocol Fee credit from an earlier lot" v={`− ${usd(q.designCreditCents)}`} />}
         <Line label="Total charged to the roaster" v={usd(q.totalChargeCents)} strong />
       </ul>
       <p className={`mt-1 ${mono} text-slate`}>THE FARMER RECEIVES {usd(q.lotPriceCents)} · {q.milestones.map((m) => `${m.pct}% ${usd(m.amountCents)}`).join(" · ")}</p>

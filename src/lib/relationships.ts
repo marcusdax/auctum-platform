@@ -10,8 +10,8 @@
  *   declined / withdrawn / revoked   ended (the invitee said no / the inviter took it back / either party or an admin ended it)
  *
  * What a verified relationship buys: a DIRECT lot request (no open-capacity listing needed, never queued behind the future
- * opportunity board) and a public "Verified relationship" badge on both profiles and on the lot. It buys NO price change: the 5% AUCTUM
- * fee, the $900 design credit and the $3/lb floor are the same on every lot. Farmers are always free; the roaster side needs
+ * opportunity board) and a public "Verified relationship" badge on both profiles and on the lot. It buys NO price change: the Farmer OSP
+ * floor ($3/lb), the $900 Design & Protocol Fee and the 1.5% Ledger & Escrow Fee are the same on every lot. Farmers are always free; the roaster side needs
  * Roaster Business ($199) or higher, enforced in SQL and mirrored here for the screen.
  */
 import { FOUNDRY_FEATURES } from "./plans.ts";

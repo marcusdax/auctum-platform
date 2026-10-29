@@ -12,7 +12,7 @@ export interface FundingView {
   bonusStatus: "pending" | "waived" | "due" | "paid"; bonusCents: number; fundedAt: string | null; disputeReason: string | null;
   heldCents: number; queuedCents: number; milestones: FundingMilestoneView[];
   // roaster and staff only
-  pricePerKgCents?: number; floorCents?: number; feeCents?: number; cupperFeeCents?: number; cupperPlatformCents?: number;
+  pricePerKgCents?: number; floorCents?: number; feeCents?: number; designFeeCents?: number; cupperFeeCents?: number; cupperPlatformCents?: number;
   designCreditCents?: number; totalChargeCents?: number; bonusFeeCents?: number; refundedCents?: number; refundReason?: string | null;
   // staff only
   stripePaymentIntent?: string | null; ledger?: { kind: string; key: string; debit: string; credit: string; amountCents: number; at: string }[];
