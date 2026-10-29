@@ -34,6 +34,9 @@ import { FeedCuppingPost } from "@/components/oss/FeedCupping";
 import { CupperProSessions } from "@/components/oss/CupperPro";
 import { LotCuppingNote } from "@/components/oss/LotCuppingNote";
 import { StoryCupping } from "@/components/oss/StoryCupping";
+import { PartnerPortal } from "@/components/oss/PartnerPortal";
+import { FunnelNotes } from "@/components/oss/FunnelNotes";
+import { CampaignPolish } from "@/components/oss/CampaignPolish";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
@@ -108,6 +111,9 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
         ["POST CUPPING", <FeedCuppingPost key="fcup" />],
         ["CUPPER PRO", <Gated key="pro" feature="cupper:samples" title="Cupper Pro sessions" accent={accent}><CupperProSessions /></Gated>],
         ["STORY CUPPINGS", <StoryCupping key="sc" />],
+        ["PARTNER PORTAL", <PartnerPortal key="pp" />],
+        ["FUNNEL NOTES", <FunnelNotes key="fn" />],
+        ["CAMPAIGN POLISH", <CampaignPolish key="cp" />],
         ["EMAIL CAMPAIGNS", <Gated key="c" feature="shop:campaigns" title="Email campaigns" accent={accent}><Campaigns /></Gated>],
         ["AUTOMATIONS", <Gated key="a" feature="shop:automations" title="Automations" accent={accent}><Automations /></Gated>],
         ["CRM", <Gated key="m" feature="shop:crm" title="CRM" accent={accent}><Crm /></Gated>],
