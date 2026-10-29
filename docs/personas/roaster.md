@@ -30,7 +30,7 @@ Open your desk (`/app/biz`). Your tools start empty — each one says what it is
 
 ### 2.1 Check a lot — Lot Verification
 
-**Badge Ledger tab:** pick a lot to see its five badges, their evidence and the hash chain, with a verdict of **VERIFIED / PARTIAL / UNVERIFIED**.
+**Badge Ledger tab:** pick a lot to see its five badges, their evidence and the hash chain, with a verdict of **VERIFIED / PARTIAL / UNVERIFIED**. **Download due-diligence summary** gives you a transparency-record summary for a buyer or importer — the badge chain, cupping record, and the farmer's plot deforestation-risk record (checked — no concern noted / checked — flagged for review / boundary marked, not yet checked / no boundary marked). A lot isn't matched to one specific plot yet, so this lists the farmer's full plot record rather than claiming a false precision. It is a transparency-record summary, not a legal due-diligence determination.
 
 **Intake QC tab** — inspect green coffee when it arrives:
 
