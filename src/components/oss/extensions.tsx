@@ -29,6 +29,8 @@ import { InventoryAlerts } from "@/components/oss/InventoryAlerts";
 import { RecipeStockNote } from "@/components/oss/RecipeStockNote";
 import { PosSummary } from "@/components/oss/PosSummary";
 import { PaymentGateway } from "@/components/oss/PaymentGateway";
+import { CuppingLog } from "@/components/oss/CuppingLog";
+import { FeedCuppingPost } from "@/components/oss/FeedCupping";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
@@ -99,6 +101,8 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
       accent={accent}
       tabs={[
         ["POSTS", base],
+        ["CUPPING LOG", <CuppingLog key="cup" />],
+        ["POST CUPPING", <FeedCuppingPost key="fcup" />],
         ["EMAIL CAMPAIGNS", <Gated key="c" feature="shop:campaigns" title="Email campaigns" accent={accent}><Campaigns /></Gated>],
         ["AUTOMATIONS", <Gated key="a" feature="shop:automations" title="Automations" accent={accent}><Automations /></Gated>],
         ["CRM", <Gated key="m" feature="shop:crm" title="CRM" accent={accent}><Crm /></Gated>],
