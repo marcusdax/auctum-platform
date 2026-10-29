@@ -57,7 +57,8 @@ export const FARMER_TOOLS = tools(
   "field-intelligence",
   "farm-management",
   "sensor-monitor",
-  "eudr-compliance"
+  "eudr-compliance",
+  "marketing-studio"
 );
 /** Free for farmers only (has_feature scopes free non-tool features to the plan's persona). Marketing email capped at 500/month on unpaid plans. */
 export const FARMER_BIZ_FEATURES = ["biz:crm", "biz:orders", "biz:products", "biz:campaigns"];
@@ -210,7 +211,7 @@ export const foundingFor = (tier: PersonaTier) => PLANS.find((p) => p.persona_ti
 
 /** Free features every visitor has (farmer tools are free forever). */
 /** Circle entry cards only link to /app/circle (gated by its own RPCs), so they are open to every plan. */
-export const FREE_FEATURES = new Set<string>([...FARMER_TOOLS, "tool:roaster-circle", "tool:shop-circle"]);
+export const FREE_FEATURES = new Set<string>([...FARMER_TOOLS, "tool:roaster-circle", "tool:shop-circle", "tool:marketing-studio"]);
 
 /** Customer-feed sub-tabs that need Shop Business. */
 export const SUBTAB_FEATURE: Record<string, string> = {
