@@ -316,7 +316,7 @@ AUCTUM reimplements **patterns, data models and file formats** from these projec
 | Ledger & Escrow Fee | Roaster, to AUCTUM | 1.5% of the OSP |
 | Independent Cupper Fee | Roaster, to AUCTUM then the cupper | $75 per panel, $300 for a De Novo panel; AUCTUM keeps 20% |
 
-**Phase 5 funding (built but off; needs legal + Stripe sign-off; not reconciled with the quote above)** — a separate, earlier-decided formula for the money-holding step once funding ships: `lot price + 5% AUCTUM fee on top + cupper fee − the $900 design fee credit` (a full credit, not the 50% above). **Known gap:** turning Phase 5 on as written today would double-count the Design & Protocol Fee and the Cupper Fee against the upfront quote above; see `docs/ops-manual.md` under Phase 3 for the open question.
+**Phase 5 funding (built but off; test mode only)** — reconciled with the quote above on 2026-10-28 (migration `20261227000000_foundry_oct28_prices.sql`): the roaster is charged `Farmer OSP + 1.5% Ledger & Escrow Fee + $900 Design & Protocol Fee + cupper fee − a $450 credit from an EARLIER lot` (never the same lot). The OSP goes to escrow in full and is released to the farm 30 / 20 / 40 / 10. At $8/kg a 300 kg House lot is $3,411 and a 600 kg Semi lot $5,847, the same as `lot_request_quote`. The post-sale Value Share is display only and never charged.
 
 **Post-sale Value Share (display-only; not wired into any screen yet)** — `lot_request_value_share()` / `valueShare()` in `src/lib/lotRequests.ts` estimate that once a lot sells, AUCTUM keeps 15% of gross profit (revenue − OSP − the roaster's direct costs) and the remainder splits 60% farmer / 40% roaster.
 

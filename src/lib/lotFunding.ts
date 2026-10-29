@@ -6,22 +6,26 @@
  * written (docs/guides: "Funding a lot"). This file is the pure rulebook; the SQL (`lot_funding_quote_calc`) mirrors it
  * and scripts/lotFunding.test.ts holds the two together. Every amount is whole US cents; nothing here calls a network.
  *
- * Rules (locked by Marcus, Oct 2026):
- *  - the roaster pays the lot price + a flat 5% AUCTUM fee ON TOP; the farmer pays nothing, ever
- *  - the $900 design fee is credited to the lot (against what the roaster owes) when it was paid and is still inside 90 days
+ * Rules (locked by Marcus, Oct 2026; Foundry prices lowered 2026-10-28, mirroring lot_request_quote in lotRequests.ts):
+ *  - the lot price is the roaster-set Farmer OSP, paid to the farm IN FULL; the farmer pays nothing, ever
+ *  - the roaster pays a 1.5% Ledger & Escrow Fee ON TOP of the OSP (it replaced the old 5% lot fee)
+ *  - the roaster pays a $900 Design & Protocol Fee per lot; 50% of it ($450) is creditable against the Design & Protocol
+ *    Fee of a LATER lot, never the lot it was paid on. A credit only ever reduces AUCTUM's fee, never the farm's price
  *  - the cupper fee ($75 single, $300 panel) is paid by the roaster; AUCTUM keeps 20% of it
- *  - the lot price must be at least the True Price Floor ($3.00/lb) x the lot's weight
+ *  - the lot price must be at least the True Price Floor ($3.00/lb, $6.62/kg) x the lot's weight
+ *  - the post-sale Value Share (lotRequests.ts valueShare) is display only and is never charged here
  *  - the lot price is held by AUCTUM and released to the farmer 30/20/40/10 at the Phase 4 milestones
  *  - a cup-score bonus is earned at feedback and is topped up by the roaster then (ladder decided by Marcus 2026-10-26)
  *  - large lots may be funded by bank transfer instead of card
  */
 
 export const FUNDING_RULES = {
-  /** the roaster-paid fee on top of the lot price, in basis points (5%) */
-  feeBps: 500,
-  /** the design fee, credited to the lot */
+  /** the roaster-paid Ledger & Escrow Fee on top of the Farmer OSP, in basis points (1.5%) */
+  feeBps: 150,
+  /** the Design & Protocol Fee, charged on every lot */
   designFeeCents: 90_000,
-  designFeeWindowDays: 90,
+  /** the share of a paid Design & Protocol Fee that is creditable against a LATER lot's Design & Protocol Fee */
+  designFeeCreditablePct: 50,
   /** AUCTUM's share of the cupper fee */
   cupperPlatformPct: 20,
   /** True Price Floor, US cents per pound (docs: $3.00/lb) */
@@ -64,7 +68,7 @@ export interface QuoteInput {
   /** the cupper fee in whole cents (7500 or 30000) */
   cupperFeeCents: number;
   cupperPlatformPct?: number;
-  /** design fee credit available to this roaster, 0 when none was paid or it expired */
+  /** Design & Protocol Fee credit available to this roaster from an EARLIER lot (0 when none); capped at 50% of $900 */
   designCreditAvailableCents?: number;
 }
 
@@ -76,12 +80,15 @@ export interface FundingQuote {
   lotPriceCents: number;
   floorCents: number;
   floorOk: boolean;
+  /** the 1.5% Ledger & Escrow Fee */
   feeCents: number;
+  /** the $900 Design & Protocol Fee for this lot, before any credit */
+  designFeeCents: number;
   cupperFeeCents: number;
   cupperPlatformCents: number;
   cupperNetCents: number;
   designCreditCents: number;
-  /** what the roaster is charged: lot price + fee + cupper fee - design credit */
+  /** what the roaster is charged: lot price + escrow fee + design fee + cupper fee - design credit (from an earlier lot) */
   totalChargeCents: number;
   bankTransferAllowed: boolean;
   milestones: MilestoneAmount[];
@@ -97,6 +104,7 @@ export const floorPerKgCents = () => ceilDiv(FUNDING_RULES.floorCentsPerLb * FUN
 export function lotPriceCents(pricePerKgCents: number, kg: number): number {
   return divRound(Math.round(pricePerKgCents) * kgTenths(kg), 10);
 }
+export const designCreditMaxCents = () => divRound(FUNDING_RULES.designFeeCents * FUNDING_RULES.designFeeCreditablePct, 100);
 export const feeOn = (cents: number) => divRound(cents * FUNDING_RULES.feeBps, 10_000);
 
 /** 30/20/40/10 of the lot price; the last milestone takes the remainder so the four always add up exactly. */
@@ -114,12 +122,13 @@ export function quoteFunding(i: QuoteInput): FundingQuote {
   const floor = floorTotalCents(i.kg);
   const platformPct = i.cupperPlatformPct ?? FUNDING_RULES.cupperPlatformPct;
   const cupperPlatform = divRound(i.cupperFeeCents * platformPct, 100);
-  const credit = Math.min(Math.max(0, i.designCreditAvailableCents ?? 0), FUNDING_RULES.designFeeCents, lotPrice);
+  const credit = Math.min(Math.max(0, i.designCreditAvailableCents ?? 0), designCreditMaxCents());
   const fee = feeOn(lotPrice);
-  const total = lotPrice + fee + i.cupperFeeCents - credit;
+  const design = FUNDING_RULES.designFeeCents;
+  const total = lotPrice + fee + design + i.cupperFeeCents - credit;
   return {
     pricePerKgCents: Math.round(i.pricePerKgCents), kg: i.kg, lotPriceCents: lotPrice, floorCents: floor, floorOk: lotPrice >= floor,
-    feeCents: fee, cupperFeeCents: i.cupperFeeCents, cupperPlatformCents: cupperPlatform, cupperNetCents: i.cupperFeeCents - cupperPlatform,
+    feeCents: fee, designFeeCents: design, cupperFeeCents: i.cupperFeeCents, cupperPlatformCents: cupperPlatform, cupperNetCents: i.cupperFeeCents - cupperPlatform,
     designCreditCents: credit, totalChargeCents: total, bankTransferAllowed: total >= FUNDING_RULES.bankTransferMinCents,
     milestones: milestoneAmounts(lotPrice),
   };
@@ -138,7 +147,7 @@ export function bonusPct(score: number | null | undefined): number {
   if (score == null || !Number.isFinite(score)) return 0;
   return FUNDING_RULES.bonusLadder.find((b) => score >= b.minScore)?.pct ?? 0;
 }
-/** The bonus the roaster tops up at feedback, with the same 5% fee on top. Farmer receives bonusCents. */
+/** The bonus the roaster tops up at feedback, with the same 1.5% Ledger & Escrow Fee on top. Farmer receives bonusCents. */
 export function bonusFor(lotPrice: number, score: number | null | undefined) {
   const bonusCents = divRound(lotPrice * bonusPct(score), 100);
   const feeCents = feeOn(bonusCents);
@@ -152,12 +161,15 @@ export type Bucket =
   | "platform_fee" | "cupper_held" | "platform_cupper_share";
 export interface LedgerLine { kind: string; debit: Bucket; credit: Bucket; amountCents: number; key: string }
 
-/** The entries that record a settled charge. Cash in = total charge; every cent lands in exactly one bucket. */
+/**
+ * The entries that record a settled charge. Cash in = total charge; every cent lands in exactly one bucket. The whole
+ * Farmer OSP goes to escrow in cash; an earlier lot's design credit only pays part of AUCTUM's Design & Protocol Fee.
+ */
 export function settleLines(q: FundingQuote): LedgerLine[] {
-  const cashToEscrow = q.lotPriceCents - q.designCreditCents;
   const lines: LedgerLine[] = [
-    { kind: "funding_in", debit: "external_stripe", credit: "escrow_farmer", amountCents: cashToEscrow, key: "escrow" },
-    { kind: "design_credit", debit: "design_fee_held", credit: "escrow_farmer", amountCents: q.designCreditCents, key: "design" },
+    { kind: "funding_in", debit: "external_stripe", credit: "escrow_farmer", amountCents: q.lotPriceCents, key: "escrow" },
+    { kind: "design_fee", debit: "external_stripe", credit: "platform_fee", amountCents: q.designFeeCents - q.designCreditCents, key: "design_fee" },
+    { kind: "design_credit", debit: "design_fee_held", credit: "platform_fee", amountCents: q.designCreditCents, key: "design" },
     { kind: "platform_fee", debit: "external_stripe", credit: "platform_fee", amountCents: q.feeCents, key: "fee" },
     { kind: "cupper_fee", debit: "external_stripe", credit: "cupper_held", amountCents: q.cupperNetCents, key: "cupper" },
     { kind: "cupper_platform_share", debit: "external_stripe", credit: "platform_cupper_share", amountCents: q.cupperPlatformCents, key: "cupper_share" },
@@ -172,14 +184,13 @@ export function balances(lines: readonly LedgerLine[]): Record<Bucket, number> {
 }
 
 /**
- * A refund of the unreleased escrow. The design-fee-funded part goes back to the roaster's design credit (not cash);
- * the 5% fee is returned in proportion; the cupper fee is NOT refunded (the cupping was a service).
+ * A refund of the unreleased escrow, in cash. The 1.5% Ledger & Escrow Fee is returned in proportion. The Design &
+ * Protocol Fee and the cupper fee are NOT refunded (both were services); a design credit used on the lot is restored as credit.
  */
-export function refundSplit(q: Pick<FundingQuote, "lotPriceCents" | "designCreditCents" | "feeCents">, escrowRemainingCents: number) {
+export function refundSplit(q: Pick<FundingQuote, "lotPriceCents" | "feeCents">, escrowRemainingCents: number) {
   const refundEscrow = Math.min(Math.max(0, escrowRemainingCents), q.lotPriceCents);
-  const creditBack = Math.min(q.designCreditCents, refundEscrow);
   const feeBack = q.lotPriceCents > 0 ? divRound(q.feeCents * refundEscrow, q.lotPriceCents) : 0;
-  return { refundEscrowCents: refundEscrow, creditBackCents: creditBack, feeBackCents: feeBack, cashRefundCents: refundEscrow - creditBack + feeBack };
+  return { refundEscrowCents: refundEscrow, feeBackCents: feeBack, cashRefundCents: refundEscrow + feeBack };
 }
 
 /* ---------------------------------------------------------------- state rules */

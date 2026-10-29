@@ -33,9 +33,12 @@ test("sample migration flags rows, keeps samples out of the log and the checklis
   assert.match(sql, /remove_sample_data[\s\S]*delete from crm_contacts where account_id = uid and is_sample/);
 });
 
-test("Flavor Foundry guide is hosted and the Market RFQ shows the decided $900 design fee", () => {
+test("Flavor Foundry guide is hosted and the Market RFQ shows the Oct 28 Foundry prices", () => {
   assert.equal(GUIDES.foundry.href, "/guides/foundry.pdf");
   const market = readFileSync("src/pages/Market.tsx", "utf8");
-  assert.match(market, /"DESIGN FEE", "\$900 — CREDITED ON EXECUTION"/);
+  assert.match(market, /"DESIGN & PROTOCOL FEE", "\$900 PER LOT — 50% CREDITABLE TO A LATER LOT"/);
+  assert.match(market, /"LEDGER & ESCROW FEE", "1\.5% OF THE FARMER OSP, ON TOP"/);
+  for (const f of ["src/pages/Market.tsx", "src/pages/Pricing.tsx", "src/pages/FoundryOverview.tsx", "src/components/foundry/LotFunding.tsx"])
+    assert.doesNotMatch(readFileSync(f, "utf8"), /(?<![\d.])5% (FEE|fee)|LOT PRICE PLUS A 5%|CREDITED ON EXECUTION|CREDITED TO THE LOT/, f);
   assert.doesNotMatch(market, /\$250/);
 });

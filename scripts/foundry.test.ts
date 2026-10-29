@@ -46,7 +46,7 @@ test("royalty: author keeps 100%, buyer pays 15% on top, disclosed", () => {
   assert.deepEqual(royaltySplit(0), { author: 0, platformFee: 0, buyerPays: 0 });
   const q = quote("accent", 600, "SEMI");
   assert.equal(q.royaltyFee, royaltySplit(q.royalty).platformFee);
-  const without = Math.round(600 * (q.basePerKg + q.upliftPerKg) + q.royalty + q.ipPackage + q.verification);
+  const without = Math.round(600 * (q.basePerKg + q.upliftPerKg) + q.designFee + q.cupperFee + q.escrowFee + q.royalty + q.ipPackage + q.verification);
   assert.equal(q.total, without + q.royaltyFee, "the fee is part of the buyer's total, on top of the royalty");
 });
 

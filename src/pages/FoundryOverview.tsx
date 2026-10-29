@@ -11,8 +11,8 @@ import { signupHref } from "@/lib/gate";
 import { GUIDES } from "@/lib/guides";
 import { Dial } from "@/components/foundry/Dial";
 import { LADDER_LEVELS, LEVEL_LABEL, LEVEL_MEANS, PARTNER_SCORE, PROVEN_LOTS } from "@/lib/ladder";
-import { CUPPER_FEE_USD, LOT_STAGES, MOQ_KG, PANEL_MIN, PASS_SCORE, PLATFORM_SHARE_PCT, STAGE_ACTOR, STAGE_LABEL } from "@/lib/lotRequests";
-import { FUNDING_RULES, floorPerKgCents, quoteFunding } from "@/lib/lotFunding";
+import { CUPPER_FEE_USD, DESIGN_FEE_CREDITABLE_PCT, DESIGN_FEE_USD, ESCROW_FEE_PCT, LOT_STAGES, MOQ_KG, PANEL_MIN, PASS_SCORE, PLATFORM_SHARE_PCT, STAGE_ACTOR, STAGE_LABEL, VALUE_SHARE_FARMER_PCT, VALUE_SHARE_PLATFORM_PCT, VALUE_SHARE_ROASTER_PCT, lotRequestQuote } from "@/lib/lotRequests";
+import { FUNDING_RULES, floorPerKgCents } from "@/lib/lotFunding";
 import { MAX_DAYS, MAX_OPEN } from "@/lib/opportunities";
 import { PROCESS_DIALS, ROAST_DIALS, ROYALTY_SURCHARGE_BPS, defaultValues } from "@/lib/foundry";
 import { PLANS } from "@/lib/plans";
@@ -67,7 +67,9 @@ const MACHINES = [
 ];
 
 export default function FoundryOverview() {
-  const example = quoteFunding({ pricePerKgCents: 1400, kg: 600, cupperFeeCents: CUPPER_FEE_USD.SEMI * 100, designCreditAvailableCents: FUNDING_RULES.designFeeCents });
+  const house = lotRequestQuote("HOUSE", 300, 8);
+  const semi = lotRequestQuote("SEMI", 600, 8);
+  const d = (n: number) => usd(Math.round(n * 100));
   const guide = GUIDES.foundry;
   const release = FUNDING_RULES.milestones.map((m) => `${m.pct}%`).join(" / ");
   return (
@@ -229,13 +231,14 @@ export default function FoundryOverview() {
           <dl className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-2">
             {[
               ["Farmers", "$0. No fee on a lot, a request, an application or a payout."],
-              ["Lot fee", `${FUNDING_RULES.feeBps / 100}% of the lot price, paid by the roaster on top. It is never taken from the farm's price.`],
-              ["Design fee", `${usd(FUNDING_RULES.designFeeCents)} for a designed Foundry recipe, credited against your lot if one follows within ${FUNDING_RULES.designFeeWindowDays} days and kept if none does.`],
-              ["Price floor", `No lot may be priced below the True Price Floor of $3.00/lb (${usd(floorPerKgCents())}/kg).`],
+              ["Farmer OSP", `The price per kilogram the roaster offers the farm, agreed before the request is sent and paid to the farm in full. It is never a fee and never reduced to pay ours. No lot may be priced below the True Price Floor of $3.00/lb (${usd(floorPerKgCents())}/kg).`],
+              ["Design & Protocol Fee", `$${DESIGN_FEE_USD} per lot, paid by the roaster. ${DESIGN_FEE_CREDITABLE_PCT}% of it ($${(DESIGN_FEE_USD * DESIGN_FEE_CREDITABLE_PCT) / 100}) is credited against the Design & Protocol Fee of a later lot, never the lot it was paid on.`],
+              ["Ledger & Escrow Fee", `${ESCROW_FEE_PCT}% of the Farmer OSP, paid by the roaster on top. It covers holding the lot's funds and releasing them through the milestones. It is never taken from the farm's price.`],
               ["Cupper fee", `${usd(CUPPER_FEE_USD.SEMI * 100)} for a single cupper, ${usd(CUPPER_FEE_USD["DE NOVO"] * 100)} for a De Novo panel. Paid by the roaster; AUCTUM keeps ${PLATFORM_SHARE_PCT}% and the cupper receives the rest.`],
               ["Cup-score bonus", `A bonus on the lot price, paid to the farm: ${FUNDING_RULES.bonusLadder.map((b) => `${b.minScore}+ earns ${b.pct}%`).join(", ")}.`],
               ["Milestone release", `When funding is live, the lot price is held and released to the farm in four steps: ${release}, on acceptance, fermentation, delivery and feedback. The cup-score bonus is paid at feedback.`],
               ["Recipe royalties", `When a recipe carries a royalty, the buyer pays it plus ${ROYALTY_SURCHARGE_BPS / 100}% on top. The author keeps 100% of the royalty; AUCTUM keeps the ${ROYALTY_SURCHARGE_BPS / 100}%.`],
+              ["Value Share", `After the coffee sells, the record shows an estimate of the lot's gross profit: AUCTUM ${VALUE_SHARE_PLATFORM_PCT}%, and the rest ${VALUE_SHARE_FARMER_PCT}/${VALUE_SHARE_ROASTER_PCT} between the farm and the roaster. It is shown for transparency only and is not charged.`],
               ["Plans", `Lot requests and the opportunity board are open to roasters on any plan. Verified relationships and De Novo lots require Roaster Business (${planPrice("roaster_business")}/mo) or higher.`],
             ].map(([t, d]) => (
               <div key={t} className="bg-[var(--parchment)] p-5">
@@ -247,8 +250,8 @@ export default function FoundryOverview() {
           <div className="mt-8 border border-[var(--hairline)] p-5 md:p-6">
             <p className={kicker}>Worked example · illustrative</p>
             <p className="mt-2 text-[15px] text-ink">
-              A 600 kg Semi lot at $14.00/kg comes to {usd(example.lotPriceCents)}. The roaster adds the {usd(example.feeCents)} lot fee and the {usd(example.cupperFeeCents)} cupper fee, and deducts the {usd(example.designCreditCents)} design credit:
-              {" "}<b>{usd(example.totalChargeCents)}</b> in all. The farm receives the full {usd(example.lotPriceCents)}, plus any score bonus. The floor for 600 kg is {usd(example.floorCents)}, so the price clears it. The price per kilogram is always agreed between the roaster and the farm; the figure here is an arithmetic illustration, not a quotation or a benchmark.
+              A 300 kg House lot at an $8.00/kg Farmer OSP: the farm receives {d(house.ospTotal)} in full. The roaster adds the {d(house.designFee)} Design &amp; Protocol Fee, the {d(house.cupperFee)} cupper fee and the {d(house.escrowFee)} Ledger &amp; Escrow Fee:
+              {" "}<b>{d(house.totalUpfrontQuote)}</b> in all. A 600 kg Semi lot at the same price comes to <b>{d(semi.totalUpfrontQuote)}</b>, of which the farm receives {d(semi.ospTotal)}. Both clear the floor of {usd(floorPerKgCents())}/kg. The price per kilogram is always agreed between the roaster and the farm; the figures here are an arithmetic illustration, not a quotation or a benchmark.
             </p>
           </div>
           <p className="mt-6 max-w-[70ch] border-l-2 border-oxblood pl-4 text-[15px] text-ink">

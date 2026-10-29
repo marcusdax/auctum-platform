@@ -18,7 +18,7 @@ AUCTUM writes like a good ledger and a good atelier at once: exact about what ha
 | Casing | Headings and prose in sentence case. Small mono labels (buttons, captions, tabs, badges) are ALL CAPS by design | Title Case Headings; mixed casing inside one mono label |
 | Tense and voice | Present tense, active voice, "you" for the reader. "The farmer accepts into a slot." | "will be", "is to be", passive stacks, "the user" |
 | Auth | "Sign in" and "Sign up" ("sign-in" as a noun: "no sign-in needed") | Log in, Login, Create account, Register |
-| Numbers | Digits for every fee, share and weight; "$900", "5%", "$3.00/lb", "600 kg" | Spelled-out amounts; "approx." without a basis |
+| Numbers | Digits for every fee, share and weight; "$900", "1.5%", "$3.00/lb", "600 kg" | Spelled-out amounts; "approx." without a basis |
 | Fallbacks | Say what is true and what happens next: "Funding is coming soon." | Developer language: migration, table, SQL file names, "this release", "needs legal sign-off" |
 | Errors | What happened, then what to do. No blame, no jokes | "Oops", "Sorry", "Something went wrong" with no next step |
 | Empty states | Say what will appear here and who makes it appear: "No lot requests yet. Commission your first above." | A bare "Nothing here" |
@@ -73,8 +73,10 @@ Use the first column. The third column lists wording that is retired.
 | **Independent cupper** | A cupper holding Cupper Tier 2 who has no stake in the lot. "Cupper Tier 2" is the credential name. | "QC person", "judge" |
 | **Cupper fee** | $75 for a House or Semi lot, $300 for a De Novo panel; AUCTUM keeps 20%. | "cupping fee" |
 | **Cupping gate** | Independent scoring at the lot's pass score; a lot that fails does not ship. | |
-| **Lot fee** | 5% of the lot price, paid by the roaster on top. | "platform fee" without a rate |
-| **Design fee** | $900, credited to the lot; kept if no lot follows within 90 days. | |
+| **Farmer OSP** | The roaster-set price per kg, paid to the farm in full; at least $3.00/lb ($6.62/kg). Never a fee. | "lot price" when the farm's price is meant |
+| **Ledger & Escrow Fee** | 1.5% of the Farmer OSP, paid by the roaster on top (replaced the 5% lot fee on 2026-10-28). | "lot fee", "platform fee" without a rate |
+| **Design & Protocol Fee** | $900 per lot; 50% is credited to a later lot, never the lot it was paid on. | "design fee credited to the lot", "kept if no lot in 90 days" |
+| **Value Share** | Post-sale estimate: AUCTUM 15% of gross profit, the rest 60/40 farm/roaster. Shown, never charged. | |
 | **Price floor** | $3.00/lb minimum on every lot (the True Price Floor). | "minimum price" |
 | **Recipe royalty** | Set by the author; the buyer pays it plus 15% on top; the author keeps 100%. | "tip", "commission" for the royalty |
 | **Milestone release** | When funding is live: 30% / 20% / 40% / 10% of the lot price to the farm at acceptance, fermentation, delivery and feedback. | "escrow" in customer copy (say "held") |
@@ -100,8 +102,9 @@ Use the first column. The third column lists wording that is retired.
 
 | Fact | Value | Where it lives in code |
 |---|---|---|
-| Lot fee | 5%, roaster-paid; farmers pay nothing | `FUNDING_RULES.feeBps` |
-| Design fee | $900, credited; kept if no lot in 90 days | `FUNDING_RULES.designFeeCents`, `designFeeWindowDays` |
+| Ledger & Escrow Fee | 1.5% of the Farmer OSP, roaster-paid; farmers pay nothing | `ESCROW_FEE_PCT`, `FUNDING_RULES.feeBps` |
+| Design & Protocol Fee | $900 per lot; 50% credited to a later lot | `DESIGN_FEE_USD`, `DESIGN_FEE_CREDITABLE_PCT`, `FUNDING_RULES.designFeeCents` |
+| Worked example | 300 kg House at $8/kg: $3,411; 600 kg Semi: $5,847 | `lotRequestQuote` |
 | Cupper fee | $75 House/Semi, $300 De Novo; AUCTUM keeps 20% | `CUPPER_FEE_USD`, `PLATFORM_SHARE_PCT` |
 | Royalty surcharge | 15%, buyer-paid; author keeps 100% | `ROYALTY_SURCHARGE_BPS` |
 | Floor | $3/lb | `floorPerKgCents` |

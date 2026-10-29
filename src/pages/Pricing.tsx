@@ -12,7 +12,7 @@ import { CountUp, FadeUp, WordReveal } from "@/components/proof/motion";
 import { EASE } from "@/components/proof/utils";
 import { NEW_FEATURES } from "@/lib/newFeatures";
 import { FUNDING_RULES } from "@/lib/lotFunding";
-import { CUPPER_FEE_USD, PLATFORM_SHARE_PCT } from "@/lib/lotRequests";
+import { CUPPER_FEE_USD, DESIGN_FEE_CREDITABLE_PCT, DESIGN_FEE_USD, ESCROW_FEE_PCT, FLOOR_PER_KG_USD, PLATFORM_SHARE_PCT, VALUE_SHARE_FARMER_PCT, VALUE_SHARE_PLATFORM_PCT, VALUE_SHARE_ROASTER_PCT, lotRequestQuote } from "@/lib/lotRequests";
 import { ROYALTY_SURCHARGE_BPS } from "@/lib/foundry";
 
 /* ============================== S1 — Header ============================== */
@@ -407,7 +407,7 @@ const FAQ: [string, string][] = [
   ["Do you sell ads or placement?", "NO. RANK IS WRITTEN BY EVIDENCE, NOT BOUGHT."],
   [
     "What does a Flavor Foundry commission cost?",
-    "FARMERS PAY NOTHING. THE ROASTER PAYS THE LOT PRICE PLUS A 5% FEE, A $900 DESIGN FEE CREDITED TO THE LOT, AND THE CUPPER FEE ($75, OR $300 FOR A DE NOVO PANEL; AUCTUM KEEPS 20% OF IT). THE FARM RECEIVES THE FULL LOT PRICE, AT LEAST $3.00/LB, PLUS ANY CUP-SCORE BONUS. FUNDING THROUGH AUCTUM IS COMING SOON.",
+    "FARMERS PAY NOTHING. THE ROASTER PAYS THE FARMER OSP (ITS OWN PRICE, PAID TO THE FARM IN FULL, AT LEAST $3.00/LB OR $6.62/KG), A $900 DESIGN & PROTOCOL FEE PER LOT (50% CREDITABLE TO A LATER LOT), THE CUPPER FEE ($75, OR $300 FOR A DE NOVO PANEL; AUCTUM KEEPS 20% OF IT) AND A 1.5% LEDGER & ESCROW FEE ON THE OSP. EXAMPLE: 300 KG HOUSE AT $8/KG, $3,411 IN ALL. THE POST-SALE VALUE SHARE IS SHOWN, NOT CHARGED. FUNDING THROUGH AUCTUM IS COMING SOON.",
   ],
   [
     "What is not available yet?",
@@ -509,11 +509,14 @@ function FoundryBand() {
         <h2 className="mt-2 font-display text-2xl text-ink md:text-3xl">A Foundry commission is priced in the open: farmers pay nothing, and every fee is written down.</h2>
         <dl className="mt-6 grid gap-x-8 md:grid-cols-2">
           {[
-            ["Lot fee", `${FUNDING_RULES.feeBps / 100}% of the lot price, paid by the roaster on top`],
-            ["Design fee", `$${FUNDING_RULES.designFeeCents / 100}, credited to the lot (kept if no lot within ${FUNDING_RULES.designFeeWindowDays} days)`],
+            ["Farmer OSP", `Set by the roaster, paid to the farm in full; at least $${FLOOR_PER_KG_USD.toFixed(2)}/kg`],
+            ["Design & Protocol Fee", `$${DESIGN_FEE_USD} per lot; ${DESIGN_FEE_CREDITABLE_PCT}% creditable to a later lot`],
+            ["Ledger & Escrow Fee", `${ESCROW_FEE_PCT}% of the Farmer OSP, paid by the roaster on top`],
             ["Cupper fee", `$${CUPPER_FEE_USD.SEMI} or $${CUPPER_FEE_USD["DE NOVO"]} for a De Novo panel; AUCTUM keeps ${PLATFORM_SHARE_PCT}%`],
             ["Recipe royalty", `Buyer pays the royalty plus ${ROYALTY_SURCHARGE_BPS / 100}%; the author keeps 100%`],
             ["Price floor", "$3.00/lb minimum on every lot"],
+            ["Worked example", `300 kg House at $8/kg: $${lotRequestQuote("HOUSE", 300, 8).totalUpfrontQuote.toLocaleString("en-US")}; 600 kg Semi: $${lotRequestQuote("SEMI", 600, 8).totalUpfrontQuote.toLocaleString("en-US")}`],
+            ["Value Share", `Shown after sale, not charged: AUCTUM ${VALUE_SHARE_PLATFORM_PCT}% of gross profit, the rest ${VALUE_SHARE_FARMER_PCT}/${VALUE_SHARE_ROASTER_PCT} farm/roaster`],
             ["Cup-score bonus", FUNDING_RULES.bonusLadder.map((b) => `${b.minScore}+ earns ${b.pct}%`).join(", ") + ", paid to the farm"],
             ["Milestone release", FUNDING_RULES.milestones.map((m) => `${m.pct}%`).join(" / ") + " to the farm across the lot"],
             ["Independent QC", "A Tier 2 cupper clears every lot; a De Novo lot needs a panel"],

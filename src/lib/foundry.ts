@@ -12,6 +12,7 @@
  * not a trained model. Real coefficients come from executed-lot data.
  */
 
+import { CUPPER_FEE_USD, DESIGN_FEE_USD, ESCROW_FEE_PCT } from "./lotRequests.ts";
 export type DialGroup = "process" | "roast";
 
 export interface DialDef {
@@ -208,7 +209,12 @@ export interface Quote {
   moqKg: number;
   basePerKg: number;
   upliftPerKg: number;
+  /** the $900 Design & Protocol Fee (50% of it creditable against a LATER lot, never this one) */
   designFee: number;
+  /** the 1.5% Ledger & Escrow Fee on the farm's price for the lot */
+  escrowFee: number;
+  /** the independent cupper fee for the tier ($75, or $300 for De Novo) */
+  cupperFee: number;
   /** the author's royalty (100% goes to the author) */
   royalty: number;
   /** the 15% AUCTUM platform fee on the royalty, paid by the buyer on top */
@@ -221,22 +227,26 @@ export interface Quote {
   belowMoq: boolean;
 }
 
-/** Scenario pricing scaled from the menu's 600 lb Accent example (≈$6.50/lb uplift ≈ $14.33/kg, $900 design fee
- *  credited, $540 royalty + 15% platform fee on it, $450 IP package, $350 verification). Base green defaults to the $5.70/lb ≈ $12.57/kg
- *  verified farmgate. Planning numbers, not a price list — the UI says so. */
+/** Scenario pricing scaled from the menu's 600 lb Accent example (≈$6.50/lb uplift ≈ $14.33/kg, $540 royalty + 15% platform
+ *  fee on it, $450 IP package, $350 verification). Base green defaults to the $5.70/lb ≈ $12.57/kg verified farmgate. AUCTUM's
+ *  Foundry fees follow the upfront quote (lotRequestQuote, prices lowered 2026-10-28): the $900 Design & Protocol Fee, the
+ *  cupper fee and the 1.5% Ledger & Escrow Fee on the farm's price, all on top. Planning numbers, not a price list — the UI says so. */
 export function quote(mode: ModeKey, kg: number, tier: Prediction["tier"], basePerKg = 12.57): Quote {
   const m = MODES.find((x) => x.key === mode) ?? MODES[0];
   const lots = Math.max(0, Math.round(kg));
   const tierMul = tier === "HOUSE" ? 0.8 : tier === "SEMI" ? 1 : 1.35;
   const upliftPerKg = Number((14.33 * tierMul * m.mul).toFixed(2));
-  const designFee = 900;
+  const designFee = DESIGN_FEE_USD;
+  const cupperFee = CUPPER_FEE_USD[tier];
   const royalty = Math.round(1.98 * lots * tierMul);
   const ipPackage = 450;
   const verification = 350;
   const royaltyFee = royaltySplit(royalty).platformFee;
-  const total = Math.round(lots * (basePerKg + upliftPerKg) + royalty + royaltyFee + ipPackage + verification); // design fee is credited against the lot
+  const farmPrice = lots * (basePerKg + upliftPerKg);
+  const escrowFee = Math.round((farmPrice * ESCROW_FEE_PCT) / 100);
+  const total = Math.round(farmPrice + designFee + cupperFee + escrowFee + royalty + royaltyFee + ipPackage + verification);
   const t = TIERS[tier];
-  return { mode: m.key, kg: lots, moqKg: t.moqKg, basePerKg, upliftPerKg, designFee, royalty, royaltyFee, ipPackage, verification, total, perKg: lots ? Number((total / lots).toFixed(2)) : 0, lead: t.lead, belowMoq: lots < t.moqKg };
+  return { mode: m.key, kg: lots, moqKg: t.moqKg, basePerKg, upliftPerKg, designFee, escrowFee, cupperFee, royalty, royaltyFee, ipPackage, verification, total, perKg: lots ? Number((total / lots).toFixed(2)) : 0, lead: t.lead, belowMoq: lots < t.moqKg };
 }
 
 /* ------------------------------------------------------------------ */
