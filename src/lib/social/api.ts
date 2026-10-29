@@ -1,3 +1,4 @@
+import { PHOTO_PRESET, extFor, resizeImage } from "@/lib/imageResize";
 /**
  * Social layer client (HumHub model, rebuilt natively): spaces, streams, rich posts, reactions,
  * replies, follows, Commons, Cloudflare Stream video/live (through the `media` Edge Function)
@@ -163,24 +164,14 @@ export const searchMembers = (q: string) => rpc<MemberCard[]>("member_search", {
 
 export const imageUrl = (path: string) => supabase.storage.from("space-images").getPublicUrl(path).data.publicUrl;
 
-/** Downscale to ≤2000px and re-encode so phone photos fit the 3 MB bucket limit. */
+/** Downscale to ≤2000px and re-encode (HEIC and EXIF orientation handled) so phone photos fit the 3 MB bucket limit. */
 async function shrink(file: File): Promise<Blob> {
   if (file.size < 1_500_000 && /image\/(jpeg|webp)/.test(file.type)) return file;
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  for (const q of [0.85, 0.7, 0.55]) {
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));
-    if (blob && blob.size < 2_900_000) return blob;
-  }
-  throw new Error("that photo is too large even after compressing");
+  return resizeImage(file, PHOTO_PRESET);
 }
 export async function uploadImage(file: File, userId: string): Promise<string> {
   const blob = await shrink(file);
-  const path = `${userId}/${crypto.randomUUID()}.jpg`;
+  const path = `${userId}/${crypto.randomUUID()}.${blob === file ? (file.type === "image/webp" ? "webp" : "jpg") : extFor(blob)}`;
   const { error } = await supabase.storage.from("space-images").upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false });
   if (error) throw new Error(errText(error));
   return path;

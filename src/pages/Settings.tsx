@@ -16,6 +16,7 @@
  *
  * ?section=<id> opens a section.
  */
+import { AVATAR_PRESET, IMAGE_ACCEPT, LOGO_PRESET, extFor, resizeImage } from "@/lib/imageResize";
 import type { EditableProfile } from "@/lib/profile";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -91,11 +92,19 @@ function ImageUpload({ label, url, onUrl, accent, round }: { label: string; url:
   const [err, setErr] = useState<string | null>(null);
   const upload = async (f: File | undefined) => {
     if (!f || !user) return;
-    if (f.size > 2 * 1024 * 1024) return setErr("UP TO 2 MB");
     setBusy(true);
     setErr(null);
-    const path = `${user.id}/${label.toLowerCase().replace(/\W+/g, "-")}-${Date.now()}.${(f.name.split(".").pop() ?? "png").toLowerCase()}`;
-    const up = await supabase.storage.from("avatars").upload(path, f, { contentType: f.type, upsert: true });
+    let blob: Blob = f;
+    try {
+      // SVG logos upload as-is; every photo is resized and re-encoded to fit the 2 MB avatars bucket
+      if (!(f.type === "image/svg+xml" && f.size <= 2 * 1024 * 1024)) blob = await resizeImage(f, round ? AVATAR_PRESET : LOGO_PRESET);
+    } catch (e) {
+      setBusy(false);
+      return setErr((e as Error).message);
+    }
+    const ext = blob === f ? "svg" : extFor(blob);
+    const path = `${user.id}/${label.toLowerCase().replace(/\W+/g, "-")}-${Date.now()}.${ext}`;
+    const up = await supabase.storage.from("avatars").upload(path, blob, { contentType: blob.type || "image/svg+xml", upsert: true });
     setBusy(false);
     if (up.error) return setErr(up.error.message.toUpperCase());
     onUrl(supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl);
@@ -109,11 +118,11 @@ function ImageUpload({ label, url, onUrl, accent, round }: { label: string; url:
         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">{label}</p>
         <label className="inline-block cursor-pointer border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ borderColor: accent, color: accent }}>
           {busy ? "UPLOADING…" : "UPLOAD"}
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} />
+          <input type="file" accept={`${IMAGE_ACCEPT},image/svg+xml`} className="hidden" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
         {url && <button type="button" onClick={() => onUrl(null)} className="ml-2 font-mono text-[10px] uppercase underline text-slate">REMOVE</button>}
         {err && <p className="font-mono text-[9px] uppercase text-oxblood">{err}</p>}
-        <p className="font-mono text-[9px] uppercase text-slate">JPEG, PNG, WEBP OR SVG · UP TO 2 MB</p>
+        <p className="font-mono text-[9px] uppercase text-slate">JPEG, PNG, WEBP, HEIC OR SVG · LARGE PHOTOS ARE RESIZED AUTOMATICALLY</p>
       </div>
     </div>
   );

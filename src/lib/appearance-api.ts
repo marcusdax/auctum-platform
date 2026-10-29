@@ -1,6 +1,7 @@
 /** Browser-side calls for profile appearance: uploads, the update RPC, and the profile-ai / media Edge Functions. */
 import { supabase } from "@/lib/supabase";
 import { cropRect, FRAMES } from "@/lib/appearance";
+import { BACKGROUND_PRESET, decodeImage, encodeRegion, fitWithin } from "@/lib/imageResize";
 import type { Look, Surface } from "@/lib/appearance";
 
 async function fn<T>(name: "profile-ai" | "media", body: Record<string, unknown>): Promise<T> {
@@ -50,6 +51,21 @@ export async function saveLook(surface: "hero" | "storefront", look: Omit<Look, 
   return data;
 }
 
+/**
+ * Normalise a picked background: decode (HEIC, EXIF orientation), downscale to 2560 px on the longest side and
+ * re-encode under the bucket limit. Returns the original pixel size (for the minimum-size check) and the image.
+ */
+export async function normalizeBackground(file: File): Promise<{ img: HTMLImageElement; width: number; height: number; size: number; type: string }> {
+  const src = await decodeImage(file);
+  try {
+    const t = fitWithin(src.width, src.height, BACKGROUND_PRESET.maxWidth, BACKGROUND_PRESET.maxHeight);
+    const blob = await encodeRegion(src.el, { sx: 0, sy: 0, sw: src.width, sh: src.height }, t, BACKGROUND_PRESET.maxBytes);
+    return { img: await loadImage(blob), width: src.width, height: src.height, size: blob.size, type: blob.type };
+  } finally {
+    src.close?.();
+  }
+}
+
 /** Load a File as an image element. */
 export function loadImage(file: Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -83,7 +99,8 @@ export async function cropToWebp(img: HTMLImageElement, surface: Surface, focal:
     sum += (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
     n++;
   }
-  const blob: Blob = await new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("EXPORT FAILED"))), "image/webp", 0.86));
+  // iterative quality/size reduction keeps the crop under the 5 MB profile-backgrounds bucket
+  const blob = await encodeRegion(c, { sx: 0, sy: 0, sw: width, sh: height }, { width, height }, BACKGROUND_PRESET.maxBytes);
   return { blob, tone: n ? Math.round((sum / n) * 100) / 100 : 0.5 };
 }
 

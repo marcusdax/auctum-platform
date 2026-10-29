@@ -8,6 +8,7 @@ import QRCode from "qrcode";
 import { Cap, Btn, In, Lbl, Sel } from "@/components/oss/kit";
 import { loadBrand, pullBrand, pushBrand, type Brand } from "@/lib/brandKit";
 import { renderPoster, downloadBlob } from "@/lib/poster";
+import { INLINE_LOGO_PRESET, IMAGE_ACCEPT, blobToDataUrl, resizeImage } from "@/lib/imageResize";
 import { uploadImage, imageUrl } from "@/lib/social/api";
 import { BRAND_LINE } from "@/lib/brand";
 import { supabase } from "@/lib/supabase";
@@ -43,9 +44,8 @@ export function MarketingStudio() {
   const onLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => set({ logo: reader.result as string });
-    reader.readAsDataURL(f);
+    e.target.value = "";
+    void resizeImage(f, INLINE_LOGO_PRESET).then(blobToDataUrl).then((logo) => set({ logo })).catch((err: Error) => setMsg(err.message));
   };
 
   useEffect(() => {
@@ -124,7 +124,7 @@ export function MarketingStudio() {
               </Lbl>
             </div>
             <Lbl label="LOGO">
-              <input type="file" accept="image/*" onChange={onLogo} className="text-xs" />
+              <input type="file" accept={IMAGE_ACCEPT} onChange={onLogo} className="text-xs" />
             </Lbl>
             {logo && <img src={logo} alt="Your logo" className="mt-2 h-16 w-16 border object-contain" />}
           </div>
