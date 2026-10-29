@@ -88,11 +88,22 @@ export default function MarketingNav() {
         </div>
       </div>
 
-      {/* mobile: full-parchment ink-typed ledger menu */}
+      {/* mobile: full-parchment ink-typed ledger menu — sign-in/CTA pinned above a scrolling link list so neither is ever clipped off-screen */}
       {open && (
-        <div className="border-t border-[var(--hairline)] bg-[var(--parchment)] xl:hidden">
-          <ul>
-            {[{ to: "/", label: "HOME" }, ...LINKS, { to: "/account", label: user ? "ACCOUNT" : "SIGN IN" }].map((l, i) => (
+        <div className="flex max-h-[calc(100dvh-4rem)] flex-col border-t border-[var(--hairline)] bg-[var(--parchment)] xl:hidden">
+          <div className="flex shrink-0 flex-col gap-2 border-b border-[var(--hairline)] bg-[var(--parchment)] px-5 py-4">
+            <NavLink
+              to="/account"
+              className="block w-full py-2 text-center font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink hover:text-oxblood"
+            >
+              {user ? "ACCOUNT" : "SIGN IN"}
+            </NavLink>
+            <GhostButton to="/app" className="w-full justify-center">
+              {user ? "OPEN YOUR WORKSPACE" : "ENTER THE PLATFORM"}
+            </GhostButton>
+          </div>
+          <ul className="min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
+            {[{ to: "/", label: "HOME" }, ...LINKS].map((l, i) => (
               <li key={l.to} className="border-b border-[var(--hairline)] last:border-b-0">
                 <NavLink
                   to={l.to}
@@ -110,11 +121,6 @@ export default function MarketingNav() {
                 </NavLink>
               </li>
             ))}
-            <li className="px-5 py-4">
-              <GhostButton to="/app" className="w-full justify-center">
-                {user ? "OPEN YOUR WORKSPACE" : "ENTER THE PLATFORM"}
-              </GhostButton>
-            </li>
           </ul>
         </div>
       )}
