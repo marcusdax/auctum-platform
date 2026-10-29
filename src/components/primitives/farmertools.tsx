@@ -12,8 +12,10 @@ import { markStep } from "@/lib/onboardingClient";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { FC } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { useBusinessId } from "@/lib/owner";
+import { FARMER_HIEU } from "@/lib/oss-seeds";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import type { LocaleCode } from "@/lib/education/i18n";
 import {
@@ -36,6 +38,8 @@ import {
   FormError,
   LocalOnlyNote,
 } from "@/components/primitives/biztools";
+import type { Plot } from "@/components/primitives/biztools";
+import CameraCapture from "@/components/camera/CameraCapture";
 
 import { FermentationLab } from "@/components/foundry/FermentationLab";
 
@@ -515,7 +519,239 @@ function IncomeGuaranteeTool() {
 }
 
 /* ================================================================== */
-/* 3 — LEARN CATALOG                                                    */
+/* 3 — CROP HEALTH (HealthyCropping pattern — vision model, not TFLite)  */
+/* ================================================================== */
+
+interface CropObservation {
+  id: string;
+  plot_id: string | null;
+  photo_path: string;
+  status: "pending" | "analyzed" | "error";
+  class: string | null;
+  severity: string | null;
+  confidence: number | null;
+  notes: string | null;
+  created_at: string;
+}
+
+const CROP_CLASS_LABEL: Record<string, string> = {
+  healthy: "HEALTHY",
+  leaf_rust: "LEAF RUST",
+  leaf_miner: "LEAF MINER",
+  cercospora: "CERCOSPORA (BROWN EYE SPOT)",
+  brown_leaf_spot: "BROWN LEAF SPOT",
+  red_spider_mite: "RED SPIDER MITE",
+  other_unclear: "UNCLEAR — RETAKE PHOTO",
+};
+
+const CROP_SEVERITY_COLOR: Record<string, string> = {
+  none: "var(--status-verified)",
+  low: "var(--sage)",
+  moderate: "var(--status-review)",
+  high: "var(--oxblood)",
+  severe: "var(--oxblood)",
+};
+
+function CropHealthTool() {
+  const { user } = useAuth();
+  const bizId = useBusinessId(FARMER_HIEU);
+  const sample = bizId === FARMER_HIEU;
+  const [plots, setPlots] = useState<Plot[]>([]);
+  const [observations, setObservations] = useState<CropObservation[]>([]);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [plotId, setPlotId] = useState("");
+  const [camera, setCamera] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "uploading" | "analyzing">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // photos and observations attach to this account only — the sample preview has nothing of its own
+  useEffect(() => {
+    if (!user || !bizId || sample) {
+      setPlots([]);
+      setObservations([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const [{ data: p }, { data: o }] = await Promise.all([
+        supabase.from("plots").select("*").eq("owner_id", bizId),
+        supabase.from("crop_observations").select("*").eq("owner_id", bizId).order("created_at", { ascending: false }),
+      ]);
+      if (cancelled) return;
+      if (p) setPlots(p as Plot[]);
+      if (o) setObservations(o as CropObservation[]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, bizId, sample]);
+
+  // lazily sign thumbnails — field-photos is a private bucket, no public URL exists
+  useEffect(() => {
+    const missing = observations.filter((o) => !thumbs[o.id]).slice(0, 12);
+    if (!missing.length) return;
+    let cancelled = false;
+    (async () => {
+      for (const o of missing) {
+        const { data } = await supabase.storage.from("field-photos").createSignedUrl(o.photo_path, 3600);
+        if (cancelled) return;
+        if (data?.signedUrl) setThumbs((t) => ({ ...t, [o.id]: data.signedUrl }));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [observations]);
+
+  const onPhoto = async (blob: Blob) => {
+    setCamera(false);
+    setError(null);
+    if (!user) {
+      setError("SIGN IN TO USE CROP HEALTH.");
+      return;
+    }
+    setPhase("uploading");
+    const path = `${user.id}/crop-health/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error: upErr } = await supabase.storage.from("field-photos").upload(path, blob, { contentType: "image/jpeg" });
+    if (!mounted.current) return;
+    if (upErr) {
+      setPhase("idle");
+      setError("UPLOAD FAILED — CHECK YOUR CONNECTION AND TRY AGAIN.");
+      return;
+    }
+    setPhase("analyzing");
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) {
+        setPhase("idle");
+        setError("SIGN IN TO USE CROP HEALTH.");
+        return;
+      }
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/crop-health`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ photo_path: path, plot_id: plotId || undefined }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { observation?: CropObservation; error?: string };
+      if (!mounted.current) return;
+      if (!res.ok) {
+        setError(j.error ?? `Crop Health is unavailable (${res.status}).`);
+        return;
+      }
+      if (j.observation) setObservations((os) => [j.observation!, ...os]);
+      if (j.error) setError(j.error);
+    } catch {
+      if (mounted.current) setError("COULD NOT REACH CROP HEALTH — TRY AGAIN.");
+    } finally {
+      if (mounted.current) setPhase("idle");
+    }
+  };
+
+  if (!user) {
+    return (
+      <div>
+        <p className="caption">CROP HEALTH — SIGN IN REQUIRED</p>
+        <p className="mt-3 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+          PHOTO-BASED DISEASE SCREENING WRITES TO YOUR OWN ACCOUNT.{" "}
+          <Link to="/account" className="underline" style={{ color: GREEN }}>
+            SIGN IN →
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="caption">CROP HEALTH — PHOTOGRAPH A LEAF, AI SCREENS FOR 5 COMMON PROBLEMS</p>
+        {plots.length > 0 && (
+          <SelectInput aria-label="Plot" value={plotId} onChange={(e) => setPlotId(e.target.value)}>
+            <option value="">NO PLOT TAGGED</option>
+            {plots.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </SelectInput>
+        )}
+      </div>
+
+      {camera ? (
+        <CameraCapture title="PHOTOGRAPH THE LEAF" onPhoto={(b) => void onPhoto(b)} onClose={() => setCamera(false)} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setCamera(true)}
+          disabled={phase !== "idle"}
+          className="mt-4 flex min-h-[64px] w-full items-center justify-center border px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors disabled:opacity-40"
+          style={{ borderColor: GREEN, color: GREEN }}
+        >
+          {phase === "uploading" ? "UPLOADING…" : phase === "analyzing" ? "ANALYZING…" : "PHOTOGRAPH A LEAF →"}
+        </button>
+      )}
+      <FormError msg={error} />
+
+      <ul className="mt-4 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+        {observations.map((o) => (
+          <li key={o.id} className="flex items-start gap-3 py-3">
+            {thumbs[o.id] ? (
+              <img src={thumbs[o.id]} alt="" className="h-14 w-14 shrink-0 border border-[var(--hairline)] object-cover" />
+            ) : (
+              <div className="h-14 w-14 shrink-0 border border-[var(--hairline)] bg-[var(--parchment-deep)]" />
+            )}
+            <div className="min-w-0 flex-1">
+              {o.status === "pending" && <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">ANALYZING…</p>}
+              {o.status === "error" && (
+                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood">COULD NOT ANALYZE — RETAKE THE PHOTO</p>
+              )}
+              {o.status === "analyzed" && (
+                <>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="font-display text-base text-ink">{CROP_CLASS_LABEL[o.class ?? ""] ?? (o.class ?? "—")}</span>
+                    {o.severity && (
+                      <span
+                        className="border px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.14em]"
+                        style={{ borderColor: CROP_SEVERITY_COLOR[o.severity] ?? "var(--slate)", color: CROP_SEVERITY_COLOR[o.severity] ?? "var(--slate)" }}
+                      >
+                        {o.severity} · {o.confidence != null ? `${Math.round(o.confidence * 100)}%` : "—"}
+                      </span>
+                    )}
+                  </div>
+                  {o.notes && <p className="mt-1 font-mono text-[10px] uppercase leading-relaxed tracking-[0.1em] text-slate">{o.notes}</p>}
+                </>
+              )}
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+                {fmtDate(o.created_at)}
+                {o.plot_id && ` · ${plots.find((p) => p.id === o.plot_id)?.name ?? "PLOT"}`}
+              </p>
+            </div>
+          </li>
+        ))}
+        {observations.length === 0 && (
+          <li className="py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO LEAF PHOTOS YET — PHOTOGRAPH ONE ABOVE.</li>
+        )}
+      </ul>
+      <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+        SCREENS FOR LEAF RUST, LEAF MINER, CERCOSPORA, BROWN LEAF SPOT AND RED SPIDER MITE · ADVISORY, NOT A LAB DIAGNOSIS
+      </p>
+      <PatternCaption toolSlug="crop-health" className="mt-4" />
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 4 — LEARN CATALOG                                                    */
 /* The same curriculum the Learn page teaches (src/lib/education):      */
 /* six tracks, their real modules, server-recorded progress. Enrollment  */
 /* goes through edu_enroll; each module opens on the Learn page.        */
@@ -620,5 +856,6 @@ export const FARMER_TOOLS: Record<string, FC> = {
   "fermentation-lab": FermentationLab,
   "price-benchmark": PriceBenchmarkTool,
   "income-guarantee-tracker": IncomeGuaranteeTool,
+  "crop-health": CropHealthTool,
   "learn-catalog": LearnCatalogTool,
 };
