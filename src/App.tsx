@@ -1,4 +1,5 @@
 import NotFound from "@/pages/NotFound";
+import PersonaStudio from "@/pages/PersonaStudio";
 import { useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
 import { captureRef } from "@/lib/referral";
@@ -93,6 +94,7 @@ export default function App() {
         <Route path="/sales-funnel" element={<Navigate to="/funnel" replace />} />
         <Route path="/app/learn" element={<Learn />} />
         <Route path="/app/settings" element={<RequireMember><Settings /></RequireMember>} />
+        <Route path="/app/studio" element={<RequireMember><PersonaStudio /></RequireMember>} />
         <Route path="/app/map" element={<MapPage />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />

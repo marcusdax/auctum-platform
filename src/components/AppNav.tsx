@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { studioFor } from "@/lib/personaStudio";
+import { useAuth } from "@/lib/auth";
 import { Link, NavLink } from "react-router-dom";
 import { Settings, ChevronUp, Users } from "lucide-react";
 import type { PersonaTier } from "@/lib/fallback-data";
@@ -45,12 +47,16 @@ export default function AppNav() {
   const { canSwitch } = usePersonaSwitch();
   const [personaMenu, setPersonaMenu] = useState(false);
   const identity = useIdentity();
+  const { entitlements } = useAuth();
   const accent = TIER_COLORS[tier];
 
-  const items = PRIMITIVES.map((p) => ({
-    ...p,
-    disabled: p.key === "biz" && (tier === "consumer" || tier === "patron"),
-  }));
+  // Cuppers and Patrons have no business tools: their BIZ slot opens their own studio (Table Kit or Atelier)
+  const studio = studioFor(tier, entitlements.plans);
+  const items = PRIMITIVES.map((p) =>
+    p.key === "biz" && studio
+      ? { key: "studio", label: studio.nav, to: "/app/studio", icon: p.icon, disabled: false }
+      : { ...p, disabled: false },
+  );
 
   const icon = (src: string, active: boolean, disabled: boolean) => (
     <span
@@ -193,7 +199,7 @@ export default function AppNav() {
                 <>
                   {icon(p.icon, isActive, false)}
                   <span
-                    className="font-mono text-[8px] font-medium uppercase tracking-[0.08em]"
+                    className="whitespace-nowrap font-mono text-[8px] font-medium uppercase tracking-[0.08em]"
                     style={{ color: isActive ? accent : "var(--slate)" }}
                   >
                     {p.label}

@@ -122,7 +122,8 @@ test("the Patron path is wired: /patron, the Foundry call to apply, the Market t
   assert.match(m, /tier === "patron" \|\| tier === "roaster"/);
   assert.match(read("src/pages/AppHome.tsx"), /tier === "patron" && <PatronToday \/>/);
   assert.match(read("src/pages/Admin.tsx"), /section === "patrons" && <Patrons \/>/);
-  assert.match(read("src/components/AppNav.tsx"), /tier === "consumer" \|\| tier === "patron"/);
+  // Patrons have no BIZ tools: the slot opens the Patron Atelier instead (src/lib/personaStudio.ts)
+  assert.match(read("src/components/AppNav.tsx"), /p\.key === "biz" && studio/);
   const f = NEW_FEATURES.find((x) => x.id === "patron-access");
   assert.ok(f && f.doors.includes("patron") && f.to === "/patron");
   assert.match(read("src/pages/Patron.tsx"), /by application/i);

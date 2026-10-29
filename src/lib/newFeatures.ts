@@ -75,6 +75,10 @@ export const NEW_FEATURES: NewFeature[] = [
     doors: ["farmer"], to: "/app/biz?tool=eudr-compliance", plan: "Free for farmers" },
   { id: "marketing-studio", name: "Marketing Studio", line: "Posters and signs with your logo, your own colors and a scannable link, generated on your device.",
     doors: ["farmer", "roaster", "shop"], to: "/app/biz?tool=marketing-studio", plan: "Free for farmers, roasters and shops" },
+  { id: "table-kit", name: "Table Kit", line: "A score card from your own submitted scores, a profile cover and invitations to the cupping sessions you convene.",
+    doors: ["consumer"], to: "/app/studio", plan: "Every Cupper plan", note: "Cupper Pro can also draft a cover when AI backgrounds are on; score cards never carry a generated image." },
+  { id: "patron-atelier", name: "Patron Atelier", line: "A private provenance card for each commission, a profile cover from your own photograph and a monogram name card.",
+    doors: ["patron"], to: "/app/studio", plan: "Every Patron", note: "Real photographs only." },
 ];
 
 export const featuresFor = (door: Door) => NEW_FEATURES.filter((f) => f.doors.includes(door));
