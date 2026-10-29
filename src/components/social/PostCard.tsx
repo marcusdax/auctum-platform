@@ -155,12 +155,19 @@ function DocumentList({ documents }: { documents: PostDocument[] }) {
   return (
     <div className="mt-2 space-y-1">
       {documents.map((d) => (
-        <a key={d.path} href={documentUrl(d.path)} target="_blank" rel="noreferrer"
-          className="flex items-center gap-2 border border-[var(--hairline)] px-2 py-1.5 font-mono text-[11px] text-ink hover:border-ink">
+        <button type="button" key={d.path}
+          onClick={() => {
+            const w = window.open("", "_blank");
+            if (w) w.opener = null;
+            documentUrl(d.path)
+              .then((u) => { if (w) w.location.href = u; else window.location.assign(u); })
+              .catch((e: Error) => { w?.close(); window.alert(e.message); });
+          }}
+          className="flex w-full items-center text-left gap-2 border border-[var(--hairline)] px-2 py-1.5 font-mono text-[11px] text-ink hover:border-ink">
           <FileText size={14} className="shrink-0 text-slate" />
           <span className="truncate">{d.name}</span>
           <span className="ml-auto shrink-0 font-mono text-[9px] uppercase tracking-[0.1em] text-slate">{Math.round(d.size / 1024)} KB</span>
-        </a>
+        </button>
       ))}
     </div>
   );
