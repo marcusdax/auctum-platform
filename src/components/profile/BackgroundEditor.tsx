@@ -298,7 +298,7 @@ export function AiPanel({ surface, accent, spaceId, onApproved }: { surface: Sur
           ))}
         </div>
       )}
-      {drafts.filter((d) => d.status === "failed").slice(0, 1).map((d) => <Err key={d.id} msg={`LAST DRAFT FAILED: ${(d.error ?? "TRY AGAIN").toUpperCase()}`} />)}
+      {drafts[0]?.status === "failed" && <Err msg="THE LAST DRAFT DIDN'T COMPLETE — NOTHING WAS COUNTED. TRY AGAIN LATER." />}
     </div>
   );
 }
