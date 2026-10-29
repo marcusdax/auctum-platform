@@ -6,7 +6,6 @@ import { useMemo } from "react";
 import { Cap } from "@/components/oss/kit";
 import type { InventoryMove } from "@/lib/oss-seeds";
 
-const SHOP = "var(--c-shop)";
 const OXBLOOD = "var(--oxblood)";
 
 const REORDER_POINT: Record<string, number> = { ea: 12, kg: 3, l: 10, g: 2000, ml: 5000 };
@@ -36,7 +35,7 @@ export function InventoryAlerts({ moves }: { moves: InventoryMove[] }) {
 
   return (
     <div className="mt-3 border border-[var(--oxblood)] bg-[var(--parchment)] p-3">
-      <Cap style={{ color: OXBLOOD }}>LOW STOCK ALERTS — {low.length} ITEM{low.length === 1 ? "" : "S"}</Cap>
+      <Cap className="!text-[var(--oxblood)]">LOW STOCK ALERTS — {low.length} ITEM{low.length === 1 ? "" : "S"}</Cap>
       <ul className="mt-2 space-y-1">
         {low.map((o) => (
           <li key={o.sku} className="flex justify-between font-mono text-[11px]">

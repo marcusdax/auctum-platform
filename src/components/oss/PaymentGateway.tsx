@@ -45,10 +45,15 @@ export function PaymentGateway() {
   };
 
   const save = async () => {
-    const { error } = await supabase.rpc("update_profile_metadata", {
-      p_key: "payment_methods",
-      p_value: { enabled, default: defaultMethod, momoKey, zalopayKey, vnpayKey },
-    }).catch(() => ({ error: { message: "local" } }));
+    let error: unknown = null;
+    try {
+      ({ error } = await supabase.rpc("update_profile_metadata", {
+        p_key: "payment_methods",
+        p_value: { enabled, default: defaultMethod, momoKey, zalopayKey, vnpayKey },
+      }));
+    } catch {
+      error = { message: "local" };
+    }
     setMsg(error ? "Saved locally — will sync when online" : "Payment settings saved");
   };
 
