@@ -2,6 +2,7 @@
  * /app/settings — everything about the member's account in one place.
  *
  *  Profile        photo, logo, names, bio, location, website and social links
+ *  Appearance     profile cover, storefront background, loop video; AI drafts (sunra.ai via profile-ai)
  *  Contact        phone (optionally public), timezone, default currency
  *  Website        links and embed snippets (review widget, storefront)
  *  Affiliate      disclosed third-party affiliate links on the public profile (Funnel Phase 3)
@@ -27,12 +28,14 @@ import ConnectCard from "@/components/payments/ConnectCard";
 import { downloadText } from "@/lib/zip";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
 import { DEFAULT_AFFILIATE_SETTINGS, affiliateUrlOk, canAddLink } from "@/lib/affiliate";
+import AppearanceSettings from "@/components/profile/AppearanceSettings";
 import type { AffiliateLink, AffiliateProgram, AffiliateSettings } from "@/lib/affiliate";
 
 const errText = (e: { message?: string } | null) => e?.message?.replace(/^.*?:\s*/, "") ?? "unreachable";
 
 const SECTIONS: [string, string][] = [
   ["profile", "PROFILE"],
+  ["appearance", "APPEARANCE"],
   ["contact", "CONTACT & PHONE"],
   ["website", "WEBSITE & LINKS"],
   ["affiliate", "AFFILIATE LINKS"],
@@ -47,7 +50,7 @@ const SECTIONS: [string, string][] = [
 ];
 
 interface Account { user_id: string; persona_tier: string; display_name: string; business_name: string | null; profile_id: string | null; notify_email: boolean; certificate_name: string | null; phone: string | null; show_phone: boolean; reply_to_email: string | null; invoice_payment_instructions: string; default_currency: string; timezone: string }
-interface Profile { id: string; display_name: string; business_name: string | null; bio: string | null; location: string | null; country: string | null; avatar_url: string | null; logo_url: string | null; website: string | null; instagram: string | null; facebook: string | null; tiktok: string | null; whatsapp: string | null }
+interface Profile { id: string; display_name: string; business_name: string | null; bio: string | null; location: string | null; country: string | null; avatar_url: string | null; logo_url: string | null; website: string | null; instagram: string | null; facebook: string | null; tiktok: string | null; whatsapp: string | null; appearance?: unknown }
 
 function Section({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
   return (
@@ -794,6 +797,11 @@ export default function Settings() {
           </nav>
           <div className="min-w-0">
             {current === "profile" && <ProfileSection key={account.user_id + (profile?.id ?? "")} accent={accent} account={account} profile={profile} reload={() => void load()} />}
+            {current === "appearance" && (
+              <Section title="APPEARANCE" note="Your cover, storefront background and loop video on your public profile.">
+                <AppearanceSettings key={profile?.id ?? "none"} accent={accent} persona={account.persona_tier} raw={profile?.appearance} handle={profile ? slugify(profile.display_name) : null} reload={() => void load()} />
+              </Section>
+            )}
             {current === "contact" && <ContactSection accent={accent} account={account} reload={() => void load()} />}
             {current === "website" && <WebsiteSection key={profile?.id} accent={accent} profile={profile} reload={() => void load()} />}
             {current === "affiliate" && <AffiliateSection accent={accent} />}

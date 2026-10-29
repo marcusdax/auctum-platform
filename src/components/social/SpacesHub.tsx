@@ -10,6 +10,8 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Bell, BellOff, Link2, Plus, Search, Settings2, Users } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import {
+  imageUrl,
+  updateSpace,
   addStream, createInvite, createSpace, cuppingForSpace, cuppingOpen, discoverSpaces, getPost, getSpace, homeSpace, joinSpace, leaveSpace, markSeen,
   mySpaces, removeStream, setFollowSpace, shareLink, spaceFeed, type CuppingGroup, type Post, type SpaceSummary,
 } from "@/lib/social/api";
@@ -19,13 +21,25 @@ import { CuppingCard, NewCuppingGroup } from "@/components/social/CuppingGroups"
 import { Avatar, AvatarStack, Pill } from "@/components/social/ui";
 import { Notifications } from "@/components/oss/SpacesLive";
 import { Btn, Cap, Err } from "@/components/oss/kit";
+import BackgroundEditor from "@/components/profile/BackgroundEditor";
+import { AiBadge, ReportMedia } from "@/components/profile/ProfileHero";
+import { isAiPath } from "@/lib/appearance";
 
 const SCOPE = { all: "PUBLIC", trade: "TRADE ONLY", farmer: "FARMERS ONLY" } as const;
 const KIND = { community: "COMMUNITY", home: "MEMBER SPACE", cupping: "CUPPING TABLE" } as const;
 
+const coverUrl = (c: string | null | undefined) => (!c ? null : /^https:\/\//.test(c) ? c : imageUrl(c));
+
 function SpaceTile({ s, accent, onOpen }: { s: SpaceSummary; accent: string; onOpen: (slug: string) => void }) {
+  const cover = coverUrl(s.cover);
   return (
     <motion.button type="button" onClick={() => onOpen(s.slug)} whileHover={{ y: -2 }} className="flex w-full flex-col border border-[var(--hairline)] p-3 text-left transition-colors hover:border-[var(--ink)]">
+      {cover && (
+        <div className="relative -mx-3 -mt-3 mb-3 aspect-[3/1] overflow-hidden bg-[var(--ink)]">
+          <img src={cover} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          {isAiPath(s.cover) && <AiBadge className="absolute right-1 top-1" />}
+        </div>
+      )}
       <div className="flex items-center gap-2">
         <Avatar who={{ name: s.name, avatar: s.avatar ? s.avatar : s.owner?.avatar }} size={36} />
         <div className="min-w-0 flex-1">
@@ -153,6 +167,7 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
   const [groups, setGroups] = useState<CuppingGroup[]>([]);
   const [focusPost, setFocusPost] = useState<Post | null>(null);
   const [manage, setManage] = useState(false);
+  const [coverOpen, setCoverOpen] = useState(false);
   const [bump, setBump] = useState(0);
   const [newStream, setNewStream] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -192,10 +207,21 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
   if (space === undefined) return <Cap className="py-10 text-center">OPENING SPACE…</Cap>;
   if (space === null) return <div className="py-10 text-center"><p className="text-ink">This space doesn't exist or isn't visible to you.</p><Btn onClick={onBack}>BACK TO SPACES</Btn></div>;
   const isMod = space.myRole === "owner" || space.myRole === "moderator";
+  const cover = coverUrl(space.cover);
+  const realOnly = space.kind === "cupping" || groups.length > 0;
 
   return (
     <div>
       <button type="button" onClick={onBack} className="mb-3 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate hover:text-ink"><ArrowLeft size={14} /> ALL SPACES</button>
+      {cover && (
+        <div className="relative aspect-[3/1] w-full overflow-hidden border border-b-0 border-[var(--hairline)] bg-[var(--ink)]">
+          <img src={cover} alt={`${space.name} — cover`} className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute bottom-2 right-2 flex items-center gap-2">
+            {isAiPath(space.cover) && <AiBadge />}
+            {user && !isMod && space.cover && <ReportMedia spaceId={space.id} target="space_cover" mediaRef={space.cover} />}
+          </div>
+        </div>
+      )}
       <header className="border border-[var(--hairline)] p-4" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 10%, transparent), transparent 60%)` }}>
         <div className="flex flex-wrap items-start gap-3">
           <Avatar who={{ name: space.name, avatar: space.owner?.avatar }} size={56} />
@@ -224,12 +250,22 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
           {user && space.myRole && space.myRole !== "owner" && <Btn onClick={() => { if (confirm(`Leave ${space.name}?`)) void act(() => leaveSpace(space.id, user.id)); }}>LEAVE</Btn>}
           <Btn onClick={() => void shareLink(`/app/feed?tab=spaces&space=${space.slug}`, space.name).then((r) => setNote(r === "copied" ? "LINK COPIED" : "SHARED"))}>SHARE</Btn>
           {isMod && <Btn accent={accent} onClick={() => void act(async () => { const i = await createInvite(space.id); await navigator.clipboard?.writeText(`${window.location.origin}${i.link.replace("/app/feed?", "/app/feed?tab=spaces&")}`); }, "INVITE LINK COPIED (20 USES, 14 DAYS)")}><span className="inline-flex items-center gap-1"><Link2 size={12} /> INVITE</span></Btn>}
+          {isMod && <Btn onClick={() => setCoverOpen((v) => !v)}>COVER</Btn>}
           {isMod && <Btn onClick={() => setManage((v) => !v)}><span className="inline-flex items-center gap-1"><Settings2 size={12} /> STREAMS</span></Btn>}
         </div>
         {note && <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ color: accent }}>{note}</p>}
         <Err msg={err} />
       </header>
 
+      {coverOpen && isMod && (
+        <div className="mt-3 border border-[var(--hairline)] p-3">
+          <BackgroundEditor surface="space_cover" accent={accent} spaceId={space.id}
+            current={cover ? { url: cover, ai: isAiPath(space.cover) } : null}
+            aiAllowed={space.myRole === "owner" && !realOnly}
+            onSaved={(r) => void act(async () => { if (r.path !== undefined || r.url === null) await updateSpace(space.id, { cover_path: r.path ?? null }); await reload(); }, r.url ? "COVER UPDATED" : "COVER REMOVED")} />
+          {realOnly && <Cap className="mt-2">THIS SPACE IS LINKED TO A CUPPING TABLE OR LOT — REAL PHOTOS ONLY.</Cap>}
+        </div>
+      )}
       {manage && isMod && (
         <div className="mt-3 border border-[var(--hairline)] p-3">
           <Cap>STREAMS (TOPIC CHANNELS)</Cap>
