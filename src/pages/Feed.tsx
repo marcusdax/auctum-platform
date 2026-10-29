@@ -51,6 +51,8 @@ type PostType = "story" | "knowledge" | "branded" | "update" | "question" | "cup
 type Artifact = "harvest" | "cupping" | "story" | "groupbuy" | "course" | null;
 
 interface FeedItem {
+  /** a public image shown under the body (Marketing Studio posters) */
+  media?: string | null;
   id: string;
   authorHandle: string;
   authorName: string;
@@ -216,7 +218,8 @@ function liveItems(posts: FeedPost[], profiles: Profile[]): FeedItem[] {
       topic: TOPIC_BY_TYPE[type],
       type,
       title: p.title,
-      body: p.body,
+      body: p.body ?? p.content ?? "",
+      media: p.media_url ?? null,
       lotCode: p.persona_tier === "farmer" ? "24-017" : undefined,
       artifact: null,
       savedBy: "SAVED BY 3 ROASTERS",
@@ -767,6 +770,7 @@ function PostCard({
         {/* body */}
         <h3 className="statement mt-4 text-2xl text-ink">{item.title}</h3>
         <p className="mt-2 max-w-[62ch] text-[15px] leading-relaxed text-ink">{item.body}</p>
+        {item.media && <img src={item.media} alt={item.title} loading="lazy" className="mt-3 max-h-[480px] w-auto border border-[var(--hairline)]" />}
 
         {/* artifact bodies */}
         {item.artifact === "harvest" && (
