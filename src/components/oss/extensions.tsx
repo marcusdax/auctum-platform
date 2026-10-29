@@ -23,6 +23,8 @@ import { GoogleSync } from "@/components/oss/GoogleSync";
 import { Channels, OfflinePacks } from "@/components/oss/LearnOps";
 import { Cohorts } from "@/components/oss/LearnCohorts";
 import { GroundGuide } from "@/components/oss/GroundGuide";
+import { KitchenDisplay } from "@/components/oss/KitchenDisplay";
+import { LoyaltyLedger } from "@/components/oss/LoyaltyLedger";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
@@ -66,7 +68,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
   "procurement-ledger": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PURCHASE BOOK", base], ["CO-OP PURCHASE", <CooperativePurchaseTool key="cp" accent={accent} tier="shop" />], ["CUSTOM LOTS", <CustomLotPipeline key="cl" accent={accent} scope="mine" />]]} />,
   "menu-engineering": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["MATRIX", base], ["RECIPE COSTING", <RecipeCosting key="r" />]]} />,
   loyalty: ({ accent, base }) => (
-    <ToolTabs accent={accent} tabs={[["MEMBERS & POINTS", base], ["PUNCH CARDS", <PunchCards key="p" />], ["REFERRALS", <Referrals key="r" />]]} />
+    <ToolTabs accent={accent} tabs={[["MEMBERS & POINTS", base], ["PUNCH CARDS", <PunchCards key="p" />], ["REFERRALS", <Referrals key="r" />], ["POINTS LEDGER", <LoyaltyLedger key="l" />]]} />
   ),
   "customer-feed": ({ accent, base }) => (
     <ToolTabs
@@ -101,7 +103,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
     />
   ),
   "online-store": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PRODUCTS", base], ["ORDERS & INVOICES", <SalesOrders key="o" accent={accent} />]]} />,
-  "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", <PosRegister key="r" demo={base} />], ["INVENTORY", <Inventory key="i" />], ["SHIFT & Z-REPORT", <PosShift key="s" />]]} />,
+  "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", <PosRegister key="r" demo={base} />], ["KITCHEN DISPLAY", <KitchenDisplay key="k" />], ["INVENTORY", <Inventory key="i" />], ["SHIFT & Z-REPORT", <PosShift key="s" />]]} />,
   "qr-generator": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SHEET", base], ["PRINT BATCH", <QrBatch key="b" />]]} />,
   "review-aggregation": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["ROLLUP", base], ["GOOGLE IMPORT", <GoogleImport key="g" />], ["GOOGLE SYNC & WIDGET", <GoogleSync key="s" />]]} />,
 };
