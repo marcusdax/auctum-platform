@@ -61,7 +61,7 @@ export const DOOR_INFO: Record<Door, DoorInfo> = {
   farmer: {
     name: "Farmer", color: "var(--c-farmer)", img: "/plate-farmer-portrait.png",
     tag: "Grow more, sell higher, learn free.",
-    tools: ["Harvest Log & Plot Map", "Agronomy Scorecard", "Price Benchmark & Floor Tracker", "Listings, Orders & Invoices", "Buyers CRM & buyer updates", "Fermentation Lab & QC SOP forms"],
+    tools: ["Harvest Log & Plot Map", "Agronomy Scorecard, Crop Health & Field Intelligence", "Price Benchmark & Floor Tracker", "Listings, Orders & Invoices", "Buyers CRM & buyer updates", "Fermentation Lab, Farm Activities, Sensor Readings & Export Readiness"],
     why: "Paid twice: a $3.00/lb True Price Floor, plus a revenue share by cup score. Mobile-first and offline-first, built for the field.",
   },
   roaster: {

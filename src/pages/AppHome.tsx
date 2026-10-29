@@ -579,7 +579,7 @@ function ShopToday({
       {/* inheritance stack — green over teal, collapsed by default (app.md S4) */}
       <Block className="mt-8" delay={0.08}>
         <p className="mb-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-          12 TOOLS INHERITED FROM FARMERS & ROASTERS
+          23 TOOLS INHERITED FROM FARMERS & ROASTERS
         </p>
         <div className="space-y-2">
           <InheritedLayerPill fromTier="farmer" tools={farmerTools} />

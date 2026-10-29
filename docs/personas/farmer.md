@@ -23,7 +23,7 @@ Tap **Hỏi AUCTUM / Ask AUCTUM** (the round button; drag it wherever you like).
 
 ## 2. Your desk (Biz)
 
-Open **Biz**. You'll see your six tools. Tap a tool card to open it in a drawer; tools with sub-tabs show them across the top of the drawer.
+Open **Biz**. You'll see your tools. Tap a tool card to open it in a drawer; tools with sub-tabs show them across the top of the drawer.
 
 ### 2.1 Record a harvest — Harvest Log
 
@@ -76,6 +76,26 @@ How you are paid:
 ### 2.4 Learn — Learning Catalog
 
 Lists the six tracks and their modules, the same curriculum the Learn page teaches. Signed in, press **Enroll →** on a track. Tap any module to open it on the Learn page. Your progress comes from your transcript on the server. The **Offline Packs** tab saves whole tracks to your phone (see §4).
+
+### 2.5 Crop Health
+
+Photograph a leaf (the camera opens in-app) and get a same-minute classification against the five most common coffee leaf problems — rust, leaf miner, Cercospora, brown leaf spot, red spider mite — with a severity level, a confidence score and one short note on what to do next. Optionally tag the photo to a plot. Capped at 20 photos a day. Advisory only, not a lab diagnosis.
+
+### 2.6 Field Intelligence
+
+Pick a plot and see its live 7-day weather forecast, growing-degree days (base 10°C) and total rainfall, plus a soil profile (pH, organic carbon, nitrogen, clay, sand) read straight from that plot's coordinates — no typing required. Satellite vegetation layers (NDVI/EVI) are not connected yet.
+
+### 2.7 Farm Activities
+
+Plan and check off field work (planting, pruning, fertilizing, pest control, harvest, irrigation) and work through an 8-item organic-certification readiness checklist for your own records — a working checklist, not a certifying body's standard.
+
+### 2.8 Sensor Readings
+
+Log soil moisture, soil temperature, air temperature, humidity and rainfall readings by hand (a device-ingest path for real sensors is a natural next step, not built yet). The latest reading for each type shows as a card, and low soil moisture is flagged.
+
+### 2.9 Export Readiness
+
+Shows which of your plots are ready for export — a plot is ready once its edges are marked in Plot Map — and lets you download a plain export record (your name, location, the plot's location, area and how it was marked) for a buyer's paperwork. Deforestation risk screening is not connected to a data source yet, so that section always reads "not configured" rather than showing a guess.
 
 ---
 

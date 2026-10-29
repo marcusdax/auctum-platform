@@ -63,6 +63,16 @@ export const NEW_FEATURES: NewFeature[] = [
     doors: ["farmer", "roaster", "shop", "consumer"], to: "/app/feed", plan: "Every plan" },
   { id: "android-app", name: "AUCTUM for Android", line: "Download the signed Android app straight from the site, or add AUCTUM to any home screen.",
     doors: ["farmer", "roaster", "shop", "consumer"], to: "/download", plan: "Every plan", note: "Direct APK download; Google Play listing is not live yet." },
+  { id: "crop-health", name: "Crop Health", line: "Photograph a leaf and get a same-minute read on rust, leaf miner and three more common problems, with severity.",
+    doors: ["farmer"], to: "/app/biz?tool=crop-health", plan: "Free for farmers", note: "20 photos a day; advisory, not a lab diagnosis." },
+  { id: "field-intelligence", name: "Field Intelligence", line: "Live weather, growing-degree days and your plot's soil profile, read straight from its coordinates.",
+    doors: ["farmer"], to: "/app/biz?tool=field-intelligence", plan: "Free for farmers", note: "Satellite vegetation layers are coming soon." },
+  { id: "farm-management", name: "Farm Activities", line: "Plan field work and track an organic-certification readiness checklist for your own records.",
+    doors: ["farmer"], to: "/app/biz?tool=farm-management", plan: "Free for farmers" },
+  { id: "sensor-monitor", name: "Sensor Readings", line: "Log soil and weather readings from the field, with a flag when soil moisture runs low.",
+    doors: ["farmer"], to: "/app/biz?tool=sensor-monitor", plan: "Free for farmers", note: "Logged by hand today; device ingest is coming soon." },
+  { id: "eudr-compliance", name: "Export Readiness", line: "See which of your plots are ready for export and download the record a buyer's paperwork needs.",
+    doors: ["farmer"], to: "/app/biz?tool=eudr-compliance", plan: "Free for farmers", note: "Deforestation risk screening is not connected yet." },
 ];
 
 export const featuresFor = (door: Door) => NEW_FEATURES.filter((f) => f.doors.includes(door));

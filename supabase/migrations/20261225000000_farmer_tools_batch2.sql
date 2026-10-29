@@ -67,7 +67,7 @@ insert into public.tools (slug, name, primitive, owner_tier, description) values
   ('field-intelligence', 'Field Intelligence', 'biz', 'farmer', 'Live 7-day weather, growing-degree days and soil profile for each of your plots.'),
   ('farm-management', 'Farm Activities', 'biz', 'farmer', 'Plan and track field work; an organic-certification readiness checklist.'),
   ('sensor-monitor', 'Sensor Readings', 'biz', 'farmer', 'Soil and weather readings from the field, with simple low/high flags.'),
-  ('eudr-compliance', 'Export Readiness', 'biz', 'farmer', 'Your plots'' export-record status and a downloadable record — plain language, no acronyms.')
+  ('eudr-compliance', 'Export Readiness', 'biz', 'farmer', 'Export-record status for your plots, and a downloadable record — plain language, no acronyms.')
   on conflict (slug) do nothing;
 
 update public.billing_plans set features = features ||

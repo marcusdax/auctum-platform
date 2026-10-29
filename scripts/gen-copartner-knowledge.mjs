@@ -10,7 +10,7 @@ const read = (p) => readFileSync(new URL(p, root), "utf8").replace(/\r\n/g, "\n"
 const tabSlug = (label) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // tool registry: ('id', 'slug', 'Name', 'biz', 'persona', rank, 'description')
-const registry = read("supabase/migrations/20261019000001_base_tables_local_parity.sql") + read("supabase/migrations/20261107000000_business_suite.sql") + read("supabase/migrations/20261126000000_custom_lot_pipeline.sql");
+const registry = read("supabase/migrations/20261019000001_base_tables_local_parity.sql") + read("supabase/migrations/20261107000000_business_suite.sql") + read("supabase/migrations/20261126000000_custom_lot_pipeline.sql") + read("supabase/migrations/20261224000000_crop_health.sql") + read("supabase/migrations/20261225000000_farmer_tools_batch2.sql");
 const tools = [...registry.matchAll(/\((?:(?:'[0-9a-f-]{36}'|gen_random_uuid\(\)), )?'([a-z-]+)', '([^']+)', 'biz', '(farmer|roaster|shop)', (?:\d+, )?'([^']*)'\)/g)]
   .map(([, slug, name, persona, description]) => ({ slug, name, persona, description }));
 // the app's registry is the source of truth for names (what members see on cards and drawers)
