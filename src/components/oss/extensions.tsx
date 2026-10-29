@@ -29,18 +29,9 @@ import { InventoryAlerts } from "@/components/oss/InventoryAlerts";
 import { RecipeStockNote } from "@/components/oss/RecipeStockNote";
 import { PosSummary } from "@/components/oss/PosSummary";
 import { PaymentGateway } from "@/components/oss/PaymentGateway";
-import { CuppingLog } from "@/components/oss/CuppingLog";
-import { FeedCuppingPost } from "@/components/oss/FeedCupping";
-import { CupperProSessions } from "@/components/oss/CupperPro";
 import { LotCuppingNote } from "@/components/oss/LotCuppingNote";
 import { StoryCupping } from "@/components/oss/StoryCupping";
-import { PartnerPortal } from "@/components/oss/PartnerPortal";
-import { FunnelNotes } from "@/components/oss/FunnelNotes";
 import { CampaignPolish } from "@/components/oss/CampaignPolish";
-import { MarketingStudio } from "@/components/oss/MarketingStudio";
-import { BrandBadge } from "@/components/oss/BrandKit";
-import { PersonaProfileEditor, PersonaBadge } from "@/components/oss/PersonaBrand";
-import { CupperBrandHeader, CupperProBadge } from "@/components/oss/CupperBrand";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
@@ -49,8 +40,8 @@ import { SEED_INVENTORY_MOVES, type InventoryMove } from "@/lib/oss-seeds";
 
 type Ext = (p: { accent: string; base: ReactNode }) => ReactNode;
 
-/** Sub-tab that needs a higher plan (Shop Business) than the tool itself. */
-function Gated({ feature, title, accent, children }: { feature: string; title: string; accent: string; children: ReactNode }) {
+/** Sub-tab that needs a higher plan (Shop Business) than the tool itself. Exported for reuse outside Biz (Feed's cupper-only section). */
+export function Gated({ feature, title, accent, children }: { feature: string; title: string; accent: string; children: ReactNode }) {
   const { can, entitlements } = useAuth();
   const tier = entitlements.persona === "roaster" || entitlements.persona === "farmer" ? entitlements.persona : "shop";
   return can(feature) ? <>{children}</> : <Paywall feature={tier === "shop" ? feature : feature.replace(/^shop:/, "biz:")} tier={tier} title={title} accent={accent} />;
@@ -111,17 +102,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
       accent={accent}
       tabs={[
         ["POSTS", base],
-        ["CUPPING LOG", <><CupperBrandHeader /><CuppingLog key="cup" /></>],
-        ["POST CUPPING", <FeedCuppingPost key="fcup" />],
-        ["CUPPER PRO", <Gated key="pro" feature="cupper:samples" title="Cupper Pro sessions" accent={accent}><><CupperProBadge /><CupperProSessions /></></Gated>],
-        ["STORY CUPPINGS", <StoryCupping key="sc" />],
-        ["PARTNER PORTAL", <PartnerPortal key="pp" />],
-        ["FUNNEL NOTES", <FunnelNotes key="fn" />],
         ["CAMPAIGN POLISH", <CampaignPolish key="cp" />],
-        ["MARKETING STUDIO", <MarketingStudio key="ms" />],
-        ["BRAND PREVIEW", <BrandBadge key="bb" />],
-        ["MY PROFILE", <><CupperBrandHeader /><PersonaProfileEditor key="pp" /></>],
-        ["PROFILE BADGE", <PersonaBadge key="pb" />],
         ["EMAIL CAMPAIGNS", <Gated key="c" feature="shop:campaigns" title="Email campaigns" accent={accent}><Campaigns /></Gated>],
         ["AUTOMATIONS", <Gated key="a" feature="shop:automations" title="Automations" accent={accent}><Automations /></Gated>],
         ["CRM", <Gated key="m" feature="shop:crm" title="CRM" accent={accent}><Crm /></Gated>],
@@ -144,10 +125,12 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
         ["CRM", <Gated key="m" feature="shop:crm" title="CRM" accent={accent}><Crm /></Gated>],
         ["EMAIL CAMPAIGNS", <Gated key="c" feature="shop:campaigns" title="Email campaigns" accent={accent}><Campaigns /></Gated>],
         ["AUTOMATIONS", <Gated key="a" feature="shop:automations" title="Automations" accent={accent}><Automations /></Gated>],
+        ["CAMPAIGN POLISH", <CampaignPolish key="cp" />],
         ["POSTS", base],
       ]}
     />
   ),
+  "story-ledger": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["LEDGER", base], ["CUPPING CONTEXT", <StoryCupping key="sc" />]]} />,
   "online-store": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PRODUCTS", base], ["ORDERS & INVOICES", <SalesOrders key="o" accent={accent} />]]} />,
   "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SUMMARY", <PosSummary key="sum" />], ["REGISTER", <PosRegister key="r" demo={base} />], ["KITCHEN DISPLAY", <KitchenDisplay key="k" />], ["INVENTORY", <InventoryWithAlerts key="i" />], ["PAYMENTS", <PaymentGateway key="pay" />], ["SHIFT & Z-REPORT", <PosShift key="s" />]]} />,
   "qr-generator": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SHEET", base], ["PRINT BATCH", <QrBatch key="b" />]]} />,

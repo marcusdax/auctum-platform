@@ -18,6 +18,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { insertRow } from "@/lib/store";
+import { MarketingStudio } from "@/components/oss/MarketingStudio";
 import type { InventoryMove, PosSale } from "@/lib/oss-seeds";
 import {
   FALLBACK_LOTS,
@@ -979,4 +980,5 @@ export const MISC_TOOLS: Record<string, FC> = {
   "lot-verify": LotVerifyTool,
   "pos-integration": PosIntegrationTool,
   "seo-pages": SeoPagesTool,
+  "marketing-studio": MarketingStudio,
 };

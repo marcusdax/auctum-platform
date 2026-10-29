@@ -99,6 +99,7 @@ The **Pipeline** tab tracks orders through *placed → paid → sealed → shipp
 - **Menu Builder → Catalog:** your products with a status lifecycle (draft → active → retired) linked to lots.
 - **Menu Builder → Price Lists:** discounts by customer group (e.g. *Wholesale — cafés −12% from 6 kg*, *Co-op members −18% from 30 kg*). Choose a group and an order size to see each catalog item's price; the **best qualifying list wins**. Toggle lists **ON/OFF**.
 - **Marketing Composer:** branded posts tied to verified lots, published to the feed with the lot's trust strip.
+- **Marketing Studio:** lot cards and posters with your logo, your own colors, and a QR code that links wherever you choose — generated on your device, free.
 - **License Compliance** *(distillers)*: licence register with type, jurisdiction, number and **expiry countdowns**; add records as you renew.
 
 ---

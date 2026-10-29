@@ -69,6 +69,7 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "farm-management", name: "Farm Activities", desc: "Plan field work; an organic-certification readiness checklist.", ownerTier: "farmer", tag: "NEW" },
     { slug: "sensor-monitor", name: "Sensor Readings", desc: "Soil and weather readings from the field, with simple low/high flags.", ownerTier: "farmer", tag: "NEW" },
     { slug: "eudr-compliance", name: "Export Readiness", desc: "Your plots' export-record status — a downloadable record, no jargon.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "marketing-studio", name: "Marketing Studio", desc: "Farm-gate signs and posters with your logo, colors and a scannable link.", ownerTier: "farmer", tag: "NEW" },
   ],
   roaster: [
     { slug: "lot-verify", name: "Lot Verify", desc: "Badge evidence viewer.", ownerTier: "roaster" },
@@ -83,6 +84,7 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "sales-orders", name: "Sales Orders & Invoices", desc: "Wholesale and retail orders, invoices.", ownerTier: "roaster", tag: "NEW" },
     { slug: "roaster-products", name: "Products & Storefront", desc: "Your coffees and merch, for sale.", ownerTier: "roaster", tag: "NEW" },
     { slug: "roaster-circle", name: "Cupper Pro Circle", desc: "Your roastery's cupping circle — share link, members, staff, referral credit.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "marketing-studio", name: "Marketing Studio", desc: "Lot cards and posters with your logo, colors and a scannable link.", ownerTier: "roaster", tag: "NEW" },
   ],
   shop: [
     { slug: "menu-engineering", name: "Menu Engineering", desc: "Margin per SKU, engineered.", ownerTier: "shop" },
@@ -100,6 +102,7 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "online-store", name: "Online Store", desc: "Retail bags and merch, online orders.", ownerTier: "shop", tag: "NEW" },
     { slug: "vendors", name: "Vendors", desc: "Your roasters and suppliers, reorders.", ownerTier: "shop", tag: "NEW" },
     { slug: "shop-circle", name: "Cupper Pro Circle", desc: "Your shop's cupping circle — share link, members, staff, referral credit.", ownerTier: "shop", tag: "NEW" },
+    { slug: "marketing-studio", name: "Marketing Studio", desc: "Counter signs and posters with your logo, colors and a scannable link.", ownerTier: "shop", tag: "NEW" },
   ],
 };
 

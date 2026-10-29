@@ -35,6 +35,11 @@ import CuppingScoreCard from "@/components/social/CuppingScoreCard";
 import ToolEmpty from "@/components/app/ToolEmpty";
 import GuideLink from "@/components/app/GuideLink";
 import { guideForTier } from "@/lib/guides";
+import { CuppingLog } from "@/components/oss/CuppingLog";
+import { CupperProSessions } from "@/components/oss/CupperPro";
+import { CupperBrandHeader, CupperProBadge } from "@/components/oss/CupperBrand";
+import { PersonaProfileEditor, PersonaBadge } from "@/components/oss/PersonaBrand";
+import { Gated } from "@/components/oss/extensions";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -1101,8 +1106,9 @@ export default function Feed() {
   const badges = useTrustBadges();
 
   const [params, setParams] = useSearchParams();
-  const tab: "commons" | "spaces" | "ledger" = params.get("space") || params.get("tab") === "spaces" ? "spaces" : params.get("tab") === "ledger" ? "ledger" : "commons";
-  const setTab = (t: "commons" | "spaces" | "ledger") => {
+  const rawTab = params.get("space") ? "spaces" : params.get("tab");
+  const tab: "commons" | "spaces" | "ledger" | "cupping" = rawTab === "spaces" ? "spaces" : rawTab === "ledger" ? "ledger" : rawTab === "cupping" ? "cupping" : "commons";
+  const setTab = (t: "commons" | "spaces" | "ledger" | "cupping") => {
     const next = new URLSearchParams();
     if (t !== "commons") next.set("tab", t);
     setParams(next);
@@ -1187,9 +1193,9 @@ export default function Feed() {
           </p>
         </header>
 
-        {/* COMMONS (live posts from every public space) · SPACES (HumHub model) · LEDGER (receipted artifacts) */}
+        {/* COMMONS (live posts from every public space) · SPACES (HumHub model) · LEDGER (receipted artifacts) · CUPPING (cuppers/patrons: practice scoring, Cupper Pro, your profile) */}
         <div className="mt-8 flex gap-6 border-b border-[var(--hairline)]" role="tablist" aria-label="Feed sections">
-          {([["commons", "COMMONS"], ["spaces", "SPACES"], ["ledger", "LEDGER"]] as const).map(([k, label]) => (
+          {([["commons", "COMMONS"], ["spaces", "SPACES"], ["ledger", "LEDGER"], ...(tier === "consumer" || tier === "patron" ? [["cupping", "YOUR CUPPING"] as const] : [])] as const).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className="-mb-px border-b-2 pb-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors"
               style={tab === k ? { borderColor: accent, color: accent } : { borderColor: "transparent", color: "var(--slate)" }}>{label}</button>
@@ -1337,6 +1343,25 @@ export default function Feed() {
           </aside>
         </div>
         </>)}
+
+        {tab === "cupping" && (tier === "consumer" || tier === "patron") && (
+          <div className="mt-6 max-w-[720px] space-y-10">
+            <section>
+              <CupperBrandHeader />
+              <CuppingLog />
+            </section>
+            <section>
+              <Gated feature="cupper:samples" title="Cupper Pro sessions" accent={accent}>
+                <CupperProBadge />
+                <CupperProSessions />
+              </Gated>
+            </section>
+            <section>
+              <PersonaProfileEditor />
+              <PersonaBadge />
+            </section>
+          </div>
+        )}
       </main>
 
       <ArtifactDrawer item={drawerItem} lots={lots} badges={badges} onClose={() => setDrawerItem(null)} />

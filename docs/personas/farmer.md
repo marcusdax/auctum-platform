@@ -97,6 +97,10 @@ Log soil moisture, soil temperature, air temperature, humidity and rainfall read
 
 Shows which of your plots are ready for export — a plot is ready once its edges are marked in Plot Map — and lets you download a plain export record (your name, location, the plot's location, area and how it was marked) for a buyer's paperwork. Deforestation risk screening is not connected to a data source yet, so that section always reads "not configured" rather than showing a guess.
 
+### 2.10 Marketing Studio
+
+Build a farm-gate sign or poster with your logo, your own colors, and a QR code that links wherever you choose. The QR is generated on your device — nothing you type here is sent anywhere until you choose to share it. Free.
+
 ---
 
 ## 3. Selling (Market)

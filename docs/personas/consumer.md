@@ -59,6 +59,8 @@ Hold a **CUPPER_TIER_1** or **CUPPER_TIER_2** credential (free, earned in Learn 
 
 **Cupper Pro ($19/mo, optional):** for certified cuppers who want to taste more. Up to 3 sample packages a month from roasters and shops on the platform, on top of everything free. Subscribe from **Pricing** or **Settings → Plan & billing**.
 
+Separate from a table, **Feed → Your Cupping** is your own practice space: a free SCA-style scoring log for any sample (saved to your device, not a public panel), your display name and tasting notes for how you appear on cupping posts, and — on Cupper Pro — shared practice sessions with calibration notes and a full JSON export. This tab only shows for consumer and Patron accounts.
+
 ## 5. Public profiles
 
 Every farm, roaster and shop has a public page at `/p/<handle>` — their lots, cupping scores, reviews and ledger, "coffee LinkedIn with receipts." A handle that doesn't exist shows *"No party on the ledger"* rather than someone else's page.

@@ -67,9 +67,9 @@ const chipItem: Variants = {
 /* ------------------------------------------------------------------ */
 
 const ORIENTATION = [
-  { label: "FARMER 15 TOOLS", color: "var(--c-farmer)" },
-  { label: "ROASTER +8", color: "var(--c-roaster)" },
-  { label: "SHOP +12", color: "var(--c-shop)" },
+  { label: "FARMER 16 TOOLS", color: "var(--c-farmer)" },
+  { label: "ROASTER +9", color: "var(--c-roaster)" },
+  { label: "SHOP +13", color: "var(--c-shop)" },
   { label: "CONSUMER TRUST-ONLY", color: "var(--c-consumer)" },
 ];
 
@@ -96,7 +96,7 @@ function PageHeader() {
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, amount: 0.8 }}
-          aria-label="FARMER 15 TOOLS → ROASTER +8 → SHOP +12 → CONSUMER TRUST-ONLY"
+          aria-label="FARMER 16 TOOLS → ROASTER +9 → SHOP +13 → CONSUMER TRUST-ONLY"
         >
           {ORIENTATION.map((seg, i) => (
             <motion.span
@@ -443,7 +443,7 @@ function ShopDoor({
           className="mt-10 font-mono text-[11px] font-medium uppercase tracking-[0.18em]"
           style={{ color: c }}
         >
-          23 TOOLS INHERITED FROM FARMERS & ROASTERS
+          25 TOOLS INHERITED FROM FARMERS & ROASTERS
         </p>
         <div className="mt-4 space-y-3">
           <motion.div
@@ -463,7 +463,7 @@ function ShopDoor({
             <InheritedLayerPill fromTier="roaster" tools={roasterTools} />
           </motion.div>
         </div>
-        <p className="caption mt-6">NATIVE LAYER — 12 SHOP TOOLS</p>
+        <p className="caption mt-6">NATIVE LAYER — 13 SHOP TOOLS</p>
         <NativeToolCards tools={shopTools} color={c} columns={3} />
       </div>
     </ChapterShell>
