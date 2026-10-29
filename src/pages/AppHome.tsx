@@ -758,7 +758,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
             </span>
           </Link>
           <p className="mt-4 text-center font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-            AUCTUM AUTOPSY — NO SIGN-IN NEEDED TO SCAN. ALREADY SCANNED? ENTER A LOT ID.
+            AUCTUM PROVENANCE CHECK — NO SIGN-IN NEEDED TO SCAN. ALREADY SCANNED? ENTER A LOT ID.
           </p>
         </div>
       </Block>

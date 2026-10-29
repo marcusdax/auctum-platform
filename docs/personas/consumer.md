@@ -20,7 +20,7 @@ Create a free account as a **Consumer / cupper**. After you confirm your email y
 |---|---|
 | **Verification strip** | The five badges for this lot — ✓ verified (green), ◷ in review (amber), ⚑ flagged (red). Tap one to read its evidence. |
 | **Verified N times today** | How many people checked this lot today. |
-| **The autopsy of this bag** | Where every dollar of the retail price went, in six layers: true cost → floor → surplus → farmgate → logistics → margin. |
+| **The provenance check of this bag** | Where every dollar of the retail price went, in six layers: true cost → floor → surplus → farmgate → logistics → margin. |
 | **The people** | The farm, roaster and shop, with links to their public profiles. |
 | **Tip the farmer** | Send a tip straight to the farmer through mobile money (MoMo / ZaloPay). |
 

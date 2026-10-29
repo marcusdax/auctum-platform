@@ -476,7 +476,7 @@ function ShopDoor({
 
 const CONSUMER_BENEFITS: Benefit[] = [
   { name: "Trust as home", evidence: "DEFAULT TAB" },
-  { name: "Scan the bag", evidence: "AUCTUM AUTOPSY QR — NO SIGN-IN" },
+  { name: "Scan the bag", evidence: "AUCTUM PROVENANCE CHECK QR — NO SIGN-IN" },
   { name: "Follow the farm", evidence: "FOLLOW GRAPH" },
   { name: "Find the real", evidence: "VERIFIED DISCOVERY" },
 ];
