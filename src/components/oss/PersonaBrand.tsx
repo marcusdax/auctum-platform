@@ -2,10 +2,15 @@
  * Persona-aware branding and profile personalization.
  * Farmers/roasters/shops use business brand kit.
  * Cuppers, Cupper Pro, and Patrons get personal profile customization.
+ *
+ * Cached in localStorage for instant, offline-safe reads, and synced to the
+ * signed-in member's own profiles.metadata (update_profile_metadata, added in
+ * 20261226000000_profile_metadata.sql) so it follows them across devices.
  */
 import { useEffect, useState } from "react";
 import { Cap, Btn, In, Lbl } from "@/components/oss/kit";
-import { loadBrand, saveBrand, type Brand } from "@/components/oss/BrandKit";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 
 export type PersonaProfile = {
   displayName: string;
@@ -30,9 +35,37 @@ export function saveProfile(p: PersonaProfile) {
   localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
 }
 
+/** Pull the signed-in member's persona profile from the server and cache it locally. Signed out or offline: the local cache stands. */
+export async function pullProfile(profileId: string): Promise<PersonaProfile> {
+  try {
+    const { data } = await supabase.from("profiles").select("metadata").eq("id", profileId).maybeSingle();
+    const server = (data as any)?.metadata?.persona_profile as PersonaProfile | undefined;
+    if (server) {
+      saveProfile(server);
+      return server;
+    }
+  } catch {}
+  return loadProfile();
+}
+
+/** Save locally and push to the server (the RPC scopes to the caller's own profile) so other devices and sign-ins pick it up. */
+export async function pushProfile(p: PersonaProfile): Promise<void> {
+  saveProfile(p);
+  try {
+    await supabase.rpc("update_profile_metadata", { p_key: "persona_profile", p_value: p });
+  } catch {
+    /* offline — the local save still stands, pullProfile retries next time */
+  }
+}
+
 export function PersonaProfileEditor() {
+  const { profileId } = useAuth();
   const [profile, setProfile] = useState<PersonaProfile>(loadProfile());
   const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profileId) void pullProfile(profileId).then(setProfile);
+  }, [profileId]);
 
   const onAvatar = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -43,7 +76,7 @@ export function PersonaProfileEditor() {
   };
 
   const save = () => {
-    saveProfile(profile);
+    void pushProfile(profile);
     setMsg("Profile saved");
   };
 
@@ -89,6 +122,7 @@ export function PersonaProfileEditor() {
 }
 
 export function PersonaBadge() {
+  const { profileId } = useAuth();
   const [profile, setProfile] = useState<PersonaProfile>(loadProfile());
 
   useEffect(() => {
@@ -96,6 +130,10 @@ export function PersonaBadge() {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
+
+  useEffect(() => {
+    if (profileId) void pullProfile(profileId).then(setProfile);
+  }, [profileId]);
 
   if (!profile.displayName && !profile.avatar) return null;
 

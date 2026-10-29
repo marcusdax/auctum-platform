@@ -3,10 +3,11 @@
  * Personal coffee identity — cup icon, flavor notes, and profile flair.
  */
 import { useEffect, useState } from "react";
-import { Cap } from "@/components/oss/kit";
-import { loadProfile, type PersonaProfile } from "@/components/oss/PersonaBrand";
+import { loadProfile, pullProfile, type PersonaProfile } from "@/components/oss/PersonaBrand";
+import { useAuth } from "@/lib/auth";
 
 export function CupperBrandHeader() {
+  const { profileId } = useAuth();
   const [profile, setProfile] = useState<PersonaProfile>(loadProfile());
 
   useEffect(() => {
@@ -14,6 +15,10 @@ export function CupperBrandHeader() {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
+
+  useEffect(() => {
+    if (profileId) void pullProfile(profileId).then(setProfile);
+  }, [profileId]);
 
   return (
     <div className="mb-3 flex items-center gap-3 border border-[var(--hairline)] bg-[var(--parchment)] p-3">

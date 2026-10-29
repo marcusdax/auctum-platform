@@ -1,12 +1,16 @@
 /**
  * Marketing Studio — unified tool for all personas.
- * Brand Kit + QR with logo + poster templates that promote both Auctum and the user's business.
+ * Brand Kit + QR with logo + poster templates that promote both AUCTUM and the user's business.
  * Pattern combination of Doory / ReviewQR-Pro / qrcode-gen / DesignHub.
- * Client-side, offline-friendly.
+ * Client-side, offline-friendly: the QR is generated locally (qrcode package,
+ * already used by the shop QR Generator tool) rather than through a third-party
+ * QR API, so no business link or customer data ever leaves the browser.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { Cap, Btn, In, Lbl, Sel } from "@/components/oss/kit";
-import { loadBrand, saveBrand } from "@/components/oss/BrandKit";
+import { loadBrand, pullBrand, pushBrand } from "@/components/oss/BrandKit";
+import { useAuth } from "@/lib/auth";
 
 const TEMPLATES = [
   { id: "shop-poster", label: "Shop Counter Poster", persona: "shop" },
@@ -17,6 +21,7 @@ const TEMPLATES = [
 ];
 
 export function MarketingStudio() {
+  const { profileId } = useAuth();
   const initial = loadBrand();
   const [logo, setLogo] = useState<string | null>(initial.logo);
   const [primary, setPrimary] = useState(initial.primary);
@@ -24,7 +29,18 @@ export function MarketingStudio() {
   const [business, setBusiness] = useState(initial.business);
   const [link, setLink] = useState("https://auctum.coffee");
   const [template, setTemplate] = useState(TEMPLATES[0].id);
+  const [qrUrl, setQrUrl] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!profileId) return;
+    void pullBrand(profileId).then((b) => {
+      setLogo(b.logo);
+      setPrimary(b.primary);
+      setAccent(b.accent);
+      setBusiness(b.business);
+    });
+  }, [profileId]);
 
   const onLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -34,12 +50,15 @@ export function MarketingStudio() {
     reader.readAsDataURL(f);
   };
 
-  const qrUrl = useMemo(() => {
-    const params = new URLSearchParams({ data: link, size: "200" });
-    return `https://api.qrserver.com/v1/create-qr-code/?${params}`;
-  }, [link]);
+  useEffect(() => {
+    let cancelled = false;
+    void QRCode.toDataURL(link || "https://auctum.coffee", { errorCorrectionLevel: "Q", margin: 2, color: { dark: primary || "#1a4d2e", light: "#ffffff" } })
+      .then((url) => { if (!cancelled) setQrUrl(url); })
+      .catch(() => { if (!cancelled) setQrUrl(""); });
+    return () => { cancelled = true; };
+  }, [link, primary]);
 
-  const persist = () => saveBrand({ logo, primary, accent, business });
+  const persist = () => void pushBrand({ logo, primary, accent, business });
 
   const exportPoster = () => {
     persist();
