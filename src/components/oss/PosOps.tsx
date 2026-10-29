@@ -28,7 +28,7 @@ interface Ticket {
   cash_tendered: number | null; change_due: number | null; customer_phone: string | null; status: string; refunded: TicketLine[];
   hash: string; created_at: string;
 }
-interface Queued { key: string; lines: { menu_item_id: string; qty: number; price: number; name: string; sku: string; category: string }[]; tender: string; cash: number | null; phone: string | null; at: string }
+interface Queued { key: string; lines: { menu_item_id: string; qty: number; price: number; name: string; sku: string; category: string }[]; tender: string; cash: number | null; phone: string | null; ref: string | null; at: string }
 
 const rpcMsg = (e: { message?: string } | null) => (e?.message ?? "UNREACHABLE").toUpperCase();
 
@@ -103,6 +103,7 @@ export function PosRegister({ demo }: { demo: ReactNode }) {
   const [tender, setTender] = useState<"cash" | "card" | "other">("card");
   const [cash, setCash] = useState("");
   const [phone, setPhone] = useState("");
+  const [ref, setRef] = useState("");
   const [code, setCode] = useState("");
   const [camera, setCamera] = useState(false);
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -194,6 +195,7 @@ export function PosRegister({ demo }: { demo: ReactNode }) {
       tender,
       cash: tender === "cash" ? Number(cash) : null,
       phone: phone.trim() || null,
+      ref: tender !== "cash" ? (ref.trim() || null) : null,
       at: new Date().toISOString(),
     };
     setBusy(true);
@@ -211,6 +213,7 @@ export function PosRegister({ demo }: { demo: ReactNode }) {
     setTicket({});
     setCash("");
     setPhone("");
+    setRef("");
     await loadTickets();
     setMsg(`R${t.receipt_no} · ${money(t.total)} ${t.tender.toUpperCase()}${t.change_due != null ? ` · CHANGE ${money(t.change_due)}` : ""}${t.customer_phone ? " · VISIT RECORDED" : ""}`);
   };
@@ -278,13 +281,23 @@ export function PosRegister({ demo }: { demo: ReactNode }) {
               <Sel value={tender} onChange={(e) => setTender(e.target.value as "cash")}>
                 <option value="card">CARD</option>
                 <option value="cash">CASH</option>
-                <option value="other">OTHER (MOMO / ZALOPAY)</option>
+                <option value="momo">MOMO</option>
+                <option value="zalopay">ZALOPAY</option>
+                <option value="bank">BANK TRANSFER</option>
+                <option value="other">OTHER</option>
               </Sel>
             </Lbl>
             {tender === "cash" && (
               <Lbl label={change != null && change >= 0 ? `CASH — CHANGE ${money(change)}` : "CASH TENDERED"}>
                 <In type="number" step="0.01" value={cash} onChange={(e) => setCash(e.target.value)} />
               </Lbl>
+            )}
+            {tender !== "cash" && (
+              <div className="col-span-2">
+                <Lbl label="REFERENCE # (CARD / MOMO / ZALOPAY / BANK)">
+                  <In value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Transaction or approval code" />
+                </Lbl>
+              </div>
             )}
             <div className="col-span-2">
               <Lbl label="CUSTOMER PHONE (OPTIONAL — VISIT, LOYALTY, REFERRAL)">
@@ -456,3 +469,4 @@ export function PosShift() {
     </div>
   );
 }
+
