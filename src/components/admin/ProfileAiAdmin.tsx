@@ -58,6 +58,7 @@ export function ProfileAiCard() {
       model_prices: JSON.stringify(s.model_prices ?? {}, null, 1),
       eligible_personas: (s.eligible_personas ?? []).join(", "),
       paid_plans_eligible: s.paid_plans_eligible, video_paid_only: s.video_paid_only,
+      marketing_enabled: s.marketing_enabled ?? true,
       draft_retention_days: s.draft_retention_days,
     });
   }, []);
@@ -88,6 +89,8 @@ export function ProfileAiCard() {
     };
     const { error } = await supabase.rpc("admin_set_profile_ai_settings", { p });
     if (error) return setErr(error.message);
+    const mk = await supabase.rpc("admin_set_marketing_ai", { p_enabled: !!f.marketing_enabled });
+    if (mk.error) return setErr(mk.error.message);
     setMsg("SAVED — RECORDED IN THE ADMIN AUDIT");
     void load();
   };
@@ -127,6 +130,7 @@ export function ProfileAiCard() {
             {box("enabled", "Generation on")}
             {box("paid_plans_eligible", "Every paid plan can generate")}
             {box("video_paid_only", "Loop videos on paid plans only")}
+            {box("marketing_enabled", "Marketing Studio images and videos (same caps; Shop and Roaster follow the personas below)")}
           </div>
           {num("monthly_cap_usd", "PLATFORM CAP · USD / MONTH", "1")}
           {num("alert_pct", "ALERT AT % OF CAP")}

@@ -13,11 +13,14 @@ import { uploadImage, imageUrl } from "@/lib/social/api";
 import { BRAND_LINE } from "@/lib/brand";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { MarketingAiPanel, type PosterBackground } from "@/components/oss/MarketingAi";
+import { aspectFor } from "@/lib/marketingAi";
 
 const TEMPLATES = [
   { id: "shop-poster", label: "Shop counter poster", size: { w: 1240, h: 1754 } },
   { id: "farm-sign", label: "Farm gate sign", size: { w: 1754, h: 1240 } },
-  { id: "roast-card", label: "Roaster lot card", size: { w: 1050, h: 1500 } },
+  // lot cards carry Foundry provenance: real photos and real data only, no generated imagery
+  { id: "roast-card", label: "Roaster lot card", size: { w: 1050, h: 1500 }, realData: true },
   { id: "feed-card", label: "Feed or story card", size: { w: 1080, h: 1920 } },
   { id: "market-listing", label: "Online market listing", size: { w: 1200, h: 1200 } },
 ] as const;
@@ -30,7 +33,10 @@ export function MarketingStudio() {
   const [qrUrl, setQrUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [background, setBackground] = useState<PosterBackground>(null);
   const tpl = TEMPLATES.find((t) => t.id === template) ?? TEMPLATES[0];
+  const realData = "realData" in tpl && tpl.realData === true;
+  const bg = realData && background?.ai ? null : background;
   const { logo, primary, accent, business } = brand;
   const set = (patch: Partial<Brand>) => setBrand((b) => ({ ...b, ...patch }));
 
@@ -63,7 +69,7 @@ export function MarketingStudio() {
     setMsg(null);
     try {
       void pushBrand(brand);
-      downloadBlob(await renderPoster({ brand, link, templateLabel: tpl.label, size: tpl.size }), fileName);
+      downloadBlob(await renderPoster({ brand, link, templateLabel: tpl.label, size: tpl.size, background: bg }), fileName);
       setMsg("Poster downloaded.");
     } catch (e) {
       setMsg((e as Error).message);
@@ -80,7 +86,7 @@ export function MarketingStudio() {
     setBusy(true);
     setMsg(null);
     try {
-      const blob = await renderPoster({ brand, link, templateLabel: tpl.label, size: tpl.size });
+      const blob = await renderPoster({ brand, link, templateLabel: tpl.label, size: tpl.size, background: bg });
       const path = await uploadImage(new File([blob], fileName, { type: "image/png" }), user.id);
       const { error } = await supabase.from("feed_posts").insert({
         author_id: profileId, post_type: "update", persona_scope: "consumer",
@@ -105,7 +111,7 @@ export function MarketingStudio() {
         <Cap>MARKETING STUDIO</Cap>
       </div>
       <p className="mt-1 text-sm text-slate">
-        Posters, counter signs and lot cards with your logo, your colors and a scannable link. Generated on your device. Free for farmers, roasters and shops.
+        Posters, counter signs and lot cards with your logo, your colors and a scannable link. Generated on your device. Free for farmers, roasters and shops. Add a photo background, or generate one with AI on eligible plans.
       </p>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -151,7 +157,12 @@ export function MarketingStudio() {
         </div>
       </div>
 
-      <div className="mt-4 border border-[var(--hairline)] p-4" style={{ background: primary }}>
+      <div className="mt-4">
+        <MarketingAiPanel aspect={aspectFor(tpl.size)} realData={realData} value={bg} onChange={setBackground} />
+      </div>
+
+      <div className="relative mt-4 overflow-hidden border border-[var(--hairline)] p-4" style={{ background: bg ? `linear-gradient(rgba(20,17,15,0.45), rgba(20,17,15,0.45)), center / cover no-repeat url("${bg.src}")` : primary }}>
+        {bg?.ai && <span className="absolute right-2 top-2 font-mono text-[9px] uppercase tracking-[0.14em] text-white/85">AI-GENERATED</span>}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             {logo && <img src={logo} alt="" className="h-12 w-12 bg-white object-contain p-1" />}
