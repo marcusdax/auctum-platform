@@ -25,9 +25,13 @@ import { Cohorts } from "@/components/oss/LearnCohorts";
 import { GroundGuide } from "@/components/oss/GroundGuide";
 import { KitchenDisplay } from "@/components/oss/KitchenDisplay";
 import { LoyaltyLedger } from "@/components/oss/LoyaltyLedger";
+import { InventoryAlerts } from "@/components/oss/InventoryAlerts";
+import { RecipeStockNote } from "@/components/oss/RecipeStockNote";
 import { useAuth } from "@/lib/auth";
 import { storedLocale, useEducation } from "@/lib/education/api";
 import Paywall from "@/components/billing/Paywall";
+import { useTable } from "@/lib/store";
+import { SEED_INVENTORY_MOVES, type InventoryMove } from "@/lib/oss-seeds";
 
 type Ext = (p: { accent: string; base: ReactNode }) => ReactNode;
 
@@ -35,7 +39,6 @@ type Ext = (p: { accent: string; base: ReactNode }) => ReactNode;
 function Gated({ feature, title, accent, children }: { feature: string; title: string; accent: string; children: ReactNode }) {
   const { can, entitlements } = useAuth();
   const tier = entitlements.persona === "roaster" || entitlements.persona === "farmer" ? entitlements.persona : "shop";
-  // roasters and farmers hold the persona-neutral biz:* keys
   return can(feature) ? <>{children}</> : <Paywall feature={tier === "shop" ? feature : feature.replace(/^shop:/, "biz:")} tier={tier} title={title} accent={accent} />;
 }
 
@@ -45,6 +48,25 @@ function LearnPacks({ accent, view }: { accent: string; view: "packs" | "channel
   if (view === "channels") return <Channels tracks={catalog} accent={accent} />;
   if (view === "cohorts") return user ? <Cohorts tracks={catalog} accent={accent} /> : <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">SIGN IN TO JOIN OR MENTOR A COHORT.</p>;
   return <OfflinePacks tracks={catalog} accent={accent} />;
+}
+
+function InventoryWithAlerts() {
+  const moves = useTable<InventoryMove>("inventory_moves", SEED_INVENTORY_MOVES, { column: "created_at" });
+  return (
+    <>
+      <InventoryAlerts moves={moves.rows} />
+      <Inventory />
+    </>
+  );
+}
+
+function RecipeWithNote() {
+  return (
+    <>
+      <RecipeCosting />
+      <RecipeStockNote />
+    </>
+  );
 }
 
 export const TOOL_EXTENSIONS: Record<string, Ext> = {
@@ -66,7 +88,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
 
   /* SHOP */
   "procurement-ledger": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PURCHASE BOOK", base], ["CO-OP PURCHASE", <CooperativePurchaseTool key="cp" accent={accent} tier="shop" />], ["CUSTOM LOTS", <CustomLotPipeline key="cl" accent={accent} scope="mine" />]]} />,
-  "menu-engineering": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["MATRIX", base], ["RECIPE COSTING", <RecipeCosting key="r" />]]} />,
+  "menu-engineering": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["MATRIX", base], ["RECIPE COSTING", <RecipeWithNote key="r" />]]} />,
   loyalty: ({ accent, base }) => (
     <ToolTabs accent={accent} tabs={[["MEMBERS & POINTS", base], ["PUNCH CARDS", <PunchCards key="p" />], ["REFERRALS", <Referrals key="r" />], ["POINTS LEDGER", <LoyaltyLedger key="l" />]]} />
   ),
@@ -81,7 +103,6 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
       ]}
     />
   ),
-  /* BUSINESS SUITE — the same CRM, email and automation engine for every persona */
   "buyers-crm": ({ accent, base }) => (
     <ToolTabs
       accent={accent}
@@ -103,7 +124,7 @@ export const TOOL_EXTENSIONS: Record<string, Ext> = {
     />
   ),
   "online-store": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["PRODUCTS", base], ["ORDERS & INVOICES", <SalesOrders key="o" accent={accent} />]]} />,
-  "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", <PosRegister key="r" demo={base} />], ["KITCHEN DISPLAY", <KitchenDisplay key="k" />], ["INVENTORY", <Inventory key="i" />], ["SHIFT & Z-REPORT", <PosShift key="s" />]]} />,
+  "pos-integration": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["REGISTER", <PosRegister key="r" demo={base} />], ["KITCHEN DISPLAY", <KitchenDisplay key="k" />], ["INVENTORY", <InventoryWithAlerts key="i" />], ["SHIFT & Z-REPORT", <PosShift key="s" />]]} />,
   "qr-generator": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["SHEET", base], ["PRINT BATCH", <QrBatch key="b" />]]} />,
   "review-aggregation": ({ accent, base }) => <ToolTabs accent={accent} tabs={[["ROLLUP", base], ["GOOGLE IMPORT", <GoogleImport key="g" />], ["GOOGLE SYNC & WIDGET", <GoogleSync key="s" />]]} />,
 };
