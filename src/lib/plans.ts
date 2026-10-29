@@ -42,7 +42,23 @@ export const FOUNDING = { seats: 50, lockMonths: 24 } as const;
 
 const tools = (...slugs: string[]) => slugs.map((s) => `tool:${s}`);
 
-export const FARMER_TOOLS = tools("agronomy-scorecard", "price-benchmark", "income-guarantee-tracker", "harvest-log", "plot-map", "learn-catalog", "farm-products", "farm-orders", "buyers-crm", "fermentation-lab");
+export const FARMER_TOOLS = tools(
+  "agronomy-scorecard",
+  "price-benchmark",
+  "income-guarantee-tracker",
+  "harvest-log",
+  "plot-map",
+  "learn-catalog",
+  "farm-products",
+  "farm-orders",
+  "buyers-crm",
+  "fermentation-lab",
+  "crop-health",
+  "field-intelligence",
+  "farm-management",
+  "sensor-monitor",
+  "eudr-compliance"
+);
 /** Free for farmers only (has_feature scopes free non-tool features to the plan's persona). Marketing email capped at 500/month on unpaid plans. */
 export const FARMER_BIZ_FEATURES = ["biz:crm", "biz:orders", "biz:products", "biz:campaigns"];
 const ROASTER_PRO_TOOLS = tools("lot-verify", "recipe-versioning", "menu-builder", "counterparty-score", "order-pipeline", "cooperative-purchase", "marketing-composer", "roaster-customer-feed", "sales-orders", "roaster-products");
