@@ -2,7 +2,7 @@
  * Farmer dashboard — Compliance + Business Metrics
  * Replaces the static graphs below the KPI strip.
  * Designed for non-technical farmers: big numbers, simple status, step-by-step actions.
- * Now includes Compliance Score (0-100) and Risk Level.
+ * Fixed graph rendering: reliable progress bars and clear visual indicators.
  */
 import { useEffect, useState } from "react";
 import { CountUp } from "@/components/primitives/chrome";
@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth";
 const GREEN = "var(--c-farmer)";
 const OXBLOOD = "var(--oxblood)";
 const SAGE = "var(--sage)";
+const PARCHMENT = "var(--parchment-deep)";
 
 function StatusPill({ ok, label }: { ok: boolean; label: string }) {
   return (
@@ -21,6 +22,21 @@ function StatusPill({ ok, label }: { ok: boolean; label: string }) {
     >
       {ok ? "✓" : "!"} {label}
     </span>
+  );
+}
+
+function ProgressBar({ value, max = 100, color = GREEN, label }: { value: number; max?: number; color?: string; label?: string }) {
+  const pct = Math.min(100, Math.max(0, (value / max) * 100));
+  return (
+    <div className="mt-1">
+      {label && <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{label}</p>}
+      <div className="relative mt-0.5 h-3 w-full" style={{ backgroundColor: PARCHMENT }}>
+        <div
+          className="absolute inset-y-0 left-0 transition-all duration-700"
+          style={{ width: `${pct}%`, backgroundColor: color }}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -60,9 +76,8 @@ export function ComplianceDashboard() {
   }, [user]);
 
   const complianceReady = stats.mapped > 0 && stats.lowRisk >= stats.mapped * 0.7;
-  // Simple score: 40% mapped presence, 40% low-risk ratio, 20% submissions synced
   const mappedScore = stats.mapped > 0 ? 40 : 0;
-  const riskScore = stats.mapped > 0 ? Math.round((stats.lowRisk / stats.mapped) * 40) : 0;
+  const riskScore = stats.mapped > 0 ? Math.round((stats.lowRisk / Math.max(1, stats.mapped)) * 40) : 0;
   const syncScore = stats.pendingSync === 0 && stats.submissions > 0 ? 20 : stats.pendingSync === 0 ? 10 : 0;
   const complianceScore = Math.min(100, mappedScore + riskScore + syncScore);
   const riskLevel = complianceScore >= 80 ? "LOW" : complianceScore >= 50 ? "MEDIUM" : "HIGH";
@@ -80,6 +95,7 @@ export function ComplianceDashboard() {
             <p className="mt-1 font-mono text-2xl font-semibold" style={{ color: riskColor }}>
               <CountUp value={complianceScore} />
             </p>
+            <ProgressBar value={complianceScore} color={riskColor} />
             <StatusPill ok={complianceScore >= 70} label={riskLevel} />
           </div>
           <div className="border border-[var(--hairline)] p-3">
@@ -87,6 +103,7 @@ export function ComplianceDashboard() {
             <p className="mt-1 font-mono text-2xl font-semibold" style={{ color: riskColor }}>
               {riskLevel}
             </p>
+            <ProgressBar value={stats.lowRisk} max={Math.max(1, stats.mapped)} color={GREEN} label={`${stats.lowRisk} low-risk`} />
             <StatusPill ok={riskLevel === "LOW"} label={stats.lowRisk + " / " + stats.mapped + " LOW"} />
           </div>
           <div className="border border-[var(--hairline)] p-3">
@@ -94,6 +111,7 @@ export function ComplianceDashboard() {
             <p className="mt-1 font-mono text-2xl font-semibold" style={{ color: GREEN }}>
               <CountUp value={stats.mapped} />
             </p>
+            <ProgressBar value={stats.mapped > 0 ? 100 : 0} color={GREEN} />
             <StatusPill ok={stats.mapped > 0} label={stats.mapped > 0 ? "HAS GEO" : "NEED MAP"} />
           </div>
           <div className="border border-[var(--hairline)] p-3">
@@ -101,6 +119,7 @@ export function ComplianceDashboard() {
             <p className="mt-1 font-mono text-2xl font-semibold" style={{ color: complianceReady ? GREEN : SAGE }}>
               {complianceReady ? "YES" : "ALMOST"}
             </p>
+            <ProgressBar value={complianceReady ? 100 : 60} color={complianceReady ? GREEN : SAGE} />
             <StatusPill ok={complianceReady} label={complianceReady ? "PACKAGE OK" : "ADD EVIDENCE"} />
           </div>
         </div>
@@ -124,9 +143,13 @@ export function ComplianceDashboard() {
               <span style={{ color: GREEN }}>REALIZED ${stats.realizedPerLb.toFixed(2)}/LB</span>
               <span className="text-oxblood">FLOOR ${stats.floor.toFixed(2)}</span>
             </div>
-            <div className="relative mt-2 h-4 w-full bg-[var(--parchment-deep)]">
+            <div className="relative mt-2 h-4 w-full" style={{ backgroundColor: PARCHMENT }}>
               <div className="absolute inset-y-0 left-0" style={{ width: "100%", backgroundColor: GREEN }} />
-              <div className="absolute inset-y-0 w-0.5 bg-[var(--oxblood)]" style={{ left: `${(stats.floor / stats.realizedPerLb) * 100}%` }} />
+              <div
+                className="absolute inset-y-0 w-1 bg-[var(--oxblood)]"
+                style={{ left: `${Math.min(100, (stats.floor / stats.realizedPerLb) * 100)}%` }}
+                title="Floor line"
+              />
             </div>
             <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
               WHEN THE MARKET FALLS, THE FLOOR DOES NOT
@@ -141,6 +164,7 @@ export function ComplianceDashboard() {
               <span className="text-slate">PLOTS READY</span>
               <span className="font-semibold" style={{ color: GREEN }}>{stats.mapped}</span>
             </div>
+            <ProgressBar value={stats.mapped} max={Math.max(5, stats.mapped)} color={GREEN} label="Plots with geo" />
             <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
               NUMBERS FROM LEDGERED SETTLEMENTS ONLY
             </p>
