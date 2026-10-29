@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Cap, Btn, In, Lbl, Sel } from "@/components/oss/kit";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 
 const SHOP = "var(--c-shop)";
 
@@ -20,6 +21,7 @@ const METHODS = [
 ];
 
 export function PaymentGateway() {
+  const { profileId } = useAuth();
   const [enabled, setEnabled] = useState<string[]>(["cash", "card", "momo"]);
   const [defaultMethod, setDefaultMethod] = useState("card");
   const [momoKey, setMomoKey] = useState("");
@@ -29,8 +31,9 @@ export function PaymentGateway() {
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!profileId) return;
     void (async () => {
-      const { data } = await supabase.from("profiles").select("metadata").maybeSingle();
+      const { data } = await supabase.from("profiles").select("metadata").eq("id", profileId).maybeSingle();
       const meta = (data as any)?.metadata?.payment_methods;
       if (meta?.enabled) setEnabled(meta.enabled);
       if (meta?.default) setDefaultMethod(meta.default);
@@ -38,7 +41,7 @@ export function PaymentGateway() {
       if (meta?.zalopayKey) setZalopayKey(meta.zalopayKey);
       if (meta?.vnpayKey) setVnpayKey(meta.vnpayKey);
     })();
-  }, []);
+  }, [profileId]);
 
   const toggle = (id: string) => {
     setEnabled((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
