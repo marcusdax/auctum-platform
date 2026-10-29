@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import AppNav, { PillarWatermark } from "@/components/AppNav";
+import AppNav from "@/components/AppNav";
+import { BRAND_LINE } from "@/lib/brand";
 import WaxSeal from "@/components/WaxSeal";
 import PersonaSwitcher from "@/components/app/PersonaSwitcher";
 import ViewAsBanner from "@/components/app/ViewAsBanner";
@@ -13,7 +14,7 @@ function AppFooter() {
     <footer className="border-t border-[var(--hairline)]">
       <div className="mx-auto flex max-w-[1296px] items-center justify-between gap-4 px-4 py-4 md:px-12">
         <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-slate">
-          AUCTUM PLATFORM · FOLIO 05 · VERIFIED, FROM ORIGIN
+          {BRAND_LINE}
         </p>
         <WaxSeal variant="light" size={16} />
       </div>
@@ -28,7 +29,6 @@ function AppFooter() {
  * surfaces keep tool feel (design.md §4).
  */
 export default function AppScaffold({
-  primitive,
   children,
 }: {
   primitive: Primitive;
@@ -38,7 +38,6 @@ export default function AppScaffold({
   return (
     <div className="relative bg-[var(--parchment)]">
       <AppNav />
-      <PillarWatermark primitive={primitive} />
       <PersonaSwitcher className="absolute right-4 top-4 md:right-6 md:top-5" />
       {/* accent swap on persona change — layout stays identical (app.md S0) */}
       <div

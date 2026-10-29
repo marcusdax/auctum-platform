@@ -23,7 +23,7 @@ import KpiStrip from "@/components/app/KpiStrip";
 import type { Kpi } from "@/components/app/KpiStrip";
 import { useAuth } from "@/lib/auth";
 import GettingStarted from "@/components/onboarding/GettingStarted";
-import { usePersona, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
+import { usePersona, usePersonaSwitch, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
 import { NewForYou } from "@/components/NewFeatures";
 import { useLots, useTrustBadges, useTools } from "@/components/app/useAuctumData";
 import ReceiptLotCard from "@/components/ReceiptLotCard";
@@ -38,6 +38,7 @@ import { MilestoneStrip } from "@/components/patron/Dossier";
 import { WhoPays } from "@/components/patron/Commissions";
 import { COMMISSION_STATUS_LABEL } from "@/lib/patron";
 import { usePatronWorkspace } from "@/lib/patronData";
+import { useIdentity } from "@/lib/identity";
 
 const MotionLink = motion.create(Link);
 
@@ -55,10 +56,12 @@ function TodayHeader({
   kpis: Kpi[];
 }) {
   const accent = TIER_COLORS[tier];
+  const identity = useIdentity();
+  const { canSwitch } = usePersonaSwitch();
   return (
     <header>
       <p className="kicker" style={{ color: accent }}>
-        TODAY — {TIER_LABELS[tier]}
+        TODAY — {identity && !canSwitch ? identity : TIER_LABELS[tier]}
       </p>
       <hr className="rule mt-3 mb-6" />
       <h1 className="statement text-4xl md:text-[44px] text-ink">{greeting}</h1>
@@ -714,11 +717,6 @@ const BADGE_ROW_LABEL: Record<string, string> = {
   story: "STORY VERIFIED — PUBLISHED NARRATIVE, SIGNED",
 };
 
-const FOLLOWING = [
-  { plate: "/plate-farmer-portrait.png", name: "Toi Nguyen", meta: "NEW LOT · CUP 82.75 PUBLISHED" },
-  { plate: "/plate-vuong-portrait.png", name: "Hieu Vuong & the Vuong family", meta: "NEW SCORE · 86 CQI" },
-  { plate: "/plate-roaster-cellar.png", name: "Hana Choi", meta: "STORY PUBLISHED · LIBERICA 96B" },
-];
 
 function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
   const accent = TIER_COLORS.consumer;
@@ -726,9 +724,10 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
   const scannedBadges = scanned ? badges.filter((b) => b.lot_id === scanned.id) : [];
 
   const kpis: Kpi[] = [
-    { label: "SCANS THIS WEEK", value: 38 },
-    { label: "FARMS FOLLOWED", value: 6 },
-    { label: "VERIFIED LOTS ON YOUR SHELF", value: 3 },
+    // no invented counts (voice guide §3): these fill from the member's own record once it is tracked
+    { label: "SCANS THIS WEEK", value: "—" },
+    { label: "FARMS FOLLOWED", value: "—" },
+    { label: "VERIFIED LOTS ON YOUR SHELF", value: "—" },
   ];
 
   return (
@@ -816,27 +815,9 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
 
       {/* following feed — ledger rows with plate thumbs */}
       <Block title="FOLLOWING" className="mt-12" delay={0.26}>
-        <ul className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-          {FOLLOWING.map((f) => (
-            <li key={f.name}>
-              <Link to="/app/feed" className="group flex items-center gap-4 py-3 transition-colors hover:bg-[var(--parchment-deep)]">
-                <img
-                  src={f.plate}
-                  alt=""
-                  className="h-12 w-12 border border-[var(--hairline)] object-cover"
-                  loading="lazy"
-                />
-                <span className="font-display text-lg text-ink">{f.name}</span>
-                <span className="ml-auto hidden font-mono text-[10px] uppercase tracking-[0.14em] text-slate sm:block">
-                  {f.meta}
-                </span>
-                <span className="font-mono text-sm text-ink transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true">
-                  →
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="border-y border-[var(--hairline)] py-4 text-sm text-slate">
+          Farms and roasters you follow appear here with their new lots and scores. <Link to="/app/feed" className="underline">Find someone to follow in the Feed →</Link>
+        </p>
       </Block>
 
       {/* cupping circle — members-facing entry into /app/circle */}

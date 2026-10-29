@@ -89,6 +89,13 @@ export function ComplianceDashboard() {
         <p className="caption">COMPLIANCE DASHBOARD — EUDR & FIELD READY</p>
         <p className="mt-1 text-sm text-slate">Simple status for non-technical farmers. One check at a time.</p>
 
+        {stats.mapped === 0 ? (
+          <div className="mt-4 border border-[var(--hairline)] p-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO PLOTS MAPPED YET</p>
+            <p className="mt-2 text-sm text-ink">No plots mapped yet. Map your first plot to start the compliance record.</p>
+            <p className="mt-1 text-sm text-slate">Your score, risk level and buyer package appear here once a plot has a location.</p>
+          </div>
+        ) : (
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
           <div className="border border-[var(--hairline)] p-3">
             <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">COMPLIANCE SCORE</p>
@@ -123,6 +130,7 @@ export function ComplianceDashboard() {
             <StatusPill ok={complianceReady} label={complianceReady ? "PACKAGE OK" : "ADD EVIDENCE"} />
           </div>
         </div>
+        )}
 
         <div className="mt-4 border-t border-[var(--hairline)] pt-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NEXT SIMPLE STEP</p>
