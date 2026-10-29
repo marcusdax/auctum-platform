@@ -18,10 +18,13 @@
 // Speed and tokens: the system prompt is the persona plus a compact platform core (cached for an
 // hour); expert knowledge is retrieved per question (BM25, knowledge-search.ts) instead of sending
 // the whole bank, and the growing conversation is cached automatically. Everyday answers use
-// Sonnet at low effort; "deep" turns (long deliverables) use Opus.
+// Sonnet at low effort; "deep" turns (long deliverables) default to Sonnet too, at medium effort
+// and a 32K token ceiling — the cheapest, fastest model/effort/budget combination that still reads
+// as "deep" for a plan, SOP or memo. Raise COPARTNER_DEEP_MODEL to an Opus model only if a specific
+// deliverable needs it.
 //
 // Secrets: ANTHROPIC_API_KEY (required; without it the function answers 503). Optional:
-// COPARTNER_MODEL (default claude-sonnet-5-5), COPARTNER_DEEP_MODEL (default claude-opus-5-5),
+// COPARTNER_MODEL (default claude-sonnet-5-5), COPARTNER_DEEP_MODEL (default claude-sonnet-5-5),
 // COPARTNER_EFFORT (default low; deep turns use medium), COPARTNER_DAILY_LIMIT (requests per
 // member per UTC day, default 150), ANTHROPIC_BASE_URL (tests only).
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
@@ -34,7 +37,10 @@ import { loadSettings, setting } from "../_shared/settings.ts";
 
 type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 const MODEL = Deno.env.get("COPARTNER_MODEL") ?? "claude-sonnet-5-5";
-const DEEP_MODEL = Deno.env.get("COPARTNER_DEEP_MODEL") ?? "claude-opus-5-5";
+// Sonnet 5.5, not Opus: nearly all deliverables (plans, SOPs, memos) read the same quality at a
+// quarter the per-token cost and noticeably faster — raise COPARTNER_DEEP_MODEL to an Opus model
+// only for members who actually need it.
+const DEEP_MODEL = Deno.env.get("COPARTNER_DEEP_MODEL") ?? "claude-sonnet-5-5";
 const EFFORT = (Deno.env.get("COPARTNER_EFFORT") ?? "low") as Effort;
 const DEEP_EFFORT: Effort = "medium";
 const MAX_HISTORY_CHARS = 1_500_000;
@@ -187,14 +193,15 @@ Deno.serve(async (req) => {
 
       const client = new Anthropic({ apiKey: setting("ANTHROPIC_API_KEY"), baseURL: Deno.env.get("ANTHROPIC_BASE_URL") || undefined, maxRetries: backup ? 1 : 2 });
       try {
-        const opus = model.startsWith("claude-opus");
+        // refusal-fallback-eligible current-gen models (Opus 5.5 or Sonnet 5.5) — not just Opus
+        const fallbackEligible = /^claude-(opus|sonnet)-5-5$/.test(model);
         const s = client.beta.messages.stream({
           model,
-          max_tokens: deep ? 64000 : 16000,
-          ...(opus ? { betas: ["server-side-fallback-2026-07-01"] } : {}),
-          // refusal fallback (Opus) and automatic caching of the growing conversation
+          max_tokens: deep ? 32000 : 16000,
+          ...(fallbackEligible ? { betas: ["server-side-fallback-2026-07-01"] } : {}),
+          // refusal fallback and automatic caching of the growing conversation
           // deno-lint-ignore no-explicit-any
-          ...({ ...(opus ? { fallbacks: "default" } : {}), cache_control: { type: "ephemeral" } } as any),
+          ...({ ...(fallbackEligible ? { fallbacks: "default" } : {}), cache_control: { type: "ephemeral" } } as any),
           output_config: { effort: deep ? DEEP_EFFORT : EFFORT },
           system: SYSTEM,
           tools: TOOLS,
