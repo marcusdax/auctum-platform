@@ -5,9 +5,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Area, Btn, Cap, Err, Lbl, Receipt, Sel } from "@/components/oss/kit";
-import { AI_LABEL, BG_LIMITS, FRAMES, aiBlockedCopy, checkUpload, contrastRatio, overlayAlpha, sniffImage } from "@/lib/appearance";
+import { AI_LABEL, BG_LIMITS, FRAMES, aiBlockedCopy, checkUpload, contrastRatio, overlayAlpha } from "@/lib/appearance";
 import type { Look, Overlay, Surface } from "@/lib/appearance";
-import { ai, cropToWebp, loadImage, saveLook, uploadBackground } from "@/lib/appearance-api";
+import { IMAGE_ACCEPT } from "@/lib/imageResize";
+import { ai, cropToWebp, normalizeBackground, saveLook, uploadBackground } from "@/lib/appearance-api";
 import type { AiDraft, AiStatus } from "@/lib/appearance-api";
 import { useAuth } from "@/lib/auth";
 
@@ -37,14 +38,12 @@ export default function BackgroundEditor({ surface, current, accent, spaceId, ai
     setErr(null);
     setOk(null);
     if (!file) return;
-    const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-    const real = sniffImage(head);
-    const bad = checkUpload({ type: real ?? "x", size: file.size });
-    if (bad) return setErr(bad);
     try {
-      const el = await loadImage(file);
-      const dimsBad = checkUpload({ type: real!, size: file.size }, { width: el.naturalWidth, height: el.naturalHeight });
-      if (dimsBad) return setErr(dimsBad);
+      // decode + resize first, so large phone photos and HEIC are accepted; then check the normalised file
+      const n = await normalizeBackground(file);
+      const bad = checkUpload({ type: n.type, size: n.size }, { width: n.width, height: n.height });
+      if (bad) return setErr(bad);
+      const el = n.img;
       setImg(el);
       setFocal({ x: 0.5, y: 0.5 });
       setZoom(1);
@@ -133,7 +132,7 @@ export default function BackgroundEditor({ surface, current, accent, spaceId, ai
       )}
 
       <div className="flex flex-wrap items-end gap-3">
-        <input ref={fileRef} type="file" accept={BG_LIMITS.types.join(",")} className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
+        <input ref={fileRef} type="file" accept={IMAGE_ACCEPT} className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
         <Btn accent={accent} onClick={() => fileRef.current?.click()} disabled={busy}>{img ? "CHOOSE ANOTHER" : "UPLOAD A PHOTO"}</Btn>
         {img && <Btn accent={accent} solid onClick={() => void publish()} disabled={busy}>{busy ? "PUBLISHING…" : "CROP & PUBLISH"}</Btn>}
         {img && <Btn accent="var(--slate)" onClick={() => setImg(null)} disabled={busy}>CANCEL</Btn>}
