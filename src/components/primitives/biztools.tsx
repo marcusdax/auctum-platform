@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { useBusinessId } from "@/lib/owner";
-import { FARMER_HIEU } from "@/lib/oss-seeds";
+import { FARMER_HIEU, ROASTER_ID, SHOP_ID } from "@/lib/oss-seeds";
 import { sha256Hex } from "@/lib/hash";
 import { ExportMenu } from "@/components/foundry/ExportMenu";
 import { toExportVersion } from "@/lib/alogExport";
@@ -221,6 +221,7 @@ export interface OrderRow {
 
 export interface ListingRow {
   id: string;
+  seller_id: string | null;
   lot_id: string | null;
   listing_type: string;
   title: string;
@@ -228,6 +229,7 @@ export interface ListingRow {
   price_per_kg: number | null;
   quantity_kg: number | null;
   status: string;
+  qr_code: string | null;
 }
 
 async function selectTable<T>(table: string): Promise<T[] | null> {
@@ -465,7 +467,11 @@ export function HarvestLogTool({ accent }: { accent: string }) {
 /* ================================================================== */
 
 export function PlotMapTool({ accent }: { accent: string }) {
-  const [plots, setPlots] = useState<Plot[]>([]);
+  // same identity rule as the Harvest Log: members see only their own plots; signed out, the sample farm
+  const bizId = useBusinessId(FARMER_HIEU);
+  const sample = bizId === FARMER_HIEU;
+  const [allPlots, setPlots] = useState<Plot[]>([]);
+  const plots = sample ? allPlots : allPlots.filter((p) => p.owner_id === bizId);
   const [scores, setScores] = useState<PlotScore[]>([]);
   const [form, setForm] = useState({ plotId: "", dimension: "", score: "" });
   const [error, setError] = useState<string | null>(null);
@@ -911,8 +917,13 @@ export function RecipeVersioningTool({ accent }: { accent: string }) {
 const ORDER_STAGES = ["placed", "paid", "sealed", "shipped", "delivered"] as const;
 
 export function OrderPipelineTool({ accent }: { accent: string }) {
-  const [orders, setOrders] = useState<OrderRow[]>([]);
-  const [listings, setListings] = useState<ListingRow[]>([]);
+  // orders.buyer_id is never written by any checkout path in this app (always null), so the only
+  // real signal for "whose pipeline is this" is the listing it's against: a roaster manages the
+  // pipeline for listings it created (group-buys, custom lots) — listings.seller_id === bizId.
+  const bizId = useBusinessId(ROASTER_ID);
+  const sample = bizId === ROASTER_ID;
+  const [allOrders, setOrders] = useState<OrderRow[]>([]);
+  const [allListings, setAllListings] = useState<ListingRow[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [error, setError] = useState<{ id: string; msg: string } | null>(null);
 
@@ -921,8 +932,7 @@ export function OrderPipelineTool({ accent }: { accent: string }) {
     (async () => {
       const [o, l] = await Promise.all([selectTable<OrderRow>("orders"), selectTable<ListingRow>("listings")]);
       if (cancelled) return;
-      const listingRows = (l ?? []).filter((x) => x.status === "open" || x.listing_type === "lot");
-      setListings(listingRows);
+      setAllListings(l ?? []);
       // live orders only — an empty table stays empty (no demo rows are ever written into it)
       if (!cancelled) setOrders(o ?? []);
     })();
@@ -930,6 +940,13 @@ export function OrderPipelineTool({ accent }: { accent: string }) {
       cancelled = true;
     };
   }, []);
+
+  const listings = useMemo(() => {
+    const open = allListings.filter((x) => x.status === "open" || x.listing_type === "lot");
+    return sample ? open : open.filter((x) => x.seller_id === bizId);
+  }, [allListings, sample, bizId]);
+  const myListingIds = useMemo(() => new Set((sample ? allListings : allListings.filter((x) => x.seller_id === bizId)).map((x) => x.id)), [allListings, sample, bizId]);
+  const orders = useMemo(() => allOrders.filter((o) => o.listing_id != null && myListingIds.has(o.listing_id)), [allOrders, myListingIds]);
 
   const listingFor = (o: OrderRow) => listings.find((l) => l.id === o.listing_id) ?? null;
 
@@ -1020,12 +1037,13 @@ export function OrderPipelineTool({ accent }: { accent: string }) {
 }
 
 /* ================================================================== */
-/* 5 — MARGIN DASHBOARD (shop · Odoo pattern) — live listings + orders  */
+/* 5 — MARGIN DASHBOARD (shop · Odoo pattern) — live menu_items + pos_sales */
 /* ================================================================== */
 
 interface MarginRow {
   sku: string;
   lotId: string | null;
+  qrCode: string | null;
   cost: number;
   sell: number;
   unitsSold: number;
@@ -1035,48 +1053,229 @@ interface MarginRow {
 
 type MarginSort = "sku" | "cost" | "sell" | "margin" | "sold";
 
-export interface ShopKpis { marginPct: number | null; skusLive: number | null; qrScansToday: number | null }
+interface MenuItemRow {
+  id: string;
+  sku: string;
+  name: string;
+  listing_id: string | null;
+  cost_per_unit: number | null;
+  price: number | null;
+  active: boolean;
+}
 
-/** Live hero numbers for the shop KPI strip — same listings/orders/scan_events tables the
- *  Margin Dashboard tool reads, computed platform-wide (no per-seller scoping exists yet here;
- *  matches every other read in this file). null fields mean "still loading or unreachable". */
-export function useShopKpis(): ShopKpis {
-  const [kpis, setKpis] = useState<ShopKpis>({ marginPct: null, skusLive: null, qrScansToday: null });
+/** This shop's own retail SKUs (menu_items, scoped by shop_id) joined to the lot/QR each one is
+ *  tied to (via listings.id -> lot_id/qr_code) and units sold (pos_sales). This — not the
+ *  platform-wide farmer `listings` table — is the real per-shop margin ledger: a shop never
+ *  appears as a listing's seller, so filtering `listings` by this shop's id would always be
+ *  empty. null while loading or when the signed-in account has no business profile yet. */
+function useShopMenuRows(): { rows: MarginRow[]; loading: boolean; bizId: string | null } {
+  const bizId = useBusinessId(SHOP_ID);
+  const [rows, setRows] = useState<MarginRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
+    if (!bizId) {
+      setRows([]);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
+    setLoading(true);
     (async () => {
-      const [l, dayCount] = await Promise.all([
-        selectTable<ListingRow>("listings"),
-        (async () => {
-          const dayStart = new Date();
-          dayStart.setHours(0, 0, 0, 0);
-          const { count, error } = await supabase
-            .from("scan_events")
-            .select("id", { count: "exact", head: true })
-            .gte("scanned_at", dayStart.toISOString());
-          return error ? null : count;
-        })(),
+      const { data: itemRows, error: itemsErr } = await supabase
+        .from("menu_items")
+        .select("id, sku, name, listing_id, cost_per_unit, price, active")
+        .eq("shop_id", bizId)
+        .eq("active", true);
+      if (cancelled) return;
+      const items = (itemsErr ? null : (itemRows as MenuItemRow[] | null)) ?? [];
+      const listingIds = [...new Set(items.map((i) => i.listing_id).filter((x): x is string => !!x))];
+      const [{ data: listingRows }, { data: salesRows }] = await Promise.all([
+        listingIds.length
+          ? supabase.from("listings").select("id, lot_id, qr_code").in("id", listingIds)
+          : Promise.resolve({ data: [] as { id: string; lot_id: string | null; qr_code: string | null }[] }),
+        items.length
+          ? supabase.from("pos_sales").select("menu_item_id, qty").in("menu_item_id", items.map((i) => i.id))
+          : Promise.resolve({ data: [] as { menu_item_id: string; qty: number }[] }),
       ]);
       if (cancelled) return;
-      const listings = (l ?? []).filter((x) => x.price_per_kg != null && x.price_per_kg > 0);
-      const margins = listings.map((li) => {
-        const sell = li.price_per_kg ?? 0;
-        const m = li.description?.match(/[Ff]armgate\s*\$(\d+(?:\.\d+)?)\s*\/\s*lb/i);
-        const cost = m ? parseFloat(m[1]) * 2.20462 : sell * 0.55;
-        return sell > 0 ? ((sell - cost) / sell) * 100 : 0;
+      const listingById = new Map((listingRows ?? []).map((l) => [l.id, l]));
+      const unitsByItem = new Map<string, number>();
+      for (const s of salesRows ?? []) unitsByItem.set(s.menu_item_id, (unitsByItem.get(s.menu_item_id) ?? 0) + Number(s.qty || 0));
+      const computed: MarginRow[] = items.map((i) => {
+        const sell = Number(i.price) || 0;
+        const cost = Number(i.cost_per_unit) || 0;
+        const listing = i.listing_id ? listingById.get(i.listing_id) : undefined;
+        return {
+          sku: (i.name || i.sku).toUpperCase().slice(0, 34),
+          lotId: listing?.lot_id ?? null,
+          qrCode: listing?.qr_code ?? null,
+          cost,
+          sell,
+          unitsSold: unitsByItem.get(i.id) ?? 0,
+          margin: sell > 0 ? ((sell - cost) / sell) * 100 : 0,
+          verified: false,
+        };
       });
-      const avgMargin = margins.length ? margins.reduce((a, b) => a + b, 0) / margins.length : null;
-      setKpis({
-        marginPct: avgMargin != null ? Math.round(avgMargin) : null,
-        skusLive: l ? listings.length : null,
-        qrScansToday: dayCount,
-      });
+      setRows(computed);
+      setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
-  return kpis;
+  }, [bizId]);
+
+  return { rows, loading, bizId };
+}
+
+export interface ShopKpis { marginPct: number | null; skusLive: number | null; qrScansToday: number | null }
+
+/** Live hero numbers for the shop KPI strip — this signed-in shop's own SKUs (menu_items) and
+ *  today's scans of their QR-linked lots (scan_events). null fields mean "still loading,
+ *  unreachable, or no business profile yet" — never another shop's numbers. */
+export function useShopKpis(): ShopKpis {
+  const { rows, loading, bizId } = useShopMenuRows();
+  const [qrScansToday, setQrScansToday] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!bizId || loading) return;
+    const qrCodes = [...new Set(rows.map((r) => r.qrCode).filter((x): x is string => !!x))];
+    if (!qrCodes.length) {
+      setQrScansToday(0);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const dayStart = new Date();
+      dayStart.setHours(0, 0, 0, 0);
+      const { count, error } = await supabase
+        .from("scan_events")
+        .select("id", { count: "exact", head: true })
+        .in("qr_code", qrCodes)
+        .gte("scanned_at", dayStart.toISOString());
+      if (!cancelled) setQrScansToday(error ? null : count);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bizId, loading, rows]);
+
+  if (loading || !bizId) return { marginPct: null, skusLive: null, qrScansToday: null };
+  const marginPct = rows.length ? Math.round(rows.reduce((a, r) => a + r.margin, 0) / rows.length) : null;
+  return { marginPct, skusLive: rows.length, qrScansToday };
+}
+
+export interface FarmerKpis { moreYoyPerKg: number | null; floorPerLb: number; pendingUsd: number | null }
+const KG_PER_LB = 0.45359237;
+
+/** Live hero numbers for the farmer KPI strip — this signed-in farmer's own settled payouts
+ *  (farmer_payouts) and the still-open orders against lots they listed. FLOOR HELD is the one
+ *  figure that is genuinely a platform-wide constant (every farmer's guarantee), not account
+ *  data — shown as-is rather than faked into a per-account lookup. */
+export function useFarmerKpis(): FarmerKpis {
+  const bizId = useBusinessId(FARMER_HIEU);
+  const [moreYoyPerKg, setMoreYoyPerKg] = useState<number | null>(null);
+  const [pendingUsd, setPendingUsd] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!bizId) {
+      setMoreYoyPerKg(null);
+      setPendingUsd(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const [{ data: payoutRows }, { data: listingRows }] = await Promise.all([
+        supabase.from("farmer_payouts").select("kind, amount_usd, lb, settled_at").eq("farmer_id", bizId),
+        supabase.from("listings").select("id").eq("seller_id", bizId),
+      ]);
+      if (cancelled) return;
+      const payouts = (payoutRows as { kind: string; amount_usd: number; lb: number | null; settled_at: string }[] | null) ?? [];
+      const realizedInYear = (year: number) => {
+        const rows = payouts.filter((p) => p.kind !== "tip" && p.lb && p.settled_at.slice(0, 4) === String(year));
+        const usd = rows.reduce((a, p) => a + Number(p.amount_usd), 0);
+        const lb = rows.reduce((a, p) => a + Number(p.lb ?? 0), 0);
+        return lb > 0 ? usd / lb : null;
+      };
+      const now = new Date().getFullYear();
+      const cur = realizedInYear(now);
+      const prev = realizedInYear(now - 1);
+      setMoreYoyPerKg(cur != null && prev != null ? (cur - prev) / KG_PER_LB : null);
+
+      const listingIds = (listingRows as { id: string }[] | null)?.map((l) => l.id) ?? [];
+      if (!listingIds.length) {
+        if (!cancelled) setPendingUsd(0);
+        return;
+      }
+      const { data: orderRows, error } = await supabase
+        .from("orders")
+        .select("quantity_kg, unit_price, status")
+        .in("listing_id", listingIds)
+        .neq("status", "delivered");
+      if (cancelled) return;
+      if (error) {
+        setPendingUsd(null);
+        return;
+      }
+      const sum = (orderRows ?? []).reduce((a, o) => a + Number(o.quantity_kg || 0) * Number(o.unit_price || 0), 0);
+      setPendingUsd(Math.round(sum));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bizId]);
+
+  return { moreYoyPerKg, floorPerLb: 3.0, pendingUsd };
+}
+
+export interface RoasterKpis { openOrders: number | null; pipelineUsd: number | null }
+
+/** Live hero numbers for the roaster KPI strip — orders against listings this roaster created
+ *  (group-buys, custom lots: listings.seller_id === this account). Scoped the same way as the
+ *  Order Pipeline tool, since orders.buyer_id is never written by any checkout path here. */
+export function useRoasterKpis(): RoasterKpis {
+  const bizId = useBusinessId(ROASTER_ID);
+  const [openOrders, setOpenOrders] = useState<number | null>(null);
+  const [pipelineUsd, setPipelineUsd] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!bizId) {
+      setOpenOrders(null);
+      setPipelineUsd(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data: listingRows } = await supabase.from("listings").select("id").eq("seller_id", bizId);
+      const listingIds = (listingRows as { id: string }[] | null)?.map((l) => l.id) ?? [];
+      if (!listingIds.length) {
+        if (!cancelled) {
+          setOpenOrders(0);
+          setPipelineUsd(0);
+        }
+        return;
+      }
+      const { data: orderRows, error } = await supabase
+        .from("orders")
+        .select("quantity_kg, unit_price, status")
+        .in("listing_id", listingIds)
+        .neq("status", "delivered");
+      if (cancelled) return;
+      if (error) {
+        setOpenOrders(null);
+        setPipelineUsd(null);
+        return;
+      }
+      const rows = orderRows ?? [];
+      setOpenOrders(rows.length);
+      setPipelineUsd(Math.round(rows.reduce((a, o) => a + Number(o.quantity_kg || 0) * Number(o.unit_price || 0), 0)));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bizId]);
+
+  return { openOrders, pipelineUsd };
 }
 
 export function MarginDashboardLive({
@@ -1086,7 +1285,8 @@ export function MarginDashboardLive({
   accent: string;
   verifyFor: (lotId: string | null) => boolean;
 }) {
-  const [rows, setRows] = useState<MarginRow[]>([]);
+  const { rows: menuRows, loading, bizId } = useShopMenuRows();
+  const rows = useMemo(() => menuRows.map((r) => ({ ...r, verified: verifyFor(r.lotId) })), [menuRows, verifyFor]);
   const [sortKey, setSortKey] = useState<MarginSort>("margin");
   const [asc, setAsc] = useState(false);
   const [grown, setGrown] = useState(false);
@@ -1094,37 +1294,6 @@ export function MarginDashboardLive({
   useEffect(() => {
     const t = setTimeout(() => setGrown(true), 100);
     return () => clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const [l, o] = await Promise.all([selectTable<ListingRow>("listings"), selectTable<OrderRow>("orders")]);
-      if (cancelled) return;
-      const listings = (l ?? []).filter((x) => x.price_per_kg != null && x.price_per_kg > 0);
-      const orders = o ?? [];
-      const computed: MarginRow[] = listings.map((li) => {
-        const sell = li.price_per_kg ?? 0;
-        // cost renders from the ledgered farmgate in the description; fallback 55% of sell
-        const m = li.description?.match(/[Ff]armgate\s*\$(\d+(?:\.\d+)?)\s*\/\s*lb/i);
-        const cost = m ? parseFloat(m[1]) * 2.20462 : sell * 0.55;
-        const unitsSold = orders.filter((x) => x.listing_id === li.id).reduce((a, x) => a + Number(x.quantity_kg || 0), 0);
-        return {
-          sku: li.title.toUpperCase().slice(0, 34),
-          lotId: li.lot_id,
-          cost,
-          sell,
-          unitsSold,
-          margin: sell > 0 ? ((sell - cost) / sell) * 100 : 0,
-          verified: verifyFor(li.lot_id),
-        };
-      });
-      setRows(computed);
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const sorted = [...rows].sort((a, b) => {
@@ -1160,16 +1329,16 @@ export function MarginDashboardLive({
 
   return (
     <div className="mx-auto max-w-[1100px]">
-      <p className="caption">MARGIN PER SKU — COMPUTED FROM LIVE LISTINGS + ORDERS</p>
+      <p className="caption">MARGIN PER SKU — YOUR OWN MENU, COMPUTED FROM LIVE MENU ITEMS + POS SALES</p>
       <div tabIndex={0} className="mt-4 overflow-x-auto border border-[var(--hairline)]">
         <table className="w-full min-w-[720px] border-collapse">
           <thead className="border-b border-[var(--hairline)] bg-[var(--parchment-deep)]">
             <tr>
               {head("sku", "SKU")}
-              {head("cost", "COST/KG")}
-              {head("sell", "SELL/KG")}
+              {head("cost", "COST/UNIT")}
+              {head("sell", "SELL/UNIT")}
               {head("margin", "MARGIN %")}
-              {head("sold", "KG SOLD")}
+              {head("sold", "UNITS SOLD")}
             </tr>
           </thead>
           <tbody>
@@ -1211,7 +1380,11 @@ export function MarginDashboardLive({
             {sorted.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-3 py-4 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-                  NO LEDGERED LISTINGS — MARGINS DO NOT RENDER FROM MEMORY.
+                  {!bizId
+                    ? "SIGN IN WITH A SHOP PROFILE TO SEE YOUR OWN MARGINS."
+                    : loading
+                      ? "READING YOUR MENU…"
+                      : "NO ACTIVE MENU ITEMS ON FILE — MARGINS DO NOT RENDER FROM MEMORY."}
                 </td>
               </tr>
             )}
@@ -1250,26 +1423,36 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export function LicenseComplianceTool({ accent }: { accent: string }) {
+  // compliance filings are per signed-in account only — never another operator's licenses
+  const { profileId } = useAuth();
   const [records, setRecords] = useState<LicenseRecord[]>([]);
   const [form, setForm] = useState({ type: "", jurisdiction: "", number: "", expires: "" });
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!profileId) {
+      setRecords([]);
+      return;
+    }
     let cancelled = false;
     (async () => {
-      const rows = await selectTable<LicenseRecord>("license_records");
-      if (!cancelled && rows) setRecords(rows.sort((a, b) => a.expires_at.localeCompare(b.expires_at)));
+      const { data, error: err } = await supabase.from("license_records").select("*").eq("profile_id", profileId);
+      if (!cancelled && !err && data) setRecords((data as LicenseRecord[]).sort((a, b) => a.expires_at.localeCompare(b.expires_at)));
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [profileId]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setReceipt(null);
+    if (!profileId) {
+      setError("SIGN IN TO FILE A LICENSE RECORD — COMPLIANCE FILINGS ATTACH TO YOUR OWN ACCOUNT.");
+      return;
+    }
     if (!form.type.trim() || !form.jurisdiction.trim() || !form.number.trim() || !form.expires) {
       setError("ALL FOUR FIELDS ARE REQUIRED — AN UNFILED LICENSE IS A LAPSED LICENSE.");
       return;
@@ -1278,7 +1461,7 @@ export function LicenseComplianceTool({ accent }: { accent: string }) {
     const hash = demoHash(JSON.stringify(form));
     const row: LicenseRecord = {
       id: `local-${hash.slice(0, 12)}`,
-      profile_id: null,
+      profile_id: profileId,
       license_type: form.type.trim(),
       jurisdiction: form.jurisdiction.trim(),
       license_number: form.number.trim(),
@@ -1288,6 +1471,7 @@ export function LicenseComplianceTool({ accent }: { accent: string }) {
     let ok = false;
     try {
       const { error: err } = await supabase.from("license_records").insert({
+        profile_id: profileId,
         license_type: row.license_type,
         jurisdiction: row.jurisdiction,
         license_number: row.license_number,
@@ -1306,7 +1490,7 @@ export function LicenseComplianceTool({ accent }: { accent: string }) {
 
   return (
     <div>
-      <p className="caption">LICENSE RECORDS — COUNTDOWN FROM 2026-10-19</p>
+      <p className="caption">LICENSE RECORDS — YOUR ACCOUNT ONLY · COUNTDOWN FROM 2026-10-19</p>
       <ul className="mt-3 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
         {records.map((r) => {
           const d = daysUntil(r.expires_at);

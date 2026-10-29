@@ -29,6 +29,8 @@ import {
   demoHash,
   hash8,
   useShopKpis,
+  useFarmerKpis,
+  useRoasterKpis,
 } from "@/components/primitives/biztools";
 import { FARMER_TOOLS } from "@/components/primitives/farmertools";
 import { ROASTER_TOOLS } from "@/components/primitives/roastertools";
@@ -184,38 +186,67 @@ function Kpi({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function KpiStrip({ tier }: { tier: Exclude<PersonaTier, "consumer"> }) {
-  if (tier === "farmer")
-    return (
-      <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
-        <Kpi label="MORE/KG YOY">
-          $<CountUp value={1.14} decimals={2} />
-        </Kpi>
-        <Kpi label="FLOOR HELD">
-          $<CountUp value={3.0} decimals={2} />
-        </Kpi>
-        <Kpi label="PENDING SETTLEMENT">
-          $<CountUp value={420} />
-        </Kpi>
-      </div>
-    );
-  if (tier === "roaster")
-    return (
-      <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
-        <Kpi label="OPEN ORDERS">
-          <CountUp value={7} />
-        </Kpi>
-        <Kpi label="PIPELINE">
-          $<CountUp value={18240} />
-        </Kpi>
-        <Kpi label="AVG MARGIN">
-          <CountUp value={38} />%
-        </Kpi>
-      </div>
-    );
+  if (tier === "farmer") return <FarmerKpiStrip />;
+  if (tier === "roaster") return <RoasterKpiStrip />;
   return <ShopKpiStrip />;
 }
 
-/** Shop KPIs read live from listings/orders/scan_events — no literal numbers here. */
+/** Farmer KPIs read live from this account's own farmer_payouts and orders on their own
+ *  listings. FLOOR HELD is the one platform-wide constant (every farmer's $3.00/lb guarantee),
+ *  not account data, so it never needs to load. */
+function FarmerKpiStrip() {
+  const { moreYoyPerKg, floorPerLb, pendingUsd } = useFarmerKpis();
+  return (
+    <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+      <Kpi label="MORE/KG YOY">
+        {moreYoyPerKg != null ? (
+          <>
+            {moreYoyPerKg < 0 ? "-$" : "$"}
+            <CountUp value={Math.abs(moreYoyPerKg)} decimals={2} />
+          </>
+        ) : (
+          "—"
+        )}
+      </Kpi>
+      <Kpi label="FLOOR HELD">
+        $<CountUp value={floorPerLb} decimals={2} />
+      </Kpi>
+      <Kpi label="PENDING SETTLEMENT">
+        {pendingUsd != null ? (
+          <>
+            $<CountUp value={pendingUsd} />
+          </>
+        ) : (
+          "—"
+        )}
+      </Kpi>
+    </div>
+  );
+}
+
+/** Roaster KPIs read live from orders against listings this account created (group-buys, custom
+ *  lots). AVG MARGIN is left off rather than faked — there's no real per-roaster margin table
+ *  (roasted-product cost vs. sell price) behind this app yet. */
+function RoasterKpiStrip() {
+  const { openOrders, pipelineUsd } = useRoasterKpis();
+  return (
+    <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+      <Kpi label="OPEN ORDERS">{openOrders != null ? <CountUp value={openOrders} /> : "—"}</Kpi>
+      <Kpi label="PIPELINE">
+        {pipelineUsd != null ? (
+          <>
+            $<CountUp value={pipelineUsd} />
+          </>
+        ) : (
+          "—"
+        )}
+      </Kpi>
+      <Kpi label="AVG MARGIN">NOT TRACKED YET</Kpi>
+    </div>
+  );
+}
+
+/** Shop KPIs read live from menu_items/pos_sales/scan_events — no literal numbers here. */
 function ShopKpiStrip() {
   const { marginPct, skusLive, qrScansToday } = useShopKpis();
   return (

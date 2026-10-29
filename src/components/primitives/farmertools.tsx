@@ -63,6 +63,9 @@ const fmtDate = (iso: string) => iso.slice(0, 10);
 const SCALE_MAX = 5; // $/lb
 
 function PriceBenchmarkTool() {
+  // the "YOU — $X.XX/LB" readout below must be THIS farmer's own realized price, never the
+  // platform's — benchmarks stay market-wide, but payouts are fetched scoped once signed in.
+  const { user, profileId } = useAuth();
   const [rows, setRows] = useState<PriceBenchmark[]>(FALLBACK_PRICE_BENCHMARKS);
   const [payouts, setPayouts] = useState<FarmerPayout[]>(FALLBACK_FARMER_PAYOUTS);
   const [live, setLive] = useState(false);
@@ -72,23 +75,30 @@ function PriceBenchmarkTool() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [pb, fp] = await Promise.all([
-        selectTable<PriceBenchmark>("price_benchmarks"),
-        selectTable<FarmerPayout>("farmer_payouts"),
-      ]);
+      const pb = await selectTable<PriceBenchmark>("price_benchmarks");
       if (cancelled) return;
       if (pb) {
         setRows(pb);
         setLive(true);
       }
-      if (fp) setPayouts(fp);
+      if (user) {
+        if (!profileId) {
+          setPayouts([]);
+          return;
+        }
+        const { data, error: err } = await supabase.from("farmer_payouts").select("*").eq("farmer_id", profileId);
+        if (!cancelled && !err) setPayouts((data as FarmerPayout[] | null) ?? []);
+        return;
+      }
+      const fp = await selectTable<FarmerPayout>("farmer_payouts");
+      if (!cancelled && fp) setPayouts(fp);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user, profileId]);
 
-  /* farmer's realized farmgate — floor rows only: amount ÷ lb */
+  /* this farmer's realized farmgate — floor rows only: amount ÷ lb */
   const realized = useMemo(() => {
     const floors = payouts.filter((p) => p.kind === "floor" && p.lb && p.lb > 0);
     const usd = floors.reduce((a, p) => a + Number(p.amount_usd), 0);
@@ -230,6 +240,9 @@ function PriceBenchmarkTool() {
 const KINDS = ["floor", "share", "tip"] as const;
 
 function IncomeGuaranteeTool() {
+  // signed in: this is always YOUR OWN ledger — never a guess at "whichever farmer has the most
+  // rows". The farmer switcher only exists for the signed-out public preview, browsing samples.
+  const { user, profileId } = useAuth();
   const [payouts, setPayouts] = useState<FarmerPayout[]>([]);
   const [live, setLive] = useState(false);
   const [form, setForm] = useState({ kind: "floor", amount: "", memo: "" });
@@ -240,6 +253,16 @@ function IncomeGuaranteeTool() {
   useEffect(() => {
     mounted.current = true;
     (async () => {
+      if (user) {
+        if (!profileId) return;
+        const { data, error: err } = await supabase.from("farmer_payouts").select("*").eq("farmer_id", profileId);
+        if (!mounted.current) return;
+        if (!err && data) {
+          setPayouts(data as FarmerPayout[]);
+          setLive(true);
+        }
+        return;
+      }
       const fp = await selectTable<FarmerPayout>("farmer_payouts");
       if (!mounted.current) return;
       if (fp) {
@@ -250,16 +273,17 @@ function IncomeGuaranteeTool() {
     return () => {
       mounted.current = false;
     };
-  }, []);
+  }, [user, profileId]);
 
-  /* the farmer = the ledger identity with the most settled rows */
+  /* signed out (public preview): cycle through whichever sample farmers have settled rows */
   const farmerIds = useMemo(() => {
+    if (user) return profileId ? [profileId] : [];
     const counts = new Map<string, number>();
     for (const p of payouts) counts.set(p.farmer_id, (counts.get(p.farmer_id) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  }, [payouts]);
+  }, [payouts, user, profileId]);
   const [farmerIdx, setFarmerIdx] = useState(0);
-  const farmerId = farmerIds[Math.min(farmerIdx, farmerIds.length - 1)] ?? "toi-nguyen";
+  const farmerId = user ? (profileId ?? "") : (farmerIds[Math.min(farmerIdx, farmerIds.length - 1)] ?? "toi-nguyen");
   const farmerName = FARMER_DISPLAY[farmerId] ?? farmerId.toUpperCase();
   const mine = useMemo(
     () =>
