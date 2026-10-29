@@ -35,11 +35,13 @@ import {
   Field,
   TextInput,
   SelectInput,
+  SubmitButton,
   FormError,
   LocalOnlyNote,
 } from "@/components/primitives/biztools";
 import type { Plot } from "@/components/primitives/biztools";
 import CameraCapture from "@/components/camera/CameraCapture";
+import { fetchWeather, fetchSoilProfile, type WeatherResult, type SoilProfile } from "@/lib/fieldIntelligence";
 
 import { FermentationLab } from "@/components/foundry/FermentationLab";
 
@@ -751,7 +753,660 @@ function CropHealthTool() {
 }
 
 /* ================================================================== */
-/* 4 — LEARN CATALOG                                                    */
+/* 4 — FIELD INTELLIGENCE (OpenFarm pattern — live weather + soil only;  */
+/* Sentinel-2 NDVI needs a provider key nobody has supplied, not built)  */
+/* ================================================================== */
+
+function FieldIntelligenceTool() {
+  const bizId = useBusinessId(FARMER_HIEU);
+  const sample = bizId === FARMER_HIEU;
+  const [plots, setPlots] = useState<Plot[]>([]);
+  const [plotId, setPlotId] = useState("");
+  const [weather, setWeather] = useState<WeatherResult | null>(null);
+  const [soil, setSoil] = useState<SoilProfile | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!bizId) {
+      setPlots([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const rows = await selectTable<Plot>("plots");
+      if (cancelled || !rows) return;
+      const mine = sample ? rows : rows.filter((p) => p.owner_id === bizId);
+      setPlots(mine);
+      setPlotId((cur) => cur || mine[0]?.id || "");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bizId, sample]);
+
+  const plot = plots.find((p) => p.id === plotId) ?? null;
+
+  // weather and soil are live reads keyed by the plot's own coordinates — nothing is stored
+  useEffect(() => {
+    if (!plot) {
+      setWeather(null);
+      setSoil(null);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setErr(null);
+    (async () => {
+      const [w, s] = await Promise.all([fetchWeather(plot.geo_lat, plot.geo_lng), fetchSoilProfile(plot.geo_lat, plot.geo_lng)]);
+      if (cancelled) return;
+      setWeather(w);
+      setSoil(s);
+      if (!w && !s) setErr("WEATHER AND SOIL DATA ARE UNREACHABLE RIGHT NOW — TRY AGAIN SHORTLY.");
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [plot]);
+
+  if (!plots.length) {
+    return (
+      <div>
+        <p className="caption">FIELD INTELLIGENCE</p>
+        <p className="mt-3 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+          MARK A PLOT IN PLOT MAP FIRST — WEATHER AND SOIL READ FROM A PLOT'S COORDINATES.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="caption">FIELD INTELLIGENCE — LIVE WEATHER + SOIL, BY PLOT</p>
+        <SelectInput aria-label="Plot" value={plotId} onChange={(e) => setPlotId(e.target.value)}>
+          {plots.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </SelectInput>
+      </div>
+      {loading && <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">READING LIVE DATA…</p>}
+      <FormError msg={err} />
+
+      {weather && (
+        <section className="mt-4 border border-[var(--hairline)] p-4">
+          <p className="caption">7-DAY FORECAST — OPEN-METEO</p>
+          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">GROWING DEGREE DAYS</p>
+              <p className="font-mono text-xl font-semibold text-ink">{weather.gddSum}</p>
+              <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-slate">BASE 10°C, 7-DAY SUM</p>
+            </div>
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">RAIN — 7 DAYS</p>
+              <p className="font-mono text-xl font-semibold text-ink">{weather.totalPrecipitationMm} MM</p>
+            </div>
+          </div>
+          <ul className="mt-3 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+            {weather.days.map((d) => (
+              <li key={d.date} className="flex items-baseline justify-between gap-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em]">
+                <span className="text-slate">{d.date}</span>
+                <span className="text-ink">
+                  {d.tempMinC.toFixed(0)}–{d.tempMaxC.toFixed(0)}°C
+                </span>
+                <span className="text-slate">{d.precipitationMm.toFixed(0)} MM</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {soil && (
+        <section className="mt-4 border border-[var(--hairline)] p-4">
+          <p className="caption">SOIL PROFILE — SOILGRIDS, 0–5CM</p>
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-3">
+            {[
+              ["PH (H2O)", soil.phH2o != null ? soil.phH2o.toFixed(1) : "—"],
+              ["ORGANIC CARBON", soil.organicCarbon != null ? `${soil.organicCarbon} G/KG` : "—"],
+              ["NITROGEN", soil.nitrogen != null ? `${soil.nitrogen} G/KG` : "—"],
+              ["CLAY", soil.clayPct != null ? `${soil.clayPct}%` : "—"],
+              ["SAND", soil.sandPct != null ? `${soil.sandPct}%` : "—"],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">{k}</dt>
+                <dd className="font-mono text-sm font-semibold text-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+        SATELLITE VEGETATION INDICES (NDVI/EVI) NEED A PROVIDER KEY — NOT CONFIGURED YET.
+      </p>
+      <PatternCaption toolSlug="field-intelligence" className="mt-4" />
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 5 — FARM ACTIVITIES (LiteFarm/Tania pattern — planning + an organic   */
+/* certification readiness checklist, both for the farmer's own records) */
+/* ================================================================== */
+
+interface FarmActivity {
+  id: string;
+  plot_id: string | null;
+  title: string;
+  category: string;
+  due_date: string | null;
+  completed_at: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+const ACTIVITY_CATEGORIES = ["planting", "pruning", "fertilizing", "pest_control", "harvest", "irrigation", "other"] as const;
+
+const CERT_ITEMS: { key: string; label: string }[] = [
+  { key: "no_prohibited_inputs", label: "No prohibited inputs used for 36 months" },
+  { key: "buffer_zone", label: "Buffer zone from conventional farms documented" },
+  { key: "soil_fertility_plan", label: "Soil fertility plan on file" },
+  { key: "input_records", label: "Input purchase records kept" },
+  { key: "pest_plan", label: "Non-synthetic pest management plan on file" },
+  { key: "water_source", label: "Water source documented" },
+  { key: "storage_separation", label: "Harvest and storage kept separate from conventional lots" },
+  { key: "inspection_ready", label: "Records ready for an on-farm inspection" },
+];
+
+function FarmManagementTool() {
+  const bizId = useBusinessId(FARMER_HIEU);
+  const sample = bizId === FARMER_HIEU;
+  const [activities, setActivities] = useState<FarmActivity[]>([]);
+  const [checks, setChecks] = useState<Record<string, boolean>>({});
+  const [form, setForm] = useState({ title: "", category: "other", due: "" });
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!bizId || sample) {
+      setActivities([]);
+      setChecks({});
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const [{ data: a }, { data: c }] = await Promise.all([
+        supabase.from("farm_activities").select("*").eq("owner_id", bizId).order("created_at", { ascending: false }),
+        supabase.from("farm_cert_checks").select("item_key, done").eq("owner_id", bizId),
+      ]);
+      if (cancelled) return;
+      if (a) setActivities(a as FarmActivity[]);
+      if (c) setChecks(Object.fromEntries((c as { item_key: string; done: boolean }[]).map((r) => [r.item_key, r.done])));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bizId, sample]);
+
+  const addActivity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!form.title.trim()) {
+      setError("NAME THE TASK.");
+      return;
+    }
+    if (!bizId || sample) {
+      setError("SIGN IN TO TRACK YOUR OWN ACTIVITIES.");
+      return;
+    }
+    const row = { owner_id: bizId, title: form.title.trim(), category: form.category, due_date: form.due || null };
+    const { data, error: err } = await supabase.from("farm_activities").insert(row).select("*").single();
+    if (err || !data) {
+      setError("WRITE FAILED — TRY AGAIN.");
+      return;
+    }
+    setActivities((as) => [data as FarmActivity, ...as]);
+    setForm({ title: "", category: "other", due: "" });
+  };
+
+  const toggleDone = async (a: FarmActivity) => {
+    const done = a.completed_at ? null : new Date().toISOString();
+    setActivities((as) => as.map((x) => (x.id === a.id ? { ...x, completed_at: done } : x)));
+    await supabase.from("farm_activities").update({ completed_at: done }).eq("id", a.id);
+  };
+
+  const toggleCheck = async (key: string) => {
+    if (!bizId || sample) return;
+    const next = !checks[key];
+    setChecks((c) => ({ ...c, [key]: next }));
+    await supabase.from("farm_cert_checks").upsert({ owner_id: bizId, item_key: key, done: next, done_at: next ? new Date().toISOString() : null });
+  };
+
+  const readinessPct = Math.round((CERT_ITEMS.filter((i) => checks[i.key]).length / CERT_ITEMS.length) * 100);
+  const open = activities.filter((a) => !a.completed_at);
+  const done = activities.filter((a) => a.completed_at);
+
+  if (!bizId || sample) {
+    return (
+      <div>
+        <p className="caption">FARM ACTIVITIES — SIGN IN REQUIRED</p>
+        <p className="mt-3 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+          TASK PLANNING AND YOUR CERTIFICATION CHECKLIST WRITE TO YOUR OWN ACCOUNT.{" "}
+          <Link to="/account" className="underline" style={{ color: GREEN }}>
+            SIGN IN →
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className="caption">FARM ACTIVITIES — PLANNING AND RECORD-KEEPING</p>
+      <form onSubmit={addActivity} className="mt-3 grid grid-cols-3 gap-3 border border-[var(--hairline)] p-4">
+        <div className="col-span-3 sm:col-span-1">
+          <Field label="TASK">
+            <TextInput placeholder="Prune row 3" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+          </Field>
+        </div>
+        <Field label="CATEGORY">
+          <SelectInput value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}>
+            {ACTIVITY_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c.replace("_", " ").toUpperCase()}
+              </option>
+            ))}
+          </SelectInput>
+        </Field>
+        <Field label="DUE">
+          <TextInput type="date" value={form.due} onChange={(e) => setForm((f) => ({ ...f, due: e.target.value }))} />
+        </Field>
+        <div className="col-span-3">
+          <SubmitButton accent={GREEN}>ADD TASK</SubmitButton>
+          <FormError msg={error} />
+        </div>
+      </form>
+
+      <ul className="mt-4 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+        {open.map((a) => (
+          <li key={a.id} className="flex items-baseline justify-between gap-3 py-2">
+            <button type="button" onClick={() => void toggleDone(a)} className="flex items-center gap-2 text-left">
+              <span className="h-3.5 w-3.5 shrink-0 border border-[var(--hairline)]" aria-hidden="true" />
+              <span className="font-mono text-xs text-ink">{a.title}</span>
+            </button>
+            <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+              {a.category.replace("_", " ")}
+              {a.due_date && ` · DUE ${a.due_date}`}
+            </span>
+          </li>
+        ))}
+        {open.length === 0 && (
+          <li className="py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO OPEN TASKS — ADD ONE ABOVE.</li>
+        )}
+      </ul>
+      {done.length > 0 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer font-mono text-[9px] uppercase tracking-[0.14em] text-slate">{done.length} DONE</summary>
+          <ul className="mt-2 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+            {done.map((a) => (
+              <li key={a.id} className="flex items-baseline justify-between gap-3 py-2">
+                <button type="button" onClick={() => void toggleDone(a)} className="flex items-center gap-2 text-left">
+                  <span
+                    className="flex h-3.5 w-3.5 shrink-0 items-center justify-center border text-[9px]"
+                    style={{ borderColor: GREEN, color: GREEN }}
+                    aria-hidden="true"
+                  >
+                    ✓
+                  </span>
+                  <span className="font-mono text-xs text-slate line-through">{a.title}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <section className="mt-5 border border-[var(--hairline)] p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="caption">ORGANIC CERTIFICATION READINESS</p>
+          <p className="font-mono text-sm font-semibold" style={{ color: GREEN }}>
+            {readinessPct}%
+          </p>
+        </div>
+        <div className="mt-2 h-2 w-full bg-[var(--parchment-deep)]">
+          <div className="h-full transition-all duration-700" style={{ width: `${readinessPct}%`, backgroundColor: GREEN }} />
+        </div>
+        <ul className="mt-3 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+          {CERT_ITEMS.map((i) => (
+            <li key={i.key}>
+              <button type="button" onClick={() => void toggleCheck(i.key)} className="flex w-full items-center gap-2 py-2 text-left">
+                <span
+                  className="flex h-3.5 w-3.5 shrink-0 items-center justify-center border text-[9px]"
+                  style={checks[i.key] ? { borderColor: GREEN, color: GREEN } : { borderColor: "var(--hairline)" }}
+                >
+                  {checks[i.key] ? "✓" : ""}
+                </span>
+                <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink">{i.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+          A WORKING CHECKLIST FOR YOUR OWN RECORDS — NOT A CERTIFYING BODY'S STANDARD.
+        </p>
+      </section>
+      <PatternCaption toolSlug="farm-management" className="mt-4" />
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 6 — SENSOR READINGS (ersha-os pattern — manual entry today; a device- */
+/* ingest token for real hardware is a natural next step, not built)     */
+/* ================================================================== */
+
+interface SensorReading {
+  id: string;
+  plot_id: string | null;
+  sensor_type: string;
+  value: number;
+  unit: string;
+  note: string | null;
+  recorded_at: string;
+}
+
+const SENSOR_TYPES: { type: string; label: string; unit: string; low?: number; lowMsg?: string }[] = [
+  { type: "soil_moisture", label: "SOIL MOISTURE", unit: "%", low: 20, lowMsg: "LOW — CONSIDER IRRIGATION" },
+  { type: "soil_temp", label: "SOIL TEMP", unit: "°C" },
+  { type: "air_temp", label: "AIR TEMP", unit: "°C" },
+  { type: "humidity", label: "HUMIDITY", unit: "%" },
+  { type: "rainfall", label: "RAINFALL", unit: "MM" },
+];
+
+function SensorMonitorTool() {
+  const bizId = useBusinessId(FARMER_HIEU);
+  const sample = bizId === FARMER_HIEU;
+  const [plots, setPlots] = useState<Plot[]>([]);
+  const [readings, setReadings] = useState<SensorReading[]>([]);
+  const [form, setForm] = useState({ plotId: "", type: "soil_moisture", value: "", note: "" });
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!bizId || sample) {
+      setPlots([]);
+      setReadings([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const [{ data: p }, { data: r }] = await Promise.all([
+        supabase.from("plots").select("*").eq("owner_id", bizId),
+        supabase.from("sensor_readings").select("*").eq("owner_id", bizId).order("recorded_at", { ascending: false }).limit(100),
+      ]);
+      if (cancelled) return;
+      if (p) setPlots(p as Plot[]);
+      if (r) setReadings(r as SensorReading[]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bizId, sample]);
+
+  const latest = (type: string) => readings.find((r) => r.sensor_type === type) ?? null;
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const value = Number(form.value);
+    if (form.value.trim() === "" || Number.isNaN(value)) {
+      setError("ENTER A READING.");
+      return;
+    }
+    if (!bizId || sample) {
+      setError("SIGN IN TO LOG YOUR OWN READINGS.");
+      return;
+    }
+    const spec = SENSOR_TYPES.find((s) => s.type === form.type)!;
+    const row = { owner_id: bizId, plot_id: form.plotId || null, sensor_type: form.type, value, unit: spec.unit, note: form.note || null };
+    const { data, error: err } = await supabase.from("sensor_readings").insert(row).select("*").single();
+    if (err || !data) {
+      setError("WRITE FAILED — TRY AGAIN.");
+      return;
+    }
+    setReadings((rs) => [data as SensorReading, ...rs]);
+    setForm((f) => ({ ...f, value: "", note: "" }));
+  };
+
+  if (!bizId || sample) {
+    return (
+      <div>
+        <p className="caption">SENSOR READINGS — SIGN IN REQUIRED</p>
+        <p className="mt-3 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+          LOGGED READINGS WRITE TO YOUR OWN ACCOUNT.{" "}
+          <Link to="/account" className="underline" style={{ color: GREEN }}>
+            SIGN IN →
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className="caption">SENSOR READINGS — SOIL AND WEATHER, LOGGED BY HAND OR DEVICE</p>
+      <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
+        {SENSOR_TYPES.map((s) => {
+          const r = latest(s.type);
+          const low = !!(r && s.low != null && r.value < s.low);
+          return (
+            <div key={s.type} className="border border-[var(--hairline)] px-3 py-3">
+              <p className="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate">{s.label}</p>
+              <p className="mt-1 font-mono text-xl font-semibold text-ink">{r ? `${r.value}${s.unit}` : "—"}</p>
+              {low && <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-oxblood">{s.lowMsg}</p>}
+              {r && <p className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-slate">{fmtDate(r.recorded_at)}</p>}
+            </div>
+          );
+        })}
+      </div>
+
+      <form onSubmit={onSubmit} className="mt-4 grid grid-cols-2 gap-3 border border-[var(--hairline)] p-4 md:grid-cols-4">
+        <Field label="TYPE">
+          <SelectInput value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}>
+            {SENSOR_TYPES.map((s) => (
+              <option key={s.type} value={s.type}>
+                {s.label}
+              </option>
+            ))}
+          </SelectInput>
+        </Field>
+        <Field label="READING">
+          <TextInput type="number" step="0.1" placeholder="18.5" value={form.value} onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))} />
+        </Field>
+        <Field label="PLOT">
+          <SelectInput value={form.plotId} onChange={(e) => setForm((f) => ({ ...f, plotId: e.target.value }))}>
+            <option value="">NO PLOT TAGGED</option>
+            {plots.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </SelectInput>
+        </Field>
+        <Field label="NOTE">
+          <TextInput placeholder="Optional" value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
+        </Field>
+        <div className="col-span-2 md:col-span-4">
+          <SubmitButton accent={GREEN}>LOG READING</SubmitButton>
+          <FormError msg={error} />
+        </div>
+      </form>
+
+      <ul className="mt-4 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+        {readings.slice(0, 20).map((r) => (
+          <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+            <span className="font-mono text-xs font-semibold text-ink">
+              {r.value}
+              {r.unit} · {SENSOR_TYPES.find((s) => s.type === r.sensor_type)?.label ?? r.sensor_type}
+            </span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+              {fmtDate(r.recorded_at)}
+              {r.plot_id && ` · ${plots.find((p) => p.id === r.plot_id)?.name ?? "PLOT"}`}
+              {r.note && ` · ${r.note}`}
+            </span>
+          </li>
+        ))}
+        {readings.length === 0 && (
+          <li className="py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO READINGS YET — LOG ONE ABOVE.</li>
+        )}
+      </ul>
+      <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+        MANUAL ENTRY TODAY — A DEVICE-INGEST TOKEN FOR REAL SENSORS IS A NATURAL NEXT STEP.
+      </p>
+      <PatternCaption toolSlug="sensor-monitor" className="mt-4" />
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 7 — EXPORT READINESS ("eudr-compliance" slug — never the acronym in   */
+/* farmer-facing copy, per docs/eudr-compliance-concept.md §1. Reuses    */
+/* the plots table's existing boundary/capture_method from Plot Map's    */
+/* walk-the-edge flow; risk screening stays unconfigured — no fabricated */
+/* deforestation data without a real forest-monitoring source.)          */
+/* ================================================================== */
+
+function ExportReadinessTool() {
+  const bizId = useBusinessId(FARMER_HIEU);
+  const sample = bizId === FARMER_HIEU;
+  const [plots, setPlots] = useState<Plot[]>([]);
+  const [profile, setProfile] = useState<{ display_name: string; business_name: string | null; location: string | null; country: string | null } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!bizId) {
+      setPlots([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const rows = await selectTable<Plot>("plots");
+      if (cancelled) return;
+      const mine = sample ? (rows ?? []) : (rows ?? []).filter((p) => p.owner_id === bizId);
+      setPlots(mine);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bizId, sample]);
+
+  useEffect(() => {
+    if (!bizId || sample) {
+      setProfile(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.from("profiles").select("display_name, business_name, location, country").eq("id", bizId).maybeSingle();
+      if (!cancelled && data) setProfile(data as NonNullable<typeof profile>);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bizId, sample]);
+
+  const ready = plots.filter((p) => p.boundary);
+  const needsHelp = plots.filter((p) => !p.boundary);
+  const pct = plots.length ? Math.round((ready.length / plots.length) * 100) : 0;
+
+  const downloadRecord = (plot: Plot) => {
+    const record = {
+      generated_at: new Date().toISOString(),
+      producer: profile?.business_name || profile?.display_name || "—",
+      location: [profile?.location, profile?.country].filter(Boolean).join(", ") || "—",
+      plot: {
+        name: plot.name,
+        variety: plot.variety,
+        area_ha: plot.area_ha,
+        geolocation: plot.boundary ?? { type: "Point", coordinates: [plot.geo_lng, plot.geo_lat] },
+        capture_method: plot.capture_method ?? "point",
+      },
+      risk_screening: "NOT CONFIGURED — no forest-monitoring data source is connected yet",
+    };
+    const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `export-record-${plot.name.toLowerCase().replace(/\s+/g, "-")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (!plots.length) {
+    return (
+      <div>
+        <p className="caption">EXPORT READINESS</p>
+        <p className="mt-3 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+          MARK A PLOT IN PLOT MAP FIRST — BUYERS NEED TO KNOW WHERE YOUR COFFEE GROWS.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="caption">
+          EXPORT READINESS — {ready.length}/{plots.length} PLOTS READY
+        </p>
+        <p className="font-mono text-sm font-semibold" style={{ color: GREEN }}>
+          {pct}%
+        </p>
+      </div>
+      <div className="mt-2 h-2 w-full bg-[var(--parchment-deep)]">
+        <div className="h-full transition-all duration-700" style={{ width: `${pct}%`, backgroundColor: GREEN }} />
+      </div>
+
+      <ul className="mt-4 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+        {plots.map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+            <div>
+              <p className="font-display text-base text-ink">{p.name}</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.12em]" style={{ color: p.boundary ? GREEN : "var(--oxblood)" }}>
+                {p.boundary ? "READY ✓" : "NEEDS YOUR HELP — WALK THE EDGE IN PLOT MAP"}
+              </p>
+            </div>
+            {p.boundary && (
+              <button
+                type="button"
+                onClick={() => downloadRecord(p)}
+                className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
+                style={{ borderColor: GREEN, color: GREEN }}
+              >
+                DOWNLOAD RECORD →
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {needsHelp.length > 0 && (
+        <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-oxblood">
+          {needsHelp.length} PLOT{needsHelp.length > 1 ? "S" : ""} STILL NEED{needsHelp.length > 1 ? "" : "S"} THEIR EDGES MARKED.
+        </p>
+      )}
+      <p className="mt-3 font-mono text-[9px] uppercase leading-relaxed tracking-[0.14em] text-slate">
+        THE RECORD HAS YOUR PLOT'S LOCATION, AREA AND HOW IT WAS MARKED — WHAT A BUYER'S EXPORT PAPERWORK NEEDS. DEFORESTATION SCREENING IS NOT
+        CONFIGURED YET — NO DATA SOURCE IS CONNECTED.
+      </p>
+      <PatternCaption toolSlug="eudr-compliance" className="mt-4" />
+    </div>
+  );
+}
+
+/* ================================================================== */
+/* 8 — LEARN CATALOG                                                    */
 /* The same curriculum the Learn page teaches (src/lib/education):      */
 /* six tracks, their real modules, server-recorded progress. Enrollment  */
 /* goes through edu_enroll; each module opens on the Learn page.        */
@@ -857,5 +1512,9 @@ export const FARMER_TOOLS: Record<string, FC> = {
   "price-benchmark": PriceBenchmarkTool,
   "income-guarantee-tracker": IncomeGuaranteeTool,
   "crop-health": CropHealthTool,
+  "field-intelligence": FieldIntelligenceTool,
+  "farm-management": FarmManagementTool,
+  "sensor-monitor": SensorMonitorTool,
+  "eudr-compliance": ExportReadinessTool,
   "learn-catalog": LearnCatalogTool,
 };

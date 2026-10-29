@@ -65,6 +65,10 @@ const PATTERN_BY_SLUG: Record<string, string> = {
   "marketing-composer": "LEDGER-TIED COMPOSER",
   "fermentation-lab": "FIELD-CAPTURE LEDGER",
   "crop-health": "PHOTO-TO-OBSERVATION LEDGER",
+  "field-intelligence": "LIVE WEATHER + SOIL READ, BY PLOT",
+  "farm-management": "ACTIVITY + CERTIFICATION LEDGER",
+  "sensor-monitor": "FIELD-READING LEDGER",
+  "eudr-compliance": "PLOT GEOLOCATION EXPORT RECORD",
 };
 
 export function PatternCaption({ toolSlug, className = "" }: { toolSlug: string; className?: string }) {
@@ -151,6 +155,8 @@ export interface Plot {
   altitude_m: number | null;
   area_ha: number | null;
   variety: string | null;
+  boundary?: { type: "Polygon"; coordinates: [number, number][][] } | null;
+  capture_method?: "point" | "walked_boundary" | "drawn_boundary" | null;
 }
 
 export interface HarvestLog {

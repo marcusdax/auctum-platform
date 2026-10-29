@@ -65,6 +65,10 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "buyers-crm", name: "Buyers CRM", desc: "Your buyers, follow-ups, harvest updates.", ownerTier: "farmer", tag: "NEW" },
     { slug: "fermentation-lab", name: "Fermentation Lab", desc: "Field Manual processes, step by step — readings, photos, QC to the ledger.", ownerTier: "farmer", tag: "NEW" },
     { slug: "crop-health", name: "Crop Health", desc: "Photograph a leaf — AI flags rust, leaf miner and other disease, with severity.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "field-intelligence", name: "Field Intelligence", desc: "Live 7-day weather, growing-degree days and soil profile, by plot.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "farm-management", name: "Farm Activities", desc: "Plan field work; an organic-certification readiness checklist.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "sensor-monitor", name: "Sensor Readings", desc: "Soil and weather readings from the field, with simple low/high flags.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "eudr-compliance", name: "Export Readiness", desc: "Your plots' export-record status — a downloadable record, no jargon.", ownerTier: "farmer", tag: "NEW" },
   ],
   roaster: [
     { slug: "lot-verify", name: "Lot Verify", desc: "Badge evidence viewer.", ownerTier: "roaster" },
