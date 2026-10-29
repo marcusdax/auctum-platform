@@ -107,7 +107,7 @@ Build a farm-gate sign or poster with your logo, your own colors, and a QR code 
 
 **Run your own sales in AUCTUM (free):**
 - **Products & Listings:** add cherry, parchment or green lots with photos, price per kg, stock and a minimum order. A coffee product goes live only on a lot with a verified badge (the same rule as every Market listing); until then, save it as a draft. Press **Promote to Feed** to post it — buyers can order or message you straight from the post.
-- **Orders & Invoices:** orders arrive from the Market, your profile and the Feed. **Confirm** (this takes the stock), **Mark shipped** with a note (truck number, pickup time), **Mark delivered**. Each step emails the buyer. **Issue invoice** gives it a number (INV-0001…) and emails it; when the money arrives by bank transfer, cash or mobile money, **Mark paid**. Took an order by phone or at the stall? **Record an order** for a buyer in your CRM.
+- **Orders & Invoices:** orders arrive from the Market, your profile and the Feed with stock already held — a second buyer can't order what the first one just claimed. **Confirm**, **Mark shipped** with a note (truck number, pickup time), **Mark delivered**. Each step emails the buyer. **Issue invoice** gives it a number (INV-0001…) and emails it; when the money arrives by bank transfer, cash or mobile money, **Mark paid**. Took an order by phone or at the stall? **Record an order** for a buyer in your CRM.
 - **Buyers CRM:** every buyer who orders or messages you is added automatically, with their history. Add follow-up tasks, quotes and notes. **Buyer updates** sends harvest news to buyers who opted in (500 emails a month free).
 
 

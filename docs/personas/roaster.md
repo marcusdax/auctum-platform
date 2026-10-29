@@ -92,7 +92,7 @@ The **Pipeline** tab tracks orders through *placed → paid → sealed → shipp
 
 **Your shop inside AUCTUM:**
 - **Products & Storefront** (Roaster Pro): roasted coffees, green resale, merch, equipment and services with photos, stock and minimums. Coffee goes live on a verified lot. Products appear in **Market → Shop the network**, on your public profile and, when you press **Promote to Feed**, in the Feed with Order and Contact buttons.
-- **Sales Orders & Invoices** (Pro): confirm (takes stock) → ship → deliver → complete, each step emailed to the customer; numbered invoices, offline payments marked paid; record phone and wholesale orders for CRM customers.
+- **Sales Orders & Invoices** (Pro): requested (stock held the moment a buyer orders — not a promise two buyers can both make on the last unit) → confirm → ship → deliver → complete, each step emailed to the customer; numbered invoices, offline payments marked paid; record phone and wholesale orders for CRM customers.
 - **Customer Feed** (Pro: CRM · Business: email campaigns and automations): customers and leads in stages (new lead, wholesale lead, customer, regular, advocate), tasks with reminders, wholesale quotes from your price lists, purchase history. Automations can start when a subscriber places a **first order** or an order **ships** — for example a brew guide three days after delivery.
 
 
