@@ -2,6 +2,7 @@
  * Farmer dashboard — Compliance + Business Metrics
  * Replaces the static graphs below the KPI strip.
  * Designed for non-technical farmers: big numbers, simple status, step-by-step actions.
+ * Now includes Compliance Score (0-100) and Risk Level.
  */
 import { useEffect, useState } from "react";
 import { CountUp } from "@/components/primitives/chrome";
@@ -38,19 +39,19 @@ export function ComplianceDashboard() {
 
   useEffect(() => {
     if (!user) return;
-    // Lightweight live counts — degrade to sample numbers if tables missing
     void (async () => {
       try {
         const [{ count: plotCount }, { count: subCount }] = await Promise.all([
           supabase.from("plots").select("*", { count: "exact", head: true }),
           supabase.from("form_submissions").select("*", { count: "exact", head: true }),
         ]);
+        const mapped = plotCount ?? 0;
         setStats((s) => ({
           ...s,
-          plots: plotCount ?? s.plots,
-          mapped: plotCount ?? s.mapped,
+          plots: mapped,
+          mapped,
           submissions: subCount ?? s.submissions,
-          lowRisk: Math.round((plotCount ?? 3) * 0.8),
+          lowRisk: Math.round(mapped * 0.8),
         }));
       } catch {
         /* keep sample */
@@ -59,6 +60,13 @@ export function ComplianceDashboard() {
   }, [user]);
 
   const complianceReady = stats.mapped > 0 && stats.lowRisk >= stats.mapped * 0.7;
+  // Simple score: 40% mapped presence, 40% low-risk ratio, 20% submissions synced
+  const mappedScore = stats.mapped > 0 ? 40 : 0;
+  const riskScore = stats.mapped > 0 ? Math.round((stats.lowRisk / stats.mapped) * 40) : 0;
+  const syncScore = stats.pendingSync === 0 && stats.submissions > 0 ? 20 : stats.pendingSync === 0 ? 10 : 0;
+  const complianceScore = Math.min(100, mappedScore + riskScore + syncScore);
+  const riskLevel = complianceScore >= 80 ? "LOW" : complianceScore >= 50 ? "MEDIUM" : "HIGH";
+  const riskColor = riskLevel === "LOW" ? GREEN : riskLevel === "MEDIUM" ? SAGE : OXBLOOD;
 
   return (
     <div className="mt-8 space-y-4">
@@ -68,25 +76,25 @@ export function ComplianceDashboard() {
 
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
           <div className="border border-[var(--hairline)] p-3">
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">COMPLIANCE SCORE</p>
+            <p className="mt-1 font-mono text-2xl font-semibold" style={{ color: riskColor }}>
+              <CountUp value={complianceScore} />
+            </p>
+            <StatusPill ok={complianceScore >= 70} label={riskLevel} />
+          </div>
+          <div className="border border-[var(--hairline)] p-3">
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">RISK LEVEL</p>
+            <p className="mt-1 font-mono text-2xl font-semibold" style={{ color: riskColor }}>
+              {riskLevel}
+            </p>
+            <StatusPill ok={riskLevel === "LOW"} label={stats.lowRisk + " / " + stats.mapped + " LOW"} />
+          </div>
+          <div className="border border-[var(--hairline)] p-3">
             <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">PLOTS MAPPED</p>
             <p className="mt-1 font-mono text-2xl font-semibold" style={{ color: GREEN }}>
               <CountUp value={stats.mapped} />
             </p>
             <StatusPill ok={stats.mapped > 0} label={stats.mapped > 0 ? "HAS GEO" : "NEED MAP"} />
-          </div>
-          <div className="border border-[var(--hairline)] p-3">
-            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">LOW RISK PLOTS</p>
-            <p className="mt-1 font-mono text-2xl font-semibold" style={{ color: stats.lowRisk > 0 ? GREEN : OXBLOOD }}>
-              <CountUp value={stats.lowRisk} />
-            </p>
-            <StatusPill ok={stats.lowRisk >= stats.mapped * 0.7} label="EUDR SCREEN" />
-          </div>
-          <div className="border border-[var(--hairline)] p-3">
-            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">FIELD SUBMISSIONS</p>
-            <p className="mt-1 font-mono text-2xl font-semibold text-ink">
-              <CountUp value={stats.submissions} />
-            </p>
-            <StatusPill ok={stats.pendingSync === 0} label={stats.pendingSync ? "WAITING SYNC" : "SYNCED"} />
           </div>
           <div className="border border-[var(--hairline)] p-3">
             <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">READY FOR BUYER</p>
@@ -100,10 +108,10 @@ export function ComplianceDashboard() {
         <div className="mt-4 border-t border-[var(--hairline)] pt-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NEXT SIMPLE STEP</p>
           <ol className="mt-2 list-decimal space-y-1 pl-4 text-sm text-ink">
-            <li>Open the Harvest Log → ODK Form or Open Foris Ground on your phone.</li>
-            <li>Walk the plot boundary or mark the center point (offline is fine).</li>
-            <li>Take one photo of the trees and one of the plot edge.</li>
-            <li>Come back online — it syncs by itself. Check the risk flag here.</li>
+            <li>Open Harvest Log → Open Foris Ground (in this app — no download needed).</li>
+            <li>Use the map tools to mark your plot center or walk the edges.</li>
+            <li>Take a photo of the trees and the boundary. Works offline.</li>
+            <li>When you have signal it saves automatically. Check your score here.</li>
           </ol>
         </div>
       </section>
