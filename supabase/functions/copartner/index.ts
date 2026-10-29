@@ -79,6 +79,7 @@ const SYSTEM: Anthropic.Beta.BetaTextBlockParam[] = [
 
 const BACKUP_NOTE = `\n\nYou are running on AUCTUM's backup model because the primary model is unavailable right now. You cannot search the web in this mode: say so when a question needs current prices, rules or news, and give the best answer from the knowledge bank, clearly dated.`;
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for the call signature
 function fallbackSystem(_cfg: FallbackConfig): string {
   return [PERSONA + BACKUP_NOTE, `<auctum_platform_guide>\n${PLATFORM_CORE}\n</auctum_platform_guide>`].join("\n\n");
 }
@@ -201,6 +202,7 @@ Deno.serve(async (req) => {
           ...(fallbackEligible ? { betas: ["server-side-fallback-2026-07-01"] } : {}),
           // refusal fallback and automatic caching of the growing conversation
           // deno-lint-ignore no-explicit-any
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           ...({ ...(fallbackEligible ? { fallbacks: "default" } : {}), cache_control: { type: "ephemeral" } } as any),
           output_config: { effort: deep ? DEEP_EFFORT : EFFORT },
           system: SYSTEM,

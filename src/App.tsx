@@ -1,3 +1,4 @@
+import NotFound from "@/pages/NotFound";
 import { useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
 import { captureRef } from "@/lib/referral";
@@ -47,16 +48,6 @@ function useLenis() {
       lenis.destroy();
     };
   }, []);
-}
-
-function Stub({ name }: { name: string }) {
-  return (
-    <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-4 px-4 py-24 text-center">
-      <p className="kicker">AUCTUM PLATFORM</p>
-      <hr className="rule w-24" />
-      <h1 className="statement text-5xl md:text-6xl text-ink">{name}</h1>
-    </div>
-  );
 }
 
 /** A ?ref= share link can land on any page; keep the code until it is claimed. */
@@ -109,8 +100,8 @@ export default function App() {
         <Route path="/scan/:lot" element={<Scan />} />
         {/* GS1 Digital Link — what the QR on a retail bag encodes */}
         <Route path="/01/*" element={<DigitalLink />} />
-        <Route path="/app/*" element={<RequireMember><Stub name="Page not found." /></RequireMember>} />
-        <Route path="*" element={<Stub name="Page not found." />} />
+        <Route path="/app/*" element={<RequireMember><NotFound /></RequireMember>} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
       <Copartner />
     </Layout>

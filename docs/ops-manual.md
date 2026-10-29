@@ -658,3 +658,7 @@ Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a 
 - `demo_hidden` on `profiles` must stay RESTRICTIVE (the migration asserts it); demo profiles are visible only to their own login and platform admins.
 - `space-documents` is a private bucket. Reads use signed URLs (`documentUrl()`, 5 minutes) and the `space_documents_read` policy: the uploader, or a reader `space_can_read` allows on the post that carries the document.
 - `ndvi_readings` is written by the `satellite-ndvi` Edge Function (service role) or the plot's owner; anon cannot write.
+
+## Lint status (2026-10-29)
+
+`npx eslint .` reports 128 errors (down from 153). What remains is two rule families that need component refactors, not mechanical fixes: `react-hooks/set-state-in-effect` (about 66: data loads that call setState inside useEffect) and `react-refresh/only-export-components` (59: files that export helpers next to components, which only affects hot reload in dev). Move helpers to `src/lib/` when you touch one of those files. The profiles row type lives in `src/lib/profile.ts`; use `Pick<ProfileRow, ...>` rather than redeclaring columns. Unknown paths render `src/pages/NotFound.tsx` with `robots: noindex`; the Worker still returns status 200 for them.

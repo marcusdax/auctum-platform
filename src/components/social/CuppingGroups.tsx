@@ -206,7 +206,7 @@ export function NewCuppingGroup({ accent, presetLot = null, startOpen = false, o
         if (preset) setF((x) => ({ ...x, lot: presetLot, name: x.name || `${preset.name} panel` }));
       }
     })();
-  }, [open, presetLot]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, presetLot]);  
   useEffect(() => {
     if (!open) return;
     const t = setTimeout(() => roasterSearch(roasterQ).then(setRoasters).catch(() => setRoasters([])), 200);

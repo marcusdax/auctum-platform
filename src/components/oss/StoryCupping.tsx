@@ -2,16 +2,20 @@
  * Cupping context for the story ledger.
  * Surfaces recent scored cups as story material.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
+type CuppingLogEntry = { sample?: string; total?: number; notes?: string; [k: string]: unknown };
 import { Cap } from "@/components/oss/kit";
 
 export function StoryCupping() {
-  const [logs, setLogs] = useState<any[]>([]);
-
-  useEffect(() => {
-    const raw = localStorage.getItem("cupping-log");
-    setLogs(raw ? JSON.parse(raw).slice(0, 3) : []);
-  }, []);
+  const [logs] = useState<CuppingLogEntry[]>(() => {
+    try {
+      const raw = localStorage.getItem("cupping-log");
+      return raw ? (JSON.parse(raw) as CuppingLogEntry[]).slice(0, 3) : [];
+    } catch {
+      return [];
+    }
+  });
 
   if (!logs.length) return null;
 
