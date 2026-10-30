@@ -137,3 +137,14 @@ test("the Patron pages carry no invented numbers or hype", () => {
     assert.ok(!/testimonial|\d+\+? (patrons|members|farms|lots)\b/i.test(s), `${file}: no invented counts`);
   }
 });
+
+test("on a Patron commission the Patron pays AUCTUM's fees and the cupper fee, not the roaster of record", () => {
+  const [patron, roaster] = [WHO_PAYS.find(([w]) => w === "The Patron")![1], WHO_PAYS.find(([w]) => w === "The roaster of record")![1]];
+  assert.match(patron, /1\.5% Ledger & Escrow Fee/);
+  assert.match(patron, /\$900 Design & Protocol Fee/);
+  assert.match(patron, /cupper fee/);
+  assert.match(roaster, /no AUCTUM fee/);
+  assert.doesNotMatch(WHO_PAYS.map(([, l]) => l).join(" "), /paid by the roaster of record|charges a Patron nothing/);
+  const quotes = readFileSync(new URL("../supabase/migrations/20261228000000_patron_quotes.sql", import.meta.url), "utf8");
+  assert.match(quotes, /payer text not null default 'patron' check \(payer = 'patron'\)/);
+});

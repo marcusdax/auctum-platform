@@ -21,7 +21,7 @@ export const NEW_FEATURES: NewFeature[] = [
   { id: "flavor-foundry", name: "Flavor Foundry", line: "Commission the lot itself: nine dials become a recipe version, and a written brief to the farms equipped to grow it.",
     doors: ["roaster", "farmer"], to: "/foundry", plan: "Market, every plan" },
   { id: "patron-access", name: "Patron access", line: "Commission a Foundry lot from a roaster you choose, or through the board, and follow it from the farm to the cup in a provenance dossier.",
-    doors: ["patron", "consumer", "roaster"], to: "/patron", plan: "By application; no plan", note: "No Patron rate and no membership fee; the roaster of record pays the existing Foundry fees. Funding is coming soon." },
+    doors: ["patron", "consumer", "roaster"], to: "/patron", plan: "By application; no plan", note: "No Patron rate and no membership fee; the Patron pays AUCTUM's fees and the cupper fee on each commission. Funding is coming soon." },
   { id: "community-compositions", name: "Community Compositions", line: "Recipes the network has composed, with menu recipe cards you can cup, brew and pour from.",
     doors: ["roaster", "shop", "consumer"], to: "/app/market?tab=community", plan: "Market, every plan" },
   { id: "artisan-import", name: "Artisan import & roaster export", line: "Drop an Artisan roast log in and it becomes a versioned recipe, curve and all. Send any version back out as an Artisan .alog or a Kaffelogic .kpro.",

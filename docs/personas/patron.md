@@ -1,7 +1,7 @@
 # Patron guide: commission the lot you would like to exist
 
 **Who this is for:** buyers who commission high-value Flavor Foundry lots.
-**What it costs:** nothing to AUCTUM. Access is by application and has no plan. The roaster of record pays the existing Foundry fees.
+**What it costs:** no rate and no membership fee. Access is by application and has no plan. On each commission the Patron pays AUCTUM's fees (1.5% Ledger & Escrow Fee, $900 Design & Protocol Fee) and the cupper fee; the roaster of record pays none of them.
 **Your colour on the platform:** antique gold.
 
 See [docs/patron.md](../patron.md) for how access works, who pays, and the operator notes. The customer guide is `AUCTUM-Guide-07-Patron` (`/guides/patron.pdf`).

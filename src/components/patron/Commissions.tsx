@@ -312,7 +312,7 @@ function RoasterView({ accent }: { accent: string }) {
     <section aria-label="Patron commissions">
       <h2 className="font-display text-3xl text-ink">Patron commissions</h2>
       <p className="mt-2 max-w-2xl text-sm text-slate">
-        A Patron commissions a lot from you, or posts it to the board. Take it and you become the roaster of record: you choose the protocol version and the farm, and the lot runs as any other lot request, on the same fees you already pay. The board does not show who the Patron is until you take the commission.
+        A Patron commissions a lot from you, or posts it to the board. Take it and you become the roaster of record: you choose the protocol version and the farm, and the lot runs as any other lot request, except that the Patron pays AUCTUM's fees and the cupper fee, not you. The board does not show who the Patron is until you take the commission.
       </p>
       <div className="mt-4"><WhoPays /></div>
       {rows == null ? <p className={`mt-4 ${mono} text-slate`}>READING PATRON COMMISSIONS…</p> : rows.length === 0 ? (
