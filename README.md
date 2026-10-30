@@ -38,7 +38,7 @@ AUCTUM connects the four parties in a coffee's life — **farmers → roasters/d
 | **Small-business management tools** | 26 operating tools — field capture, roast-profile versioning, intake QC, RFQs, price lists, group buying, POS, inventory, menu engineering, loyalty, CRM, email campaigns, QR provenance, schema.org SEO |
 | **Trust — the hub beneath both** | Five evidence badges per lot, hash-chained records, and an RFC 6962 transparency log whose proofs are verified in the visitor's browser |
 
-**Business model:** subscriptions for businesses plus a seller-paid marketplace fee on settled card trade (2.0%; founding members 1.25%). Flavor Foundry adds its own fees, paid by the roaster and the buyer (see Fees at a glance below). Farmers, consumers and Patrons are never charged. **Never advertising, never paid rank.**
+**Business model:** subscriptions for businesses plus a seller-paid marketplace fee on settled card trade (2.0%; founding members 1.25%). Flavor Foundry adds its own fees, paid by the roaster and the buyer, or by the Patron on a Patron commission (see Fees at a glance below). Farmers and consumers are never charged; Patrons pay no rate and no membership fee, but pay AUCTUM's fees and the cupper fee on each commission. **Never advertising, never paid rank.**
 
 ---
 
