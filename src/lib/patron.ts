@@ -8,7 +8,7 @@
  * record claims it, which creates the ordinary custom lot; from there the lot follows the same eight stages, the same
  * gates and the same fees as any other. There is no Patron rate and no membership fee, and funding stays off.
  */
-import { CUPPER_FEE_USD, DESIGN_FEE_CREDITABLE_PCT, DESIGN_FEE_USD, ESCROW_FEE_PCT, LOT_STAGES, MOQ_KG, PANEL_MIN, MAX_KG, PLATFORM_SHARE_PCT, STAGE_LABEL, type AnyStage, type LotTier } from "./lotRequests.ts";
+import { CUPPER_FEE_USD, DESIGN_FEE_USD, ESCROW_FEE_PCT, LOT_STAGES, MOQ_KG, PANEL_MIN, MAX_KG, PLATFORM_SHARE_PCT, STAGE_LABEL, type AnyStage, type LotTier } from "./lotRequests.ts";
 
 export const PATRON_SCALES = [
   ["first_lot", "A first lot"],
@@ -147,11 +147,11 @@ export const COMMISSION_STATUS_LABEL: Record<CommissionStatus, string> = {
   declined: "DECLINED",
 };
 
-/** Who pays what when a Patron commissions. No rate here is new: each is the existing Foundry term, paid by the roaster of record. */
+/** Who pays what when a Patron commissions (decided by Marcus): the PATRON pays AUCTUM's fees and the cupper fee, not the roaster of record. Mirrors patron_commission_quotes (payer = 'patron') in 20261228000000_patron_quotes.sql. */
 export const WHO_PAYS: [string, string][] = [
-  ["The Patron", "No rate and no membership fee. Access is by approval and AUCTUM charges a Patron nothing. Any price for the coffee or the work is agreed with the roaster directly."],
-  ["The roaster of record", `The existing Foundry upfront quote, unchanged: the Farmer OSP (paid to the farmer first, in full), the $${DESIGN_FEE_USD} Design & Protocol Fee (${DESIGN_FEE_CREDITABLE_PCT}% later creditable), a ${ESCROW_FEE_PCT}% Ledger & Escrow Fee on the OSP, and the cupper fee ($${CUPPER_FEE_USD.SEMI}, or $${CUPPER_FEE_USD["DE NOVO"]} for a De Novo panel).`],
-  ["AUCTUM", `Keeps ${PLATFORM_SHARE_PCT}% of the cupper fee for scheduling and the record. Funding is coming soon.`],
+  ["The Patron", `No rate and no membership fee. The Patron pays the commission quote: the Farmer OSP (paid to the farmer first, in full), a ${ESCROW_FEE_PCT}% Ledger & Escrow Fee on the OSP, the $${DESIGN_FEE_USD} Design & Protocol Fee (no credit on a Patron commission), the cupper fee ($${CUPPER_FEE_USD.SEMI}, or $${CUPPER_FEE_USD["DE NOVO"]} for a De Novo panel), and the roaster's own commission fee.`],
+  ["The roaster of record", "Pays no AUCTUM fee on a Patron commission. It sets and quotes its own commission fee, and AUCTUM takes nothing from it."],
+  ["AUCTUM", `Keeps the Ledger & Escrow Fee, the Design & Protocol Fee and ${PLATFORM_SHARE_PCT}% of the cupper fee. Funding is coming soon, so nothing is charged yet.`],
 ];
 
 export function patronError(e: { message?: string; code?: string } | null | undefined): string {

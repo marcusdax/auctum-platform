@@ -89,7 +89,7 @@ export default function Patron() {
       <section className="border-b border-[var(--hairline)] py-16 md:py-24" aria-labelledby="pa-pays">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
           <p className={kicker}>Fees</p>
-          <h2 id="pa-pays" className="statement mt-2 text-4xl md:text-5xl">A Patron pays no rate and no membership fee.</h2>
+          <h2 id="pa-pays" className="statement mt-2 text-4xl md:text-5xl">No rate, no membership fee. The Patron pays the lot's fees.</h2>
           <div className="mt-6 max-w-3xl"><WhoPays /></div>
           <p className="mt-4 max-w-[70ch] border-l-2 border-oxblood pl-4 text-[15px] text-ink"><b>Funding is coming soon.</b> Today a commission records the lot, its stages and its fees. No money moves through AUCTUM.</p>
         </div>
