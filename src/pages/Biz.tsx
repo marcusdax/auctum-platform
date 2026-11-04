@@ -1,7 +1,7 @@
 /**
  * FOLIO 07 — THE DESK. `/app/biz`
  * The signature screen: the Inheritance Layer stacked above native tools,
- * the full locked tool registry (6/8/12), order-pipeline drawer,
+ * the full locked tool registry (16/10/14), order-pipeline drawer,
  * margin-dashboard full canvas, and the Expand Tier path.
  * Consumers never see this page.
  */

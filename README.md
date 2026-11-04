@@ -35,7 +35,7 @@ AUCTUM connects the four parties in a coffee's life — **farmers → roasters/d
 | Pillar | What it gives members |
 |---|---|
 | **Social & professional community** | Public profiles "with receipts", a feed of harvest logs, cuppings and roaster-to-shelf stories, spaces per farm/roaster/circle, free education with certificates |
-| **Small-business management tools** | 26 operating tools — field capture, roast-profile versioning, intake QC, RFQs, price lists, group buying, POS, inventory, menu engineering, loyalty, CRM, email campaigns, QR provenance, schema.org SEO |
+| **Small-business management tools** | 41 operating tools — field capture, roast-profile versioning, intake QC, RFQs, price lists, group buying, POS, inventory, menu engineering, loyalty, CRM, email campaigns, QR provenance, schema.org SEO |
 | **Trust — the hub beneath both** | Five evidence badges per lot, hash-chained records, and an RFC 6962 transparency log whose proofs are verified in the visitor's browser |
 
 **Business model:** subscriptions for businesses plus a seller-paid marketplace fee on settled card trade (2.0%; founding members 1.25%). Flavor Foundry adds its own fees, paid by the roaster and the buyer, or by the Patron on a Patron commission (see Fees at a glance below). Farmers and consumers are never charged; Patrons pay no rate and no membership fee, but pay AUCTUM's fees and the cupper fee on each commission. **Never advertising, never paid rank.**
@@ -49,8 +49,8 @@ Each tier **inherits** the tools of the tiers upstream of it (read-only, shown a
 | Persona | Colour | Promise | Native tools | Inherits |
 |---|---|---|---|---|
 | **Farmer** | green `#4a8b3a` | Grow more, sell higher, learn free | 6 | — |
-| **Roaster / Distiller** | teal `#1f7a7a` | Source with proof, roast with confidence, sell with story | 8 | 6 farmer tools |
-| **Shop / Bar** | navy `#1a3a6b` | Buy verified, tell the story, keep the margin | 12 | 6 farmer + 8 roaster tools |
+| **Roaster / Distiller** | teal `#1f7a7a` | Source with proof, roast with confidence, sell with story | 10 (11 on Business) | 16 farmer tools |
+| **Shop / Bar** | navy `#1a3a6b` | Buy verified, tell the story, keep the margin | 14 | 16 farmer + 10 roaster tools |
 | **Consumer** | purple `#5b3a8b` | Know where it came from, who made it, that it's real | — (transparency, not tools) | Trust only |
 
 **Which persona you see (Phase 1):** your persona comes from your account (`accounts.persona_tier`). In-app links carry no `?tier=`, and `?tier=` is ignored for members. Only platform admins get a persona switcher, labelled **VIEW AS (ADMIN)**. Signed-out visitors don't pick a persona: they get read-only previews of Market, Learn and Map, and every tool shows the members-only gate. The rule lives in `src/lib/persona.ts` (`resolvePersona`), and a single `usePersona()` hook uses it.
@@ -81,20 +81,27 @@ Other public pages: `/` (home), `/doors` (persona doors), `/pricing`, `/app/map`
 
 ## Tool registry
 
-The registry is **9 / 11 / 14**: the original 6 / 8 / 12 plus the business suite (products, orders and invoices, CRM and customer email for every persona). Open-source functionality lives *inside* the tool it strengthens as sub-tabs.
+The registry is **16 / 10 / 14 — 41 tools** (Roaster Business adds the License Compliance register, so 11 roaster tools on that plan), matching `src/lib/plans.ts`. It includes the business suite (products, orders and invoices, CRM and customer email for every persona). **Cupper Pro Circle** and **Marketing Studio** are free on every plan. Open-source functionality lives *inside* the tool it strengthens as sub-tabs.
 
 ### Farmer
 | Tool (slug) | Sub-tabs |
 |---|---|
 | Agronomy Scorecard (`agronomy-scorecard`) | Plot quality scores |
 | Price Benchmark (`price-benchmark`) | Benchmarks vs. the $3.00/lb floor |
-| Income Floor Tracker (`income-guarantee-tracker`) | Payouts by kind, five-pillar floor, record advance |
+| Income Guarantee Tracker (`income-guarantee-tracker`) | Payouts by kind, five-pillar floor, record advance |
 | Harvest Log (`harvest-log`) | Quick Capture · **ODK Form** · **Farm Records** |
 | Plot Map (`plot-map`) | Plots & Scores · **GeoJSON** |
 | Learning Catalog (`learn-catalog`) | Catalog (the Learn curriculum, enrolment via the server) · **Offline Packs** · **Channels** · **Cohorts** |
 | Products & Listings (`farm-products`) | Cherry, parchment and green lots for sale — photos, price, stock; coffee goes live only on a verified lot |
 | Orders & Invoices (`farm-orders`) | Buyer orders, status steps with customer emails, numbered invoices, offline payments |
 | Buyers CRM (`buyers-crm`) | Buyers · **Buyer updates (email)** — 500 marketing emails a month free |
+| Fermentation Lab (`fermentation-lab`) | Field Manual processes step by step — readings and photos to the ledger and feed |
+| Crop Health (`crop-health`) | Photograph a leaf — AI flags rust, leaf miner and other disease, with severity |
+| Field Intelligence (`field-intelligence`) | Live 7-day weather, growing-degree days, soil profile and a satellite vegetation reading, by plot |
+| Farm Activities (`farm-management`) | Plan field work; organic-certification readiness checklist |
+| Sensor Readings (`sensor-monitor`) | Soil and weather readings from the field, with low/high flags |
+| Export Readiness (`eudr-compliance`) | Your plots' export-record status — a downloadable record |
+| Marketing Studio (`marketing-studio`) | Farm-gate signs and posters with your logo, colors and a scannable link (free on every plan) |
 
 ### Roaster / Distiller
 | Tool (slug) | Sub-tabs |
@@ -105,7 +112,7 @@ The registry is **9 / 11 / 14**: the original 6 / 8 / 12 plus the business suite
 | Counterparty Score (`counterparty-score`) | Evidence-weighted supplier scores |
 | Order Pipeline (`order-pipeline`) | Pipeline · **RFQ** |
 | Cooperative Purchase (`cooperative-purchase`) | Group Buys · **Order Cycles** |
-| License Compliance (`compliance-license`) | Licence register with expiry countdowns (distillers) |
+| License Compliance (`compliance-license`) | Licence register with expiry countdowns (distillers) — Roaster Business |
 | Marketing Composer (`marketing-composer`) | Branded posts tied to the ledger |
 | Customer Feed (`roaster-customer-feed`) | **CRM** · **Email campaigns** · **Automations** (Business) · Posts |
 | Sales Orders & Invoices (`sales-orders`) | Wholesale and retail orders, fulfilment, invoices, payments |

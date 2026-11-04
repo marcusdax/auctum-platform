@@ -59,10 +59,10 @@ Set the status to **Pending (planned)** for future work and press **Mark done** 
 - **GeoJSON → Export GeoJSON** downloads all plots as a standard map file.
 - **GeoJSON → Add plot**: paste a Point or Polygon from any GPS app, name it, add variety and altitude, press **Add plot**. For a polygon the platform calculates the centre and the **area in hectares**. Coordinates must be `[longitude, latitude]`.
 
-### 2.3 Know your price — Price Benchmark and Income Floor Tracker
+### 2.3 Know your price — Price Benchmark and Income Guarantee Tracker
 
 - **Price Benchmark** compares origins and grades against the **$3.00/lb floor** line.
-- **Income Floor Tracker** shows what you have been paid this year by kind (floor, share, tips, advances), the five pillars that make up the floor, and lets you **record an advance**.
+- **Income Guarantee Tracker** shows what you have been paid this year by kind (floor, share, tips, advances), the five pillars that make up the floor, and lets you **record an advance**.
 
 How you are paid:
 
