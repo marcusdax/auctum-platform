@@ -4,7 +4,7 @@
  * Reads live rows from the Supabase project (via the shared client) and
  * degrades gracefully to locked fallback constants. The scaffold's bundled
  * fallback registry predates the locked biz.md tool registry, so the locked
- * 6/8/12 registry lives here and live rows are merged onto it by slug.
+ * 16/10/14 registry (41 tools; 11 roaster on Business) lives here and live rows are merged onto it by slug.
  */
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";

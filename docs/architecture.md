@@ -8,7 +8,7 @@ A single-page React application served as static files. All data access goes fro
 ┌──────────────────────────── Browser ────────────────────────────┐
 │ React SPA (react-router)                                        │
 │   pages/*  ── marketing doors, Trust, App primitives, /p, /scan │
-│   components/primitives/*  ── Biz tools (locked 6/8/12 registry)│
+│   components/primitives/*  ── Biz tools (16/10/14 registry)      │
 │   components/oss/*  ── OSS-pattern modules (tool sub-tabs)       │
 │                                                                 │
 │   lib/supabase.ts  ── client + live→UI adapters + fallbacks     │
