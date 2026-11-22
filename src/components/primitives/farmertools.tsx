@@ -44,6 +44,7 @@ import CameraCapture from "@/components/camera/CameraCapture";
 import { fetchWeather, fetchSoilProfile, fetchNdviCached, runNdviCheck, ndviLabel, type WeatherResult, type SoilProfile, type NdviReading } from "@/lib/fieldIntelligence";
 
 import { FermentationLab } from "@/components/foundry/FermentationLab";
+import { LotProvenanceShareTool } from "@/components/biz/LotProvenanceShare";
 
 const GREEN = "var(--c-farmer)";
 const FLOOR = FARMER_ECONOMICS.floorPerLb;
@@ -1617,4 +1618,5 @@ export const FARMER_TOOLS: Record<string, FC> = {
   "sensor-monitor": SensorMonitorTool,
   "eudr-compliance": ExportReadinessTool,
   "learn-catalog": LearnCatalogTool,
+  "lot-provenance-share": LotProvenanceShareTool,
 };

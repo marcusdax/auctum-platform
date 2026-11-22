@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReferralClaim from "@/components/ReferralClaim";
 import { LotPlots } from "@/components/oss/PlotMap";
+import { LotJourneyTimeline } from "@/components/biz/LotProvenanceShare";
 import { AnimatePresence, motion } from "framer-motion";
 import GhostButton from "@/components/GhostButton";
 import HashChainBlock from "@/components/HashChainBlock";
@@ -805,6 +806,7 @@ export default function ScanPage() {
       <ProvenanceSection lot={lot} />
       <PeopleSection lot={lot} badges={orderedBadges} />
       <LotPlots lotId={lot.id} />
+      <LotJourneyTimeline lotId={lot.id} />
       <CuppingResultsSection lot={lot} />
       <CupLotSection lot={lot} />
       <TipSection lot={lot} />

@@ -58,11 +58,12 @@ export const FARMER_TOOLS = tools(
   "farm-management",
   "sensor-monitor",
   "eudr-compliance",
-  "marketing-studio"
+  "marketing-studio",
+  "lot-provenance-share"
 );
 /** Free for farmers only (has_feature scopes free non-tool features to the plan's persona). Marketing email capped at 500/month on unpaid plans. */
 export const FARMER_BIZ_FEATURES = ["biz:crm", "biz:orders", "biz:products", "biz:campaigns"];
-const ROASTER_PRO_TOOLS = tools("lot-verify", "recipe-versioning", "menu-builder", "counterparty-score", "order-pipeline", "cooperative-purchase", "marketing-composer", "roaster-customer-feed", "sales-orders", "roaster-products");
+const ROASTER_PRO_TOOLS = tools("lot-verify", "recipe-versioning", "menu-builder", "counterparty-score", "order-pipeline", "cooperative-purchase", "marketing-composer", "roaster-customer-feed", "sales-orders", "roaster-products", "eudr-supplier-check", "eudr-dds-import", "blend-eudr-validator");
 const ROASTER_PRO_BIZ = ["biz:crm", "biz:orders", "biz:products"];
 const SHOP_TOOLS = tools(
   "menu-engineering",

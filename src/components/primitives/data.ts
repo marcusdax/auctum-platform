@@ -70,6 +70,7 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "sensor-monitor", name: "Sensor Readings", desc: "Soil and weather readings from the field, with simple low/high flags.", ownerTier: "farmer", tag: "NEW" },
     { slug: "eudr-compliance", name: "Export Readiness", desc: "Your plots' export-record status — a downloadable record, no jargon.", ownerTier: "farmer", tag: "NEW" },
     { slug: "marketing-studio", name: "Marketing Studio", desc: "Farm-gate signs and posters with your logo, colors and a scannable link.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "lot-provenance-share", name: "Lot Journey Record", desc: "Share your lot's story — every step from harvest to buyer, with a proof link.", ownerTier: "farmer", tag: "NEW" },
   ],
   roaster: [
     { slug: "lot-verify", name: "Lot Verify", desc: "Badge evidence viewer.", ownerTier: "roaster" },
@@ -85,6 +86,9 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "roaster-products", name: "Products & Storefront", desc: "Your coffees and merch, for sale.", ownerTier: "roaster", tag: "NEW" },
     { slug: "roaster-circle", name: "Cupper Pro Circle", desc: "Your roastery's cupping circle — share link, members, staff, referral credit.", ownerTier: "roaster", tag: "NEW" },
     { slug: "marketing-studio", name: "Marketing Studio", desc: "Lot cards and posters with your logo, colors and a scannable link.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "eudr-supplier-check", name: "Supplier Attestation", desc: "Per-supplier EUDR attestation status — pending check until a reviewer confirms ≥2 datasets.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "eudr-dds-import", name: "DDS Wizard", desc: "5-step Due Diligence Statement + TRACES-NT submission for EU imports.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "blend-eudr-validator", name: "Blend Attestation Check", desc: "Check each component lot's attestation status before export — blocks unchecked blends.", ownerTier: "roaster", tag: "NEW" },
   ],
   shop: [
     { slug: "menu-engineering", name: "Menu Engineering", desc: "Margin per SKU, engineered.", ownerTier: "shop" },

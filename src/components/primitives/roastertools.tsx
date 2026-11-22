@@ -30,6 +30,10 @@ import {
   LocalOnlyNote,
 } from "@/components/primitives/biztools";
 
+import { EudrSupplierCheckTool } from "@/components/biz/EudrSupplierCheck";
+import { EudrDdsImportTool } from "@/components/biz/EudrDdsImport";
+import { BlendEudrValidatorTool } from "@/components/biz/BlendEudrValidator";
+
 const ACCENT = "var(--c-roaster)";
 
 type ToolProps = { accent?: string };
@@ -1191,4 +1195,7 @@ export const ROASTER_TOOLS: Record<string, FC> = {
   "counterparty-score": CounterpartyScoreTool,
   "cooperative-purchase": CooperativePurchaseTool,
   "marketing-composer": MarketingComposerTool,
+  "eudr-supplier-check": EudrSupplierCheckTool,
+  "eudr-dds-import": EudrDdsImportTool,
+  "blend-eudr-validator": BlendEudrValidatorTool,
 };
