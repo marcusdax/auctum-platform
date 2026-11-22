@@ -41,6 +41,7 @@ import { useAuth } from "@/lib/auth";
 import { cheapestPlanFor, fmtPlanPrice, paidPlansFor, planByCode } from "@/lib/plans";
 import Paywall, { DemoBanner } from "@/components/billing/Paywall";
 import { ComplianceDashboard } from "@/components/farmer/ComplianceDashboard";
+import { EUDRComplianceCenter } from "@/components/shared/EUDRComplianceCenter";
 
 /* Every expansion tool resolves here — a slug with no entry renders blank,
    so the registry must cover all persona tool slugs. */
@@ -504,7 +505,22 @@ export default function Biz() {
           </header>
 
           {/* S7 — compliance + business metrics dashboard, above the tool grid */}
-          {tier === "farmer" && <ComplianceDashboard />}
+          {tier === "farmer" && (
+            <ComplianceDashboard
+              onOpenSlug={(slug) => {
+                const t = nativeTools.find((x) => x.slug === slug);
+                if (t) handleOpenTool(t);
+              }}
+            />
+          )}
+          <EUDRComplianceCenter
+            tier={tier}
+            accent={TIER_COLOR[tier]}
+            onOpenSlug={(slug) => {
+              const t = nativeTools.find((x) => x.slug === slug);
+              if (t) handleOpenTool(t);
+            }}
+          />
 
           {/* S2 — the Inheritance Layer: serial position, above native tools */}
           <section className="mt-10" aria-label="Inheritance layer">

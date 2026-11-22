@@ -33,6 +33,9 @@ import {
 import { EudrSupplierCheckTool } from "@/components/biz/EudrSupplierCheck";
 import { EudrDdsImportTool } from "@/components/biz/EudrDdsImport";
 import { BlendEudrValidatorTool } from "@/components/biz/BlendEudrValidator";
+import { ProcurementAdvisorTool } from "@/components/biz/ProcurementAdvisor";
+import { RoastCostCalculatorTool } from "@/components/biz/RoastCostCalculator";
+import { MarketIntelligenceTool } from "@/components/biz/MarketIntelligence";
 
 const ACCENT = "var(--c-roaster)";
 
@@ -1198,4 +1201,7 @@ export const ROASTER_TOOLS: Record<string, FC> = {
   "eudr-supplier-check": EudrSupplierCheckTool,
   "eudr-dds-import": EudrDdsImportTool,
   "blend-eudr-validator": BlendEudrValidatorTool,
+  "procurement-advisor": ProcurementAdvisorTool,
+  "roast-cost-calculator": RoastCostCalculatorTool,
+  "market-intelligence": MarketIntelligenceTool,
 };

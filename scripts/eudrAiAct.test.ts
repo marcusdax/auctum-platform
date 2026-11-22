@@ -6,7 +6,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   blocksEudrExport,
+  buildMerkleProofCard,
+  computeLocalAnomaly,
   computeProvenanceHash,
+  computeRoastCogs,
+  computeShapleySplit,
   evaluateBlendExport,
   validatePlotCoordinates,
 } from "../src/lib/eudr.ts";
@@ -103,3 +107,81 @@ test("SQL migration 20261237000000_eudr_ai_act_tables enforces RLS, RISK_REVIEWE
   assert.equal(/references\s+orgs\s*\(/i.test(sql), false, "must use account_id / tenant_stamp, not nonexistent orgs table");
   assert.equal(/for update.*on public\.ai_audit_receipts/i.test(sql), false, "ai_audit_receipts must remain append-only");
 });
+
+test("Phase 3 Roast COGS calculator computes yield, roasted cost, and margins accurately", () => {
+  const r = computeRoastCogs({
+    greenCostPerKg: 10,
+    roastLossPct: 20,
+    batchGreenKg: 10,
+    energyPerBatchUsd: 4,
+    laborPerBatchUsd: 12,
+    packagingPerKgUsd: 2,
+    wholesalePricePerKg: 25,
+    retailPricePerKg: 40,
+  });
+  assert.equal(r.roastedYieldKg, 8);
+  assert.equal(r.greenCostPerRoastedKg, 12.5);
+  assert.equal(r.overheadPerRoastedKg, 4);
+  assert.equal(r.totalCostPerRoastedKg, 16.5);
+  assert.equal(r.wholesaleMarginPct, 34);
+  assert.equal(r.retailMarginPct, 58.8);
+});
+
+test("Phase 4 NADE local anomaly fallback flags clear outliers and clears in-band readings", () => {
+  const normal = computeLocalAnomaly([24.2, 24.5, 24.8, 24.4, 24.6], 24.5, 0.65);
+  assert.equal(normal.isAnomalous, false);
+  const outlier = computeLocalAnomaly([24.2, 24.5, 24.8, 24.4, 24.6], 32.0, 0.65);
+  assert.equal(outlier.isAnomalous, true);
+  assert.ok(outlier.anomalyScore >= 0.65);
+});
+
+test("Phase 4 DTA Shapley premium split normalizes weights and sums to the pool", () => {
+  const split = computeShapleySplit(1000, [
+    { role: "Farm", weight: 50 },
+    { role: "Mill", weight: 30 },
+    { role: "QC", weight: 20 },
+  ]);
+  assert.deepEqual(
+    split.map((s) => s.payoutUsd),
+    [500, 300, 200],
+  );
+  assert.deepEqual(
+    split.map((s) => s.sharePct),
+    [50, 30, 20],
+  );
+});
+
+test("Phase 1b Merkle proof card builder computes deterministic root", async () => {
+  const a = await buildMerkleProofCard("farmer:plots", [{ id: "p1" }, { id: "p2" }]);
+  const b = await buildMerkleProofCard("farmer:plots", [{ id: "p1" }, { id: "p2" }]);
+  assert.equal(a.merkleRoot, b.merkleRoot);
+  assert.equal(a.leafHashes.length, 2);
+});
+
+test("Phase 2-4 roaster and shop tools are wired across data.ts, tool registries, plans.ts, and extensions.tsx", () => {
+  const dataSrc = readFileSync(new URL("../src/components/primitives/data.ts", import.meta.url), "utf8");
+  const roasterSrc = readFileSync(new URL("../src/components/primitives/roastertools.tsx", import.meta.url), "utf8");
+  const shopSrc = readFileSync(new URL("../src/components/primitives/shoptools.tsx", import.meta.url), "utf8");
+  const extSrc = readFileSync(new URL("../src/components/oss/extensions.tsx", import.meta.url), "utf8");
+  const bizSrc = readFileSync(new URL("../src/pages/Biz.tsx", import.meta.url), "utf8");
+
+  const roasterPro = planByCode("roaster_pro")!;
+  for (const slug of ["procurement-advisor", "roast-cost-calculator", "market-intelligence"]) {
+    assert.ok(dataSrc.includes(`"${slug}"`), `${slug} in data.ts`);
+    assert.ok(roasterSrc.includes(`"${slug}"`), `${slug} in roastertools.tsx`);
+    assert.ok(roasterPro.features.includes(`tool:${slug}`), `${slug} in roaster_pro`);
+  }
+
+  const shopPro = planByCode("shop_pro")!;
+  for (const slug of ["eudr-transparency-badge", "procurement-eudr-status", "ai-menu-copy", "customer-insights"]) {
+    assert.ok(dataSrc.includes(`"${slug}"`), `${slug} in data.ts`);
+    assert.ok(shopSrc.includes(`"${slug}"`), `${slug} in shoptools.tsx`);
+    assert.ok(shopPro.features.includes(`tool:${slug}`), `${slug} in shop_pro`);
+  }
+
+  for (const extSlug of ["price-benchmark", "income-guarantee-tracker", "sensor-monitor", "field-intelligence", "margin-dashboard", "counterparty-score", "marketing-composer"]) {
+    assert.ok(extSrc.includes(`"${extSlug}"`), `${extSlug} wired in extensions.tsx`);
+  }
+  assert.ok(bizSrc.includes("<EUDRComplianceCenter"), "EUDRComplianceCenter mounted in Biz.tsx");
+});
+

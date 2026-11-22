@@ -63,7 +63,7 @@ export const FARMER_TOOLS = tools(
 );
 /** Free for farmers only (has_feature scopes free non-tool features to the plan's persona). Marketing email capped at 500/month on unpaid plans. */
 export const FARMER_BIZ_FEATURES = ["biz:crm", "biz:orders", "biz:products", "biz:campaigns"];
-const ROASTER_PRO_TOOLS = tools("lot-verify", "recipe-versioning", "menu-builder", "counterparty-score", "order-pipeline", "cooperative-purchase", "marketing-composer", "roaster-customer-feed", "sales-orders", "roaster-products", "eudr-supplier-check", "eudr-dds-import", "blend-eudr-validator");
+const ROASTER_PRO_TOOLS = tools("lot-verify", "recipe-versioning", "menu-builder", "counterparty-score", "order-pipeline", "cooperative-purchase", "marketing-composer", "roaster-customer-feed", "sales-orders", "roaster-products", "eudr-supplier-check", "eudr-dds-import", "blend-eudr-validator", "procurement-advisor", "roast-cost-calculator", "market-intelligence");
 const ROASTER_PRO_BIZ = ["biz:crm", "biz:orders", "biz:products"];
 const SHOP_TOOLS = tools(
   "menu-engineering",
@@ -79,7 +79,11 @@ const SHOP_TOOLS = tools(
   "schema-export",
   "procurement-ledger",
   "online-store",
-  "vendors"
+  "vendors",
+  "eudr-transparency-badge",
+  "procurement-eudr-status",
+  "ai-menu-copy",
+  "customer-insights"
 );
 
 /** Shop Business adds the marketing-automation layer inside Customer Feed. */

@@ -172,3 +172,130 @@ export function validatePlotCoordinates(raw: string): PlotValidationResult {
     error: 'Expected [{"lat":8.12,"lon":38.45}] or a GeoJSON Point/Polygon.',
   };
 }
+
+/* ─── Phase 3: Roast Cost (COGS) Calculator ─────────────────────────────────── */
+
+export interface RoastCogsInput {
+  greenCostPerKg: number;
+  roastLossPct: number;
+  batchGreenKg: number;
+  energyPerBatchUsd: number;
+  laborPerBatchUsd: number;
+  packagingPerKgUsd: number;
+  wholesalePricePerKg: number;
+  retailPricePerKg: number;
+}
+
+export interface RoastCogsResult {
+  roastedYieldKg: number;
+  greenCostPerRoastedKg: number;
+  overheadPerRoastedKg: number;
+  totalCostPerRoastedKg: number;
+  totalCostPerRoastedLb: number;
+  wholesaleMarginPct: number;
+  retailMarginPct: number;
+}
+
+export function computeRoastCogs(input: RoastCogsInput): RoastCogsResult {
+  const loss = Math.min(45, Math.max(0, input.roastLossPct));
+  const yieldFactor = Math.max(0.1, 1 - loss / 100);
+  const batchGreen = Math.max(0.1, input.batchGreenKg);
+  const roastedYieldKg = batchGreen * yieldFactor;
+  const greenCostPerRoastedKg = input.greenCostPerKg / yieldFactor;
+  const overheadPerRoastedKg =
+    (input.energyPerBatchUsd + input.laborPerBatchUsd) / roastedYieldKg + input.packagingPerKgUsd;
+  const totalCostPerRoastedKg = greenCostPerRoastedKg + overheadPerRoastedKg;
+  const totalCostPerRoastedLb = totalCostPerRoastedKg / 2.20462;
+  const wholesaleMarginPct =
+    input.wholesalePricePerKg > 0
+      ? ((input.wholesalePricePerKg - totalCostPerRoastedKg) / input.wholesalePricePerKg) * 100
+      : 0;
+  const retailMarginPct =
+    input.retailPricePerKg > 0
+      ? ((input.retailPricePerKg - totalCostPerRoastedKg) / input.retailPricePerKg) * 100
+      : 0;
+  return {
+    roastedYieldKg: Math.round(roastedYieldKg * 100) / 100,
+    greenCostPerRoastedKg: Math.round(greenCostPerRoastedKg * 100) / 100,
+    overheadPerRoastedKg: Math.round(overheadPerRoastedKg * 100) / 100,
+    totalCostPerRoastedKg: Math.round(totalCostPerRoastedKg * 100) / 100,
+    totalCostPerRoastedLb: Math.round(totalCostPerRoastedLb * 100) / 100,
+    wholesaleMarginPct: Math.round(wholesaleMarginPct * 10) / 10,
+    retailMarginPct: Math.round(retailMarginPct * 10) / 10,
+  };
+}
+
+/* ─── Phase 4: Local NADE Fallback (z-score anomaly score in [0, 1]) ───────── */
+
+export function computeLocalAnomaly(
+  values: number[],
+  current: number,
+  threshold = 0.65,
+): { anomalyScore: number; isAnomalous: boolean; zScore: number } {
+  if (values.length < 2) {
+    return { anomalyScore: 0, isAnomalous: false, zScore: 0 };
+  }
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
+  const std = Math.sqrt(variance);
+  if (std < 1e-6) {
+    const diff = Math.abs(current - mean) > 1e-6 ? 1 : 0;
+    return { anomalyScore: diff, isAnomalous: diff >= threshold, zScore: diff ? 9.9 : 0 };
+  }
+  const z = Math.abs(current - mean) / std;
+  const score = Math.min(1, Math.round((1 - Math.exp(-z / 2.2)) * 1000) / 1000);
+  return { anomalyScore: score, isAnomalous: score >= threshold, zScore: Math.round(z * 100) / 100 };
+}
+
+/* ─── Phase 4: DTA Shapley-Style Cooperative Premium Split ─────────────────── */
+
+export interface PremiumContributor {
+  role: string;
+  weight: number;
+}
+
+export function computeShapleySplit(
+  premiumPoolUsd: number,
+  contributors: PremiumContributor[],
+): Array<{ role: string; sharePct: number; payoutUsd: number }> {
+  const totalWeight = contributors.reduce((sum, c) => sum + Math.max(0, c.weight), 0);
+  if (totalWeight <= 0 || premiumPoolUsd <= 0) {
+    return contributors.map((c) => ({ role: c.role, sharePct: 0, payoutUsd: 0 }));
+  }
+  return contributors.map((c) => {
+    const frac = Math.max(0, c.weight) / totalWeight;
+    return {
+      role: c.role,
+      sharePct: Math.round(frac * 1000) / 10,
+      payoutUsd: Math.round(premiumPoolUsd * frac * 100) / 100,
+    };
+  });
+}
+
+/* ─── Phase 1b: Merkle Proof Card Builder ──────────────────────────────────── */
+
+export async function buildMerkleProofCard(
+  subject: string,
+  items: Array<Record<string, unknown>>,
+): Promise<{ schema: string; subject: string; generatedAt: string; leafHashes: string[]; merkleRoot: string; count: number }> {
+  const leafHashes = await Promise.all(items.map((it) => sha256Hex(JSON.stringify(it))));
+  let level = leafHashes.length > 0 ? [...leafHashes] : [await sha256Hex(`${subject}:empty`)];
+  while (level.length > 1) {
+    const next: string[] = [];
+    for (let i = 0; i < level.length; i += 2) {
+      const left = level[i];
+      const right = level[i + 1] ?? left;
+      next.push(await sha256Hex(`${left}:${right}`));
+    }
+    level = next;
+  }
+  return {
+    schema: "auctum.merkle.proof-card.v1",
+    subject,
+    generatedAt: new Date().toISOString(),
+    leafHashes,
+    merkleRoot: level[0],
+    count: items.length,
+  };
+}
+
