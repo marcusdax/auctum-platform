@@ -67,6 +67,30 @@ export const MarketIntelligenceTool: FC = () => {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-1.5">
+        {[
+          "Harvest outlook, differential pressure, and EUDR readiness bottlenecks",
+          "Weather & drought risks affecting next-quarter parchment supply",
+          "Forward-contract timing and farmgate floor protection strategy",
+        ].map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            disabled={kdense.streaming}
+            onClick={() => {
+              setFocus(preset);
+              void kdense.send(
+                `Synthesize a concise weekly origin market intelligence brief for ${origin}. Focus: ${preset}. Include differential context, weather/harvest risk factors, and practical buying-window guidance. Never fabricate specific spot prices if live quotes are unavailable.`,
+                { origin, focus: preset },
+              );
+            }}
+            className="border border-[var(--hairline)] px-2 py-1 text-left text-[9px] text-slate hover:border-ink hover:text-ink disabled:opacity-40"
+          >
+            {preset}
+          </button>
+        ))}
+      </div>
+
       <div className="flex gap-2">
         <button
           type="button"
@@ -90,7 +114,7 @@ export const MarketIntelligenceTool: FC = () => {
 
       {kdense.error && (
         <div className="border border-[var(--hairline)] p-3 text-[9px] text-slate">
-          K-Dense market intelligence endpoint is not switched on yet ({kdense.error}). Configure KDENSE_AGUI_ENDPOINT on kdense-proxy to stream live briefs.
+          AI market intelligence endpoint is not switched on yet ({kdense.error}). Add GEMINI_API_KEY or KDENSE_AGUI_ENDPOINT in Settings → Platform Keys.
         </div>
       )}
 

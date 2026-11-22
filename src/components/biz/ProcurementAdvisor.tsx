@@ -152,6 +152,35 @@ export const ProcurementAdvisorTool: FC = () => {
         )}
       </div>
 
+      {/* Quick-prompt chips */}
+      <div className="flex flex-wrap gap-1.5">
+        {[
+          "Recommend washed or honey high-altitude lots with clean traceability under $4.50/lb FOB.",
+          "Compare EUDR readiness across the matching lots and flag missing attestations first.",
+          "Suggest a 2-lot seasonal espresso blend (60/40) from the catalog with balanced sweetness.",
+        ].map((chip) => (
+          <button
+            key={chip}
+            type="button"
+            disabled={kdense.streaming}
+            onClick={() => {
+              setPrompt(chip);
+              void kdense.send(chip, {
+                matched_lots: matches.slice(0, 12).map((m) => ({
+                  name: m.name,
+                  origin: m.origin,
+                  process: m.process,
+                  eudr_status: m.eudrStatus,
+                })),
+              });
+            }}
+            className="border border-[var(--hairline)] px-2 py-1 text-left text-[9px] text-slate hover:border-ink hover:text-ink disabled:opacity-40"
+          >
+            {chip.slice(0, 62)}…
+          </button>
+        ))}
+      </div>
+
       {/* K-Dense Sourcing Prompt */}
       <div className="space-y-2">
         <label className="text-[9px] uppercase tracking-[0.14em] text-slate">
@@ -187,7 +216,7 @@ export const ProcurementAdvisorTool: FC = () => {
 
       {kdense.error && (
         <div className="border border-[var(--hairline)] p-3 text-[9px] text-slate">
-          K-Dense sourcing endpoint is not switched on yet ({kdense.error}). Use the live catalog filter above to review lots directly.
+          AI sourcing endpoint is not switched on yet ({kdense.error}). Use the live catalog filter above to review lots directly.
         </div>
       )}
 

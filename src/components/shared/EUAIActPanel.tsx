@@ -5,6 +5,9 @@
  */
 import { useEffect, useState } from "react";
 import type { FC } from "react";
+import { Link } from "react-router-dom";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import { useAIAuditLog, type StoredAuditRecord } from "@/hooks/useAIAuditLog";
 import { useMasternexMCP } from "@/hooks/useMasternexMCP";
 import { AIAuditBadge } from "@/components/shared/AIAuditBadge";
@@ -14,11 +17,21 @@ interface EUAIActPanelProps {
   accent?: string;
 }
 
+interface ProxyHealth {
+  active_ai_provider?: string;
+  gemini_configured?: boolean;
+  kdense_configured?: boolean;
+  masternex_configured?: boolean;
+  traces_nt_configured?: boolean;
+}
+
 export const EUAIActPanel: FC<EUAIActPanelProps> = ({ tier, accent = "var(--c-roaster)" }) => {
+  const { isAdmin } = useAuth();
   const { listRecent } = useAIAuditLog();
   const { statusMatrix, matrixState } = useMasternexMCP();
   const [records, setRecords] = useState<StoredAuditRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [proxyHealth, setProxyHealth] = useState<ProxyHealth | null>(null);
 
   const refresh = () => {
     setLoading(true);
@@ -26,6 +39,13 @@ export const EUAIActPanel: FC<EUAIActPanelProps> = ({ tier, accent = "var(--c-ro
       setRecords(rows);
       setLoading(false);
     });
+    fetch(`${SUPABASE_URL}/functions/v1/kdense-proxy`, {
+      method: "GET",
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
+    })
+      .then((r) => (r.ok ? (r.json() as Promise<ProxyHealth>) : null))
+      .then((h) => setProxyHealth(h))
+      .catch(() => setProxyHealth(null));
   };
 
   useEffect(refresh, [listRecent]);
@@ -39,7 +59,7 @@ export const EUAIActPanel: FC<EUAIActPanelProps> = ({ tier, accent = "var(--c-ro
       generated_at: new Date().toISOString(),
       persona_tier: tier,
       models_in_scope: [
-        { name: "K-Dense BYOK (Coffee Omni-Expert)", transport: "AG-UI 1.0 SSE", risk_tier: "Limited / Decision-Support", human_oversight: "Required (AIHumanOverride)" },
+        { name: "Gemini API / K-Dense BYOK (Coffee Omni-Expert)", transport: "AG-UI 1.0 SSE", risk_tier: "Limited / Decision-Support", human_oversight: "Required (AIHumanOverride)" },
         { name: "MASTERNEX NADE-2.0", transport: "MCP nade_eval", risk_tier: "Advisory Telemetry", human_oversight: "Required" },
         { name: "Deterministic EUDR Gate", transport: "Local + Supabase RPC", risk_tier: "Deterministic Rule Engine", human_oversight: "RISK_REVIEWER credential" },
       ],
@@ -64,10 +84,18 @@ export const EUAIActPanel: FC<EUAIActPanelProps> = ({ tier, accent = "var(--c-ro
             EU AI ACT ART. 12 — GOVERNANCE &amp; AUDIT LOG
           </div>
           <div className="text-[9px] text-slate">
-            Append-only decision receipts · human override tracking · MASTERNEX status check
+            Append-only decision receipts · human override tracking · live connector health
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {isAdmin && (
+            <Link
+              to="/app/settings"
+              className="border border-[var(--hairline)] px-2.5 py-1 text-[9px] uppercase tracking-[0.12em] text-ink"
+            >
+              PLATFORM KEYS →
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => void statusMatrix()}
@@ -86,6 +114,23 @@ export const EUAIActPanel: FC<EUAIActPanelProps> = ({ tier, accent = "var(--c-ro
           </button>
         </div>
       </div>
+
+      {proxyHealth && (
+        <div className="flex flex-wrap gap-2 text-[9px]">
+          <span className="border border-[var(--hairline)] px-2 py-0.5 uppercase">
+            AI ENGINE:{" "}
+            <strong style={{ color: proxyHealth.active_ai_provider && proxyHealth.active_ai_provider !== "none" ? "var(--status-verified)" : "var(--status-review)" }}>
+              {proxyHealth.active_ai_provider ?? "OFF"}
+            </strong>
+          </span>
+          <span className="border border-[var(--hairline)] px-2 py-0.5 uppercase">
+            MCP: <strong>{proxyHealth.masternex_configured ? "LIVE" : "LOCAL FALLBACK"}</strong>
+          </span>
+          <span className="border border-[var(--hairline)] px-2 py-0.5 uppercase">
+            TRACES-NT: <strong>{proxyHealth.traces_nt_configured ? "PRODUCTION" : "SANDBOX"}</strong>
+          </span>
+        </div>
+      )}
 
       {/* Model Governance Summary */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

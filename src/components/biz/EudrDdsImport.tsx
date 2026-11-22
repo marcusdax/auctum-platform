@@ -4,12 +4,10 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
-import { supabase } from "@/lib/supabase";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from "@/lib/supabase";
 import { fnv32Hex, validatePlotCoordinates } from "@/lib/eudr";
 import { useAIAuditLog } from "@/hooks/useAIAuditLog";
 import { AIAuditBadge } from "@/components/shared/AIAuditBadge";
-
-const TRACES_NT_SANDBOX = "https://tracesnt.acceptance.dg-sante.ec.europa.eu/tracesnt/api/eudr/v1";
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
@@ -171,9 +169,12 @@ export const EudrDdsImportTool: FC = () => {
     }
   };
 
+  const [relayNote, setRelayNote] = useState<string | null>(null);
+
   const handleSubmit = async () => {
     setSubmitting(true);
     setError(null);
+    setRelayNote(null);
     const ddsRef = `DDS-${fnv32Hex(JSON.stringify(form)).toUpperCase()}`;
     try {
       await supabase.from("eudr_supplier_declarations").insert({
@@ -188,11 +189,27 @@ export const EudrDdsImportTool: FC = () => {
       });
 
       const packet = buildPacket(ddsRef);
-      await fetch(`${TRACES_NT_SANDBOX}/dds`, {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token ?? SUPABASE_PUBLISHABLE_KEY;
+      const relay = await fetch(`${SUPABASE_URL}/functions/v1/kdense-proxy`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(packet),
-      }).catch(() => null); // sandbox may be unreachable from browser CORS
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ traces_dds: packet }),
+      })
+        .then((r) => r.json() as Promise<{ forwarded?: boolean; status?: number; sandbox?: boolean; error?: string }>)
+        .catch(() => null);
+
+      if (relay?.forwarded) {
+        setRelayNote(`Relayed to TRACES-NT (${relay.sandbox ? "EU sandbox" : "production"}, HTTP ${relay.status}).`);
+      } else {
+        setRelayNote(
+          `Saved to AUCTUM ledger (${relay?.status ? `TRACES-NT HTTP ${relay.status}` : "sandbox offline"}). Download the JSON packet below for manual TRACES-NT upload.`,
+        );
+      }
 
       const receipt = await logAudit({
         tool_slug: "eudr-dds-import",
@@ -206,6 +223,7 @@ export const EudrDdsImportTool: FC = () => {
           country: form.country_of_origin,
           datasets: [form.risk_dataset_a, form.risk_dataset_b],
           vertex_count: plotCheck.vertexCount,
+          traces_forwarded: Boolean(relay?.forwarded),
         },
       });
       setAuditReceiptId(receipt?.id ?? null);
@@ -229,7 +247,7 @@ export const EudrDdsImportTool: FC = () => {
           <div className="text-[9px] uppercase tracking-[0.14em] text-slate">DDS REFERENCE</div>
           <div className="font-medium tracking-widest">{submitted}</div>
           <div className="text-[9px] text-slate">
-            Status: PENDING CHECK — a reviewer will update once TRACES-NT confirms receipt.
+            {relayNote ?? "Status: PENDING CHECK — a reviewer will update once TRACES-NT confirms receipt."}
           </div>
         </div>
         <div className="flex flex-wrap gap-3">

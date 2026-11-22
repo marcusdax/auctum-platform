@@ -101,6 +101,39 @@ export const EUDRComplianceCenter: FC<EUDRComplianceCenterProps> = ({
         </button>
       </div>
 
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {(tier === "farmer"
+          ? [
+              { step: "01", label: "Map your plot", slug: "plot-map" },
+              { step: "02", label: "Record lot steps", slug: "lot-provenance-share" },
+              { step: "03", label: "Check export readiness", slug: "eudr-compliance" },
+            ]
+          : tier === "roaster"
+            ? [
+                { step: "01", label: "Verify suppliers", slug: "eudr-supplier-check" },
+                { step: "02", label: "Check blend lots", slug: "blend-eudr-validator" },
+                { step: "03", label: "Submit TRACES-NT DDS", slug: "eudr-dds-import" },
+              ]
+            : [
+                { step: "01", label: "Check supplier status", slug: "procurement-eudr-status" },
+                { step: "02", label: "Draft menu copy", slug: "ai-menu-copy" },
+                { step: "03", label: "Print QR / NFC badge", slug: "eudr-transparency-badge" },
+              ]
+        ).map((item) => (
+          <button
+            key={item.step}
+            type="button"
+            onClick={() => onOpenSlug(item.slug)}
+            className="flex items-center gap-2 border border-[var(--hairline)] px-2.5 py-2 text-left hover:border-ink"
+          >
+            <span className="text-[9px] font-semibold" style={{ color: accent }}>
+              {item.step}
+            </span>
+            <span className="text-[10px] text-ink">{item.label} →</span>
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap gap-2">
         {actions.map((act) =>
           act.to ? (
