@@ -102,6 +102,9 @@ export default function Footer() {
         <div className="mt-16 flex items-center justify-between gap-6 border-t border-[var(--hairline-dark)] pt-6">
           <p className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-[var(--sage)]">
             © 2026 AUCTUM.COFFEE · VERIFIED, FROM ORIGIN ·{" "}
+            <Link to="/legal/terms" className="underline">TERMS</Link> ·{" "}
+            <Link to="/legal/privacy" className="underline">PRIVACY</Link> ·{" "}
+            <Link to="/legal/subprocessors" className="underline">SUBPROCESSORS</Link> ·{" "}
             <a href="/third-party-notices.txt" className="underline">OPEN-SOURCE NOTICES</a>
           </p>
           <WaxSeal variant="dark" size={44} />

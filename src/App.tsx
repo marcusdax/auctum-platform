@@ -33,6 +33,7 @@ import Download from "@/pages/Download";
 import Guides from "@/pages/Guides";
 import FoundryOverview from "@/pages/FoundryOverview";
 import Patron from "@/pages/Patron";
+import Legal from "@/pages/Legal";
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -99,6 +100,8 @@ export default function App() {
         <Route path="/map" element={<MapPage />} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
         <Route path="/p/:handle" element={<Profile />} />
+        <Route path="/legal" element={<Navigate to="/legal/terms" replace />} />
+        <Route path="/legal/:doc" element={<Legal />} />
         <Route path="/scan/:lot" element={<Scan />} />
         {/* GS1 Digital Link — what the QR on a retail bag encodes */}
         <Route path="/01/*" element={<DigitalLink />} />
