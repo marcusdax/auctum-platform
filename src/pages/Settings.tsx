@@ -22,6 +22,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppSurface from "@/components/primitives/chrome";
 import { TIER_COLOR, usePersona } from "@/components/primitives/data";
+import { DataPrivacySection } from "@/components/settings/DataPrivacySection";
 import { SUPABASE_URL, slugify, supabase } from "@/lib/supabase";
 import MapSettings from "@/components/map/MapSettings";
 import { useAuth } from "@/lib/auth";
@@ -873,7 +874,12 @@ export default function Settings() {
             {current === "plan" && <PlanSection accent={accent} />}
             {current === "pos" && <PosSection accent={accent} />}
             {current === "copartner" && <CopartnerSection accent={accent} />}
-            {current === "security" && <SecuritySection accent={accent} />}
+            {current === "security" && (
+              <>
+                <SecuritySection accent={accent} />
+                <DataPrivacySection accent={accent} />
+              </>
+            )}
             {current === "platform" && admin && <PlatformSection accent={accent} />}
           </div>
         </div>

@@ -189,3 +189,20 @@ export function evaluateReleaseGate(
     blockers,
   };
 }
+
+/** Remaining hours in the 72-hour GDPR supervisory notification window (negative if overdue). */
+export function breachHoursRemaining(detectedAt: string, nowMs = Date.now()): number {
+  const start = Date.parse(detectedAt);
+  if (!Number.isFinite(start)) return 0;
+  const deadline = start + 72 * 3_600_000;
+  return Math.round(((deadline - nowMs) / 3_600_000) * 10) / 10;
+}
+
+/** Remaining days in the 30-day GDPR / CCPA DSAR fulfillment SLA (negative if overdue). */
+export function dsarDaysRemaining(createdAt: string, nowMs = Date.now(), slaDays = 30): number {
+  const start = Date.parse(createdAt);
+  if (!Number.isFinite(start)) return 0;
+  const deadline = start + slaDays * 86_400_000;
+  return Math.ceil((deadline - nowMs) / 86_400_000);
+}
+

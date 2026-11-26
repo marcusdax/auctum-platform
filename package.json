@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test scripts/*.test.ts",
+    "preflight": "node scripts/preflight-deploy.mjs",
     "gen:education": "node scripts/gen-education-migration.ts",
     "prebuild": "node scripts/gen-notices.mjs"
   },
