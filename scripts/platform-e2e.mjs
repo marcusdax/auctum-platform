@@ -104,7 +104,9 @@ const sections = (await import(new URL("./platform-e2e.sections.mjs", import.met
   console.error("cannot load platform-e2e.sections.mjs:", e);
   process.exit(2);
 })).default;
-for (const s of sections) if (want(s.name)) await s.run(ctx);
+// Track D sample-claims section lives in its own module so the main sections file stays untouched.
+const extra = (await import(new URL("./platform-e2e.sample-claims.mjs", import.meta.url).href).catch(() => ({ default: [] }))).default;
+for (const s of [...sections, ...extra]) if (want(s.name)) await s.run(ctx);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
