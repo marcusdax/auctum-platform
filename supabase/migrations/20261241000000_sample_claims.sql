@@ -11,6 +11,9 @@ begin;
 /* ---------------------------------------------------------------- products: the sample flag */
 
 alter table public.products add column if not exists is_sample boolean not null default false;
+-- the seller funds the sample: a sample SKU is always $0
+alter table public.products drop constraint if exists products_sample_free;
+alter table public.products add constraint products_sample_free check (not is_sample or coalesce(price, 0) = 0);
 create index if not exists products_samples on public.products (status, is_sample) where status = 'published' and is_sample;
 
 -- a $0 sample order is a sales order like any other, on its own channel
@@ -59,6 +62,9 @@ language sql stable security definer set search_path = public as $$
     'signed_in', auth.uid() is not null,
     'subscribed', exists (select 1 from public.my_active_plans() c where c = 'cupper_pro'),
     'certified', auth.uid() is not null and public.is_certified_cupper(auth.uid()),
+    'eligible', exists (select 1 from public.my_active_plans() c where c = 'cupper_pro')
+                and public.is_certified_cupper(auth.uid()),
+    'limit', 3,
     'month', to_char(now(), 'YYYY-MM'),
     'used', (select count(*) from public.sample_claims sc
               where sc.claimer_id = auth.uid() and sc.month = to_char(now(), 'YYYY-MM') and sc.status <> 'cancelled'),
@@ -102,7 +108,7 @@ begin
   if v_claim is null then
     select id, order_id into v_claim, v_order from sample_claims
      where claimer_id = auth.uid() and product_id = p.id and month = v_month and status <> 'cancelled';
-    return jsonb_build_object('claimId', v_claim, 'orderId', v_order, 'already', true, 'month', v_month,
+    return jsonb_build_object('status', 'claimed', 'claimId', v_claim, 'orderId', v_order, 'already', true, 'month', v_month,
                               'used', v_used, 'remaining', greatest(0, 3 - v_used));
   end if;
 
@@ -123,7 +129,7 @@ begin
   perform public.notify(p.account_id, 'order', 'Sample claimed: ' || p.name,
                         coalesce(v_name, 'A Cupper Pro member') || ' claimed a sample package — fulfil it from your orders.',
                         '/app/biz?tool=' || (case (select persona_tier from accounts where user_id = p.account_id) when 'farmer' then 'farm-orders' when 'shop' then 'online-store' else 'sales-orders' end));
-  return jsonb_build_object('claimId', v_claim, 'orderId', v_order, 'orderNo', v_order_no, 'already', false, 'month', v_month,
+  return jsonb_build_object('status', 'claimed', 'claimId', v_claim, 'orderId', v_order, 'orderNo', v_order_no, 'already', false, 'month', v_month,
                             'used', v_used + 1, 'remaining', greatest(0, 3 - v_used - 1));
 end $$;
 revoke all on function public.claim_sample(uuid, text) from public, anon;
