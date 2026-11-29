@@ -1447,7 +1447,7 @@ function ExportReadinessTool() {
     const record = {
       generated_at: new Date().toISOString(),
       producer: profile?.business_name || profile?.display_name || "—",
-      location: [profile?.location, profile->country].filter(Boolean).join(", ") || "—",
+      location: [profile?.location, profile?.country].filter(Boolean).join(", ") || "—",
       plot: {
         name: plot.name,
         variety: plot.variety,
