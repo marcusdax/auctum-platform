@@ -38,6 +38,8 @@ export default function FieldWeatherChart({ days }: { days: DailyWeather[] }) {
     low: Math.round(d.tempMinC * 10) / 10,
     rain: Math.round(d.precipitationMm * 10) / 10,
   }));
+  if (data.length === 0) return null;
+
   const warmest = Math.max(...data.map((d) => d.high));
   const coldest = Math.min(...data.map((d) => d.low));
   const wettest = Math.max(...data.map((d) => d.rain));
@@ -45,7 +47,7 @@ export default function FieldWeatherChart({ days }: { days: DailyWeather[] }) {
   return (
     <div
       role="img"
-      aria-label={`7-day forecast chart: daily high and low temperature in degrees Celsius (lines, left axis) and rain in millimetres (bars, right axis). Highs reach ${warmest}°C, lows dip to ${coldest}°C, heaviest daily rain ${wettest} mm. The day list below the chart carries the same values.`}
+      aria-label={`7-day forecast chart: daily high and low temperature in degrees Celsius (lines, left axis) and rain in millimetres (bars, right axis). Highs reach ${warmest}°C, lows dip to ${coldest}°C, heaviest daily rain ${wettest} mm. The day list below uses the same source data.`}
       className="mt-3 h-56 w-full min-w-0"
     >
       <ResponsiveContainer width="100%" height="100%">
