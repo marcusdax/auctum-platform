@@ -42,6 +42,7 @@ import {
 import type { Plot } from "@/components/primitives/biztools";
 import CameraCapture from "@/components/camera/CameraCapture";
 import { fetchWeather, fetchSoilProfile, fetchNdviCached, runNdviCheck, ndviLabel, type WeatherResult, type SoilProfile, type NdviReading } from "@/lib/fieldIntelligence";
+import FieldWeatherChart from "@/components/farmer/FieldWeatherChart";
 
 import { FermentationLab } from "@/components/foundry/FermentationLab";
 import { LotProvenanceShareTool } from "@/components/biz/LotProvenanceShare";
@@ -767,6 +768,7 @@ function FieldIntelligenceTool() {
   const [soil, setSoil] = useState<SoilProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [weatherAt, setWeatherAt] = useState<string | null>(null);
   const [ndvi, setNdvi] = useState<NdviReading | null>(null);
   const [ndviChecking, setNdviChecking] = useState(false);
   const [ndviErr, setNdviErr] = useState<string | null>(null);
@@ -796,6 +798,7 @@ function FieldIntelligenceTool() {
     if (!plot) {
       setWeather(null);
       setSoil(null);
+      setWeatherAt(null);
       return;
     }
     let cancelled = false;
@@ -806,6 +809,8 @@ function FieldIntelligenceTool() {
       if (cancelled) return;
       setWeather(w);
       setSoil(s);
+      // genuine retrieval time of this live read (no fabricated timestamps — recorded at fetch completion)
+      setWeatherAt(w || s ? new Date().toISOString() : null);
       if (!w && !s) setErr("WEATHER AND SOIL DATA ARE UNREACHABLE RIGHT NOW — TRY AGAIN SHORTLY.");
       setLoading(false);
     })();
@@ -841,6 +846,11 @@ function FieldIntelligenceTool() {
     setNdviChecking(false);
   };
 
+  // freshness of the stored satellite reading, derived from its genuine timestamps
+  const ndviStoredDays = ndvi?.created_at
+    ? Math.floor((Date.now() - new Date(ndvi.created_at).getTime()) / 86_400_000)
+    : null;
+
   if (!plots.length) {
     return (
       <div>
@@ -869,7 +879,15 @@ function FieldIntelligenceTool() {
 
       {weather && (
         <section className="mt-4 border border-[var(--hairline)] p-4">
-          <p className="caption">7-DAY FORECAST — OPEN-METEO</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <p className="caption">7-DAY FORECAST — OPEN-METEO</p>
+            {weatherAt && (
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+                READ LIVE {weatherAt.slice(0, 16).replace("T", " ")} UTC · NOT STORED
+              </p>
+            )}
+          </div>
+          <FieldWeatherChart days={weather.days} />
           <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">GROWING DEGREE DAYS</p>
@@ -951,6 +969,14 @@ function FieldIntelligenceTool() {
         ) : (
           <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
             NO READING YET FOR THIS PLOT — PRESS CHECK NOW.
+          </p>
+        )}
+        {ndvi?.created_at && (
+          <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+            STORED {fmtDate(ndvi.created_at)}
+            {ndviStoredDays != null && ndviStoredDays > 10
+              ? ` — ${ndviStoredDays} DAYS OLD, PRESS CHECK NOW FOR A FRESH PASS`
+              : " — SENTINEL-2 PASSES ROUGHLY EVERY 5 DAYS"}
           </p>
         )}
         <FormError msg={ndviErr} />
@@ -1421,7 +1447,7 @@ function ExportReadinessTool() {
     const record = {
       generated_at: new Date().toISOString(),
       producer: profile?.business_name || profile?.display_name || "—",
-      location: [profile?.location, profile?.country].filter(Boolean).join(", ") || "—",
+      location: [profile?.location, profile->country].filter(Boolean).join(", ") || "—",
       plot: {
         name: plot.name,
         variety: plot.variety,
