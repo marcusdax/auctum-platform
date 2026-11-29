@@ -79,9 +79,11 @@ export default function App() {
         <Route path="/guides" element={<Guides />} />
         <Route path="/account" element={<Account />} />
         <Route path="/app" element={<RequireMember><AppHome /></RequireMember>} />
-        <Route path="/app/feed" element={<Feed />} />
+        {/* In-app routes are member-gated like their siblings; the public
+            marketing twins (/market, /learn, /map) stay open. */}
+        <Route path="/app/feed" element={<RequireMember><Feed /></RequireMember>} />
         <Route path="/app/biz" element={<RequireMember><Biz /></RequireMember>} />
-        <Route path="/app/market" element={<Market />} />
+        <Route path="/app/market" element={<RequireMember><Market /></RequireMember>} />
         <Route path="/app/funnel" element={<RequireMember><Funnel /></RequireMember>} />
         <Route path="/app/admin" element={<RequireMember><Admin /></RequireMember>} />
         <Route path="/app/circle" element={<RequireMember><CircleHome /></RequireMember>} />
@@ -93,10 +95,10 @@ export default function App() {
         <Route path="/flavor-foundry" element={<Navigate to="/foundry" replace />} />
         <Route path="/funnel" element={<FunnelStory />} />
         <Route path="/sales-funnel" element={<Navigate to="/funnel" replace />} />
-        <Route path="/app/learn" element={<Learn />} />
+        <Route path="/app/learn" element={<RequireMember><Learn /></RequireMember>} />
         <Route path="/app/settings" element={<RequireMember><Settings /></RequireMember>} />
         <Route path="/app/studio" element={<RequireMember><PersonaStudio /></RequireMember>} />
-        <Route path="/app/map" element={<MapPage />} />
+        <Route path="/app/map" element={<RequireMember><MapPage /></RequireMember>} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
         <Route path="/p/:handle" element={<Profile />} />
