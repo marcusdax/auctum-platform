@@ -7,6 +7,14 @@ import { useAuth } from "@/lib/auth";
 import {
   createPost, deleteVideo, imageUrl, liveCreate, mediaConfig, searchMembers, uploadImage, uploadVideo, uploadDocument,
   type CuppingGroup, type MemberCard, type StreamRef, type PostDocument,
+/** Post composer: text with @mentions and #topics, up to 10 photos, one video, go live, attach a lot, convene a cupping table. */
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Coffee, ImagePlus, Radio, Video, X } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
+import {
+  createPost, deleteVideo, imageUrl, liveCreate, mediaConfig, searchMembers, uploadImage, uploadVideo, type CuppingGroup, type MemberCard, type StreamRef,
 } from "@/lib/social/api";
 import { Avatar } from "@/components/social/ui";
 import { Err } from "@/components/oss/kit";
@@ -153,6 +161,7 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
   const removeDocument = (path: string) => setDocuments((xs) => xs.filter((d) => d.path !== path));
   const reset = () => {
     setText(""); setImages([]); setDocuments([]); setVideo(null); setLot(""); setMentions([]); setFocus(false); setLiveTitle(null); setCupping(false);
+    setText(""); setImages([]); setVideo(null); setLot(""); setMentions([]); setFocus(false); setLiveTitle(null); setCupping(false);
   };
 
   const submit = async () => {
