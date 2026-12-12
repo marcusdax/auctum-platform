@@ -1,9 +1,12 @@
 import { useState } from "react";
+import { studioFor } from "@/lib/personaStudio";
+import { useAuth } from "@/lib/auth";
 import { Link, NavLink } from "react-router-dom";
 import { Settings, ChevronUp, Users } from "lucide-react";
 import type { PersonaTier } from "@/lib/fallback-data";
 import { usePersona, usePersonaSwitch } from "@/components/app/persona";
 import ViewAsPlanSelect from "@/components/app/ViewAsPlanSelect";
+import { useIdentity } from "@/lib/identity";
 
 const TIER_COLORS: Record<PersonaTier, string> = {
   farmer: "var(--c-farmer)",
@@ -30,22 +33,7 @@ const PRIMITIVES = [
   { key: "funnel", label: "FUNNEL", to: "/app/funnel", icon: "/icon-funnel.svg" },
 ] as const;
 
-const PILLAR_BY_PRIMITIVE: Record<string, string> = {
-  feed: "PILLAR — SOCIAL & PROFESSIONAL COMMUNITY",
-  learn: "PILLAR — SOCIAL & PROFESSIONAL COMMUNITY",
-  biz: "PILLAR — SMALL BUSINESS MANAGEMENT",
-  market: "PILLAR — SMALL BUSINESS MANAGEMENT",
-  funnel: "PILLAR — SMALL BUSINESS MANAGEMENT",
-  trust: "PILLAR — BOTH / THE HUB",
-};
 
-export function PillarWatermark({ primitive }: { primitive: keyof typeof PILLAR_BY_PRIMITIVE }) {
-  return (
-    <span className="pointer-events-none fixed bottom-4 right-4 z-40 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--slate)]">
-      {PILLAR_BY_PRIMITIVE[primitive]}
-    </span>
-  );
-}
 
 /**
  * §5.2 AppNav — the five primitives plus SALES FUNNEL (approved 2026-10-24), locked at six icons.
@@ -58,12 +46,17 @@ export default function AppNav() {
   const [tier, setTier] = usePersona();
   const { canSwitch } = usePersonaSwitch();
   const [personaMenu, setPersonaMenu] = useState(false);
+  const identity = useIdentity();
+  const { entitlements } = useAuth();
   const accent = TIER_COLORS[tier];
 
-  const items = PRIMITIVES.map((p) => ({
-    ...p,
-    disabled: p.key === "biz" && (tier === "consumer" || tier === "patron"),
-  }));
+  // Cuppers and Patrons have no business tools: their BIZ slot opens their own studio (Table Kit or Atelier)
+  const studio = studioFor(tier, entitlements.plans);
+  const items = PRIMITIVES.map((p) =>
+    p.key === "biz" && studio
+      ? { key: "studio", label: studio.nav, to: "/app/studio", icon: p.icon, disabled: false }
+      : { ...p, disabled: false },
+  );
 
   const icon = (src: string, active: boolean, disabled: boolean) => (
     <span
@@ -116,7 +109,7 @@ export default function AppNav() {
   return (
     <>
       {/* desktop left rail */}
-      <nav className="fixed bottom-0 left-0 top-0 z-50 hidden w-[72px] flex-col pt-safe border-r border-[var(--hairline)] bg-[var(--parchment)] md:flex">
+      <nav className="bg-fabric-parchment fixed bottom-0 left-0 top-0 z-50 hidden w-[72px] flex-col pt-safe border-r border-[var(--hairline)] md:flex">
         {/* persona chip (account persona); admins can open "View as" */}
         <div className="relative border-b border-[var(--hairline)] p-2">
           <button
@@ -128,11 +121,11 @@ export default function AppNav() {
           >
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: accent }} />
             <span className="font-mono text-[8px] font-medium uppercase tracking-[0.14em] text-ink">
-              {TIER_LABELS[tier]}
+              {canSwitch ? TIER_LABELS[tier] : identity ?? TIER_LABELS[tier]}
             </span>
           </button>
           {canSwitch && personaMenu && (
-            <div className="absolute left-full top-0 z-50 ml-2 w-44 border border-[var(--hairline)] bg-[var(--parchment)] p-2">
+            <div className="bg-fabric-parchment absolute left-full top-0 z-50 ml-2 w-44 border border-[var(--hairline)] p-2 shadow-md">
               <p className="caption mb-2">VIEW AS (ADMIN)</p>
               {(Object.keys(TIER_LABELS) as PersonaTier[]).map((t) => (
                 <button
@@ -158,7 +151,7 @@ export default function AppNav() {
 
         {/* bottom: settings + expand tier */}
         <div className="border-t border-[var(--hairline)] p-2">
-          {tier !== "consumer" && tier !== "shop" && (
+          {(tier === "farmer" || tier === "roaster") && (
             <span
               className="mb-1 flex flex-col items-center gap-1 px-1 py-2 font-mono text-[8px] uppercase tracking-[0.12em] text-slate"
               title="Expand tier — keeps your data, your tools, your Trust profile. One account."
@@ -184,7 +177,7 @@ export default function AppNav() {
       </nav>
 
       {/* mobile bottom bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 flex pb-safe border-t border-[var(--hairline)] bg-[var(--parchment)] md:hidden">
+      <nav className="bg-fabric-parchment fixed bottom-0 left-0 right-0 z-50 flex pb-safe border-t border-[var(--hairline)] md:hidden">
         {items.map((p) =>
           p.disabled ? (
             <span
@@ -206,7 +199,7 @@ export default function AppNav() {
                 <>
                   {icon(p.icon, isActive, false)}
                   <span
-                    className="font-mono text-[8px] font-medium uppercase tracking-[0.08em]"
+                    className="whitespace-nowrap font-mono text-[8px] font-medium uppercase tracking-[0.08em]"
                     style={{ color: isActive ? accent : "var(--slate)" }}
                   >
                     {p.label}
@@ -240,12 +233,12 @@ function MobileMore({ accent }: { accent: string }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="mobile-more"
-        className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+8px)] left-3 z-50 border border-[var(--hairline)] bg-[var(--parchment)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink shadow-sm"
+        className="bg-fabric-parchment fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+8px)] left-3 z-50 border border-[var(--hairline)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink shadow-sm"
       >
         {open ? "CLOSE" : "MORE"}
       </button>
       {open && (
-        <nav id="mobile-more" aria-label="More" className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+44px)] left-3 z-50 flex flex-col border border-[var(--hairline)] bg-[var(--parchment)] shadow-md">
+        <nav id="mobile-more" aria-label="More" className="bg-fabric-parchment fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+44px)] left-3 z-50 flex flex-col border border-[var(--hairline)] shadow-md">
           {MORE_LINKS.map(([label, to]) => (
             <Link key={to} to={to} onClick={() => setOpen(false)} className="border-b border-[var(--hairline)] px-4 py-3 font-mono text-[11px] uppercase tracking-[0.14em] last:border-b-0" style={{ color: label === "MY CIRCLE" ? accent : "var(--ink)" }}>
               {label}

@@ -20,7 +20,7 @@ Create a free account as a **Consumer / cupper**. After you confirm your email y
 |---|---|
 | **Verification strip** | The five badges for this lot — ✓ verified (green), ◷ in review (amber), ⚑ flagged (red). Tap one to read its evidence. |
 | **Verified N times today** | How many people checked this lot today. |
-| **The autopsy of this bag** | Where every dollar of the retail price went, in six layers: true cost → floor → surplus → farmgate → logistics → margin. |
+| **The provenance check of this bag** | Where every dollar of the retail price went, in six layers: true cost → floor → surplus → farmgate → logistics → margin. |
 | **The people** | The farm, roaster and shop, with links to their public profiles. |
 | **Tip the farmer** | Send a tip straight to the farmer through mobile money (MoMo / ZaloPay). |
 
@@ -46,7 +46,7 @@ Open **Trust** (`/trust`) — it's your home page as a consumer.
 
 ## 4. Follow farms and roasters (Feed)
 
-On **Feed → Spaces**, **Follow** a farm or roaster to see their posts, photos, videos and live sessions under **Commons → Following**, and react or reply. Trade-only and farmers-only spaces stay hidden from consumer accounts.
+On **Feed → Spaces**, **Follow** a farm or roaster to see their posts, photos, videos, documents (a lab report, a certification, a price list — PDF, Word, Excel or CSV, up to 5 per post) and live sessions under **Commons → Following**, and react or reply. Trade-only and farmers-only spaces stay hidden from consumer accounts.
 
 - Open **Feed** and press **Follow** on farms, roasters and shops; the **Following** filter shows only them.
 - **Spaces:** join public spaces such as a farm's space to see harvest and drying updates. Trade spaces show their description only; the farmers-only space is hidden.
@@ -58,6 +58,8 @@ A lot's scan page shows every **closed public cupping panel** for it — total s
 Hold a **CUPPER_TIER_1** or **CUPPER_TIER_2** credential (free, earned in Learn → Track A) and you can convene your own table — **CUP THIS LOT** on a scan page, or **CUPPING** in the Feed composer, opens the convene form pre-tagged with that lot.
 
 **Cupper Pro ($19/mo, optional):** for certified cuppers who want to taste more. Up to 3 sample packages a month from roasters and shops on the platform, on top of everything free. Subscribe from **Pricing** or **Settings → Plan & billing**.
+
+Separate from a table, **Feed → Your Cupping** is your own practice space: a free SCA-style scoring log for any sample (saved to your device, not a public panel), your display name and tasting notes for how you appear on cupping posts, and — on Cupper Pro — shared practice sessions with calibration notes and a full JSON export. This tab only shows for consumer and Patron accounts.
 
 ## 5. Public profiles
 
@@ -85,3 +87,17 @@ The illustrated guide is at **auctum.coffee/guides/cupper.pdf** (all guides: **a
 ## Share your door
 
 The homepage opens this persona's box directly at `https://auctum.coffee/?door=cupper` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.
+
+## Profile backgrounds
+
+Settings → Appearance sets your profile cover. Upload your own photo; on a paid plan you can also generate one, which is labeled AI-GENERATED. Cupping scores always show real data.
+
+## Table Kit
+
+The **Table Kit** (the fifth icon in the app bar, also on Today; `/app/studio`) brings Marketing Studio's personal pieces to cuppers:
+
+- **Profile cover.** On the free Cupper plan, upload your own photograph or keep the default plate; there is no generation. On Cupper Pro you may also draft a cover when AI backgrounds are switched on for paid plans. Drafts carry the AI-GENERATED label and stay private until you approve one.
+- **Score card** (Cupper) or **credential card** (Cupper Pro). Set from a score you submitted, every attribute as recorded, on a plain ground. No photograph or generated image ever appears on or beside a score.
+- **Table invite.** A card for a cupping session you convene: name, time, place and protocol, with a scannable link.
+
+Spaces tied to a Foundry lot or a cupping session take real photos only.

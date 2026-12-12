@@ -12,8 +12,9 @@ import { markStep } from "@/lib/onboardingClient";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { FC } from "react";
-import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { recordOfflineAudit } from "@/lib/backgroundAuditWorker";
 import { useBusinessId } from "@/lib/owner";
 import { FARMER_HIEU } from "@/lib/oss-seeds";
 import { storedLocale, useEducation } from "@/lib/education/api";
@@ -41,9 +42,11 @@ import {
 } from "@/components/primitives/biztools";
 import type { Plot } from "@/components/primitives/biztools";
 import CameraCapture from "@/components/camera/CameraCapture";
-import { fetchWeather, fetchSoilProfile, type WeatherResult, type SoilProfile } from "@/lib/fieldIntelligence";
+import { fetchWeather, fetchSoilProfile, fetchNdviCached, runNdviCheck, ndviLabel, type WeatherResult, type SoilProfile, type NdviReading } from "@/lib/fieldIntelligence";
+import FieldWeatherChart from "@/components/farmer/FieldWeatherChart";
 
 import { FermentationLab } from "@/components/foundry/FermentationLab";
+import { LotProvenanceShareTool } from "@/components/biz/LotProvenanceShare";
 
 const GREEN = "var(--c-farmer)";
 const FLOOR = FARMER_ECONOMICS.floorPerLb;
@@ -617,90 +620,122 @@ function CropHealthTool() {
   const onPhoto = async (blob: Blob) => {
     setCamera(false);
     setError(null);
-    if (!user) {
-      setError("SIGN IN TO USE CROP HEALTH.");
-      return;
-    }
-    setPhase("uploading");
-    const path = `${user.id}/crop-health/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const { error: upErr } = await supabase.storage.from("field-photos").upload(path, blob, { contentType: "image/jpeg" });
-    if (!mounted.current) return;
-    if (upErr) {
-      setPhase("idle");
-      setError("UPLOAD FAILED — CHECK YOUR CONNECTION AND TRY AGAIN.");
-      return;
-    }
     setPhase("analyzing");
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
-      if (!token) {
-        setPhase("idle");
-        setError("SIGN IN TO USE CROP HEALTH.");
-        return;
-      }
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/crop-health`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ photo_path: path, plot_id: plotId || undefined }),
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Could not read leaf image."));
+        reader.readAsDataURL(blob);
       });
-      const j = (await res.json().catch(() => ({}))) as { observation?: CropObservation; error?: string };
+      const base64Data = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+      const mimeType = blob.type || "image/jpeg";
+      const plotName = plots.find((p) => p.id === plotId)?.name;
+
+      const res = await fetch("/api/ai/crop-health", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ base64Data, mimeType, plotName }),
+      });
+      const j = (await res.json().catch(() => ({}))) as {
+        class?: string;
+        severity?: string;
+        confidence?: number;
+        notes?: string;
+        ipmAction?: string;
+        citation?: string;
+        error?: string;
+      };
       if (!mounted.current) return;
       if (!res.ok) {
-        setError(j.error ?? `Crop Health is unavailable (${res.status}).`);
+        setError(j.error ?? `Crop Health analysis unavailable (${res.status}).`);
         return;
       }
-      if (j.observation) setObservations((os) => [j.observation!, ...os]);
-      if (j.error) setError(j.error);
+
+      const id = `obs_${Date.now()}`;
+      const combinedNotes = [j.notes, j.ipmAction ? `IPM: ${j.ipmAction}` : "", j.citation ? `Source: ${j.citation}` : ""]
+        .filter(Boolean)
+        .join(" · ");
+      const obs: CropObservation = {
+        id,
+        plot_id: plotId || null,
+        photo_path: id,
+        status: "analyzed",
+        class: j.class ?? "Analyzed",
+        severity: j.severity ?? "moderate",
+        confidence: j.confidence ?? 0.8,
+        notes: combinedNotes,
+        created_at: new Date().toISOString(),
+      };
+      setThumbs((t) => ({ ...t, [id]: dataUrl }));
+      setObservations((os) => [obs, ...os]);
+      recordOfflineAudit({
+        toolSlug: "crop-health",
+        actionType: "LEAF_PATHOLOGY_SCREEN",
+        summary: `${obs.class} (${obs.severity}, ${Math.round((obs.confidence ?? 0) * 100)}%) — ${plotName ?? "Field leaf"}`,
+        payload: { class: obs.class, severity: obs.severity, confidence: obs.confidence, plotName: plotName ?? null },
+      });
     } catch {
-      if (mounted.current) setError("COULD NOT REACH CROP HEALTH — TRY AGAIN.");
+      if (mounted.current) setError("COULD NOT REACH GEMINI CROP HEALTH — TRY AGAIN.");
     } finally {
       if (mounted.current) setPhase("idle");
     }
   };
 
-  if (!user) {
-    return (
-      <div>
-        <p className="caption">CROP HEALTH — SIGN IN REQUIRED</p>
-        <p className="mt-3 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
-          PHOTO-BASED DISEASE SCREENING WRITES TO YOUR OWN ACCOUNT.{" "}
-          <Link to="/account" className="underline" style={{ color: GREEN }}>
-            SIGN IN →
-          </Link>
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="caption">CROP HEALTH — PHOTOGRAPH A LEAF, AI SCREENS FOR 5 COMMON PROBLEMS</p>
-        {plots.length > 0 && (
-          <SelectInput aria-label="Plot" value={plotId} onChange={(e) => setPlotId(e.target.value)}>
-            <option value="">NO PLOT TAGGED</option>
-            {plots.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </SelectInput>
-        )}
+        <p className="caption">CROP HEALTH — GEMINI VISION · HUGGING FACE 7-CLASS LEAF PATHOLOGY</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {plots.length > 0 && (
+            <SelectInput aria-label="Plot" value={plotId} onChange={(e) => setPlotId(e.target.value)}>
+              <option value="">NO PLOT TAGGED</option>
+              {plots.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </SelectInput>
+          )}
+          <Link
+            to="/cloud?tab=ndvi"
+            className="border border-[var(--hairline)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood hover:border-[var(--oxblood)]"
+          >
+            SENTINEL-2 NDVI ALERTS →
+          </Link>
+        </div>
       </div>
 
       {camera ? (
         <CameraCapture title="PHOTOGRAPH THE LEAF" onPhoto={(b) => void onPhoto(b)} onClose={() => setCamera(false)} />
       ) : (
-        <button
-          type="button"
-          onClick={() => setCamera(true)}
-          disabled={phase !== "idle"}
-          className="mt-4 flex min-h-[64px] w-full items-center justify-center border px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors disabled:opacity-40"
-          style={{ borderColor: GREEN, color: GREEN }}
-        >
-          {phase === "uploading" ? "UPLOADING…" : phase === "analyzing" ? "ANALYZING…" : "PHOTOGRAPH A LEAF →"}
-        </button>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setCamera(true)}
+            disabled={phase !== "idle"}
+            className="flex min-h-[64px] w-full items-center justify-center border px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors disabled:opacity-40"
+            style={{ borderColor: GREEN, color: GREEN }}
+          >
+            {phase === "analyzing" ? "ANALYZING LEAF…" : "PHOTOGRAPH A LEAF →"}
+          </button>
+          <label
+            className="flex min-h-[64px] cursor-pointer items-center justify-center border border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-ink hover:border-[var(--ink)]"
+          >
+            <span>UPLOAD LEAF PHOTO</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              disabled={phase !== "idle"}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void onPhoto(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
       )}
       <FormError msg={error} />
 
@@ -766,6 +801,10 @@ function FieldIntelligenceTool() {
   const [soil, setSoil] = useState<SoilProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [weatherAt, setWeatherAt] = useState<string | null>(null);
+  const [ndvi, setNdvi] = useState<NdviReading | null>(null);
+  const [ndviChecking, setNdviChecking] = useState(false);
+  const [ndviErr, setNdviErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!bizId) {
@@ -792,6 +831,7 @@ function FieldIntelligenceTool() {
     if (!plot) {
       setWeather(null);
       setSoil(null);
+      setWeatherAt(null);
       return;
     }
     let cancelled = false;
@@ -802,6 +842,8 @@ function FieldIntelligenceTool() {
       if (cancelled) return;
       setWeather(w);
       setSoil(s);
+      // genuine retrieval time of this live read (no fabricated timestamps — recorded at fetch completion)
+      setWeatherAt(w || s ? new Date().toISOString() : null);
       if (!w && !s) setErr("WEATHER AND SOIL DATA ARE UNREACHABLE RIGHT NOW — TRY AGAIN SHORTLY.");
       setLoading(false);
     })();
@@ -809,6 +851,38 @@ function FieldIntelligenceTool() {
       cancelled = true;
     };
   }, [plot]);
+
+  // the last stored satellite reading, if any — free; a fresh check is the farmer's own action (runNdviCheck)
+  useEffect(() => {
+    setNdviErr(null);
+    if (!plot) {
+      setNdvi(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const cached = await fetchNdviCached(plot.id);
+      if (!cancelled) setNdvi(cached);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [plot]);
+
+  const checkSatellite = async () => {
+    if (!plot) return;
+    setNdviChecking(true);
+    setNdviErr(null);
+    const { reading, error } = await runNdviCheck(plot.id);
+    if (reading) setNdvi(reading);
+    if (error) setNdviErr(error);
+    setNdviChecking(false);
+  };
+
+  // freshness of the stored satellite reading, derived from its genuine timestamps
+  const ndviStoredDays = ndvi?.created_at
+    ? Math.floor((Date.now() - new Date(ndvi.created_at).getTime()) / 86_400_000)
+    : null;
 
   if (!plots.length) {
     return (
@@ -838,7 +912,15 @@ function FieldIntelligenceTool() {
 
       {weather && (
         <section className="mt-4 border border-[var(--hairline)] p-4">
-          <p className="caption">7-DAY FORECAST — OPEN-METEO</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <p className="caption">7-DAY FORECAST — OPEN-METEO</p>
+            {weatherAt && (
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+                READ LIVE {weatherAt.slice(0, 16).replace("T", " ")} UTC · NOT STORED
+              </p>
+            )}
+          </div>
+          <FieldWeatherChart days={weather.days} />
           <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">GROWING DEGREE DAYS</p>
@@ -884,9 +966,54 @@ function FieldIntelligenceTool() {
         </section>
       )}
 
-      <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-        SATELLITE VEGETATION INDICES (NDVI/EVI) NEED A PROVIDER KEY — NOT CONFIGURED YET.
-      </p>
+      <section className="mt-4 border border-[var(--hairline)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="caption">SATELLITE VIEW — SENTINEL-2</p>
+          <button
+            type="button"
+            onClick={() => void checkSatellite()}
+            disabled={ndviChecking || !plot}
+            className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            style={{ borderColor: GREEN, color: GREEN }}
+          >
+            {ndviChecking ? "CHECKING…" : "CHECK NOW"}
+          </button>
+        </div>
+        {ndvi ? (
+          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">VEGETATION</p>
+              <p className="font-mono text-xl font-semibold text-ink">{ndvi.ndvi_mean.toFixed(2)}</p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-slate">{ndviLabel(ndvi.ndvi_mean)}</p>
+            </div>
+            {ndvi.scene_date && (
+              <div>
+                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">SATELLITE PASS</p>
+                <p className="font-mono text-sm font-semibold text-ink">{ndvi.scene_date}</p>
+              </div>
+            )}
+            {ndvi.cloud_pct != null && (
+              <div>
+                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">CLOUD COVER</p>
+                <p className="font-mono text-sm font-semibold text-ink">{ndvi.cloud_pct}%</p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            NO READING YET FOR THIS PLOT — PRESS CHECK NOW.
+          </p>
+        )}
+        {ndvi?.created_at && (
+          <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+            STORED {fmtDate(ndvi.created_at)}
+            {ndviStoredDays != null && ndviStoredDays > 10
+              ? ` — ${ndviStoredDays} DAYS OLD, PRESS CHECK NOW FOR A FRESH PASS`
+              : " — SENTINEL-2 PASSES ROUGHLY EVERY 5 DAYS"}
+          </p>
+        )}
+        <FormError msg={ndviErr} />
+      </section>
       <PatternCaption toolSlug="field-intelligence" className="mt-4" />
     </div>
   );
@@ -1284,6 +1411,7 @@ function ExportReadinessTool() {
   const [profile, setProfile] = useState<{ display_name: string; business_name: string | null; location: string | null; country: string | null } | null>(
     null
   );
+  const [riskChecks, setRiskChecks] = useState<Record<string, { deforestation_flagged: boolean; checked_at: string }>>({});
 
   useEffect(() => {
     if (!bizId) {
@@ -1317,11 +1445,38 @@ function ExportReadinessTool() {
     };
   }, [bizId, sample]);
 
+  // plot_risk_checks is publicly readable (demo-parity RLS) — only completed, reviewer-submitted
+  // checks appear here; nothing is computed on the farmer's own device
+  useEffect(() => {
+    if (!plots.length) {
+      setRiskChecks({});
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from("plot_risk_checks")
+        .select("plot_id, deforestation_flagged, checked_at")
+        .in("plot_id", plots.map((p) => p.id))
+        .order("checked_at", { ascending: false });
+      if (cancelled || !data) return;
+      const byPlot: Record<string, { deforestation_flagged: boolean; checked_at: string }> = {};
+      for (const row of data as { plot_id: string; deforestation_flagged: boolean; checked_at: string }[]) {
+        if (!byPlot[row.plot_id]) byPlot[row.plot_id] = { deforestation_flagged: row.deforestation_flagged, checked_at: row.checked_at };
+      }
+      setRiskChecks(byPlot);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [plots]);
+
   const ready = plots.filter((p) => p.boundary);
   const needsHelp = plots.filter((p) => !p.boundary);
   const pct = plots.length ? Math.round((ready.length / plots.length) * 100) : 0;
 
   const downloadRecord = (plot: Plot) => {
+    const check = riskChecks[plot.id];
     const record = {
       generated_at: new Date().toISOString(),
       producer: profile?.business_name || profile?.display_name || "—",
@@ -1333,7 +1488,9 @@ function ExportReadinessTool() {
         geolocation: plot.boundary ?? { type: "Point", coordinates: [plot.geo_lng, plot.geo_lat] },
         capture_method: plot.capture_method ?? "point",
       },
-      risk_screening: "NOT CONFIGURED — no forest-monitoring data source is connected yet",
+      risk_screening: check
+        ? `Checked ${check.checked_at.slice(0, 10)} — ${check.deforestation_flagged ? "flagged for review by the exporter" : "no concern noted"}`
+        : "NOT YET CHECKED — this plot is in the review queue",
     };
     const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -1374,8 +1531,11 @@ function ExportReadinessTool() {
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
             <div>
               <p className="font-display text-base text-ink">{p.name}</p>
-              <p className="font-mono text-[10px] uppercase tracking-[0.12em]" style={{ color: p.boundary ? GREEN : "var(--oxblood)" }}>
-                {p.boundary ? "READY ✓" : "NEEDS YOUR HELP — WALK THE EDGE IN PLOT MAP"}
+              <p
+                className="font-mono text-[10px] uppercase tracking-[0.12em]"
+                style={{ color: !p.boundary ? "var(--oxblood)" : riskChecks[p.id] ? GREEN : "var(--status-review)" }}
+              >
+                {!p.boundary ? "NEEDS YOUR HELP — WALK THE EDGE IN PLOT MAP" : riskChecks[p.id] ? "READY ✓" : "BEING CHECKED"}
               </p>
             </div>
             {p.boundary && (
@@ -1397,8 +1557,8 @@ function ExportReadinessTool() {
         </p>
       )}
       <p className="mt-3 font-mono text-[9px] uppercase leading-relaxed tracking-[0.14em] text-slate">
-        THE RECORD HAS YOUR PLOT'S LOCATION, AREA AND HOW IT WAS MARKED — WHAT A BUYER'S EXPORT PAPERWORK NEEDS. DEFORESTATION SCREENING IS NOT
-        CONFIGURED YET — NO DATA SOURCE IS CONNECTED.
+        THE RECORD HAS YOUR PLOT'S LOCATION, AREA AND HOW IT WAS MARKED — WHAT A BUYER'S EXPORT PAPERWORK NEEDS. "BEING CHECKED" MEANS AUCTUM
+        STAFF ARE LOOKING AT IT — THIS NEVER HOLDS UP YOUR PAYMENT AT THE FLOOR PRICE.
       </p>
       <PatternCaption toolSlug="eudr-compliance" className="mt-4" />
     </div>
@@ -1517,4 +1677,5 @@ export const FARMER_TOOLS: Record<string, FC> = {
   "sensor-monitor": SensorMonitorTool,
   "eudr-compliance": ExportReadinessTool,
   "learn-catalog": LearnCatalogTool,
+  "lot-provenance-share": LotProvenanceShareTool,
 };

@@ -22,8 +22,9 @@ import AppScaffold from "@/components/app/AppScaffold";
 import KpiStrip from "@/components/app/KpiStrip";
 import type { Kpi } from "@/components/app/KpiStrip";
 import { useAuth } from "@/lib/auth";
+import { studioFor } from "@/lib/personaStudio";
 import GettingStarted from "@/components/onboarding/GettingStarted";
-import { usePersona, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
+import { usePersona, usePersonaSwitch, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
 import { NewForYou } from "@/components/NewFeatures";
 import { useLots, useTrustBadges, useTools } from "@/components/app/useAuctumData";
 import ReceiptLotCard from "@/components/ReceiptLotCard";
@@ -38,6 +39,7 @@ import { MilestoneStrip } from "@/components/patron/Dossier";
 import { WhoPays } from "@/components/patron/Commissions";
 import { COMMISSION_STATUS_LABEL } from "@/lib/patron";
 import { usePatronWorkspace } from "@/lib/patronData";
+import { useIdentity } from "@/lib/identity";
 
 const MotionLink = motion.create(Link);
 
@@ -55,10 +57,12 @@ function TodayHeader({
   kpis: Kpi[];
 }) {
   const accent = TIER_COLORS[tier];
+  const identity = useIdentity();
+  const { canSwitch } = usePersonaSwitch();
   return (
     <header>
       <p className="kicker" style={{ color: accent }}>
-        TODAY — {TIER_LABELS[tier]}
+        TODAY — {identity && !canSwitch ? identity : TIER_LABELS[tier]}
       </p>
       <hr className="rule mt-3 mb-6" />
       <h1 className="statement text-4xl md:text-[44px] text-ink">{greeting}</h1>
@@ -167,7 +171,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
               </span>
               {a.tag && (
                 <span
-                  className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[var(--parchment)] px-1.5 font-mono text-[8px] font-medium uppercase tracking-[0.12em]"
+                  className="bg-fabric-parchment absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 font-mono text-[8px] font-medium uppercase tracking-[0.12em]"
                   style={{ color: accent }}
                 >
                   {a.tag}
@@ -176,9 +180,12 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
             </MotionLink>
           ))}
         </div>
-        <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-          LEARN IS WHERE NEW ACCOUNTS START — TRACK D RUNS OFFLINE, FREE.
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+          <span>LEARN IS WHERE NEW ACCOUNTS START — TRACK D RUNS OFFLINE, FREE.</span>
+          <Link to="/cloud" className="font-semibold underline underline-offset-2" style={{ color: accent }}>
+            K-DENSE LAB &amp; NDVI ALERTS →
+          </Link>
+        </div>
       </Block>
 
       {/* income-guarantee tracker */}
@@ -431,15 +438,15 @@ function RoasterToday({
         {selected && (
           <>
             <motion.div
-              className="fixed inset-0 z-[60] bg-[rgb(23_35_29/0.25)]"
+              className="bg-fabric-parchment fixed inset-0 z-[60] backdrop-blur-[2px]"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+              animate={{ opacity: 0.82 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setSelected(null)}
             />
             <motion.aside
-              className="fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--hairline)] bg-[var(--parchment)]"
+              className="bg-fabric-parchment fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--ink)]/20 shadow-[0_14px_40px_rgb(23_35_29/0.16)]"
               initial={{ x: 320 }}
               animate={{ x: 0 }}
               exit={{ x: 320 }}
@@ -579,7 +586,7 @@ function ShopToday({
       {/* inheritance stack — green over teal, collapsed by default (app.md S4) */}
       <Block className="mt-8" delay={0.08}>
         <p className="mb-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-          23 TOOLS INHERITED FROM FARMERS & ROASTERS
+          {farmerTools.length + roasterTools.length} TOOLS INHERITED FROM FARMERS &amp; ROASTERS
         </p>
         <div className="space-y-2">
           <InheritedLayerPill fromTier="farmer" tools={farmerTools} />
@@ -714,11 +721,25 @@ const BADGE_ROW_LABEL: Record<string, string> = {
   story: "STORY VERIFIED — PUBLISHED NARRATIVE, SIGNED",
 };
 
-const FOLLOWING = [
-  { plate: "/plate-farmer-portrait.png", name: "Toi Nguyen", meta: "NEW LOT · CUP 82.75 PUBLISHED" },
-  { plate: "/plate-vuong-portrait.png", name: "Hieu Vuong & the Vuong family", meta: "NEW SCORE · 86 CQI" },
-  { plate: "/plate-roaster-cellar.png", name: "Hana Choi", meta: "STORY PUBLISHED · LIBERICA 96B" },
-];
+
+/** Home entry to the member's own studio (Table Kit or Patron Atelier). */
+function StudioEntry({ accent, delay }: { accent: string; delay: number }) {
+  const { entitlements } = useAuth();
+  const spec = studioFor(entitlements.persona, entitlements.plans);
+  if (!spec) return null;
+  return (
+    <Block className="mt-10" delay={delay}>
+      <div className="border border-[var(--hairline)] p-6 md:p-8" data-testid="studio-entry">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>{spec.nav}</p>
+        <p className="mt-2 font-display text-2xl text-ink">{spec.title}</p>
+        <p className="mt-2 max-w-xl text-sm text-slate">{spec.line}</p>
+        <Link to="/app/studio" className="mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+          OPEN {spec.nav} <ArrowRight size={14} />
+        </Link>
+      </div>
+    </Block>
+  );
+}
 
 function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
   const accent = TIER_COLORS.consumer;
@@ -726,9 +747,10 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
   const scannedBadges = scanned ? badges.filter((b) => b.lot_id === scanned.id) : [];
 
   const kpis: Kpi[] = [
-    { label: "SCANS THIS WEEK", value: 38 },
-    { label: "FARMS FOLLOWED", value: 6 },
-    { label: "VERIFIED LOTS ON YOUR SHELF", value: 3 },
+    // no invented counts (voice guide §3): these fill from the member's own record once it is tracked
+    { label: "SCANS THIS WEEK", value: "—" },
+    { label: "FARMS FOLLOWED", value: "—" },
+    { label: "VERIFIED LOTS ON YOUR SHELF", value: "—" },
   ];
 
   return (
@@ -759,10 +781,12 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
             </span>
           </Link>
           <p className="mt-4 text-center font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-            AUCTUM AUTOPSY — NO SIGN-IN NEEDED TO SCAN. ALREADY SCANNED? ENTER A LOT ID.
+            AUCTUM PROVENANCE CHECK — NO SIGN-IN NEEDED TO SCAN. ALREADY SCANNED? ENTER A LOT ID.
           </p>
         </div>
       </Block>
+
+      <StudioEntry accent={accent} delay={0.15} />
 
       {/* why should I trust this coffee? — last scanned lot, badges plainly listed */}
       {scanned && (
@@ -816,27 +840,9 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
 
       {/* following feed — ledger rows with plate thumbs */}
       <Block title="FOLLOWING" className="mt-12" delay={0.26}>
-        <ul className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-          {FOLLOWING.map((f) => (
-            <li key={f.name}>
-              <Link to="/app/feed" className="group flex items-center gap-4 py-3 transition-colors hover:bg-[var(--parchment-deep)]">
-                <img
-                  src={f.plate}
-                  alt=""
-                  className="h-12 w-12 border border-[var(--hairline)] object-cover"
-                  loading="lazy"
-                />
-                <span className="font-display text-lg text-ink">{f.name}</span>
-                <span className="ml-auto hidden font-mono text-[10px] uppercase tracking-[0.14em] text-slate sm:block">
-                  {f.meta}
-                </span>
-                <span className="font-mono text-sm text-ink transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true">
-                  →
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="border-y border-[var(--hairline)] py-4 text-sm text-slate">
+          Farms and roasters you follow appear here with their new lots and scores. <Link to="/app/feed" className="underline">Find someone to follow in the Feed →</Link>
+        </p>
       </Block>
 
       {/* cupping circle — members-facing entry into /app/circle */}
@@ -904,6 +910,7 @@ function PatronToday() {
           </div>
         </Block>
       )}
+      <StudioEntry accent={accent} delay={0.25} />
       <Block className="mt-10" delay={0.3}><WhoPays /></Block>
     </div>
   );

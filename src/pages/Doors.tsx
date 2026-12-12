@@ -67,10 +67,10 @@ const chipItem: Variants = {
 /* ------------------------------------------------------------------ */
 
 const ORIENTATION = [
-  { label: "FARMER 15 TOOLS", color: "var(--c-farmer)" },
-  { label: "ROASTER +8", color: "var(--c-roaster)" },
-  { label: "SHOP +12", color: "var(--c-shop)" },
-  { label: "CONSUMER TRUST-ONLY", color: "var(--c-consumer)" },
+  { label: "FARMER 17 TOOLS", color: "var(--c-farmer)" },
+  { label: "ROASTER +19", color: "var(--c-roaster)" },
+  { label: "SHOP +20", color: "var(--c-shop)" },
+  { label: "CUPPER TRUST-ONLY", color: "var(--c-consumer)" },
 ];
 
 function PageHeader() {
@@ -96,7 +96,7 @@ function PageHeader() {
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, amount: 0.8 }}
-          aria-label="FARMER 15 TOOLS → ROASTER +8 → SHOP +12 → CONSUMER TRUST-ONLY"
+          aria-label="FARMER 17 TOOLS → ROASTER +19 → SHOP +20 → CUPPER TRUST-ONLY"
         >
           {ORIENTATION.map((seg, i) => (
             <motion.span
@@ -204,7 +204,7 @@ function NativeToolCards({ tools, color, columns = 2 }: { tools: Tool[]; color: 
         <motion.li
           key={t.id}
           variants={chipItem}
-          className="border border-[var(--hairline)] bg-[var(--parchment)] px-3 py-2.5"
+          className="bg-fabric-parchment border border-[var(--hairline)] px-3 py-2.5"
           style={{ borderTopWidth: 2, borderTopColor: color }}
         >
           <p className="font-mono text-[11px] font-medium text-ink">{t.slug}</p>
@@ -352,7 +352,7 @@ function RoasterDoor({ farmerTools, roasterTools }: { farmerTools: Tool[]; roast
         {/* the signature demo — inherited layer renders first, native second */}
         <div className="mt-10">
           <InheritedLayerPill fromTier="farmer" tools={farmerTools} autoExpandOnce />
-          <p className="caption mt-6">NATIVE LAYER — 8 ROASTER TOOLS</p>
+          <p className="caption mt-6">CORE FOUNDATION LAYER — {roasterTools.length} SPOTLIGHT WORKFLOWS (19 IN FULL DESK)</p>
           <NativeToolCards tools={roasterTools} color={c} />
           {/* Flavor Foundry — what it is, how to use it, what it costs */}
           <div className="mt-8 border border-[var(--hairline)] p-5 md:p-6">
@@ -419,7 +419,7 @@ function ShopDoor({
           color={c}
           kicker="DOOR 03 — SHOPS & BARS · RETAILERS & RESELLERS"
           statement="Buy verified, tell the story, keep the margin."
-          deck="Desktop, POS, and mobile. Fourteen tools inherited. Twelve of your own."
+          deck="Desktop, POS, and mobile. Inherits the 36 farm and roaster workflows, plus 20 dedicated shop tools."
         />
         <BenefitRows benefits={SHOP_BENEFITS} />
         <DoorNew door="shop" color={c} />
@@ -443,7 +443,7 @@ function ShopDoor({
           className="mt-10 font-mono text-[11px] font-medium uppercase tracking-[0.18em]"
           style={{ color: c }}
         >
-          23 TOOLS INHERITED FROM FARMERS & ROASTERS
+          {farmerTools.length + roasterTools.length} CORE FOUNDATION WORKFLOWS INHERITED (36 TOTAL IN DESK)
         </p>
         <div className="mt-4 space-y-3">
           <motion.div
@@ -463,7 +463,7 @@ function ShopDoor({
             <InheritedLayerPill fromTier="roaster" tools={roasterTools} />
           </motion.div>
         </div>
-        <p className="caption mt-6">NATIVE LAYER — 12 SHOP TOOLS</p>
+        <p className="caption mt-6">CORE FOUNDATION LAYER — {shopTools.length} SPOTLIGHT WORKFLOWS (20 IN FULL DESK)</p>
         <NativeToolCards tools={shopTools} color={c} columns={3} />
       </div>
     </ChapterShell>
@@ -476,7 +476,7 @@ function ShopDoor({
 
 const CONSUMER_BENEFITS: Benefit[] = [
   { name: "Trust as home", evidence: "DEFAULT TAB" },
-  { name: "Scan the bag", evidence: "AUCTUM AUTOPSY QR — NO SIGN-IN" },
+  { name: "Scan the bag", evidence: "AUCTUM PROVENANCE CHECK QR — NO SIGN-IN" },
   { name: "Follow the farm", evidence: "FOLLOW GRAPH" },
   { name: "Find the real", evidence: "VERIFIED DISCOVERY" },
 ];
@@ -581,7 +581,7 @@ const FLOW_NODES = ["FARMER ACCOUNT", "+ ROASTER TIER", "+ SHOP TIER"];
 
 function UpgradePath() {
   return (
-    <section id="upgrade" aria-label="The upgrade path" className="scroll-mt-28 bg-[var(--parchment-deep)]">
+    <section id="upgrade" aria-label="The upgrade path" className="bg-fabric-deep scroll-mt-28">
       <div className="mx-auto max-w-[1296px] px-4 py-20 md:px-8 md:py-28">
         <p className="kicker">THE GROWTH LOOP</p>
         <hr className="rule mt-4 mb-8" />
@@ -599,7 +599,7 @@ function UpgradePath() {
         >
           {FLOW_NODES.map((n, i) => (
             <motion.div key={n} variants={staggerItem} className="flex flex-col items-stretch gap-3 md:flex-row md:items-center">
-              <span className="border border-[var(--ink)] bg-[var(--parchment)] px-5 py-3 text-center font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink">
+              <span className="bg-fabric-parchment border border-[var(--ink)] px-5 py-3 text-center font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink">
                 {n}
               </span>
               {i < FLOW_NODES.length - 1 && (
@@ -676,6 +676,34 @@ export default function Doors() {
       <RoasterDoor farmerTools={farmerTools} roasterTools={roasterTools} />
       <ShopDoor farmerTools={farmerTools} roasterTools={roasterTools} shopTools={shopTools} />
       <ConsumerDoor />
+      <section id="steward" aria-label="Door 06 — The Steward" className="border-t border-[var(--hairline)] bg-[var(--parchment)] py-16">
+        <ChapterStrip colors={["var(--c-farmer)", "var(--c-roaster)", "var(--c-shop)", "var(--c-steward)"]} />
+        <div className="mx-auto max-w-[1296px] px-4 pt-12 md:px-8">
+          <p className="kicker" style={{ color: "var(--c-steward)" }}>
+            DOOR 06 — THE STEWARD · GREEN-COFFEE IMPORTERS &amp; EXPORT HOUSES
+          </p>
+          <hr className="rule mt-4 mb-6" />
+          <h2 className="statement text-4xl text-ink md:text-[52px]">
+            Proof without exposure.
+          </h2>
+          <p className="deck mt-4 max-w-2xl text-lg">
+            Importers are the EUDR Operator between hundreds of farms and hundreds of roasters. Door 06 adds the
+            Network Register, Operator DDS Desk, Container Seal, Pass-Through Monitor, and 4-Ring Sealed Offer Sheet—
+            publishing fairness and deforestation proofs while sealing supplier identities and FOB margins inside Ring 3.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <GhostButton to="/steward" accent="var(--c-steward)">
+              OPEN THE STEWARD DESK
+            </GhostButton>
+            <GhostButton to="/collector" accent="var(--c-farmer)">
+              OPEN COLLECTOR FIELD DESK
+            </GhostButton>
+            <GhostButton to="/scan/lot-001?ring=sealed" accent="var(--c-steward)">
+              INSPECT RING 2 SEALED QR
+            </GhostButton>
+          </div>
+        </div>
+      </section>
       <UpgradePath />
     </>
   );

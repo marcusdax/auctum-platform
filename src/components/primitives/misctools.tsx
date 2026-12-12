@@ -18,6 +18,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { insertRow } from "@/lib/store";
+import { MarketingStudio } from "@/components/oss/MarketingStudio";
 import type { InventoryMove, PosSale } from "@/lib/oss-seeds";
 import {
   FALLBACK_LOTS,
@@ -117,6 +118,7 @@ interface LotView {
   altitude: string | null;
   harvest: string | null;
   story: string | null;
+  ownerId: string | null;
 }
 
 function toLotView(l: LiveLot): LotView {
@@ -130,6 +132,7 @@ function toLotView(l: LiveLot): LotView {
     altitude: l.altitude_m != null ? `${l.altitude_m} MASL` : null,
     harvest: l.harvest_date,
     story: l.story,
+    ownerId: l.owner_id,
   };
 }
 
@@ -143,6 +146,7 @@ const FALLBACK_LOT_VIEWS: LotView[] = FALLBACK_LOTS.map((l) => ({
   altitude: l.altitude,
   harvest: l.harvest_window,
   story: null,
+  ownerId: null,
 }));
 
 interface LiveBadgeRow {
@@ -246,6 +250,8 @@ const LotVerifyTool: FC = () => {
   const [selId, setSelId] = useState<string>("");
   const [code, setCode] = useState("");
   const [codeMsg, setCodeMsg] = useState<string | null>(null);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportErr, setReportErr] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -349,6 +355,74 @@ const LotVerifyTool: FC = () => {
       setCode("");
     } else {
       setCodeMsg(`NO LOT ON THE LEDGER MATCHES "${q}".`);
+    }
+  };
+
+  // ForestGuard-pattern due-diligence summary: the lot's badge chain and cupping record, plus the
+  // deforestation-risk status of its farmer's checked plots (plot_risk_checks, RISK_REVIEWER-only
+  // writes — see 20261231000000_deforestation_risk_check.sql). Lots aren't tied to one specific
+  // plot yet (harvest_volume_ledger is still deferred per docs/eudr-compliance-concept.md §5.3), so
+  // this is reported honestly as the farmer's plot record, not a single matched plot.
+  const downloadDueDiligence = async (l: LotView) => {
+    setReportBusy(true);
+    setReportErr(null);
+    try {
+      let farmerName: string | null = null;
+      let plotSummaries: { name: string; areaHa: number | null; captureMethod: string | null; risk: string }[] = [];
+      if (l.ownerId) {
+        const { data: farmer } = await supabase.from("profiles").select("display_name, business_name").eq("id", l.ownerId).maybeSingle();
+        farmerName = (farmer as { display_name: string; business_name: string | null } | null)?.business_name
+          ?? (farmer as { display_name: string } | null)?.display_name
+          ?? null;
+        const { data: plots } = await supabase
+          .from("plots")
+          .select("id, name, area_ha, boundary, capture_method")
+          .eq("owner_id", l.ownerId);
+        const rows = (plots ?? []) as { id: string; name: string; area_ha: number | null; boundary: unknown; capture_method: string | null }[];
+        const plotIds = rows.map((p) => p.id);
+        const { data: checks } = plotIds.length
+          ? await supabase.from("plot_risk_checks").select("plot_id, deforestation_flagged, checked_at").in("plot_id", plotIds).order("checked_at", { ascending: false })
+          : { data: [] as { plot_id: string; deforestation_flagged: boolean; checked_at: string }[] };
+        const latestByPlot = new Map<string, { deforestation_flagged: boolean; checked_at: string }>();
+        for (const c of (checks ?? []) as { plot_id: string; deforestation_flagged: boolean; checked_at: string }[]) {
+          if (!latestByPlot.has(c.plot_id)) latestByPlot.set(c.plot_id, c);
+        }
+        plotSummaries = rows.map((p) => {
+          const check = latestByPlot.get(p.id);
+          const risk = !p.boundary
+            ? "no boundary marked"
+            : check
+              ? `checked ${check.checked_at.slice(0, 10)} — ${check.deforestation_flagged ? "flagged for review" : "no concern noted"}`
+              : "boundary marked, not yet checked";
+          return { name: p.name, areaHa: p.area_ha, captureMethod: p.capture_method, risk };
+        });
+      }
+      const report = {
+        title: "Transparency-record summary (ForestGuard pattern) — not a legal due-diligence determination",
+        generated_at: new Date().toISOString(),
+        lot: { code: l.code, name: l.name, origin: l.origin, variety: l.variety, harvest_date: l.harvest, farmer: farmerName },
+        trust_badges: {
+          verdict: kind,
+          chain_intact: verdict ? !verdict.broken : null,
+          badges: chainRows.map((r) => ({ type: r.badge_type, status: r.status })),
+        },
+        cupping: { count: lotCups.length, panel_average: avgCup },
+        farmer_plot_record: plotSummaries.length
+          ? plotSummaries
+          : "No plots on file for this lot's farmer.",
+        note: "Plot risk checks are read against at least two independent forest-monitoring datasets by a credentialed AUCTUM reviewer — see docs/eudr-compliance-concept.md. A lot is not yet matched to one specific plot (volume reconciliation is still in design), so this lists the farmer's full plot record.",
+      };
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `due-diligence-${l.code.toLowerCase()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setReportErr("Could not build the report — try again.");
+    } finally {
+      setReportBusy(false);
     }
   };
 
@@ -470,6 +544,23 @@ const LotVerifyTool: FC = () => {
               </p>
             )}
           </div>
+
+          {/* due-diligence summary for a buyer/importer — badges + cupping + the farmer's plot risk-check record */}
+          <div className="mt-5 flex flex-wrap items-center gap-3 border border-[var(--hairline)] p-3">
+            <button
+              type="button"
+              onClick={() => void downloadDueDiligence(lot)}
+              disabled={reportBusy}
+              className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40"
+              style={{ borderColor: ROASTER, color: ROASTER }}
+            >
+              {reportBusy ? "BUILDING…" : "DOWNLOAD DUE-DILIGENCE SUMMARY"}
+            </button>
+            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+              BADGES + CUPPING + THE FARMER'S PLOT RISK-CHECK RECORD, FOR A BUYER OR IMPORTER
+            </p>
+          </div>
+          {reportErr && <p className="mt-2 font-mono text-[10px] uppercase text-oxblood">{reportErr}</p>}
         </div>
       )}
       <MiscCaption label="FIVE-BADGE VERIFICATION LEDGER · MD5 CHAIN RECOMPUTED CLIENT-SIDE" />
@@ -979,4 +1070,5 @@ export const MISC_TOOLS: Record<string, FC> = {
   "lot-verify": LotVerifyTool,
   "pos-integration": PosIntegrationTool,
   "seo-pages": SeoPagesTool,
+  "marketing-studio": MarketingStudio,
 };

@@ -546,7 +546,9 @@ function FoundryBoard({ profileId, recipes, versions, setVersions, createRecipe,
             <div><dt className="text-slate">PROCESS ROYALTY (TO THE AUTHOR)</dt><dd>{usd(q.royalty)}</dd></div>
             <div data-testid="royalty-fee"><dt className="text-slate">ROYALTY SURCHARGE · 15%</dt><dd>{usd(q.royaltyFee)} · PAID BY BUYER</dd></div>
             <div><dt className="text-slate">IP PACKAGE + VERIFY</dt><dd>{usd(q.ipPackage + q.verification)}</dd></div>
-            <div><dt className="text-slate">DESIGN FEE</dt><dd>{usd(q.designFee)} · CREDITED</dd></div>
+            <div><dt className="text-slate">DESIGN &amp; PROTOCOL FEE</dt><dd>{usd(q.designFee)} · 50% CREDITABLE TO A LATER LOT</dd></div>
+            <div><dt className="text-slate">CUPPER FEE</dt><dd>{usd(q.cupperFee)}</dd></div>
+            <div><dt className="text-slate">LEDGER &amp; ESCROW FEE · 1.5%</dt><dd>{usd(q.escrowFee)}</dd></div>
             <div><dt className="text-slate">LEAD TIME</dt><dd>{q.lead}</dd></div>
             <div className="col-span-2 sm:col-span-3 mt-2 border-t border-[var(--hairline)] pt-2">
               <dt className="text-slate">ESTIMATED LOT TOTAL</dt>

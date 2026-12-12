@@ -4,6 +4,7 @@
  * invite links and notifications (in-app; email when the member opts in).
  * ?space=<slug> selects a space; ?invite=<code> offers to join through a link.
  */
+import { IMAGE_ACCEPT, PHOTO_PRESET, extFor, resizeImage } from "@/lib/imageResize";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
@@ -162,9 +163,10 @@ export default function SpacesLive({ accent }: { accent: string }) {
     if (!text || text.length > 2000) return setErr("POSTS ARE 1–2,000 CHARACTERS.");
     let image_path: string | null = null;
     if (file) {
-      if (file.size > 3 * 1024 * 1024) return setErr("IMAGES UP TO 3 MB.");
-      const path = `${user.id}/${crypto.randomUUID()}.${(file.name.split(".").pop() ?? "jpg").toLowerCase()}`;
-      const up = await supabase.storage.from("space-images").upload(path, file, { contentType: file.type });
+      let blob: Blob;
+      try { blob = await resizeImage(file, PHOTO_PRESET); } catch (e) { return setErr((e as Error).message); }
+      const path = `${user.id}/${crypto.randomUUID()}.${extFor(blob)}`;
+      const up = await supabase.storage.from("space-images").upload(path, blob, { contentType: blob.type });
       if (up.error) return setErr(`IMAGE UPLOAD FAILED — ${up.error.message.toUpperCase()}`);
       image_path = supabase.storage.from("space-images").getPublicUrl(path).data.publicUrl;
     }
@@ -311,7 +313,7 @@ export default function SpacesLive({ accent }: { accent: string }) {
                 <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={2} placeholder={`Post to ${space.name}`} className="w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-sm text-ink" />
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-                    PHOTO <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="ml-1 text-xs" />
+                    PHOTO <input type="file" accept={IMAGE_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="ml-1 text-xs" />
                   </label>
                   <Btn type="submit" accent={accent} disabled={busy}>POST</Btn>
                 </div>

@@ -1,12 +1,14 @@
 /**
- * Field Intelligence (farmer tool) — OpenFarm pattern, the two pieces with free, keyless,
- * CORS-open REST APIs: Open-Meteo (weather + growing-degree days) and SoilGrids (soil profile).
- * Sentinel-2 NDVI/EVI/SAVI/NDWI and auto field-boundary detection need a provider (Copernicus or
- * a tile service) and an API key nobody has supplied yet — not implemented, not faked.
+ * Field Intelligence (farmer tool) — OpenFarm pattern. Weather and soil read from free, keyless,
+ * CORS-open REST APIs (Open-Meteo, SoilGrids) and are never persisted — a plot's coordinates are
+ * already its identity, so every call is a live read keyed by lat/lng.
  *
- * Nothing here is persisted: a plot's coordinates are already its identity, so every call is a
- * live read keyed by lat/lng, never written to a table.
+ * The satellite vegetation reading (NDVI, from Sentinel-2 via Sentinel Hub) needs an admin-set
+ * key (satellite-ndvi edge function, Settings -> Platform Keys) and so goes through the server,
+ * not a direct browser call — fetchNdviCached reads the last stored reading for free; runNdviCheck
+ * calls the edge function for a fresh one and is the only thing that spends the admin's quota.
  */
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase";
 
 export interface DailyWeather {
   date: string;
@@ -93,5 +95,55 @@ export async function fetchSoilProfile(lat: number, lng: number): Promise<SoilPr
     };
   } catch {
     return null;
+  }
+}
+
+export interface NdviReading {
+  ndvi_mean: number;
+  ndvi_min: number | null;
+  ndvi_max: number | null;
+  cloud_pct: number | null;
+  scene_date: string | null;
+  created_at?: string;
+}
+
+/** A plain-language read of NDVI for a farmer, not a lab figure: healthy vegetation sits well above bare soil. */
+export function ndviLabel(mean: number): string {
+  if (mean >= 0.6) return "Dense, healthy canopy";
+  if (mean >= 0.4) return "Moderate cover";
+  if (mean >= 0.2) return "Sparse cover — worth a look";
+  return "Little green cover — bare soil, recent clearing, or cloud shadow";
+}
+
+/** The last stored reading for a plot, if any — a free read, no satellite call. */
+export async function fetchNdviCached(plotId: string): Promise<NdviReading | null> {
+  try {
+    const { data } = await supabase
+      .from("ndvi_readings")
+      .select("ndvi_mean, ndvi_min, ndvi_max, cloud_pct, scene_date, created_at")
+      .eq("plot_id", plotId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return (data as NdviReading | null) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Asks the satellite-ndvi edge function for a fresh reading — the only call that spends the admin's Sentinel Hub quota. */
+export async function runNdviCheck(plotId: string): Promise<{ reading: NdviReading | null; error?: string }> {
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) return { reading: null, error: "Sign in to use the satellite crop view." };
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/satellite-ndvi?plot_id=${encodeURIComponent(plotId)}`, {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
+    });
+    const j = (await res.json().catch(() => ({}))) as { reading?: NdviReading | null; error?: string };
+    if (!res.ok) return { reading: null, error: j.error ?? `The satellite crop view is unavailable (${res.status}).` };
+    return { reading: j.reading ?? null, error: j.error };
+  } catch {
+    return { reading: null, error: "Could not reach the satellite crop view — try again." };
   }
 }

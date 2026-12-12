@@ -8,7 +8,7 @@ import InstallPrompt from "@/components/InstallPrompt";
  */
 export default function Footer() {
   return (
-    <footer className="bg-[var(--ink)] text-parchment">
+    <footer className="bg-fabric-ink bg-[var(--ink)] text-parchment">
       <div className="mx-auto max-w-[1296px] px-4 py-16 md:px-8 md:py-24">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
           {/* 1 — brand definition block */}
@@ -21,7 +21,7 @@ export default function Footer() {
               </li>
               <li className="deck !text-[var(--sage)] text-base">
                 <span className="mr-2 font-mono text-xs not-italic text-parchment">2.</span>
-                Proof, in writing, from origin to cup — verification is a procedure, not a promise.
+                Verified, from origin — verification is a procedure, not a promise.
               </li>
             </ol>
           </div>
@@ -63,15 +63,16 @@ export default function Footer() {
             <hr className="rule rule-dark mt-3 mb-5" />
             <ul className="space-y-2.5">
               {[
-                ["FARMER", "var(--c-farmer)"],
-                ["ROASTER", "var(--c-roaster)"],
-                ["SHOP", "var(--c-shop)"],
-                ["CONSUMER", "var(--c-consumer)"],
-                ["TRUST — THE HUB", "var(--sage)"],
-              ].map(([label, color]) => (
+                ["FARMER", "var(--c-farmer)", "/doors#farmer"],
+                ["ROASTER", "var(--c-roaster)", "/doors#roaster"],
+                ["SHOP", "var(--c-shop)", "/doors#shop"],
+                ["CUPPER / MEMBER", "var(--c-consumer)", "/doors#consumer"],
+                ["PATRON", "var(--c-patron)", "/patron"],
+                ["TRUST — THE HUB", "var(--sage)", "/trust"],
+              ].map(([label, color, to]) => (
                 <li key={label}>
                   <Link
-                    to={label.startsWith("TRUST") ? "/trust" : `/doors#${label.toLowerCase()}`}
+                    to={to}
                     className="group flex items-center gap-3 font-mono text-xs uppercase tracking-[0.18em] text-parchment hover:text-[var(--sage)]"
                   >
                     <span className="h-px w-4" style={{ backgroundColor: color }} aria-hidden="true" />
@@ -98,12 +99,20 @@ export default function Footer() {
         </div>
 
         <InstallPrompt tone="dark" />
-        {/* colophon */}
-        <div className="mt-16 flex items-center justify-between gap-6 border-t border-[var(--hairline-dark)] pt-6">
-          <p className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-[var(--sage)]">
-            FOLIO 01–11 · © 2026 AUCTUM.COFFEE · VERIFIED, FROM ORIGIN ·{" "}
-            <a href="/third-party-notices.txt" className="underline">OPEN-SOURCE NOTICES</a>
-          </p>
+        {/* colophon — canonical AUCTUM Brand Architecture attribution (§1) */}
+        <div className="mt-16 flex flex-wrap items-center justify-between gap-6 border-t border-[var(--hairline-dark)] pt-6">
+          <div className="space-y-1.5">
+            <p className="font-mono text-[10px] md:text-[11px] tracking-[0.08em] text-parchment">
+              © 2026 AUCTUM.COFFEE · AUCTUM Inc. · Engineered by ODASI Technologies Inc.
+            </p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--sage)]">
+              AUCTUM — THE TRUST ENGINE COMPANY ·{" "}
+              <Link to="/legal/terms" className="underline">TERMS</Link> ·{" "}
+              <Link to="/legal/privacy" className="underline">PRIVACY</Link> ·{" "}
+              <Link to="/legal/subprocessors" className="underline">SUBPROCESSORS</Link> ·{" "}
+              <a href="/third-party-notices.txt" className="underline">OPEN-SOURCE NOTICES</a>
+            </p>
+          </div>
           <WaxSeal variant="dark" size={44} />
         </div>
       </div>

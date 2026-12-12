@@ -58,7 +58,7 @@ export default function Patron() {
           <h2 id="pa-how" className="statement mt-2 text-4xl md:text-5xl">From a brief to a released lot.</h2>
           <ol className="mt-8 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-4">
             {STEPS.map(([t, d], i) => (
-              <li key={t} className="bg-[var(--parchment)] p-5">
+              <li key={t} className="bg-fabric-parchment p-5">
                 <p className={kicker}>0{i + 1}</p>
                 <p className="mt-1 font-display text-2xl text-ink">{t}</p>
                 <p className="mt-2 text-sm text-slate">{d}</p>
@@ -89,7 +89,7 @@ export default function Patron() {
       <section className="border-b border-[var(--hairline)] py-16 md:py-24" aria-labelledby="pa-pays">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
           <p className={kicker}>Fees</p>
-          <h2 id="pa-pays" className="statement mt-2 text-4xl md:text-5xl">A Patron pays no rate and no membership fee.</h2>
+          <h2 id="pa-pays" className="statement mt-2 text-4xl md:text-5xl">No rate, no membership fee. The Patron pays the lot's fees.</h2>
           <div className="mt-6 max-w-3xl"><WhoPays /></div>
           <p className="mt-4 max-w-[70ch] border-l-2 border-oxblood pl-4 text-[15px] text-ink"><b>Funding is coming soon.</b> Today a commission records the lot, its stages and its fees. No money moves through AUCTUM.</p>
         </div>

@@ -4,7 +4,7 @@
  * Reads live rows from the Supabase project (via the shared client) and
  * degrades gracefully to locked fallback constants. The scaffold's bundled
  * fallback registry predates the locked biz.md tool registry, so the locked
- * 6/8/12 registry lives here and live rows are merged onto it by slug.
+ * 16/10/14 registry (41 tools; 11 roaster on Business) lives here and live rows are merged onto it by slug.
  */
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -65,10 +65,12 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "buyers-crm", name: "Buyers CRM", desc: "Your buyers, follow-ups, harvest updates.", ownerTier: "farmer", tag: "NEW" },
     { slug: "fermentation-lab", name: "Fermentation Lab", desc: "Field Manual processes, step by step — readings, photos, QC to the ledger.", ownerTier: "farmer", tag: "NEW" },
     { slug: "crop-health", name: "Crop Health", desc: "Photograph a leaf — AI flags rust, leaf miner and other disease, with severity.", ownerTier: "farmer", tag: "NEW" },
-    { slug: "field-intelligence", name: "Field Intelligence", desc: "Live 7-day weather, growing-degree days and soil profile, by plot.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "field-intelligence", name: "Field Intelligence", desc: "Live 7-day weather, growing-degree days, soil profile and a satellite vegetation reading, by plot.", ownerTier: "farmer", tag: "NEW" },
     { slug: "farm-management", name: "Farm Activities", desc: "Plan field work; an organic-certification readiness checklist.", ownerTier: "farmer", tag: "NEW" },
     { slug: "sensor-monitor", name: "Sensor Readings", desc: "Soil and weather readings from the field, with simple low/high flags.", ownerTier: "farmer", tag: "NEW" },
     { slug: "eudr-compliance", name: "Export Readiness", desc: "Your plots' export-record status — a downloadable record, no jargon.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "marketing-studio", name: "Marketing Studio", desc: "Farm-gate signs and posters with your logo, colors and a scannable link.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "lot-provenance-share", name: "Lot Journey Record", desc: "Share your lot's story — every step from harvest to buyer, with a proof link.", ownerTier: "farmer", tag: "NEW" },
   ],
   roaster: [
     { slug: "lot-verify", name: "Lot Verify", desc: "Badge evidence viewer.", ownerTier: "roaster" },
@@ -83,6 +85,13 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "sales-orders", name: "Sales Orders & Invoices", desc: "Wholesale and retail orders, invoices.", ownerTier: "roaster", tag: "NEW" },
     { slug: "roaster-products", name: "Products & Storefront", desc: "Your coffees and merch, for sale.", ownerTier: "roaster", tag: "NEW" },
     { slug: "roaster-circle", name: "Cupper Pro Circle", desc: "Your roastery's cupping circle — share link, members, staff, referral credit.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "marketing-studio", name: "Marketing Studio", desc: "Lot cards and posters with your logo, colors and a scannable link.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "eudr-supplier-check", name: "Supplier Attestation", desc: "Per-supplier EUDR attestation status — pending check until a reviewer confirms ≥2 datasets.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "eudr-dds-import", name: "DDS Wizard", desc: "5-step Due Diligence Statement + TRACES-NT submission for EU imports.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "blend-eudr-validator", name: "Blend Attestation Check", desc: "Check each component lot's attestation status before export — blocks unchecked blends.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "procurement-advisor", name: "Procurement Advisor", desc: "K-Dense green coffee sourcing intelligence paired with live lot lookup.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "roast-cost-calculator", name: "Roast Cost Calculator", desc: "Full COGS per kg & lb: green cost, roast loss, energy, labor and margins.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "market-intelligence", name: "Market Intelligence", desc: "Weekly origin outlook, harvest risk and differential analysis via K-Dense.", ownerTier: "roaster", tag: "NEW" },
   ],
   shop: [
     { slug: "menu-engineering", name: "Menu Engineering", desc: "Margin per SKU, engineered.", ownerTier: "shop" },
@@ -100,6 +109,11 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "online-store", name: "Online Store", desc: "Retail bags and merch, online orders.", ownerTier: "shop", tag: "NEW" },
     { slug: "vendors", name: "Vendors", desc: "Your roasters and suppliers, reorders.", ownerTier: "shop", tag: "NEW" },
     { slug: "shop-circle", name: "Cupper Pro Circle", desc: "Your shop's cupping circle — share link, members, staff, referral credit.", ownerTier: "shop", tag: "NEW" },
+    { slug: "marketing-studio", name: "Marketing Studio", desc: "Counter signs and posters with your logo, colors and a scannable link.", ownerTier: "shop", tag: "NEW" },
+    { slug: "eudr-transparency-badge", name: "Transparency Badge", desc: "Branded QR & NFC badge linking to the consumer /scan/:lot origin page.", ownerTier: "shop", tag: "NEW" },
+    { slug: "procurement-eudr-status", name: "Procurement EUDR Status", desc: "Green/amber/red supplier attestation status with 30-day expiration alerts.", ownerTier: "shop", tag: "NEW" },
+    { slug: "ai-menu-copy", name: "AI Menu Copy", desc: "K-Dense tasting notes, menu cards and origin stories from lot records.", ownerTier: "shop", tag: "NEW" },
+    { slug: "customer-insights", name: "Customer Insights", desc: "Review theme analytics and weekly retention briefs logged under Art. 12.", ownerTier: "shop", tag: "NEW" },
   ],
 };
 

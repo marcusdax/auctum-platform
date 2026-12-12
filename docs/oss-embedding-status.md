@@ -25,7 +25,7 @@ Test coverage: `node scripts/platform-e2e.mjs <api> <anon key> <db container> [s
 | TallyUp / munch-stamp | Shop → Loyalty → Punch Cards | Phone identity, one-time nonce QR, replay-proof, reward rollover | — |
 | Brewtarget | Roaster → Recipe Versioning → Diff | Field diff, curve overlay, ΔBT/min, parent-hash check | — |
 | api-platform/schema-generator | Shop → Schema Export; `/p/:handle`, `/scan/:lot` | Typed JSON-LD, AggregateRating from first-party reviews only | — |
-| openfoodfacts (scan-to-story) | Consumer → `/scan/:lot` | No-login scan page, badges with evidence, cost autopsy, tip the farmer | — |
+| openfoodfacts (scan-to-story) | Consumer → `/scan/:lot` | No-login scan page, badges with evidence, cost breakdown, tip the farmer | — |
 | supabase/auth, nextjs-subscription-payments, checkout-single-subscription | `/account`, `/pricing`, paywall | Accounts, plans, Stripe mirror, entitlements in SQL; **every business table owner-scoped by RLS with plan checks in the database** | `tenancy` |
 
 ### Previously partial — now complete

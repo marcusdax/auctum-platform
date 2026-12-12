@@ -20,22 +20,39 @@ type Tool = { name: string; description: string; input_schema: Record<string, un
 
 const PRESETS: Record<string, { baseUrl: string; model: string; label: string; fullKnowledge: boolean }> = {
   // 1M-token context and a generous free quota: carries the full expert knowledge bank
-  gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash", label: "Gemini Flash", fullKnowledge: true },
+  gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", label: "Gemini Flash", fullKnowledge: true },
   // small free daily token budget: platform guide only
   groq: { baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b", label: "Groq", fullKnowledge: false },
   openrouter: { baseUrl: "https://openrouter.ai/api/v1", model: "openai/gpt-oss-120b:free", label: "OpenRouter", fullKnowledge: false },
 };
 
 export function fallbackConfig() {
-  const key = setting("FALLBACK_AI_API_KEY");
-  if (!key) return null;
+  const geminiKey = setting("GEMINI_API_KEY");
+  const fallbackKey = setting("FALLBACK_AI_API_KEY");
+  if (!geminiKey && !fallbackKey) return null;
+
+  // Dedicated GEMINI_API_KEY powers the chatbot directly unless an explicit backup key overrides it
+  if (geminiKey && !fallbackKey) {
+    const preset = PRESETS.gemini;
+    return {
+      key: geminiKey,
+      baseUrl: preset.baseUrl,
+      provider: "gemini",
+      model: setting("GEMINI_MODEL") ?? preset.model,
+      label: preset.label,
+      fullKnowledge: (Deno.env.get("FALLBACK_AI_FULL_KNOWLEDGE") ?? "true") !== "false",
+      maxTokens: Number(Deno.env.get("FALLBACK_AI_MAX_TOKENS") ?? 16000),
+    };
+  }
+
+  const key = fallbackKey!;
   const provider = (setting("FALLBACK_AI_PROVIDER") ?? "gemini").toLowerCase();
   const preset = PRESETS[provider];
   const baseUrl = (Deno.env.get("FALLBACK_AI_BASE_URL") ?? preset?.baseUrl ?? "").replace(/\/$/, "");
   if (!baseUrl) return null;
   return {
     key, baseUrl, provider,
-    model: setting("FALLBACK_AI_MODEL") ?? preset?.model ?? "",
+    model: setting("FALLBACK_AI_MODEL") ?? (provider === "gemini" ? setting("GEMINI_MODEL") : undefined) ?? preset?.model ?? "",
     label: preset?.label ?? provider,
     fullKnowledge: (Deno.env.get("FALLBACK_AI_FULL_KNOWLEDGE") ?? String(preset?.fullKnowledge ?? true)) !== "false",
     maxTokens: Number(Deno.env.get("FALLBACK_AI_MAX_TOKENS") ?? 16000),

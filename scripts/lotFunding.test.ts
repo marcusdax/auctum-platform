@@ -8,6 +8,8 @@ import {
 import { DEFAULT_RAIL_ID, RAILS } from "../src/lib/payoutRails.ts";
 
 const sql = readFileSync("supabase/migrations/20261214000000_lot_funding.sql", "utf8");
+// the Foundry prices lowered 2026-10-28 (1.5% Ledger & Escrow Fee, $900 Design & Protocol Fee per lot, 50% credit to a LATER lot)
+const oct28 = readFileSync("supabase/migrations/20261227000000_foundry_oct28_prices.sql", "utf8");
 const code = (src: string) => src.split("\n").filter((l) => !/^\s*(--|\/\/)/.test(l)).join("\n");
 const edge = readFileSync("supabase/functions/lot-funding-intent/index.ts", "utf8");
 const ui = readFileSync("src/components/foundry/LotFunding.tsx", "utf8");
@@ -17,24 +19,35 @@ const lib = readFileSync("src/lib/lotFunding.ts", "utf8");
 const q = (o: Partial<Parameters<typeof quoteFunding>[0]> = {}) =>
   quoteFunding({ pricePerKgCents: 1200, kg: 600, cupperFeeCents: 7500, ...o });
 
-test("the 5% fee is on top of the lot price and the farmer pays nothing", () => {
+test("the 1.5% Ledger & Escrow Fee and the $900 Design & Protocol Fee are on top of the Farmer OSP; the farmer pays nothing", () => {
   const r = q();
   assert.equal(r.lotPriceCents, 720_000);          // $12.00/kg x 600 kg
-  assert.equal(r.feeCents, 36_000);                // 5%
-  assert.equal(r.totalChargeCents, 720_000 + 36_000 + 7_500);
+  assert.equal(r.feeCents, 10_800);                // 1.5%
+  assert.equal(r.designFeeCents, 90_000);
+  assert.equal(r.totalChargeCents, 720_000 + 10_800 + 90_000 + 7_500);
   assert.equal(feeOn(1), 0);
-  assert.equal(feeOn(10), 1);                      // half up
-  assert.equal(feeOn(9), 0);
+  assert.equal(feeOn(100), 2);                     // 1.5 rounds half up
+  assert.equal(feeOn(33), 0);
 });
 
-test("the $900 design fee is credited to the lot, never more than $900 or the lot", () => {
-  assert.equal(q({ designCreditAvailableCents: 90_000 }).designCreditCents, 90_000);
-  assert.equal(q({ designCreditAvailableCents: 90_000 }).totalChargeCents, 720_000 + 36_000 + 7_500 - 90_000);
-  assert.equal(q({ designCreditAvailableCents: 500_000 }).designCreditCents, 90_000);
+test("the funding quote equals the upfront quote (lot_request_quote): $3,411 and $5,847 at $8/kg", () => {
+  const house = quoteFunding({ pricePerKgCents: 800, kg: 300, cupperFeeCents: 7_500 });
+  assert.equal(house.totalChargeCents, 341_100);
+  assert.equal(house.lotPriceCents, 240_000);
+  const semi = quoteFunding({ pricePerKgCents: 800, kg: 600, cupperFeeCents: 7_500 });
+  assert.equal(semi.totalChargeCents, 584_700);
+});
+
+test("the Design & Protocol Fee credit is 50% ($450), from an earlier lot only, and never touches the farm's price", () => {
+  assert.equal(q({ designCreditAvailableCents: 90_000 }).designCreditCents, 45_000);
+  assert.equal(q({ designCreditAvailableCents: 45_000 }).totalChargeCents, 720_000 + 10_800 + 90_000 + 7_500 - 45_000);
+  assert.equal(q({ designCreditAvailableCents: 45_000 }).lotPriceCents, 720_000);
   assert.equal(q({ designCreditAvailableCents: -5 }).designCreditCents, 0);
   assert.equal(q({ designCreditAvailableCents: 0 }).designCreditCents, 0);
   assert.equal(FUNDING_RULES.designFeeCents, 90_000);
-  assert.equal(FUNDING_RULES.designFeeWindowDays, 90);
+  assert.equal(FUNDING_RULES.designFeeCreditablePct, 50);
+  assert.match(oct28, /source_custom_lot_id is distinct from p_lot/);
+  assert.match(oct28, /source_custom_lot_id is distinct from l\.id/);
 });
 
 test("AUCTUM keeps 20% of the cupper fee: $15 of $75, $60 of $300", () => {
@@ -74,43 +87,42 @@ test("milestone triggers are the Phase 4 stages", () => {
   for (const m of FUNDING_RULES.milestones) assert.match(payeesSql, new RegExp(`'${m.milestone}', ${m.pct}::numeric, '${m.triggerStage}'`));
 });
 
-test("cup-score bonus ladder (proposal) and its 5% fee", () => {
+test("cup-score bonus ladder (proposal) and its 1.5% fee", () => {
   assert.equal(bonusPct(90), 5); assert.equal(bonusPct(86), 5); assert.equal(bonusPct(85.9), 3); assert.equal(bonusPct(80), 3);
   assert.equal(bonusPct(79.9), 1); assert.equal(bonusPct(75), 1); assert.equal(bonusPct(74.9), 0); assert.equal(bonusPct(null), 0);
   const b = bonusFor(720_000, 88);
-  assert.deepEqual(b, { bonusCents: 36_000, feeCents: 1_800, topUpCents: 37_800 });
+  assert.deepEqual(b, { bonusCents: 36_000, feeCents: 540, topUpCents: 36_540 });
   assert.equal(bonusFor(720_000, 60).topUpCents, 0);
 });
 
 test("bank transfer is offered for large lots only", () => {
-  assert.equal(q({ pricePerKgCents: 1200 }).bankTransferAllowed, false);                 // $7,635 charge
+  assert.equal(q({ pricePerKgCents: 800, kg: 300 }).bankTransferAllowed, false);           // $3,411 charge
   const big = q({ pricePerKgCents: 2000, kg: 600 });                                      // $12,000 + fee
   assert.equal(big.bankTransferAllowed, true);
   assert.equal(quoteRefusal(big, "bank_transfer"), null);
-  assert.match(quoteRefusal(q(), "bank_transfer") ?? "", /large lots/);
+  assert.match(quoteRefusal(q({ pricePerKgCents: 800, kg: 300 }), "bank_transfer") ?? "", /large lots/);
 });
 
 test("ledger conserves money: cash in equals the total charge and every bucket balances", () => {
-  for (const o of [{}, { designCreditAvailableCents: 90_000 }, { cupperFeeCents: 30_000, pricePerKgCents: 2500, kg: 1200.5 }, { pricePerKgCents: 701, kg: 3.3 }]) {
+  for (const o of [{}, { designCreditAvailableCents: 45_000 }, { cupperFeeCents: 30_000, pricePerKgCents: 2500, kg: 1200.5 }, { pricePerKgCents: 701, kg: 3.3 }]) {
     const r = q(o);
     const lines = settleLines(r);
     const b = balances(lines);
     assert.equal(-b.external_stripe, r.totalChargeCents);
     assert.equal(b.escrow_farmer, r.lotPriceCents);
-    assert.equal(b.platform_fee, r.feeCents);
+    assert.equal(b.platform_fee, r.feeCents + r.designFeeCents);
     assert.equal(b.cupper_held + b.platform_cupper_share, r.cupperFeeCents);
     assert.equal(b.design_fee_held + r.designCreditCents, 0);
     assert.equal(Object.values(b).reduce((a, n) => a + n, 0), 0);
   }
 });
 
-test("refund: unreleased escrow back, design credit restored, fee in proportion, cupper fee kept", () => {
-  const r = q({ designCreditAvailableCents: 90_000 });
+test("refund: unreleased escrow back in cash, fee in proportion, design and cupper fees kept", () => {
+  const r = q({ designCreditAvailableCents: 45_000 });
   const full = refundSplit(r, r.lotPriceCents);
   assert.equal(full.refundEscrowCents, 720_000);
-  assert.equal(full.creditBackCents, 90_000);
   assert.equal(full.feeBackCents, r.feeCents);
-  assert.equal(full.cashRefundCents, r.totalChargeCents - r.cupperFeeCents);
+  assert.equal(full.cashRefundCents, r.lotPriceCents + r.feeCents);
   const afterDeposit = refundSplit(r, r.lotPriceCents - 216_000);                          // 30% already released
   assert.equal(afterDeposit.refundEscrowCents, 504_000);
   assert.ok(afterDeposit.feeBackCents < r.feeCents);
@@ -118,21 +130,19 @@ test("refund: unreleased escrow back, design credit restored, fee in proportion,
   assert.equal(refundSplit(r, -4).cashRefundCents, 0);
 });
 
-test("a refund through the ledger returns the roaster everything but the cupper fee", () => {
-  const r = q({ designCreditAvailableCents: 90_000 });
+test("a refund through the ledger returns the roaster everything but the design and cupper fees", () => {
+  const r = q();
   const s = refundSplit(r, r.lotPriceCents);
   const lines = [
     ...settleLines(r),
-    { kind: "refund", debit: "escrow_farmer" as const, credit: "external_refund" as const, amountCents: s.refundEscrowCents - s.creditBackCents, key: "r1" },
-    { kind: "refund_design_credit", debit: "escrow_farmer" as const, credit: "design_fee_held" as const, amountCents: s.creditBackCents, key: "r1" },
+    { kind: "refund", debit: "escrow_farmer" as const, credit: "external_refund" as const, amountCents: s.refundEscrowCents, key: "r1" },
     { kind: "refund_fee", debit: "platform_fee" as const, credit: "external_refund" as const, amountCents: s.feeBackCents, key: "r1" },
   ];
   const b = balances(lines);
   assert.equal(b.escrow_farmer, 0);
-  assert.equal(b.platform_fee, 0);
-  assert.equal(b.design_fee_held, 0);
+  assert.equal(b.platform_fee, r.designFeeCents);
   assert.equal(b.external_refund, s.cashRefundCents);
-  assert.equal(-b.external_stripe - b.external_refund, r.cupperFeeCents);                  // what AUCTUM and the cupper keep
+  assert.equal(-b.external_stripe - b.external_refund, r.cupperFeeCents + r.designFeeCents);  // what AUCTUM and the cupper keep
 });
 
 test("state machine: dispute pauses releases; refunded, completed and cancelled are final", () => {
@@ -219,13 +229,14 @@ test("payouts to farmers stop at the Phase 4 rail stubs: no 'sent' status, no pr
 });
 
 test("the SQL constants equal the TypeScript rulebook", () => {
-  assert.match(sql, /lot_funding_fee_bps\(\) returns int language sql immutable as \$\$ select 500 \$\$/);
+  assert.match(oct28, /lot_funding_fee_bps\(\) returns int language sql immutable as \$\$ select 150 \$\$/);
+  assert.match(oct28, /lot_funding_design_credit_pct\(\) returns int language sql immutable as \$\$ select 50 \$\$/);
   assert.match(sql, /lot_funding_design_fee_cents\(\) returns bigint language sql immutable as \$\$ select 90000::bigint/);
   assert.match(sql, /lot_funding_design_window_days\(\) returns int language sql immutable as \$\$ select 90 \$\$/);
   assert.match(sql, /lot_funding_floor_cents_per_lb\(\) returns bigint language sql immutable as \$\$ select 300::bigint/);
   assert.match(sql, /lot_funding_lb_per_kg_micro\(\) returns bigint language sql immutable as \$\$ select 2204623::bigint/);
   assert.match(sql, /lot_funding_bank_min_cents\(\) returns bigint language sql immutable as \$\$ select 1000000::bigint/);
-  assert.equal(FUNDING_RULES.feeBps, 500); assert.equal(FUNDING_RULES.lbPerKgMicro, 2_204_623); assert.equal(FUNDING_RULES.bankTransferMinCents, 1_000_000);
+  assert.equal(FUNDING_RULES.feeBps, 150); assert.equal(FUNDING_RULES.lbPerKgMicro, 2_204_623); assert.equal(FUNDING_RULES.bankTransferMinCents, 1_000_000);
   assert.match(sql, /when p_score >= 86 then 5 when p_score >= 80 then 3 when p_score >= 75 then 1/);
   assert.match(sql, /interval '90 days'/);
   assert.match(sql, /amount_cents = 90000/);

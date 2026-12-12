@@ -57,7 +57,7 @@ function BoxContents({ door }: { door: Door }) {
       exit={{ opacity: 0 }}
       transition={{ duration: reduce ? 0.15 : 0.55, ease: [0.2, 0.8, 0.2, 1] }}
       style={{ transformOrigin: "top center", borderColor: i.color }}
-      className="mt-6 grid gap-0 border-2 bg-[var(--parchment)] md:grid-cols-[2fr_3fr]"
+      className="bg-fabric-parchment mt-6 grid gap-0 border-2 md:grid-cols-[2fr_3fr]"
     >
       <img {...src(door)} sizes="(min-width: 768px) 40vw, 100vw" loading="lazy" alt="" className="h-48 w-full object-cover md:h-full" />
       <div className="p-5 md:p-8">
@@ -87,7 +87,7 @@ function Picker({ door, setDoor }: { door: Door | null; setDoor: (d: Door) => vo
       <div className="mx-auto max-w-[1296px] px-4 md:px-8">
         <p className={kicker}>Step 1</p>
         <h2 id="ob-doors" className="statement mt-2 text-4xl text-ink md:text-6xl">Which door is yours?</h2>
-        <p className="mt-3 max-w-[60ch] text-slate">Pick your part of coffee to open your box: six tools, the price, and why it pays.</p>
+        <p className="mt-3 max-w-[60ch] text-slate">Pick your part of coffee to open your box: key tools across the 56-tool stack, transparent pricing, and why it pays.</p>
         <div role="group" aria-label="Choose your door" className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
           {DOORS.map((d) => {
             const on = d === door;
@@ -136,7 +136,7 @@ function BetterTogether() {
         <ol className="mt-10 grid gap-4 md:grid-cols-4">
           {FLOW.map((s, n) => (
             <motion.li key={s.k} initial={reduce ? false : { opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.4 }}
-              transition={{ delay: reduce ? 0 : n * 0.18, duration: 0.45 }} className="relative border-t-4 bg-[var(--parchment)] p-5" style={{ borderColor: s.c }}>
+              transition={{ delay: reduce ? 0 : n * 0.18, duration: 0.45 }} className="bg-fabric-parchment relative border-t-4 p-5" style={{ borderColor: s.c }}>
               <span className="font-mono text-[11px] text-slate">0{n + 1}{n < 3 && <span aria-hidden className="ml-2">→</span>}</span>
               <h3 className="statement mt-1 text-2xl" style={{ color: s.c }}>{s.k}</h3>
               <p className="mt-2 text-[15px] text-ink">{s.t}</p>
@@ -145,7 +145,7 @@ function BetterTogether() {
         </ol>
         <ul className="mt-8 flex flex-wrap gap-2" aria-label="What connects the boxes">
           {LINKS.map(([k, t]) => (
-            <li key={k} className="border border-[var(--hairline)] bg-[var(--parchment)] px-3 py-2 text-sm text-ink"><b>{k}</b> — {t}</li>
+            <li key={k} className="bg-fabric-parchment border border-[var(--hairline)] px-3 py-2 text-sm text-ink"><b>{k}</b> — {t}</li>
           ))}
         </ul>
       </div>

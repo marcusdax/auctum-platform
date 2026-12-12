@@ -453,7 +453,7 @@ export function DirectRequestForm({ accent, onDone }: { accent: string; onDone: 
         </div>
       )}
       <p className="text-sm text-slate">
-        Same terms as any lot: Farmer OSP, a $900 Design & Protocol Fee (50% later creditable), the Independent Cupper Fee, and a 1.5% Ledger &
+        Same terms as any lot: Farmer OSP, a $900 Design & Protocol Fee (50% credited to a later lot), the Independent Cupper Fee, and a 1.5% Ledger &
         Escrow Fee on the OSP. A verified relationship skips the open-capacity step, nothing else.
         {Number(kg) > 0 && Number(osp) > 0 && !ospRefusal(Number(osp)) && (() => {
           const q = lotRequestQuote(tier, Number(kg), Number(osp));

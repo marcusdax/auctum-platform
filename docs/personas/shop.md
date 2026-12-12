@@ -111,10 +111,11 @@ Your desk (`/app/biz`) has **12 native tools**, plus two Inherited Layer pills s
 
 - **QR Generator → Sheet:** one QR per SKU linking to its lot's scan page, printable with cut marks.
 - **QR Generator → Print Batch:** choose error correction (**Q** recommended for print), optionally put the **AUCTUM seal in the centre** (forces level **H**), tick SKUs, and **Download ZIP** — vector SVGs plus `manifest.csv`.
-- **Story Ledger:** write hash-chained stories tied to purchases; publish or unpublish.
+- **Story Ledger:** write hash-chained stories tied to purchases; publish or unpublish. The **Cupping Context** tab surfaces recent public cupping scores on your lots, so a story can cite a real score.
 - **Curated Lots:** pick verified lots for your bar's shelf.
 - **SEO Pages:** per-SKU title, meta description and JSON-LD; copy or download.
 - **Schema Export:** your full `CafeOrCoffeeShop` JSON-LD (address, menu, rating, items) for your website.
+- **Marketing Studio:** counter signs and posters with your logo, your own colors, and a QR code that links wherever you choose — generated on your device, free.
 
 ## 5b. Online Store and Vendors
 
@@ -180,3 +181,7 @@ The illustrated guide is at **auctum.coffee/guides/shop.pdf** (all guides: **auc
 ## Share your door
 
 The homepage opens this persona's box directly at `https://auctum.coffee/?door=shop` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.
+
+## Profile backgrounds
+
+Settings → Appearance sets your profile cover, the background behind your storefront and an optional 15-second loop video. Upload a photo (JPEG, PNG or WebP, up to 5 MB) or generate a draft from a short description: up to 20 images a month, plus 3 loop videos on a paid plan. Drafts stay private until you approve one, and anything generated carries the AI-GENERATED label on your page.

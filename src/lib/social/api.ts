@@ -1,3 +1,4 @@
+import { PHOTO_PRESET, extFor, resizeImage } from "@/lib/imageResize";
 /**
  * Social layer client (HumHub model, rebuilt natively): spaces, streams, rich posts, reactions,
  * replies, follows, Commons, Cloudflare Stream video/live (through the `media` Edge Function)
@@ -17,8 +18,10 @@ export interface SpaceSummary {
 export type Reaction = "like" | "love" | "fire" | "clap" | "coffee" | "insight";
 export interface LiveInfo { id: string; title: string; status: "idle" | "live" | "ended"; inputUid: string; host: string | null; replayUid: string | null; startedAt: string | null; endedAt: string | null; isHost: boolean }
 export interface CuppingResult { cuppers: number; mean: number; median: number; min: number; max: number; sd: number; attributes: Record<string, number>; descriptors: string[] }
+export interface PostDocument { path: string; name: string; size: number; mime: string }
 export interface Post {
-  id: string; spaceId: string; streamId: string | null; kind: "text" | "photo" | "video" | "live" | "cupping"; body: string; images: string[];
+  id: string; spaceId: string; streamId: string | null; kind: "text" | "photo" | "video" | "live" | "cupping" | "document"; body: string; images: string[];
+  documents: PostDocument[];
   tags: string[]; mentions: MemberCard[]; createdAt: string; editedAt: string | null; pinnedAt: string | null; hidden: boolean; hiddenReason: string | null;
   author: MemberCard; space: { id: string; slug: string; name: string; kind: string };
   reactions: Partial<Record<Reaction, number>>; reactionCount: number; recentReactors: string[]; myReaction: Reaction | null; commentCount: number;
@@ -117,10 +120,10 @@ export const commonsFeed = (mode: CommonsMode, opts: { before?: string | null; o
 export const getPost = (id: string) => rpc<Post | null>("space_post_get", { p_post: id });
 export const trendingTags = () => rpc<{ tag: string; posts: number }[]>("trending_tags", { p_limit: 12 });
 
-export async function createPost(input: { spaceId: string; streamId?: string | null; body: string; images?: string[]; videoId?: string | null; lotId?: string | null; mentions?: string[] }) {
+export async function createPost(input: { spaceId: string; streamId?: string | null; body: string; images?: string[]; documents?: PostDocument[]; videoId?: string | null; lotId?: string | null; mentions?: string[] }) {
   const { data, error } = await supabase.from("space_posts")
     .insert({ space_id: input.spaceId, stream_id: input.streamId ?? null, author_label: "", body: input.body, images: input.images ?? [],
-              video_id: input.videoId ?? null, lot_id: input.lotId ?? null, mentions: input.mentions ?? [] })
+              documents: input.documents ?? [], video_id: input.videoId ?? null, lot_id: input.lotId ?? null, mentions: input.mentions ?? [] })
     .select("id").single();
   if (error) throw new Error(errText(error));
   return (data as { id: string }).id;
@@ -161,27 +164,44 @@ export const searchMembers = (q: string) => rpc<MemberCard[]>("member_search", {
 
 export const imageUrl = (path: string) => supabase.storage.from("space-images").getPublicUrl(path).data.publicUrl;
 
-/** Downscale to ≤2000px and re-encode so phone photos fit the 3 MB bucket limit. */
+/** Downscale to ≤2000px and re-encode (HEIC and EXIF orientation handled) so phone photos fit the 3 MB bucket limit. */
 async function shrink(file: File): Promise<Blob> {
   if (file.size < 1_500_000 && /image\/(jpeg|webp)/.test(file.type)) return file;
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  for (const q of [0.85, 0.7, 0.55]) {
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));
-    if (blob && blob.size < 2_900_000) return blob;
-  }
-  throw new Error("that photo is too large even after compressing");
+  return resizeImage(file, PHOTO_PRESET);
 }
 export async function uploadImage(file: File, userId: string): Promise<string> {
   const blob = await shrink(file);
-  const path = `${userId}/${crypto.randomUUID()}.jpg`;
+  const path = `${userId}/${crypto.randomUUID()}.${blob === file ? (file.type === "image/webp" ? "webp" : "jpg") : extFor(blob)}`;
   const { error } = await supabase.storage.from("space-images").upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false });
   if (error) throw new Error(errText(error));
   return path;
+}
+
+/* ------------------------------------------------------------------ documents (HumHub pattern) */
+
+export const DOCUMENT_MIME_TYPES = [
+  "application/pdf", "text/plain", "text/csv",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/msword", "application/vnd.ms-excel",
+] as const;
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Space documents live in a private bucket: a short-lived signed URL, issued only to a reader the Space allows. */
+export async function documentUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from("space-documents").createSignedUrl(path, 300);
+  if (error || !data) throw new Error("This document is only open to members of its Space.");
+  return data.signedUrl;
+}
+
+export async function uploadDocument(file: File, userId: string): Promise<PostDocument> {
+  if (!(DOCUMENT_MIME_TYPES as readonly string[]).includes(file.type)) throw new Error("PDF, Word, Excel, CSV or plain text only.");
+  if (file.size > DOCUMENT_MAX_BYTES) throw new Error("documents are limited to 10 MB.");
+  const ext = file.name.split(".").pop() ?? "pdf";
+  const path = `${userId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("space-documents").upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw new Error(errText(error));
+  return { path, name: file.name.slice(0, 200), size: file.size, mime: file.type };
 }
 
 /* ------------------------------------------------------------------ video and live (Cloudflare Stream) */

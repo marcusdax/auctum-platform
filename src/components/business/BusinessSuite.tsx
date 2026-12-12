@@ -13,6 +13,7 @@
  *
  * Everything is the member's own data under row-level rules; prices are set by the database.
  */
+import { BACKGROUND_PRESET, IMAGE_ACCEPT, extFor, resizeImage } from "@/lib/imageResize";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { isRowId, supabase } from "@/lib/supabase";
@@ -121,12 +122,10 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
     setBusy(true);
     const urls = [...f.image_urls];
     for (const file of [...files].slice(0, 8 - urls.length)) {
-      if (file.size > 5 * 1024 * 1024) {
-        setErr("PHOTOS UP TO 5 MB EACH");
-        continue;
-      }
-      const path = `${user.id}/${crypto.randomUUID()}.${(file.name.split(".").pop() ?? "jpg").toLowerCase()}`;
-      const up = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
+      let blob: Blob;
+      try { blob = await resizeImage(file, BACKGROUND_PRESET); } catch (e) { setErr((e as Error).message); continue; }
+      const path = `${user.id}/${crypto.randomUUID()}.${extFor(blob)}`;
+      const up = await supabase.storage.from("product-images").upload(path, blob, { contentType: blob.type });
       if (up.error) setErr(`UPLOAD FAILED — ${up.error.message.toUpperCase()}`);
       else urls.push(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
     }
@@ -207,7 +206,7 @@ export function ProductsManager({ persona, accent }: { persona: Persona; accent:
           ))}
           {f.image_urls.length < 8 && (
             <label className="cursor-pointer border border-dashed border-[var(--hairline)] px-3 py-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-              + PHOTOS <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => void upload(e.target.files)} />
+              + PHOTOS <input type="file" accept={IMAGE_ACCEPT} multiple className="hidden" onChange={(e) => void upload(e.target.files)} />
             </label>
           )}
         </div>

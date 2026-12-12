@@ -27,6 +27,7 @@ import {
 import type { FunnelSource, FunnelStage } from "@/lib/funnel";
 import PartnerPanel from "@/components/billing/PartnerPanel";
 import PartnerDirectory from "@/components/funnel/PartnerDirectory";
+import { FunnelNotes } from "@/components/oss/FunnelNotes";
 
 async function count(table: string, apply?: (q: any) => any): Promise<number> { // eslint-disable-line @typescript-eslint/no-explicit-any
   let q = supabase.from(table).select("id", { count: "exact", head: true });
@@ -114,7 +115,7 @@ export default function Funnel() {
         {/* stage strip */}
         <section aria-label="Funnel stages" className="mt-8 grid grid-cols-2 gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-6">
           {FUNNEL_STAGES.map((s) => (
-            <div key={s} className="bg-[var(--parchment)] p-4" style={focus === s ? { outline: `2px solid ${accent}`, outlineOffset: -2 } : undefined}>
+            <div key={s} className="bg-fabric-parchment p-4" style={focus === s ? { outline: `2px solid ${accent}`, outlineOffset: -2 } : undefined}>
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate">{STAGE_LABEL[s]}</p>
               <p className="mt-2 font-display text-3xl text-ink">{counts[s]}</p>
               <div className="mt-2 h-1 w-full bg-[var(--parchment-deep)]">
@@ -141,7 +142,7 @@ export default function Funnel() {
               const open = can(feature);
               const plan = open ? undefined : cheapestPlanFor(feature, tier);
               return (
-                <div key={t.stage} className="flex items-start justify-between gap-4 bg-[var(--parchment)] p-4">
+                <div key={t.stage} className="bg-fabric-parchment flex items-start justify-between gap-4 p-4">
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.18em]" style={{ color: accent }}>{STAGE_LABEL[t.stage]}</p>
                     <p className="mt-1 text-ink">{t.title}</p>
@@ -163,6 +164,7 @@ export default function Funnel() {
         <section className="mt-10" aria-label="Referral stage — AUCTUM referrals">
           <p className="caption mb-3">REFERRAL · AUCTUM PARTNER LINK</p>
           <PartnerPanel compact />
+          <FunnelNotes />
         </section>
 
         <section className="mt-10" aria-label="Referral stage — Partner Directory">

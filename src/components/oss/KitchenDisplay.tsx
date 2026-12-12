@@ -33,7 +33,7 @@ export function KitchenDisplay() {
     setTickets(
       (data as SimpleTicket[])?.map((t) => ({
         ...t,
-        kds_status: (t as any).kds_status || "waiting",
+        kds_status: (t as { kds_status?: SimpleTicket["kds_status"] }).kds_status || "waiting",
       })) ?? []
     );
   };

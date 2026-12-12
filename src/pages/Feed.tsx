@@ -35,6 +35,11 @@ import CuppingScoreCard from "@/components/social/CuppingScoreCard";
 import ToolEmpty from "@/components/app/ToolEmpty";
 import GuideLink from "@/components/app/GuideLink";
 import { guideForTier } from "@/lib/guides";
+import { CuppingLog } from "@/components/oss/CuppingLog";
+import { CupperProSessions } from "@/components/oss/CupperPro";
+import { CupperBrandHeader, CupperProBadge } from "@/components/oss/CupperBrand";
+import { PersonaProfileEditor, PersonaBadge } from "@/components/oss/PersonaBrand";
+import { Gated } from "@/components/oss/extensions";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -46,6 +51,8 @@ type PostType = "story" | "knowledge" | "branded" | "update" | "question" | "cup
 type Artifact = "harvest" | "cupping" | "story" | "groupbuy" | "course" | null;
 
 interface FeedItem {
+  /** a public image shown under the body (Marketing Studio posters) */
+  media?: string | null;
   id: string;
   authorHandle: string;
   authorName: string;
@@ -211,7 +218,8 @@ function liveItems(posts: FeedPost[], profiles: Profile[]): FeedItem[] {
       topic: TOPIC_BY_TYPE[type],
       type,
       title: p.title,
-      body: p.body,
+      body: p.body ?? p.content ?? "",
+      media: p.media_url ?? null,
       lotCode: p.persona_tier === "farmer" ? "24-017" : undefined,
       artifact: null,
       savedBy: "SAVED BY 3 ROASTERS",
@@ -762,6 +770,7 @@ function PostCard({
         {/* body */}
         <h3 className="statement mt-4 text-2xl text-ink">{item.title}</h3>
         <p className="mt-2 max-w-[62ch] text-[15px] leading-relaxed text-ink">{item.body}</p>
+        {item.media && <img src={item.media} alt={item.title} loading="lazy" className="mt-3 max-h-[480px] w-auto border border-[var(--hairline)]" />}
 
         {/* artifact bodies */}
         {item.artifact === "harvest" && (
@@ -991,15 +1000,15 @@ function ArtifactDrawer({
       {item && (
         <>
           <motion.div
-            className="fixed inset-0 z-[60] bg-[rgb(23_35_29/0.25)]"
+            className="bg-fabric-parchment fixed inset-0 z-[60] backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            animate={{ opacity: 0.82 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
           />
           <motion.aside
-            className="fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--hairline)] bg-[var(--parchment)]"
+            className="bg-fabric-parchment fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--ink)]/20 shadow-[0_14px_40px_rgb(23_35_29/0.16)]"
             initial={{ x: 320 }}
             animate={{ x: 0 }}
             exit={{ x: 320 }}
@@ -1101,8 +1110,9 @@ export default function Feed() {
   const badges = useTrustBadges();
 
   const [params, setParams] = useSearchParams();
-  const tab: "commons" | "spaces" | "ledger" = params.get("space") || params.get("tab") === "spaces" ? "spaces" : params.get("tab") === "ledger" ? "ledger" : "commons";
-  const setTab = (t: "commons" | "spaces" | "ledger") => {
+  const rawTab = params.get("space") ? "spaces" : params.get("tab");
+  const tab: "commons" | "spaces" | "ledger" | "cupping" = rawTab === "spaces" ? "spaces" : rawTab === "ledger" ? "ledger" : rawTab === "cupping" ? "cupping" : "commons";
+  const setTab = (t: "commons" | "spaces" | "ledger" | "cupping") => {
     const next = new URLSearchParams();
     if (t !== "commons") next.set("tab", t);
     setParams(next);
@@ -1187,9 +1197,9 @@ export default function Feed() {
           </p>
         </header>
 
-        {/* COMMONS (live posts from every public space) · SPACES (HumHub model) · LEDGER (receipted artifacts) */}
+        {/* COMMONS (live posts from every public space) · SPACES (HumHub model) · LEDGER (receipted artifacts) · CUPPING (cuppers/patrons: practice scoring, Cupper Pro, your profile) */}
         <div className="mt-8 flex gap-6 border-b border-[var(--hairline)]" role="tablist" aria-label="Feed sections">
-          {([["commons", "COMMONS"], ["spaces", "SPACES"], ["ledger", "LEDGER"]] as const).map(([k, label]) => (
+          {([["commons", "COMMONS"], ["spaces", "SPACES"], ["ledger", "LEDGER"], ...(tier === "consumer" || tier === "patron" ? [["cupping", "YOUR CUPPING"] as const] : [])] as const).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className="-mb-px border-b-2 pb-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors"
               style={tab === k ? { borderColor: accent, color: accent } : { borderColor: "transparent", color: "var(--slate)" }}>{label}</button>
@@ -1337,6 +1347,25 @@ export default function Feed() {
           </aside>
         </div>
         </>)}
+
+        {tab === "cupping" && (tier === "consumer" || tier === "patron") && (
+          <div className="mt-6 max-w-[720px] space-y-10">
+            <section>
+              <CupperBrandHeader />
+              <CuppingLog />
+            </section>
+            <section>
+              <Gated feature="cupper:samples" title="Cupper Pro sessions" accent={accent}>
+                <CupperProBadge />
+                <CupperProSessions />
+              </Gated>
+            </section>
+            <section>
+              <PersonaProfileEditor />
+              <PersonaBadge />
+            </section>
+          </div>
+        )}
       </main>
 
       <ArtifactDrawer item={drawerItem} lots={lots} badges={badges} onClose={() => setDrawerItem(null)} />

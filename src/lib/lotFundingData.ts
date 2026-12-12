@@ -12,7 +12,7 @@ export interface FundingView {
   bonusStatus: "pending" | "waived" | "due" | "paid"; bonusCents: number; fundedAt: string | null; disputeReason: string | null;
   heldCents: number; queuedCents: number; milestones: FundingMilestoneView[];
   // roaster and staff only
-  pricePerKgCents?: number; floorCents?: number; feeCents?: number; cupperFeeCents?: number; cupperPlatformCents?: number;
+  pricePerKgCents?: number; floorCents?: number; feeCents?: number; designFeeCents?: number; cupperFeeCents?: number; cupperPlatformCents?: number;
   designCreditCents?: number; totalChargeCents?: number; bonusFeeCents?: number; refundedCents?: number; refundReason?: string | null;
   // staff only
   stripePaymentIntent?: string | null; ledger?: { kind: string; key: string; debit: string; credit: string; amountCents: number; at: string }[];
@@ -22,7 +22,7 @@ export interface FundingOverview { gate: FundingGate; funding: FundingView | nul
 
 export function fundingError(e: { message?: string } | null): string {
   const m = e?.message ?? "Something went wrong.";
-  if (/could not find the function|does not exist|schema cache/i.test(m)) return "Funding is coming soon and is not switched on yet.";
+  if (/could not find the function|does not exist|schema cache/i.test(m)) return "Funding is coming soon.";
   return m;
 }
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {

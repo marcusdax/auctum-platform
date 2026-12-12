@@ -59,10 +59,10 @@ Set the status to **Pending (planned)** for future work and press **Mark done** 
 - **GeoJSON → Export GeoJSON** downloads all plots as a standard map file.
 - **GeoJSON → Add plot**: paste a Point or Polygon from any GPS app, name it, add variety and altitude, press **Add plot**. For a polygon the platform calculates the centre and the **area in hectares**. Coordinates must be `[longitude, latitude]`.
 
-### 2.3 Know your price — Price Benchmark and Income Floor Tracker
+### 2.3 Know your price — Price Benchmark and Income Guarantee Tracker
 
 - **Price Benchmark** compares origins and grades against the **$3.00/lb floor** line.
-- **Income Floor Tracker** shows what you have been paid this year by kind (floor, share, tips, advances), the five pillars that make up the floor, and lets you **record an advance**.
+- **Income Guarantee Tracker** shows what you have been paid this year by kind (floor, share, tips, advances), the five pillars that make up the floor, and lets you **record an advance**.
 
 How you are paid:
 
@@ -83,7 +83,7 @@ Photograph a leaf (the camera opens in-app) and get a same-minute classification
 
 ### 2.6 Field Intelligence
 
-Pick a plot and see its live 7-day weather forecast, growing-degree days (base 10°C) and total rainfall, plus a soil profile (pH, organic carbon, nitrogen, clay, sand) read straight from that plot's coordinates — no typing required. Satellite vegetation layers (NDVI/EVI) are not connected yet.
+Pick a plot and see its live 7-day weather forecast, growing-degree days (base 10°C) and total rainfall, plus a soil profile (pH, organic carbon, nitrogen, clay, sand) read straight from that plot's coordinates — no typing required. Press **Check now** under Satellite View for a vegetation reading from the latest cloud-free Sentinel-2 pass over the plot — how dense and healthy the canopy looks from space, with the pass date and cloud cover. This needs an administrator to switch it on; until then it reads "not switched on for this server yet."
 
 ### 2.7 Farm Activities
 
@@ -95,7 +95,11 @@ Log soil moisture, soil temperature, air temperature, humidity and rainfall read
 
 ### 2.9 Export Readiness
 
-Shows which of your plots are ready for export — a plot is ready once its edges are marked in Plot Map — and lets you download a plain export record (your name, location, the plot's location, area and how it was marked) for a buyer's paperwork. Deforestation risk screening is not connected to a data source yet, so that section always reads "not configured" rather than showing a guess.
+Shows which of your plots are ready for export, in three states: **Needs your help** (mark its edges in Plot Map), **Being checked** (edges marked, AUCTUM staff are looking at it — this never holds up your payment at the floor price), and **Ready** (checked, no concern noted). Download a plain export record for a buyer's paperwork — your name, location, the plot's location, area, how it was marked, and the check result once there is one.
+
+### 2.10 Marketing Studio
+
+Build a farm-gate sign or poster with your logo, your own colors, and a QR code that links wherever you choose. The QR is generated on your device — nothing you type here is sent anywhere until you choose to share it. Free.
 
 ---
 
@@ -103,7 +107,7 @@ Shows which of your plots are ready for export — a plot is ready once its edge
 
 **Run your own sales in AUCTUM (free):**
 - **Products & Listings:** add cherry, parchment or green lots with photos, price per kg, stock and a minimum order. A coffee product goes live only on a lot with a verified badge (the same rule as every Market listing); until then, save it as a draft. Press **Promote to Feed** to post it — buyers can order or message you straight from the post.
-- **Orders & Invoices:** orders arrive from the Market, your profile and the Feed. **Confirm** (this takes the stock), **Mark shipped** with a note (truck number, pickup time), **Mark delivered**. Each step emails the buyer. **Issue invoice** gives it a number (INV-0001…) and emails it; when the money arrives by bank transfer, cash or mobile money, **Mark paid**. Took an order by phone or at the stall? **Record an order** for a buyer in your CRM.
+- **Orders & Invoices:** orders arrive from the Market, your profile and the Feed with stock already held — a second buyer can't order what the first one just claimed. **Confirm**, **Mark shipped** with a note (truck number, pickup time), **Mark delivered**. Each step emails the buyer. **Issue invoice** gives it a number (INV-0001…) and emails it; when the money arrives by bank transfer, cash or mobile money, **Mark paid**. Took an order by phone or at the stall? **Record an order** for a buyer in your CRM.
 - **Buyers CRM:** every buyer who orders or messages you is added automatically, with their history. Add follow-up tasks, quotes and notes. **Buyer updates** sends harvest news to buyers who opted in (500 emails a month free).
 
 
@@ -189,6 +193,9 @@ Funding is coming soon. When it is switched on, your lot shows what you receive 
 ## Verified roasters (Phase 6, free for farmers)
 - **Prove who you have worked with.** Open **Market › PARTNERS**, find a roaster you have shipped to and invite them with a short note, or accept an invitation that arrives there. When you both confirm, an AUCTUM admin checks a prior verified lot or invoice and verifies it. Nothing else is needed from you.
 - **What you get.** A **Verified relationship** badge on your profile (it shows the roaster's name) and on lots you run together. A verified roaster can send you a **direct lot request**: it appears first on your LOT REQUESTS board marked DIRECT REQUEST, and you do not need an open slot to receive it. You still choose whether to accept, and the cupper fee and the fees shown are the same as on any other lot.
-- **No price change, no cost to you.** It is free for farmers, the 5% fee falls on the roaster, and the $3/lb floor holds for every lot. Roasters need Roaster Business ($199/mo) to invite, accept or send direct requests; you can always decline or end a relationship.
+- **No price change, no cost to you.** It is free for farmers, AUCTUM's fees (the $900 Design & Protocol Fee and the 1.5% Ledger & Escrow Fee) fall on the roaster, and the $3/lb floor holds for every lot. Roasters need Roaster Business ($199/mo) to invite, accept or send direct requests; you can always decline or end a relationship.
 - **Ending it.** Either of you can end it at any time, with an optional reason.
 
+## Profile backgrounds
+
+Settings → Appearance sets your profile cover and the background behind your shopfront. Upload your own photos of the farm (JPEG, PNG or WebP, up to 5 MB). On a paid plan you can also generate a draft from a short description; it carries the AI-GENERATED label once you approve it.

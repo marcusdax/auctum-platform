@@ -87,7 +87,7 @@ export default function CameraCapture({ onCode, onPhoto, onClose, title = "SCAN 
   const close = () => { stop(); onClose(); };
 
   return (
-    <div className="mt-2 border border-[var(--hairline)] p-2" role="dialog" aria-label={title}>
+    <div className="bg-fabric-parchment mt-2 border border-[var(--hairline)] p-3" role="dialog" aria-label={title}>
       <p className={`${mono} text-slate`}>{title}{scan && ready ? " · POINT AT THE QR CODE" : ""}</p>
       {problem ? (
         <p role="alert" className="mt-2 text-sm text-oxblood">{CAMERA_MESSAGE[problem]}</p>

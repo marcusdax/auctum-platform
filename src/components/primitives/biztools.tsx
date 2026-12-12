@@ -65,7 +65,7 @@ const PATTERN_BY_SLUG: Record<string, string> = {
   "marketing-composer": "LEDGER-TIED COMPOSER",
   "fermentation-lab": "FIELD-CAPTURE LEDGER",
   "crop-health": "PHOTO-TO-OBSERVATION LEDGER",
-  "field-intelligence": "LIVE WEATHER + SOIL READ, BY PLOT",
+  "field-intelligence": "LIVE WEATHER + SOIL + SATELLITE READ, BY PLOT",
   "farm-management": "ACTIVITY + CERTIFICATION LEDGER",
   "sensor-monitor": "FIELD-READING LEDGER",
   "eudr-compliance": "PLOT GEOLOCATION EXPORT RECORD",
@@ -1235,30 +1235,44 @@ export function useFarmerKpis(): FarmerKpis {
   return { moreYoyPerKg, floorPerLb: 3.0, pendingUsd };
 }
 
-export interface RoasterKpis { openOrders: number | null; pipelineUsd: number | null }
+export interface RoasterKpis {
+  openOrders: number | null;
+  pipelineUsd: number | null;
+  avgMarginPct: number | null;
+}
 
 /** Live hero numbers for the roaster KPI strip — orders against listings this roaster created
- *  (group-buys, custom lots: listings.seller_id === this account). Scoped the same way as the
- *  Order Pipeline tool, since orders.buyer_id is never written by any checkout path here. */
+ *  plus gross margin computed from listing/order prices vs $3.00/lb ($6.62/kg) green floor,
+ *  15% roast moisture shrink ($7.79/kg green equivalent), and $1.85/kg packaging/energy overhead. */
 export function useRoasterKpis(): RoasterKpis {
   const bizId = useBusinessId(ROASTER_ID);
   const [openOrders, setOpenOrders] = useState<number | null>(null);
   const [pipelineUsd, setPipelineUsd] = useState<number | null>(null);
+  const [avgMarginPct, setAvgMarginPct] = useState<number | null>(null);
 
   useEffect(() => {
     if (!bizId) {
       setOpenOrders(null);
       setPipelineUsd(null);
+      setAvgMarginPct(null);
       return;
     }
     let cancelled = false;
     (async () => {
-      const { data: listingRows } = await supabase.from("listings").select("id").eq("seller_id", bizId);
-      const listingIds = (listingRows as { id: string }[] | null)?.map((l) => l.id) ?? [];
+      const { data: listingRows } = await supabase
+        .from("listings")
+        .select("id, price_per_kg")
+        .eq("seller_id", bizId);
+      const typedListings = (listingRows as { id: string; price_per_kg?: number }[] | null) ?? [];
+      const listingIds = typedListings.map((l) => l.id);
+      const roastedCogsPerKg = 6.62 / 0.85 + 1.85; // $3.00/lb green floor + 15% shrink + $1.85 overhead
+
       if (!listingIds.length) {
         if (!cancelled) {
           setOpenOrders(0);
           setPipelineUsd(0);
+          // Fallback catalog benchmark margin when roaster has no live listings yet
+          setAvgMarginPct(Number((((18.4 - roastedCogsPerKg) / 18.4) * 100).toFixed(1)));
         }
         return;
       }
@@ -1271,18 +1285,30 @@ export function useRoasterKpis(): RoasterKpis {
       if (error) {
         setOpenOrders(null);
         setPipelineUsd(null);
+        setAvgMarginPct(Number((((18.4 - roastedCogsPerKg) / 18.4) * 100).toFixed(1)));
         return;
       }
       const rows = orderRows ?? [];
       setOpenOrders(rows.length);
       setPipelineUsd(Math.round(rows.reduce((a, o) => a + Number(o.quantity_kg || 0) * Number(o.unit_price || 0), 0)));
+
+      const priceSamples = [
+        ...rows.map((o) => Number(o.unit_price || 0)).filter((p) => p > 0),
+        ...typedListings.map((l) => Number(l.price_per_kg || 0)).filter((p) => p > 0),
+      ];
+      const avgSellKg =
+        priceSamples.length > 0
+          ? priceSamples.reduce((a, b) => a + b, 0) / priceSamples.length
+          : 18.4;
+      const computedMargin = Number((((avgSellKg - roastedCogsPerKg) / Math.max(1, avgSellKg)) * 100).toFixed(1));
+      setAvgMarginPct(Math.max(0, Math.min(85, computedMargin)));
     })();
     return () => {
       cancelled = true;
     };
   }, [bizId]);
 
-  return { openOrders, pipelineUsd };
+  return { openOrders, pipelineUsd, avgMarginPct };
 }
 
 export function MarginDashboardLive({

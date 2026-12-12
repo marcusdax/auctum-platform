@@ -41,7 +41,7 @@ test("the database refuses anon on every Patron function and table, and a client
 
 test("the migration adds no rate, leaves funding off, and keeps every decided fee", () => {
   assert.ok(!/fee_bps|platform_fee|membership|app_LOT_FUNDING_ENABLED|insert into plans|plan_catalog/i.test(sql));
-  assert.equal(FUNDING_RULES.feeBps, 500);
+  assert.equal(FUNDING_RULES.feeBps, 150);
   assert.equal(FUNDING_RULES.designFeeCents, 90_000);
   assert.equal(PLATFORM_SHARE_PCT, 20);
   assert.equal(CUPPER_FEE_USD.SEMI, 75);
@@ -122,7 +122,8 @@ test("the Patron path is wired: /patron, the Foundry call to apply, the Market t
   assert.match(m, /tier === "patron" \|\| tier === "roaster"/);
   assert.match(read("src/pages/AppHome.tsx"), /tier === "patron" && <PatronToday \/>/);
   assert.match(read("src/pages/Admin.tsx"), /section === "patrons" && <Patrons \/>/);
-  assert.match(read("src/components/AppNav.tsx"), /tier === "consumer" \|\| tier === "patron"/);
+  // Patrons have no BIZ tools: the slot opens the Patron Atelier instead (src/lib/personaStudio.ts)
+  assert.match(read("src/components/AppNav.tsx"), /p\.key === "biz" && studio/);
   const f = NEW_FEATURES.find((x) => x.id === "patron-access");
   assert.ok(f && f.doors.includes("patron") && f.to === "/patron");
   assert.match(read("src/pages/Patron.tsx"), /by application/i);
@@ -135,4 +136,15 @@ test("the Patron pages carry no invented numbers or hype", () => {
     assert.ok(!/\b(exclusive|world-class|unparalleled|elite|luxurious|best-in-class)\b/i.test(s), `${file}: no hype words`);
     assert.ok(!/testimonial|\d+\+? (patrons|members|farms|lots)\b/i.test(s), `${file}: no invented counts`);
   }
+});
+
+test("on a Patron commission the Patron pays AUCTUM's fees and the cupper fee, not the roaster of record", () => {
+  const [patron, roaster] = [WHO_PAYS.find(([w]) => w === "The Patron")![1], WHO_PAYS.find(([w]) => w === "The roaster of record")![1]];
+  assert.match(patron, /1\.5% Ledger & Escrow Fee/);
+  assert.match(patron, /\$900 Design & Protocol Fee/);
+  assert.match(patron, /cupper fee/);
+  assert.match(roaster, /no AUCTUM fee/);
+  assert.doesNotMatch(WHO_PAYS.map(([, l]) => l).join(" "), /paid by the roaster of record|charges a Patron nothing/);
+  const quotes = readFileSync(new URL("../supabase/migrations/20261228000000_patron_quotes.sql", import.meta.url), "utf8");
+  assert.match(quotes, /payer text not null default 'patron' check \(payer = 'patron'\)/);
 });

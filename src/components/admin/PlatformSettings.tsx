@@ -14,6 +14,7 @@ import { FOUNDRY_SURFACES, setViewAsPlan, surfaceOpen, viewAsPlans } from "@/lib
 import type { ViewTier } from "@/lib/viewAs";
 import { PLANS, fmtPlanPrice, planByCode } from "@/lib/plans";
 import type { PlanCode } from "@/lib/plans";
+import { ProfileAiCard } from "@/components/admin/ProfileAiAdmin";
 import { CREDENTIAL_REASON_MIN, GRANTABLE_CREDENTIALS, credentialReasonOk } from "@/lib/admin";
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -38,9 +39,8 @@ const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minim
 function FlagsAndFees({ s }: { s: Json }) {
   const f = s.funding ?? {};
   const rules: [string, string, string | null, boolean | null][] = [
-    ["Lot fee (roaster pays on top)", `${FUNDING_RULES.feeBps / 100}%`, `${s.rules.feeBps / 100}%`, s.rules.feeBps === FUNDING_RULES.feeBps],
-    ["Design fee (credited to the lot)", usd(FUNDING_RULES.designFeeCents), usd(s.rules.designFeeCents), s.rules.designFeeCents === FUNDING_RULES.designFeeCents],
-    ["Design fee window", `${FUNDING_RULES.designFeeWindowDays} days`, `${s.rules.designWindowDays} days`, s.rules.designWindowDays === FUNDING_RULES.designFeeWindowDays],
+    ["Ledger & Escrow Fee (roaster pays on top)", `${FUNDING_RULES.feeBps / 100}%`, `${s.rules.feeBps / 100}%`, s.rules.feeBps === FUNDING_RULES.feeBps],
+    ["Design & Protocol Fee (per lot; 50% creditable to a later lot)", usd(FUNDING_RULES.designFeeCents), usd(s.rules.designFeeCents), s.rules.designFeeCents === FUNDING_RULES.designFeeCents],
     ["Price floor", `${usd(FUNDING_RULES.floorCentsPerLb)}/lb`, `${usd(s.rules.floorCentsPerLb)}/lb`, s.rules.floorCentsPerLb === FUNDING_RULES.floorCentsPerLb],
     ["Cupper fee (House / Semi · De Novo)", `$${CUPPER_FEE_USD.SEMI} · $${CUPPER_FEE_USD["DE NOVO"]}`, null, null],
     ["AUCTUM share of the cupper fee", `${PLATFORM_SHARE_PCT}%`, null, null],
@@ -132,7 +132,7 @@ function ViewAs({ accounts }: { accounts: Json[] | null }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-sm text-slate">Patron access has no plan and no fee: an administrator approves an application under <Link to="/app/admin?section=patrons" className="underline">Patron applications</Link>, and the account becomes a Patron. A Patron commissions lots; the roaster of record pays the existing Foundry fees.</p>
+      <p className="mt-2 text-sm text-slate">Patron access has no plan and no fee: an administrator approves an application under <Link to="/app/admin?section=patrons" className="underline">Patron applications</Link>, and the account becomes a Patron. A Patron commissions lots and pays AUCTUM's fees and the cupper fee on each one; the roaster of record pays none of them.</p>
       <p className="mt-2 text-sm text-slate">Farmers who are not yet Qualified see lot requests as read-only until they hold the Fermentation Operator credential; the ladder card explains each level. Open <button className="underline" onClick={() => open("farmer", null, "/app/market?tab=requests")}>lot requests as a farmer</button> or <button className="underline" onClick={() => open("roaster", "roaster_business", "/app/market?tab=partners")}>verified partners as Roaster Business</button>.</p>
       <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">DEMO LOGINS (REAL ACCOUNTS; SIGN IN WITH THEIR OWN PASSWORDS TO TEST THE TRUE PRODUCTION EXPERIENCE)</p>
       <table className="mt-2 w-full text-sm">
@@ -302,6 +302,7 @@ export default function PlatformSettings() {
       <FlagsAndFees s={s} />
       <ViewAs accounts={accounts} />
       <Credentials />
+      <ProfileAiCard />
       <Operations s={s} demo={demo} keys={keys} queues={queues} />
     </>
   );

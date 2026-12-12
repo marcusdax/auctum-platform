@@ -33,6 +33,10 @@ import {
   FormError,
   LocalOnlyNote,
 } from "@/components/primitives/biztools";
+import { EudrTransparencyBadgeTool } from "@/components/biz/EudrTransparencyBadge";
+import { ProcurementEudrStatusTool } from "@/components/biz/ProcurementEudrStatus";
+import { AiMenuCopyTool } from "@/components/biz/AiMenuCopy";
+import { CustomerInsightsTool } from "@/components/biz/CustomerInsights";
 
 const SHOP = "var(--c-shop)";
 
@@ -1852,4 +1856,8 @@ export const SHOP_TOOLS: Record<string, FC> = {
   "curated-lots": CuratedLotsTool,
   "schema-export": SchemaExportTool,
   "procurement-ledger": ProcurementLedgerTool,
+  "eudr-transparency-badge": EudrTransparencyBadgeTool,
+  "procurement-eudr-status": ProcurementEudrStatusTool,
+  "ai-menu-copy": AiMenuCopyTool,
+  "customer-insights": CustomerInsightsTool,
 };

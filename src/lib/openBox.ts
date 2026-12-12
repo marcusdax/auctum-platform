@@ -61,19 +61,19 @@ export const DOOR_INFO: Record<Door, DoorInfo> = {
   farmer: {
     name: "Farmer", color: "var(--c-farmer)", img: "/plate-farmer-portrait.png",
     tag: "Grow more, sell higher, learn free.",
-    tools: ["Harvest Log & Plot Map", "Agronomy Scorecard, Crop Health & Field Intelligence", "Price Benchmark & Floor Tracker", "Listings, Orders & Invoices", "Buyers CRM & buyer updates", "Fermentation Lab, Farm Activities, Sensor Readings & Export Readiness"],
+    tools: ["Harvest Log & Plot Map", "Agronomy Scorecard, Crop Health & Field Intelligence", "Price Benchmark & Floor Tracker", "Listings, Orders & Invoices", "Buyers CRM, buyer updates & Marketing Studio", "Fermentation Lab, Farm Activities, Sensor Readings & Export Readiness"],
     why: "Paid twice: a $3.00/lb True Price Floor, plus a revenue share by cup score. Mobile-first and offline-first, built for the field.",
   },
   roaster: {
     name: "Roaster", color: "var(--c-roaster)", img: "/plate-roaster-cellar.png",
     tag: "Source with proof, roast with confidence, sell with story.",
-    tools: ["Lot Verification & Intake QC", "Counterparty Score & RFQ", "Flavor Foundry", "Recipe Versioning & .alog import / export", "Co-op purchase & custom lots", "Marketing Composer & Storefront"],
+    tools: ["Lot Verification & Intake QC", "Counterparty Score & RFQ", "Flavor Foundry", "Recipe Versioning & .alog import / export", "Co-op purchase & custom lots", "Marketing Composer, Storefront & Marketing Studio"],
     why: "Buy only from suppliers who can prove it, version every roast, and carry each lot's proof all the way to the customer's scan.",
   },
   shop: {
     name: "Café / Shop", color: "var(--c-shop)", img: "/plate-shop-bar.png",
     tag: "Buy verified, tell the story, keep the margin.",
-    tools: ["POS, Inventory & Online Store", "Menu Engineering & margins", "Loyalty, punch cards & reviews", "Campaigns, automations & CRM", "QR Generator & Story Ledger", "SEO Pages & Schema Export"],
+    tools: ["POS, Inventory & Online Store", "Menu Engineering & margins", "Loyalty, punch cards & reviews", "Campaigns, automations & CRM", "QR Generator, Story Ledger & Marketing Studio", "SEO Pages & Schema Export"],
     why: "From the till to the table QR to the regulars' circle: margin per SKU, regulars written down, and a story tied to real stock.",
   },
   cupper: {
