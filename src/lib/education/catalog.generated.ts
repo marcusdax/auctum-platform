@@ -1437,3 +1437,4 @@ export const CATALOG: CatalogCourse[] = [
   ]
  }
 ];
+       "bodyMd": "Bạn được trả hai lần. Khoản giá sàn — {{policy.floorPerLb}} đô la một pao — đến khi lô cà phê của bạn được xác minh lúc nhận hàng. Phần chia doanh thu đến sau, khi lô được bán. Khoản này không thay thế khoản kia, và việc khoản thứ hai chậm không bao giờ huỷ khoản thứ nhất.\n\nNếu có ai — ngườ
