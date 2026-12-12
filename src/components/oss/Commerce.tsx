@@ -14,6 +14,8 @@ import { supabase } from "@/lib/supabase";
 import { useTable } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { Btn, Cap, Err, In, Lbl, ModeNote, Receipt, Sel, Table, fmtDate, fmtUsd } from "@/components/oss/kit";
+import ToolEmpty from "@/components/app/ToolEmpty";
+import GuideLink from "@/components/app/GuideLink";
 
 const ROASTER = "var(--c-roaster)";
 
@@ -195,6 +197,7 @@ export function SupplierRfqs({ accent }: { accent: string }) {
 
   return (
     <div>
+      {rfqs.length === 0 && <ToolEmpty what="Requests for green coffee from roasters and shops land here. Quote a price per kg, lead time and cup score; your verified badges count for you." action="List a lot so buyers find you" to="/app/biz" extra={<GuideLink guide="farmer" />} />}
       <Cap>BUYER REQUESTS — QUOTE AS YOURSELF. YOUR VERIFIED BADGES ARE COUNTED FROM YOUR LOTS ON THE LEDGER; UNVERIFIED SUPPLIERS CANNOT BE AWARDED.</Cap>
       <Table
         head={["REQUEST", "QTY", "NEEDED BY", "YOUR QUOTE"]}

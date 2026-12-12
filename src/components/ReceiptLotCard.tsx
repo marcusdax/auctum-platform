@@ -40,7 +40,7 @@ export default function ReceiptLotCard({ lot, badges, onOpenLedger, className = 
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
           LOT — {lot.name} — <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.region}</LocationLink>
         </span>
-        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM</span>
+        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM.COFFEE</span>
       </header>
 
       {/* TrustStrip directly under the header */}

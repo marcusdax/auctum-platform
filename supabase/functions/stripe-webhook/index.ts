@@ -1,5 +1,5 @@
 // Stripe -> Postgres sync. Configure the endpoint in Stripe with these events:
-//   checkout.session.completed, customer.subscription.created|updated|deleted, price.created|updated
+//   checkout.session.completed, customer.subscription.created|updated|deleted, price.created|updated, invoice.paid
 // Deployed with verify_jwt = false (Stripe signs requests; we verify the signature instead).
 import Stripe from "npm:stripe@17.7.0";
 import { admin, json } from "../_shared/billing.ts";
@@ -34,6 +34,27 @@ async function userForCustomer(customerId: string, metaUser?: string | null): Pr
     return metaUser;
   }
   return null;
+}
+
+// Circles phase 1 fraud hook: record a hash of the paying card's Stripe fingerprint (never the raw value) so a card
+// reused across referred accounts holds the referral for admin review. Best effort; never blocks the invoice mirror.
+async function recordCardFingerprint(inv: Stripe.Invoice, userId: string) {
+  try {
+    const key = Deno.env.get("STRIPE_SECRET_KEY");
+    const anyInv = inv as unknown as { payment_intent?: string | { id: string } | null };
+    const piId = typeof anyInv.payment_intent === "string" ? anyInv.payment_intent : anyInv.payment_intent?.id;
+    if (!key || !piId) return;
+    const stripe = new Stripe(key, { apiVersion: "2025-02-24.acacia" });
+    const pi = await stripe.paymentIntents.retrieve(piId, { expand: ["latest_charge"] });
+    const charge = pi.latest_charge as Stripe.Charge | null;
+    const fp = charge && typeof charge !== "string" ? charge.payment_method_details?.card?.fingerprint : null;
+    if (!fp) return;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`auctum-circles:${fp}`));
+    const hash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    await admin().rpc("circle_record_fingerprint", { p_user: userId, p_kind: "card", p_hash: hash });
+  } catch {
+    // fingerprinting is advisory; admins can still review referrals by hand
+  }
 }
 
 async function syncSubscription(sub: Stripe.Subscription) {
@@ -106,6 +127,25 @@ Deno.serve(async (req) => {
       case "customer.subscription.deleted":
         await syncSubscription(event.data.object as Stripe.Subscription);
         break;
+      case "invoice.paid": {
+        // paid-invoice mirror: the partner program qualifies a referral on the referred account's 2nd paid invoice
+        const inv = event.data.object as Stripe.Invoice;
+        if (!inv.id || !inv.customer) break;
+        const customerId = typeof inv.customer === "string" ? inv.customer : inv.customer.id;
+        const userId = await userForCustomer(customerId);
+        if (!userId) break;
+        const line = inv.lines?.data?.[0] as unknown as { price?: { id?: string; metadata?: Record<string, string> }; quantity?: number } | undefined;
+        const anyInv = inv as unknown as { subscription?: string | { id: string } | null };
+        const subId = typeof anyInv.subscription === "string" ? anyInv.subscription : anyInv.subscription?.id ?? null;
+        const planCode = await planCodeFor(line?.price?.id ?? null, line?.price?.metadata?.plan_code);
+        await recordCardFingerprint(inv, userId); // before the mirror insert, so qualification sees any hold
+        const { error } = await db.from("billing_invoices").upsert(
+          { id: inv.id, user_id: userId, subscription_id: subId, plan_code: planCode, quantity: line?.quantity ?? 1, amount_paid_cents: inv.amount_paid ?? 0, paid_at: ts(inv.status_transitions?.paid_at) ?? new Date().toISOString() },
+          { onConflict: "id", ignoreDuplicates: true },
+        );
+        if (error) throw new Error(`invoice upsert failed: ${error.message}`);
+        break;
+      }
       case "price.created":
       case "price.updated": {
         const p = event.data.object as Stripe.Price;

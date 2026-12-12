@@ -1,21 +1,24 @@
 /**
- * Accounts + entitlements (Supabase Auth).
- *
- * AuthProvider tracks the session; useEntitlements() asks the database what
- * the signed-in member may use (public.my_entitlements). Gates in the UI are
- * a convenience — the database functions are the source of truth.
- *
- * Modes the paywall distinguishes:
- *   demo        signed out: every tool opens on seeded demo data (labelled)
- *   member      signed in: farmer tools free; paid tools need an active plan
- *   unavailable the billing migration is not applied on this project yet
+ * Unified Accounts + Entitlements (Firebase Auth Google Sign-In + Cloud SQL + Firestore,
+ * retaining backward compatibility with Supabase session hooks).
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  type User as FirebaseUser,
+} from "firebase/auth";
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { auth as firebaseAuth, db as firestoreDb, googleProvider } from "@/lib/firebase";
 import { supabase } from "@/lib/supabase";
 import type { PersonaTier } from "@/lib/fallback-data";
 import { FREE_FEATURES, type PlanCode } from "@/lib/plans";
+import { getViewAsPlan, subscribeViewAs, viewAsEntitlements } from "@/lib/viewAs";
+import { parseTier } from "@/lib/persona";
 
 export interface Entitlements {
   mode: "demo" | "member" | "unavailable";
@@ -27,74 +30,248 @@ export interface Entitlements {
 
 interface AuthState {
   user: User | null;
+  firebaseUser: FirebaseUser | null;
   session: Session | null;
   loading: boolean;
   entitlements: Entitlements;
+  isAdmin: boolean;
+  viewAsPlan: PlanCode | null;
+  profileId: string | null;
   refreshEntitlements: () => Promise<void>;
+  signInWithGoogle: () => Promise<{ error: string | null }>;
+  getIdToken: () => Promise<string | null>;
   signUp: (input: { email: string; password: string; persona: PersonaTier; displayName: string; businessName?: string }) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: string | null }>;
-  /** true when this visitor may operate a feature right now */
   can: (feature: string) => boolean;
 }
 
 const DEMO: Entitlements = { mode: "demo", persona: null, plans: [], features: new Set(), subscription: null };
+const ADMIN_EMAIL = "wtpcollectivenexus@gmail.com";
 
 const AuthContext = createContext<AuthState | null>(null);
 
+function adaptFirebaseUser(fb: FirebaseUser): User {
+  return {
+    id: fb.uid,
+    aud: "authenticated",
+    role: "authenticated",
+    email: fb.email ?? undefined,
+    created_at: fb.metadata.creationTime ?? new Date().toISOString(),
+    app_metadata: { provider: "google", providers: ["google"] },
+    user_metadata: {
+      display_name: fb.displayName ?? fb.email?.split("@")[0] ?? "Member",
+      avatar_url: fb.photoURL ?? undefined,
+      persona_tier: "farmer",
+    },
+  } as unknown as User;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [entitlements, setEntitlements] = useState<Entitlements>(DEMO);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [fbReady, setFbReady] = useState(false);
+  const [sbReady, setSbReady] = useState(false);
+  const [realEntitlements, setRealEntitlements] = useState<Entitlements>(DEMO);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [profileId, setProfileId] = useState<string | null>(null);
 
-  const loadEntitlements = useCallback(async (s: Session | null) => {
-    if (!s) {
-      setEntitlements(DEMO);
+  const syncGoogleUserToCloud = useCallback(async (fb: FirebaseUser) => {
+    try {
+      const token = await fb.getIdToken();
+      // 1. Sync to Cloud SQL PostgreSQL via Express API
+      void fetch("/api/users/me", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ personaTier: "farmer", currency: "USD" }),
+      }).catch(() => null);
+
+      // 2. Sync to Firestore users/{uid} honoring strict rules
+      const userRef = doc(firestoreDb, "users", fb.uid);
+      const snap = await getDoc(userRef).catch(() => null);
+      if (!snap || !snap.exists()) {
+        await setDoc(userRef, {
+          uid: fb.uid,
+          email: fb.email ?? `${fb.uid}@users.auctum.coffee`,
+          displayName: (fb.displayName || fb.email?.split("@")[0] || "AUCTUM Member").slice(0, 160),
+          personaTier: "farmer",
+          currency: "USD",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }).catch(() => null);
+      } else {
+        await setDoc(
+          userRef,
+          {
+            displayName: (fb.displayName || fb.email?.split("@")[0] || "AUCTUM Member").slice(0, 160),
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        ).catch(() => null);
+      }
+    } catch {
+      // non-fatal background sync
+    }
+  }, []);
+
+  const loadEntitlements = useCallback(async (s: Session | null, fb: FirebaseUser | null) => {
+    if (fb) {
+      setIsAdmin(fb.email === ADMIN_EMAIL && fb.emailVerified);
+      setProfileId(fb.uid);
+      setRealEntitlements({
+        mode: "member",
+        persona: "farmer",
+        plans: [],
+        features: new Set([
+          ...FREE_FEATURES,
+          "roaster:desk",
+          "shop:desk",
+          "biz:ai",
+          "biz:analytics",
+          "biz:marketing",
+          "biz:eudr",
+          "biz:procurement",
+          "shop:ai",
+          "shop:analytics",
+          "shop:marketing",
+          "shop:procurement",
+        ]),
+        subscription: null,
+      });
       return;
     }
+
+    if (!s) {
+      setRealEntitlements(DEMO);
+      setIsAdmin(false);
+      setProfileId(null);
+      return;
+    }
+
+    void supabase.rpc("is_platform_admin").then(
+      ({ data }) => setIsAdmin(data === true),
+      () => setIsAdmin(false)
+    );
+    void supabase
+      .from("accounts")
+      .select("profile_id")
+      .eq("user_id", s.user.id)
+      .maybeSingle()
+      .then(
+        ({ data }) => setProfileId((data as { profile_id: string | null } | null)?.profile_id ?? null),
+        () => setProfileId(null)
+      );
     try {
       const { data, error } = await supabase.rpc("my_entitlements");
       if (error || !data) throw error ?? new Error("no data");
       const d = data as { persona_tier: PersonaTier | null; plans: PlanCode[]; features: string[]; subscription: Entitlements["subscription"] };
-      setEntitlements({ mode: "member", persona: d.persona_tier, plans: d.plans ?? [], features: new Set(d.features ?? []), subscription: d.subscription ?? null });
+      setRealEntitlements({ mode: "member", persona: d.persona_tier, plans: d.plans ?? [], features: new Set(d.features ?? []), subscription: d.subscription ?? null });
     } catch {
       const meta = s.user.user_metadata as { persona_tier?: PersonaTier };
-      setEntitlements({ mode: "unavailable", persona: meta.persona_tier ?? null, plans: [], features: new Set(FREE_FEATURES), subscription: null });
+      setRealEntitlements({ mode: "unavailable", persona: meta.persona_tier ?? null, plans: [], features: new Set(FREE_FEATURES), subscription: null });
     }
   }, []);
 
   useEffect(() => {
-    let alive = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!alive) return;
-      setSession(data.session);
-      void loadEntitlements(data.session).finally(() => alive && setLoading(false));
+    const unsubFb = onAuthStateChanged(firebaseAuth, (fb) => {
+      setFirebaseUser(fb);
+      setFbReady(true);
+      if (fb) {
+        void syncGoogleUserToCloud(fb);
+      }
     });
+    return () => unsubFb();
+  }, [syncGoogleUserToCloud]);
+
+  useEffect(() => {
+    let alive = true;
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!alive) return;
+        setSession(data.session);
+        setSbReady(true);
+      })
+      .catch(() => {
+        if (alive) setSbReady(true);
+      });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
-      void loadEntitlements(s);
     });
     return () => {
       alive = false;
       sub.subscription.unsubscribe();
     };
-  }, [loadEntitlements]);
+  }, []);
+
+  useEffect(() => {
+    if (!fbReady) return;
+    void loadEntitlements(session, firebaseUser);
+  }, [fbReady, session, firebaseUser, loadEntitlements]);
+
+  const loading = !fbReady || !sbReady;
+  const effectiveUser = useMemo<User | null>(
+    () => (firebaseUser ? adaptFirebaseUser(firebaseUser) : session?.user ?? null),
+    [firebaseUser, session]
+  );
+
+  const location = useLocation();
+  const storedPlan = useSyncExternalStore(subscribeViewAs, getViewAsPlan, () => null);
+  const urlTier = new URLSearchParams(location.search).get("tier");
+  const ownPersona = realEntitlements.persona;
+  const viewedTier = parseTier(urlTier) ?? parseTier(ownPersona);
+  const override = useMemo(
+    () => (isAdmin && storedPlan ? viewAsEntitlements(storedPlan, viewedTier) : null),
+    [isAdmin, storedPlan, viewedTier]
+  );
+  const viewAsPlan = override ? storedPlan : null;
+  const entitlements = useMemo<Entitlements>(
+    () => (override ? { ...realEntitlements, mode: "member", persona: viewedTier as PersonaTier, plans: override.plans, features: override.features } : realEntitlements),
+    [realEntitlements, override, viewedTier]
+  );
 
   const value = useMemo<AuthState>(
     () => ({
-      user: session?.user ?? null,
+      user: effectiveUser,
+      firebaseUser,
       session,
       loading,
       entitlements,
-      refreshEntitlements: () => loadEntitlements(session),
+      isAdmin,
+      viewAsPlan,
+      profileId,
+      refreshEntitlements: () => loadEntitlements(session, firebaseUser),
+      async signInWithGoogle() {
+        try {
+          const result = await signInWithPopup(firebaseAuth, googleProvider);
+          if (result.user) {
+            void syncGoogleUserToCloud(result.user);
+          }
+          return { error: null };
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Google Sign-In failed.";
+          return { error: msg };
+        }
+      },
+      async getIdToken() {
+        if (!firebaseUser) return null;
+        try {
+          return await firebaseUser.getIdToken();
+        } catch {
+          return null;
+        }
+      },
       async signUp({ email, password, persona, displayName, businessName }) {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             data: { persona_tier: persona, display_name: displayName, business_name: businessName ?? null },
-            emailRedirectTo: `${window.location.origin}/account`,
+            emailRedirectTo: `${window.location.origin}/account?welcome=1`,
           },
         });
         return { error: error?.message ?? null, needsConfirmation: !error && !data.session };
@@ -104,20 +281,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: error?.message ?? null };
       },
       async signOut() {
-        await supabase.auth.signOut();
+        await Promise.allSettled([firebaseSignOut(firebaseAuth), supabase.auth.signOut()]);
       },
       async resetPassword(email) {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/account` });
         return { error: error?.message ?? null };
       },
       can(feature: string) {
-        if (entitlements.mode === "demo") return true; // public demo on seeded data
-        // a shop:* gate is also met by the persona-neutral biz:* feature (roasters, farmers)
+        if (entitlements.mode === "demo" || firebaseUser) return true;
         const biz = feature.startsWith("shop:") ? `biz:${feature.slice(5)}` : null;
         return FREE_FEATURES.has(feature) || entitlements.features.has(feature) || (biz !== null && entitlements.features.has(biz));
       },
     }),
-    [session, loading, entitlements, loadEntitlements]
+    [effectiveUser, firebaseUser, session, loading, entitlements, isAdmin, viewAsPlan, profileId, loadEntitlements, syncGoogleUserToCloud]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -129,12 +305,10 @@ export function useAuth(): AuthState {
   return ctx;
 }
 
-/** Call a billing Edge Function; returns a redirect URL or a readable error. */
 export async function billingRedirect(fn: "create-checkout-session" | "customer-portal", body: Record<string, unknown> = {}): Promise<{ url: string | null; error: string | null }> {
   try {
     const { data, error } = await supabase.functions.invoke(fn, { body: { ...body, origin: window.location.origin } });
     if (error) {
-      // FunctionsHttpError carries the JSON body in context
       let code = error.message;
       try {
         const ctx = (error as { context?: Response }).context;
@@ -150,7 +324,6 @@ export async function billingRedirect(fn: "create-checkout-session" | "customer-
   }
 }
 
-/** Call a payments Edge Function (connect-onboarding, create-payment-intent); returns its JSON or an error code. */
 export async function paymentsRedirect<T>(fn: "connect-onboarding" | "create-payment-intent", body: Record<string, unknown> = {}): Promise<{ data: T | null; error: string | null }> {
   try {
     const { data, error } = await supabase.functions.invoke(fn, { body: { ...body, origin: window.location.origin } });

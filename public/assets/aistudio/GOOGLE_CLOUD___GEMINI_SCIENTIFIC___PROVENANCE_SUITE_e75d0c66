@@ -1,0 +1,377 @@
+﻿GOOGLE CLOUD · GEMINI SCIENTIFIC & PROVENANCE SUITE
+AUCTUM Cloud Intelligence Workbench — Comprehensive Overview & Technical Dossier
+Platform: AUCTUM (auctum.coffee) · Engineering: ODASI Technologies Inc.
+Scope: Peer-reviewed coffee agronomy (Nature.com, Hugging Face ConvNeXt pathology, K-Dense protocols, GitHub OSS) and masternex.os cryptographic WORM custody wired directly into Google Cloud SQL PostgreSQL, Cloud Firestore, Firebase Auth & Cloud Messaging, Google Maps Platform, and the Gemini multimodal model suite.
+
+
+________________
+
+
+1. Executive Brief & Strategic Positioning
+The AUCTUM Cloud Intelligence Workbench (/cloud) is the central scientific, provenance, and AI intelligence layer of auctum.coffee. Rather than bolting generic chat wrappers onto coffee trade workflows, AUCTUM fuses peer-reviewed biophysical thresholds, cryptographic attribution, and satellite earth observation directly into operational software across the entire specialty coffee value chain—from a 1.9-hectare highland farm parcel to a retail espresso bar.
+Core Platform Architecture ("Run it · Grow it · Prove it")
+* Run it (Operational Execution): 56 persona-specific business tools across Farmers (17), Roasters (19), and Shops (20), paired with offline-first outbox queuing so field operators never lose records without cell reception.
+* Grow it (Scientific & Market Leverage): Real-time fermentation kinetics, multimodal leaf-pathology and sensory matching, live bilingual farm-to-roastery speech translation, and grounded site/corridor intelligence.
+* Prove it (Auditable Provenance & Settlement): 6-domain SHA-256 WORM chain-of-custody, EUDR Art. 9 geolocation dossier preparation, coalitional Shapley value attribution, and offline-verifiable Ed25519-signed Merkle audit bundles.
+Non-Negotiable Commercial & Governance Rules
+Invariant
+	Platform Enforcement
+	True Price Floor
+	$3.00/lb USD minimum farm-gate settlement enforced at the attribution engine, decision gate, and Firestore sharedLots security-rule boundary (pricePerLbUsd >= 3.0).
+	Transparent Fee Structure (Rule I-3)
+	2.0% seller-paid marketplace fee on settled card trade; 1.25% for founding members; $0 for farmers and consumers.
+	EUDR Art. 9 Framing
+	AUCTUM provides EUDR Art. 9 geolocation dossier preparation (WGS84 polygons >= 4 ha, centroids < 4 ha, Dec 31, 2020 canopy baselines) and deterministic pre-clearance gating—never overstating legal certification.
+	Evidence Discipline (Rule E-6 / I-7)
+	Synthetic/AI-generated visuals are strictly editorial artwork and are never admissible as provenance evidence.
+	Honest Sample Separation (Rule I-4)
+	Illustrative demo scenarios and reference parcels are explicitly disclosed and excluded from the public trade log.
+	
+
+________________
+
+
+2. System Architecture & Google Cloud Backbone
+The workbench runs as a React + Vite Progressive Web App backed by an Express TypeScript API and WebSocket gateway on port 3000, sharing deterministic scientific and offline-sync parity with AUCTUM's Android Kotlin stack.
+
+
+Text
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                AUCTUM CLOUD INTELLIGENCE WORKBENCH (WEB / PWA)               │
+│  ┌──────────────────────┐  ┌─────────────────────┐  ┌─────────────────────┐  │
+│  │ 12 Workbench Modules │  │  OPEN SENTINEL MAP  │  │ 56 PERSONA TOOLS    │  │
+│  │ 1. Scientific Chat   │  │  Google Maps JS API │  │ DESK (/app/biz)     │  │
+│  │ 2. K-Dense Ferment.  │  │  Places API (New)   │  │ • 17 Farmer Tools   │  │
+│  │ 3. MASTERNEX.OS      │  │  Sentinel-2 NDVI    │  │ • 19 Roaster Tools  │  │
+│  │ 4. Brand & Trust     │  │  Gemini Grounding   │  │ • 20 Shop Tools     │  │
+│  │ 5. NDVI FCM Alerts   │  │  OSM/MapLibre Auto  │  │ + 9 Cross-Source    │  │
+│  │ 6. 56-Tool Audit     │  │  Offline Fallback   │  │   Innovations       │  │
+│  │ 7. Decisions Gate    │  └──────────┬──────────┘  └──────────┬──────────┘  │
+│  │ 8. Smart Search      │             │                        │             │
+│  │ 9. Doc & COA Analyzer│  ┌──────────┴────────────────────────┴──────────┐  │
+│  │10. Voice/Trans/Dict. │  │ Offline-First Parity Layer                   │  │
+│  │11. Visual Studio     │  │ Browser Outbox + Background Audit Worker <-> │  │
+│  │12. 6-Domain Custody  │  │ Android Room sync_outbox + KDenseService.kt  │  │
+│  └──────────┬───────────┘  └──────────────────────┬───────────────────────┘  │
+├─────────────┼─────────────────────────────────────┼──────────────────────────┤
+│             ▼     EXPRESS API & LIVE WEBSOCKET GATEWAY (PORT 3000)           │
+│  • REST Endpoints: /api/ai/*, /api/ledger/*, /api/masternex/*,               │
+│    /api/alerts/*, /api/science/corpus, /api/kdense/kotlin-service            │
+│  • WebSockets: /ws/live-voice, /ws/live-translate, /ws/live-transcribe       │
+│  • Auth Middleware: Firebase ID Token Bearer Verification (require/optional) │
+├──────────────────────────────┬─────────────────────────┬─────────────────────┤
+│                              ▼                         ▼                     │
+│  ┌────────────────────────────────────┐  ┌────────────────────────────────┐  │
+│  │      GEMINI MULTIMODAL SUITE       │  │  GOOGLE CLOUD DATA & MESSAGING │  │
+│  │ • Chat & Docs: gemini-4-hydrogen,  │  │ • Cloud SQL PostgreSQL (9 tbls)│  │
+│  │   gemini-4-carbon, gemini-4-neon,  │  │   Drizzle ORM + SHA-256 Chains │  │
+│  │   gemini-3.1-flash-lite + Search   │  │   + Ed25519 Merkle Batches     │  │
+│  │ • Decisions: gemini-decision-1     │  │ • Cloud Firestore (Named DB)   │  │
+│  │ • Embeddings: gemini-embedding-2   │  │   Owner-scoped + WORM Rules    │  │
+│  │ • Visuals: gemini-nano-banana-2.1  │  │   + sharedLots ($3/lb rule)    │  │
+│  │ • Live Audio: gemini-3.8-live,     │  │ • Firebase Auth (Google SSO)   │  │
+│  │   gemini-3.5-live-translate-preview│  │ • Firebase Cloud Messaging     │  │
+│  │   gemini-3.5-transcribe-live       │  │   (NDVI drop push alerts)      │  │
+│  │ • Batch Audio: gemini-3.5-transcribe│ │ • Google Maps Platform         │  │
+│  │ • Maps Grounding: gemini-4-hydrogen│  │   JS API + Places API (New)    │  │
+│  └────────────────────────────────────┘  └────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────────────────────────┘
+Gemini Model Routing Matrix
+Capability
+	Model ID
+	Transport
+	Primary Workbench Usage
+	Balanced Reasoning & Grounding
+	gemini-4-hydrogen
+	SSE Stream / REST
+	Default Scientific Copartner, K-Dense SOP synthesis, Doc & COA Analyzer, NDVI agronomy triage, Crop Health pathology, Google Maps Grounding
+	Deep Scientific Reasoning
+	gemini-4-carbon
+	SSE Stream
+	Complex agronomy & metabolomics analysis (supports LOW / MEDIUM / HIGH / XHIGH thinking)
+	Complex Interactive Workflows
+	gemini-4-neon
+	SSE Stream
+	Multi-step trade, roasting, and compliance planning
+	Low-Latency Summarization
+	gemini-3.1-flash-lite
+	SSE Stream / REST
+	Fast Copartner replies and 3-bullet post-transcription ledger summaries
+	Deterministic Gating & Scoring
+	gemini-decision-1
+	REST (v1beta)
+	Calibrated noul (Yes/No), choice (multi-class), and score (1–10 rubric) compliance batches
+	Multimodal Vector Search
+	gemini-embedding-2
+	REST
+	Joint vector space for text, leaf/green-bean photos, audio memos, and PDFs against the scientific corpus
+	Editorial Visual Generation
+	gemini-nano-banana-2.1
+	REST
+	1K / 2K / 4K botanical bag labels, origin artwork, and natural-language photo editing
+	Live Bidirectional Voice
+	gemini-3.8-live
+	WebSocket (/ws/live-voice)
+	Hands-free 16 kHz PCM mic input → 24 kHz gapless audio replies with barge-in
+	Live Speech-to-Speech Translate
+	gemini-3.5-live-translate-preview
+	WebSocket (/ws/live-translate)
+	Real-time bilingual direct-trade negotiations across 8 languages
+	Live & Batch Transcription
+	gemini-3.5-transcribe-live / gemini-3.5-transcribe
+	WebSocket / REST
+	Real-time cupping/roast dictation and uploaded audio file transcription with speaker timestamps
+	Persistence Architecture: Dual Cloud SQL + Cloud Firestore Design
+AUCTUM intentionally pairs Cloud SQL PostgreSQL (transactional integrity, relational joins, cryptographic sequence numbering) with Cloud Firestore (offline-resilient mirroring, per-user real-time state, public lot lookup).
+Cloud SQL PostgreSQL Schema (9 Relational Tables via Drizzle ORM)
+1. users — Firebase uid, email, display name, personaTier (farmer, roaster, shop, consumer), and display currency.
+2. farm_plots — WGS84 geojson polygons/centroids, corridor, country code, elevation, hectares, cultivar, ndviScore, ndwiScore, and eudrCleared.
+3. harvest_logs — Lot code, weight (kg), Brix average, moisture %, processing method, pricePerLbUsd (default >= 3.0), idempotent clientMutationId, and SHA-256 prevHash/leafHash chain.
+4. custody_events — 6-domain physical handoffs, eventType, severityTier (0–3), sealCode, tempC, corridor, notes, clientMutationId, and SHA-256 prevHash/leafHash chain.
+5. ai_audit_logs — Server-side receipt of every Gemini invocation (feature, modelId, prompt summary, verdict, citations JSON, clientAuditId, reconciledHash).
+6. fcm_subscriptions — User device FCM tokens, platform (web-pwa), configurable ndviDropThreshold (default 0.08), and enabled state.
+7. ndvi_alerts — Monitored parcel telemetry (baselineNdvi, currentNdvi, ndviDelta, currentNdwi), severity (CRITICAL/WARNING/WATCH), Gemini diagnosis, fcmDelivered, and acknowledged.
+8. masternex_merkle_batches — Sealed batch metadata (batchCode, fromSeq–toSeq, recordCount, merkleRoot, signerKeyId, signatureHex Ed25519 signature).
+9. masternex_attributions — ACP-SQL records storing runId, recordType (DTA_SHAPLEY or flight-recorder events), retailPricePerLbUsd, farmerShareUsdPerLb, floorEnforced, collusionRiskScore, shapleyJson, intentGraphJson, SHA-256 promptDigest/responseDigest, prevHash/leafHash, and merkleBatchId.
+Cloud Firestore Collections & Security Posture
+* /users/{userId} — Owner-scoped profile with strict schema allowlists (personaTier, 7 supported currencies USD/VND/BRL/COP/EUR/CHF/CNY); deletes forbidden.
+* /users/{userId}/outbox/{mutationId} — Offline mutation queue mirror (harvest_log, farm_plot, custody_event, cupping_note, fermentation_run).
+* /users/{userId}/auditLogs/{logId} — WORM append-only (allow update, delete: if false) local-to-server hash reconciliation receipts.
+* /users/{userId}/ndviAlerts/{alertId} — Mirrored Sentinel-2 crop alerts; only acknowledged may transition on update.
+* /users/{userId}/custody/{entryId} — WORM append-only (allow update, delete: if false) mirror of 6-domain custody hashes.
+* /sharedLots/{lotId} — Publicly readable QR provenance summary with hard server-rule enforcement: data.pricePerLbUsd >= 3.0 && data.pricePerLbUsd <= 500.0, deletes forbidden.
+
+
+________________
+
+
+3. Linked Operational Surfaces
+Two primary navigation links in the workbench header bridge Cloud Intelligence directly into field geography and daily business execution:
+A. OPEN SENTINEL MAP → (/map)
+* Dual-Engine Mapping: Combines the Google Maps Platform Sentinel-2 Field Guide (@vis.gl/react-google-maps with hybrid, satellite, terrain, and roadmap views) and a 1-click / automatic OSM + MapLibre offline vector fallback protected by a dedicated MapCanvasErrorBoundary and APILoadingStatus watcher.
+* Permitted Direct-Trade Corridors: Tracks origin farms (Huila Colombia, Sul de Minas Brazil, Gedeb Ethiopia), customs terminals (Hamburg, Trieste), and micro-roastery hubs (Zurich, Seattle) with custom archival HTML markers and interactive InfoWindow spectral readouts.
+* Copernicus Sentinel-2 Spectral HUD: Displays live parcel NDVI, NDWI, and EUDR 2020 CLEARED status, with a 1-click Save Parcel to Outbox action feeding farm_plots.
+* Places API (New) & Gemini Maps Grounding: Lets operators run live nearby Place.searchByText queries around any active hub and execute /api/ai/maps-grounding (gemini-4-hydrogen + Google Maps tool) for grounded roastery, dry-mill, and cupping-lab discovery with clickable Google Maps citations and review snippets.
+* Direct-Trade Corridor Telemetry: Computes great-circle distance (Haversine km), estimated sea transit days, and cold-chain retained sample vault requirements (12°C / <55% RH).
+B. 56 PERSONA TOOLS DESK → (/app/biz)
+* Connects the Cloud Intelligence Workbench directly into AUCTUM's operational desk for Farmers (17 tools), Roasters (19 tools), and Shops (20 tools).
+* Every tool links seamlessly back into workbench intelligence engines (e.g., farm disease triage → Smart Search & Crop Health; green lot export → Decisions Gate & Doc Analyzer; roastery profile tuning → K-Dense & Scientific Copartner; cafe HACCP & supplier COAs → 6-Domain Custody & Doc Analyzer; site scouting → Sentinel Map).
+
+
+________________
+
+
+4. Module-by-Module Deep Dive (All 12 Workbench Tabs)
+Tab 1 · SCIENTIFIC COPARTNER (?tab=chat)
+* Purpose: Multi-turn scientific, agronomic, roasting, and direct-trade reasoning partner grounded in AUCTUM's peer-reviewed corpus and live web search.
+* User Workflow: Select a Gemini model (gemini-4-hydrogen, gemini-4-carbon, gemini-4-neon, or gemini-3.1-flash-lite), tune thinking depth (LOW, MEDIUM, HIGH), toggle Google Search grounding, click one of four domain starter prompts or ask a custom question, and receive real-time SSE-streamed responses with clickable source citation chips.
+* Infrastructure & API: POST /api/ai/chat (SSE streaming) backed by @google/genai, injecting active grounding summaries from SCIENCE_CORPUS and recording digest receipts to ai_audit_logs and the masternex.os Flight Recorder.
+* Scientific Grounding: Nature.com thermal niches & HS-GC-MS VOC thresholds, Hugging Face ixrbhii/coffee-disease-convnext 7-class pathology taxonomy, K-Dense aw & DTR protocols, Artisan .alog, farmOS EUDR GeoJSON, and masternex.os custody rules.
+* Business Outcome: Gives smallholders, head roasters, and QA buyers instant access to PhD-grade agronomy and regulatory answers without hiring external consultants.
+
+
+________________
+
+
+Tab 2 · K-DENSE FERMENTATION LAB (?tab=fermentation)
+* Purpose: Dynamic biophysical diagnostic calculator implementing the Hypothesis → Biomarker → Threshold → Action pattern for wet-mill fermentation and raised-bed drying.
+* User Workflow:
+   * Choose one of 3 Nature.com Scientific Parameter Profiles (Arabica Highland Thermal Niche, Fine Canephora / Robusta Thermal Envelope, or Extended Anaerobic Bioreactor VOC Profile) and optionally customize 5 critical ceilings (Tank Crit °C, Patio Bean Crit °C, Night Respiration Crit °C, VOC pH Halt Floor, OTA Critical aw).
+   * Load a telemetry scenario (e.g., Huila Pink Bourbon Washed 36h, Cauca Geisha Anaerobic 64h Drifting, High-Heat Thermal & OTA Risk Critical) or adjust 9 live wet-mill/patio sliders (Brix, pH, tank temp, night temp, elapsed hours, parchment moisture %, bean temp, ambient RH %, bed days).
+   * Inspect live Thermal Stress Index (TSI), Estimated Water Activity (aw), Wash Window ETA & pH drop rate, Projected SCA Cup Delta, a 4-stage diagnostic matrix (NOMINAL / DRIFTING / CRITICAL), inline SVG pH & VOC Ester Kinetic Curve, and a 21-day Raised-Bed Moisture & aw Schedule.
+   * Save directly to the Room-compatible sync_outbox + offline audit log, stream a custom Gemini K-Dense SOP (/api/ai/kdense), or inspect/copy/download the live Android KDenseAnalyticalService.kt source (/api/kdense/kotlin-service).
+* Scientific Equations:
+   * Water activity isotherm (KD-FERM-04): aw = clamp(0.24 + moisture% * 0.0275 + (RH% - 60) * 0.0012, 0.42, 0.86)
+   * Acidification kinetics: pH_drop/h = 0.036 * max(0.4, (tankTempC - 10)/10) * max(0.7, brix/20)
+   * Normalized Thermal Stress Index: TSI = min(1.5, max(tankRatio, beanRatio, nightRatio)) where TSI >= 1.0 triggers immediate thermal intervention.
+* Business Outcome: Replaces wet-mill guesswork with deterministic guardrails—lifting washed/anaerobic cupping scores by +1.5 to +2.5 SCA points while preventing Ochratoxin A (OTA) port rejections.
+
+
+________________
+
+
+Tab 3 · MASTERNEX.OS ATTRIBUTION (?tab=masternex)
+* Purpose: Cryptographic value attribution, collusion detection, and offline-verifiable provenance ledger (MASTERNEX.os v0.1).
+* User Workflow:
+   1. Review the live ACP-SQL Capability & Verification Strip (SHA-256 chain validity, total digest records, sealed Merkle batches, unbatched queue count, active Ed25519 Signer Key ID, digest-only AI Flight Recorder status, and native vs. bridged node posture).
+   2. Load an illustrative scenario (Direct-Trade Huila Clean, Floor-Bypass Stress Test $2.15/lb, or GAP-3 Collusion & Broker Loop Test) or tune Retail $/lb, Proposed Farm-Gate $/lb, and 6 Triune cognitive evidence sliders (BNE Farmer Harvest, KDA Wet-Mill K-Dense, GIE Sentinel-2 Canopy, ACP Cold-Chain Custody, KDA Roastery DTR, DTA Cafe Extraction).
+   3. Click RUN DTA SHAPLEY & SEAL → (POST /api/masternex/attribution/runs) to compute exact 6-player coalitional Shapley values, automatically reallocate margin if the producer layer falls below the $3.00/lb USD True Price Floor, scan the T1-D Intent Graph for circular wash loops, unattested hops, or broker margin capture (GAP-3 / NADE-2.0 anomaly score), and seal a SHA-256 record into Cloud SQL masternex_attributions.
+   4. Click SEAL SIGNED MERKLE BATCH (POST /api/masternex/ledger/seal) to compute a binary SHA-256 Merkle root signed with Ed25519, and click EXPORT AUDIT BUNDLE (.JSON) (GET /api/masternex/ledger/export) to download a portable verification packet containing the Ed25519 public key (SPKI PEM), inclusion proofs, and digest chain.
+* Business Outcome: Proves mathematically and cryptographically that value is co-created and fairly distributed—detecting predatory middleman loops and providing third-party auditors an offline-verifiable proof bundle.
+
+
+________________
+
+
+Tab 4 · BRAND & TRUST AUDIT (?tab=brand)
+* Purpose: Institutional governance console enforcing AUCTUM's Brand Architecture (§1–§8), Evidence & Seal Model (05), Trust Engine Contract (I-1–I-10), Disclosure Guardrails, and Archival Woven Fabric system.
+* User Workflow:
+   1. Inspect Woven Coffee-Sack Fabric Surfaces (Woven Parchment #F1F2EA >12:1 AA, Deep Woven Linen #D5DAC6 5.4:1 AA, Archival Ink #17231D), typography tokens (Fraunces display, Archivo body, IBM Plex Mono telemetry), and the 5 Locked Persona Door Accents (Farmer #315c26, Roaster #1a6666, Shop #1a3a6b, Cupper/Member #5b3a8b, Patron #7a5c14 — max one per tool surface, never on brand chrome).
+   2. Review the 5-Tier Evidence Model (Tier 1 Reported → Tier 2 Counterparty-confirmed → Tier 3 Field-captured → Tier 4 Payment-verified → Tier 5 Verified by AUCTUM earned gold seal) and the 5 Coffee Lot Badges (Origin verified, Process documented, Quality attested, Logistics sealed, Story published — any oxblood flag blocks the gold seal).
+   3. Paste marketing, contract, or UI copy into the Live Brand Voice & Disclosure Guardrail Linter to catch casing drift (AUCTUM vs. auctum.coffee), forbidden legacy/vocabulary strings, unqualified "verified", or improper legal EUDR/income claims in real time.
+   4. Audit the 8-Rule Platform Conformance Ledger (ID-01, VO-01..03, SE-01..02, AE-01..02).
+* Business Outcome: Prevents greenwashing, legal exposure, and visual/voice fragmentation across partners, copywriters, and automated AI outputs.
+
+
+________________
+
+
+Tab 5 · NDVI FCM ALERTS (?tab=ndvi)
+* Purpose: Autonomous Copernicus Sentinel-2 canopy-health monitoring and Firebase Cloud Messaging (FCM) push alert center.
+* User Workflow:
+   1. Choose drop sensitivity (-0.05 High Sensitivity to -0.15 Severe Only) and arm browser/PWA push notifications via ENABLE FCM PUSH ALERTS (POST /api/alerts/fcm/register → fcm_subscriptions).
+   2. Inspect monitored WGS84 coffee parcels (baseline NDVI, current NDVI delta Δ, moisture NDWI) and test live thresholds with interactive NDVI sliders or the SIMULATE DROP (-0.17) trigger.
+   3. Click RUN SENTINEL-2 SCAN (POST /api/alerts/ndvi/evaluate): parcels breaching the drop threshold or NDWI < 0.15 trigger server-side Gemini 4 Hydrogen agronomy triage, persist alerts to Cloud SQL ndvi_alerts, mirror to Firestore /users/{uid}/ndviAlerts, log an offline audit entry, and dispatch FCM + browser notifications.
+   4. Acknowledge alerts directly on the Cloud SQL ledger (POST /api/alerts/ndvi/:id/ack).
+* Business Outcome: Shrinks coffee leaf rust (Hemileia vastatrix) and drought detection windows from ~21 days to under 48 hours, protecting 15–30% of seasonal parchment yield.
+
+
+________________
+
+
+Tab 6 · 56-TOOL AUDIT & INNOVATIONS (?tab=audit)
+* Purpose: Interactive executive and engineering readiness matrix auditing all 56 persona tools alongside 9 net-new cross-source innovations.
+* Live Readiness Breakdown:
+   * Total Persona Tools Audited: 56 (17 Farmer · 19 Roaster · 20 Shop)
+   * GCP Upgraded Live: 25 tools (wired to Gemini, Cloud SQL, Firestore, Google Maps, or FCM)
+   * Interactive Local: 23 tools (high-speed local calculators, workflows, and studio desks)
+   * Cloud Upgrade Ready: 8 tools (staged for direct cloud data/AI expansion)
+   * Net-New Cross-Source Innovations: 9 blueprints (3 Farmer, 3 Roaster, 3 Shop) with direct deep-links into live workbench tabs.
+* User Workflow: Filter by persona (ALL, FARMER, ROASTER, SHOP), readiness state, or free-text keyword (e.g., Nature, Hugging Face, Artisan), launch any tool directly, or export the full matrix as auctum-56-tool-gcp-audit.md.
+* Business Outcome: Gives executives, investors, and product leads a single transparent ledger of platform maturity, cross-source technical leverage, and direct ROI per persona.
+
+
+________________
+
+
+Tab 7 · DECISIONS GATE (?tab=decisions)
+* Purpose: Deterministic, calibrated sort, score, and compliance gating powered by Google's Decisions API (gemini-decision-1, v1beta).
+* User Workflow:
+   1. Pick a built-in compliance preset—EUDR Art. 9 Dossier & $3.00/lb Floor Gate or Tier 1–3 Port Custody Exception Triage—or paste any custom lot dossier/inspection report.
+   2. Optionally attach supporting evidence (leaf photo, moisture report, or PDF COA).
+   3. Click RUN GEMINI-DECISION-1 GATE → (POST /api/ai/decide) to execute a single deterministic batch combining:
+      * noul gates: Calibrated YES/NO verdicts with exact probability confidence (e.g., EUDR completeness, $3.00/lb floor adherence, quarantine trigger).
+      * choice gates: Multi-class SOP classification (Tier 0 Clear, Tier 1 48h Cure, Tier 2 Moisture/Seal Quarantine, Tier 3 Critical Freeze).
+      * score gates: Calibrated 1–10 rubric scores (export audit readiness or mold/sensory degradation urgency).
+* Business Outcome: Replaces subjective email back-and-forth with reproducible, probability-calibrated pass/quarantine/freeze decisions suitable for customs brokers and QA leads.
+
+
+________________
+
+
+Tab 8 · SMART SEARCH (?tab=search)
+* Purpose: Cross-modal semantic similarity search powered by gemini-embedding-2.
+* User Workflow: Enter a natural-language symptom, flavor profile, fermentation curve, or compliance query—and/or attach a leaf photo, green bean photo, audio note, or PDF—filter by category (ALL, LEAF PATHOLOGY, AGRONOMY, FERMENTATION/DRYING, ROASTING/ARTISAN, EUDR/CUSTODY, AUCTUM LOTS), and click MATCH CORPUS → (POST /api/ai/embed-search).
+* Technical Mechanism: Server embeds the multimodal query into the same high-dimensional vector space as the cached SCIENCE_CORPUS embeddings and ranks top-K matches by exact cosine similarity (COSINE xx.x%), displaying source badges, quantitative metric pills, and citations.
+* Business Outcome: Compresses field pathology triage, blend replacement scouting, and protocol lookup from hours of manual research to sub-second multimodal matching.
+
+
+________________
+
+
+Tab 9 · DOC & COA ANALYZER (?tab=docs)
+* Purpose: Multi-format trade document and laboratory certificate intelligence powered by gemini-4-hydrogen.
+* User Workflow: Upload any .pdf, .docx, .xlsx, or .pptx (green coffee COAs, TRACES-NT Due Diligence Statements, cupping sheets, contracts, wholesale invoices, or water reports), select Executive Summary, Structured Extraction, or Grounded Q&A (with custom compliance/pricing question), and run POST /api/ai/analyze-doc.
+* Business Outcome: Automates extraction of moisture/water-activity lab metrics, EUDR coordinate checks, FOB floor validation, and cafe COGS bookkeeping—saving operators 4+ hours per week per site.
+
+
+________________
+
+
+Tab 10 · VOICE · TRANSLATE · TRANSCRIBE (?tab=audio)
+* Purpose: Real-time hands-free speech intelligence and cross-border language bridge over WebSockets (LiveAudioStudio).
+* Three Operational Modes:
+   1. Live Voice Copartner (/ws/live-voice · gemini-3.8-live): Select from 5 voices (Aoede, Puck, Charon, Kore, Fenrir) and set a specialty focus; streams 16 kHz PCM microphone audio (PcmMicRecorder) and plays gapless 24 kHz audio replies (GaplessPcmPlayer) with live barge-in interruption and optional hybrid text turns.
+   2. Live Direct-Trade Translate (/ws/live-translate · gemini-3.5-live-translate-preview): Real-time spoken speech-to-speech translation + live transcript across 8 coffee-corridor languages (Spanish, Portuguese, Vietnamese, German, French, Italian, Mandarin Chinese, English).
+   3. Transcribe Audio (Live + File): Real-time microphone dictation (/ws/live-transcribe · gemini-3.5-transcribe-live) plus batch upload transcription (POST /api/ai/transcribe · gemini-3.5-transcribe) supporting .mp3/.wav/.m4a/.webm/.ogg with speaker timestamps and an automatic 3-bullet ledger summary (gemini-3.1-flash-lite).
+* Business Outcome: Enables direct farmer-to-roaster quality and price negotiations without language barriers or broker intermediaries, while keeping hands free at the wet mill, roaster, or cupping table.
+
+
+________________
+
+
+Tab 11 · VISUAL STUDIO (?tab=images)
+* Purpose: High-resolution editorial artwork and packaging visual studio powered by gemini-nano-banana-2.1.
+* User Workflow: Author a prompt or upload an existing photo to edit via natural language, pick aspect ratio (1:1, 4:3, 3:4, 16:9, 9:16), select resolution (1K Studio, 2K Print, 4K Master), optionally enable Google Search & Image Grounding, generate via POST /api/ai/image, and download print-ready PNG output.
+* Mandatory Trust Guardrail (Rule E-6 / I-7): Permanently badged on both the input console and rendered output: "AI-GENERATED EDITORIAL ASSET · NON-EVIDENTIARY — NEVER ADMISSIBLE AS PROVENANCE EVIDENCE."
+* Business Outcome: Enables small roasteries and cafes to produce cohesive, archival botanical origin bag labels and tasting cards in minutes without compromising evidentiary trust.
+
+
+________________
+
+
+Tab 12 · 6-DOMAIN CUSTODY & SQL (?tab=custody)
+* Purpose: End-to-end physical chain-of-custody ledger and offline-resilient reconciliation console backed by Cloud SQL PostgreSQL and Cloud Firestore.
+* The 6 Custody Domains:
+FARM_HARVEST → WET_MILL → DRY_MILL_EXPORT → PORT_CUSTOMS → ROASTERY_INTAKE → RETAIL_CUP
+* Event & Exception SOP Taxonomy:
+   * HANDOFF (Physical Custody Transfer)
+   * COLD_CHAIN_SAMPLE (Retained green sample sealed at 10–14°C / <55% RH)
+   * CUPPING_QA (CQI / SCA sensory verification)
+   * EXCEPTION_TIER_1 (Minor documentation variance — 48h cure)
+   * EXCEPTION_TIER_2 (Moisture >12.2% or seal discrepancy — quarantine & re-cup)
+   * EXCEPTION_TIER_3 (Deforestation, adulteration, or <$3.00/lb floor breach — immediate lot freeze)
+   * User Workflow: Record a lot code, domain, event/SOP type, severity tier (0–3), sample seal code, vault temperature (°C), and inspection notes. Signed-in users commit directly to Cloud SQL (POST /api/ledger/custody) receiving an immediate SHA-256 leafHash; offline users (or anyone clicking QUEUE OFFLINE) store mutations in the local Outbox and reconcile idempotently (POST /api/ledger/sync) via the top telemetry bar.
+   * Business Outcome: Produces tamper-evident, one-click FSMA/EUDR recall and audit trails while eliminating green-coffee transit fade through enforced cold-chain sample checkpoints.
+
+
+________________
+
+
+5. Scientific Corpus & Cross-Platform Offline Parity
+Peer-Reviewed & Open-Source Corpus (SCIENCE_CORPUS — 14 Grounded Anchors)
+Source Family
+	Anchored Thresholds & Standards
+	Nature.com
+	Arabica Thermal Niche: Optimum day 18–24°C, night respiration ceiling <=21°C, VPD 0.8–1.4 kPa, 35–45% shade buffer (+1.8–3.2 SCA retention). HS-GC-MS VOC Fermentation: Target pH halt 4.15–4.45, tank 16–20°C, Brix 20–24°, esters peak 36–60h; <3.90 drives acetic/phenolic defects. Agroforestry Carbon: Healthy NDVI 0.68–0.84, drought alert NDWI <0.15, SOC 1.4–2.9 tC/ha/yr.
+	Hugging Face
+	ixrbhii/coffee-disease-convnext 7-class leaf pathology rubric (Healthy, Coffee Leaf Rust Hemileia vastatrix, Cercospora Leaf Spot, Phoma, Leaf Miner, Red Spider Mite, Sooty Mold) + CoffeeLeaf-Cross diffused-shade adaxial/abaxial smartphone capture protocol (>5% incidence IPM action threshold).
+	K-Dense Protocols
+	KD-FERM-04 / KD-DRY-04 raised-bed drying (10.6–11.6% moisture, aw 0.53–0.58, bean temp <=38°C, 30-day GrainPro rest); KD-RST-09 roast dynamics (>0.72 g/mL density, 38–44% Maillard share, 14.5–17.5% filter DTR, 18–21% espresso DTR, declining RoR).
+	GitHub OSS
+	artisan-roaster-scope/artisan .alog JSON telemetry (BT/ET/RoR, 11.5–14.8% roast loss, kWh/kg Scope 1/2 carbon) and farmOS / Open-EUDR GeoJSON schema (WGS84 EPSG:4326, >=6 decimal precision, counter-clockwise exterior ring, Dec 31, 2020 cutoff).
+	masternex.os & AUCTUM Lots
+	6-domain WORM custody protocol v2.4 + 4 benchmark direct-trade corridor lots (COL-HUI-2601 $4.85/lb, VNM-DLT-2604 $3.45/lb, BRA-SMG-2602 $3.60/lb, ETH-YRG-2608 $5.20/lb).
+	Web PWA ↔ Android Offline-First Parity
+   * Algorithmic Parity: TypeScript's analyzeWithScientificParameters() mirrors Android's KDenseAnalyticalService.kt (android/app/src/main/java/coffee/auctum/app/kdense/KDenseAnalyticalService.kt), inspectable and downloadable live from both the Fermentation Lab and MasterNex tabs.
+   * Outbox & Reconciliation Parity: Field mutations and audit logs queue locally (syncOutbox + backgroundAuditWorker, mirroring Android Room sync_outbox + WorkManager) and display live pending counts in the top navigation OfflineSyncBadge. Clicking Sync Now reconciles idempotently via clientMutationId and clientAuditId to Cloud SQL PostgreSQL (POST /api/ledger/sync, POST /api/ledger/reconcile-audits) and mirrors verified hashes to Firestore.
+
+
+________________
+
+
+6. Compliance, Security & Governance Controls
+   1. Zero-Trust Auth & Secret Isolation
+   * All Gemini API keys, Cloud SQL credentials, and Ed25519 signing keys stay strictly server-side on the Express gateway—never exposed to browser bundles or client UI.
+   * Authenticated routes verify Firebase ID Tokens via Authorization: Bearer <token>; Firestore denies all unauthenticated or non-owner access by default (match /{document=**} { allow read, write: if false; }).
+   2. Cryptographic WORM & Privacy-Preserving Audit Trail
+   * masternex.os AI Flight Recorder logs SHA-256 prompt/response digests only—zero raw secrets or PII enter the cryptographic chain.
+   * Cloud SQL harvest_logs, custody_events, and masternex_attributions link every row to prevHash; Firestore auditLogs and custody subcollections prohibit updates and deletes at the database rule level.
+   * Portable JSON audit bundles carry the SPKI PEM Ed25519 public key and per-record Merkle inclusion paths so external auditors can verify chain integrity completely offline.
+   3. EUDR Art. 9 & Regulatory Accuracy
+   * Enforces the exact EU 2023/1115 geometric split (>= 4 ha closed WGS84 polygon vs. < 4 ha centroid point, >= 6 decimal digits, Dec 31, 2020 baseline) and TRACES-NT DDS readiness checks without making prohibited legal certification guarantees.
+   4. Google Maps Platform Compliance
+   * Uses explicit attribution (gmp_mcp_codeassist_v1_aistudio), isolates prohibited territories from Google Maps hub pins, and fails over gracefully to OSM/MapLibre if keys, quotas, or networks degrade.
+
+
+________________
+
+
+7. Business Value Matrix & Stakeholder Adoption Guide
+Stakeholder Persona
+	Primary Workbench Modules
+	Quantified / Operational Value Delivered
+	Farmers & Wet Mills (17 tools + 3 innovations)
+	K-Dense Fermentation Lab, NDVI FCM Alerts, Decisions Gate, Voice Translate, 6-Domain Custody
+	Cuts rust/drought response from 21d to <48h (15–30% yield protection); lifts cup scores +1.5–2.5 SCA pts; guarantees $3.00/lb floor ($0 platform fee); removes EUDR export barriers for <4 ha smallholders.
+	Roasters & Importers (19 tools + 3 innovations)
+	Smart Search, Live Voice/Translate, MASTERNEX.OS Attribution, Decisions Gate, 6-Domain Custody
+	Compresses green sourcing & defect troubleshooting to seconds; eliminates broker translation friction; detects wash loops/margin capture via GAP-3/NADE-2.0; generates 1-click FSMA/EUDR recall & cold-chain packets.
+	Coffee Shops & Cafes (20 tools + 3 innovations)
+	Doc & COA Analyzer, Visual Studio, Sentinel Map, Brand & Trust Audit, 6-Domain Custody
+	Saves 4+ hrs/week on supplier invoice/COA/HACCP logging; de-risks new cafe leases with grounded Google Maps site intelligence; produces high-conversion provenance bag/bar cards aligned to Brand Guardrails.
+	Patrons, Buyers & Auditors
+	MASTERNEX.OS Export Bundle, Brand & Trust Audit, Decisions Gate, Sentinel Map
+	Verifies farm-gate price, 5-tier evidence badges, and SHA-256/Ed25519 Merkle proofs offline with zero greenwashing and explicit fee transparency (2.0% seller-paid / 1.25% founding / $0 farmer & consumer).

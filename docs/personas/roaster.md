@@ -13,13 +13,13 @@
 | Plan | Price | Includes |
 |---|---|---|
 | **Roaster Pro** | $79/mo | Lot Verification, Recipe Versioning (Artisan + Croaster), Menu Builder, Counterparty Score, Order Pipeline, Cooperative Purchase, Marketing Composer, Products, Sales Orders, Customer Feed |
-| **Roaster Business** | $199/mo | Pro + email campaigns and automations, **License Compliance** (distillers), multi-seat |
+| **Roaster Business** | $199/mo | Pro + email campaigns and automations, **License Compliance** (distillers), multi-seat, **verified farmer relationships with direct lot requests, and De Novo lots** |
 | **Roaster Scale** | $399/mo | Business + multi-facility; custom volume |
 | **Founding Roaster (24 mo)** | $99.50/mo | Roaster Business at half price for the first 50 paying members, locked 24 months |
 
-**Subscribe** opens Stripe checkout; **Manage billing** on `/account` switches plans or cancels. Without a plan, tools show **UNLOCK WITH …**; signed-out visitors can try every tool in demo mode.
+**Subscribe** opens Stripe checkout; **Manage billing** on `/account` switches plans or cancels. Without a plan, tools show **UNLOCK WITH …**; signed-out visitors can preview Market, Learn and Map read-only; the tools themselves need an account.
 
-Open your desk (`/app/biz?tier=roaster`). It shows:
+Open your desk (`/app/biz`). Your tools start empty — each one says what it is for and offers "Add your first …". Your home (`/app`) has a **Getting started** checklist: profile, plan, green lot, first roast profile, catalog item, wholesale price list, start your circle, Stripe payouts. It shows:
 
 - **The Inherited Layer pill** — *"You inherited 6 farmer tools."* Expand it to view farmer tools **read-only** (inherited ≠ owned). This is how you see the farm side of your supply chain.
 - **Native — 8 roaster tools.** Type `/` to focus the tool filter.
@@ -30,7 +30,7 @@ Open your desk (`/app/biz?tier=roaster`). It shows:
 
 ### 2.1 Check a lot — Lot Verification
 
-**Badge Ledger tab:** pick a lot to see its five badges, their evidence and the hash chain, with a verdict of **VERIFIED / PARTIAL / UNVERIFIED**.
+**Badge Ledger tab:** pick a lot to see its five badges, their evidence and the hash chain, with a verdict of **VERIFIED / PARTIAL / UNVERIFIED**. **Download due-diligence summary** gives you a transparency-record summary for a buyer or importer — the badge chain, cupping record, and the farmer's plot deforestation-risk record (checked — no concern noted / checked — flagged for review / boundary marked, not yet checked / no boundary marked). A lot isn't matched to one specific plot yet, so this lists the farmer's full plot record rather than claiming a false precision. It is a transparency-record summary, not a legal due-diligence determination.
 
 **Intake QC tab** — inspect green coffee when it arrives:
 
@@ -90,15 +90,16 @@ The **Pipeline** tab tracks orders through *placed → paid → sealed → shipp
 
 ## 4. Selling with story
 
-**Your shop inside Auctum:**
+**Your shop inside AUCTUM:**
 - **Products & Storefront** (Roaster Pro): roasted coffees, green resale, merch, equipment and services with photos, stock and minimums. Coffee goes live on a verified lot. Products appear in **Market → Shop the network**, on your public profile and, when you press **Promote to Feed**, in the Feed with Order and Contact buttons.
-- **Sales Orders & Invoices** (Pro): confirm (takes stock) → ship → deliver → complete, each step emailed to the customer; numbered invoices, offline payments marked paid; record phone and wholesale orders for CRM customers.
+- **Sales Orders & Invoices** (Pro): requested (stock held the moment a buyer orders — not a promise two buyers can both make on the last unit) → confirm → ship → deliver → complete, each step emailed to the customer; numbered invoices, offline payments marked paid; record phone and wholesale orders for CRM customers.
 - **Customer Feed** (Pro: CRM · Business: email campaigns and automations): customers and leads in stages (new lead, wholesale lead, customer, regular, advocate), tasks with reminders, wholesale quotes from your price lists, purchase history. Automations can start when a subscriber places a **first order** or an order **ships** — for example a brew guide three days after delivery.
 
 
 - **Menu Builder → Catalog:** your products with a status lifecycle (draft → active → retired) linked to lots.
 - **Menu Builder → Price Lists:** discounts by customer group (e.g. *Wholesale — cafés −12% from 6 kg*, *Co-op members −18% from 30 kg*). Choose a group and an order size to see each catalog item's price; the **best qualifying list wins**. Toggle lists **ON/OFF**.
 - **Marketing Composer:** branded posts tied to verified lots, published to the feed with the lot's trust strip.
+- **Marketing Studio:** lot cards and posters with your logo, your own colors, and a QR code that links wherever you choose — generated on your device, free.
 - **License Compliance** *(distillers)*: licence register with type, jurisdiction, number and **expiry countdowns**; add records as you renew.
 
 ---
@@ -135,4 +136,31 @@ With an active cupper credential (Learn Track A earns CUPPER_TIER_2), open **Fee
 Recipe Versioning → CROASTER LIVE. Pair a Croaster (an inexpensive open-source thermocouple logger) over Bluetooth in Chrome or Edge, tap CHARGE → DRY END → FIRST CRACK → DROP, add weights, and chain the roast as the recipe's next version. Try the demo roast first. On iPhone or over Wi-Fi, record in Artisan and use ARTISAN IMPORT.
 
 ## Card payments
-Settings → Getting paid → **CONNECT STRIPE**. You get your own Stripe account (you are merchant of record; refunds and disputes are handled in your Stripe dashboard). Buyers then see **PAY ONLINE** on your invoices and orders, and group-buy members pay their balance to you when you coordinate a cycle. Auctum keeps its marketplace fee from each card payment (shown in Settings); Stripe's processing fee comes out of your Stripe balance. Paid in cash or by bank? Mark the invoice paid, or seal the wholesale order with **PAID OFF-PLATFORM → SEAL**.
+Settings → Getting paid → **CONNECT STRIPE**. You get your own Stripe account (you are merchant of record; refunds and disputes are handled in your Stripe dashboard). Buyers then see **PAY ONLINE** on your invoices and orders, and group-buy members pay their balance to you when you coordinate a cycle. AUCTUM keeps its marketplace fee from each card payment (shown in Settings); Stripe's processing fee comes out of your Stripe balance. Paid in cash or by bank? Mark the invoice paid, or seal the wholesale order with **PAID OFF-PLATFORM → SEAL**.
+
+## Sample data and the full guide
+Roast profiles has **Load sample data**: one sample recipe with two versions so you can try the diff and Flavor Foundry. **Remove sample data** deletes exactly those rows. Samples never reach your public log or your checklist.
+The illustrated guide is at **auctum.coffee/guides/roaster.pdf** (all guides: **auctum.coffee/guides**). Empty tools link to it.
+
+## Share your door
+
+The homepage opens this persona's box directly at `https://auctum.coffee/?door=roaster` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.
+
+## Farmer payouts (Phase 4, set-up only)
+
+A request lot shows its payout plan (30 / 20 / 40 / 10 plus a cup-score bonus) and a yes-or-no **farmer's payee ready**. A roaster never sees a farmer's payee name, rail or bank details. Nothing is charged or paid yet (Phase 5).
+
+## Funding a lot (Phase 5, test mode only, not switched on)
+
+Funding is coming soon. When it is switched on, a request lot shows a **Funding** panel. Enter your price per kg to see the quote: the Farmer OSP (paid to the farm in full), the $900 Design & Protocol Fee, the cupper fee and a 1.5% Ledger & Escrow Fee on the OSP, all paid by you, not the farmer. Half of a Design & Protocol Fee you paid on an earlier lot ($450) is credited against this one; it never applies to the lot it was paid on. The OSP must be at least the True Price Floor ($3.00/lb, $6.62/kg). One test-mode charge funds the lot; AUCTUM holds the lot price and releases it to the farmer's payout queue at 30 / 20 / 40 / 10 % as the lot moves, plus a cup-score bonus you top up at feedback. Lots of $10,000 or more may use bank transfer (coming later). You can open a dispute, which pauses releases, or ask for a refund of the part not yet released. Until then you see one grey line, "Funding is coming soon", and nothing else. No real money moves in test mode.
+
+## Verified farmer relationships (Phase 6, needs Roaster Business)
+- **What it is.** Have you bought from a farmer before? Open **Market › PARTNERS**, find them by name and send an invitation with a short note. They confirm their side, then an AUCTUM admin checks a prior verified lot or invoice and verifies it. You will see **Needs your answer / Waiting / Verified / Ended** in that order.
+- **What you get.** A **direct lot request** on the LOT REQUESTS tab: pick the verified farmer, a protocol version, the kilograms and a roast target. It skips the open-capacity step, and the farmer sees it first, marked DIRECT REQUEST. You and the farmer both get a **Verified relationship** badge on your profiles and on the lot.
+- **What it does not change.** The price. The upfront quote (Farmer OSP, $900 Design & Protocol Fee at 50% creditable, Independent Cupper Fee, 1.5% Ledger & Escrow Fee on the OSP) and the $3/lb floor are the same on every lot.
+- **Plans.** Verified relationships and **De Novo** protocols need Roaster Business ($199/mo) or higher. On Pro you will see an upgrade card; you can still decline an invitation, leave a relationship, and use House and Semi lots. If you downgrade, your relationships stay but you cannot invite, accept or send direct requests until you upgrade again.
+- **Ending it.** Either of you can end a relationship at any time, with an optional reason. It stays on record as ended.
+
+## Profile backgrounds
+
+Settings → Appearance sets your profile cover, the background behind your storefront and an optional 15-second loop video. Upload a photo (JPEG, PNG or WebP, up to 5 MB) or generate a draft from a short description: up to 20 images a month, plus 3 loop videos on a paid plan. Drafts stay private until you approve one, and anything generated carries the AI-GENERATED label on your page.

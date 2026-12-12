@@ -1,4 +1,4 @@
-# Auctum web — two-stage build: compile with Node, serve the static SPA with nginx.
+# AUCTUM web — two-stage build: compile with Node, serve the static SPA with nginx.
 # The app talks to the hosted Supabase project directly from the browser.
 
 FROM node:22-alpine AS build

@@ -106,6 +106,6 @@ export function searchKnowledge(query: string, opts: { budget?: number; max?: nu
 /** The retrieved chunks as one tagged block for the model. */
 export function knowledgeBlock(chunks: Chunk[]): string {
   if (!chunks.length) return "";
-  return `<knowledge note="Retrieved from the Auctum knowledge bank for this question; figures are as of the 2025–2026 crop and trade years.">\n` +
+  return `<knowledge note="Retrieved from the AUCTUM knowledge bank for this question; figures are as of the 2025–2026 crop and trade years.">\n` +
     chunks.map((c) => `## ${c.t || c.s}\n${c.x}`).join("\n\n") + `\n</knowledge>`;
 }

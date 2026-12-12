@@ -2,8 +2,10 @@
  * /app/settings — everything about the member's account in one place.
  *
  *  Profile        photo, logo, names, bio, location, website and social links
+ *  Appearance     profile cover, storefront background, loop video; AI drafts (sunra.ai via profile-ai)
  *  Contact        phone (optionally public), timezone, default currency
  *  Website        links and embed snippets (review widget, storefront)
+ *  Affiliate      disclosed third-party affiliate links on the public profile (Funnel Phase 3)
  *  Email          notification email, reply-to for customer emails
  *  Getting paid   payment instructions printed on invoices; Stripe checkout status
  *  Plan           current plan, manage billing
@@ -14,10 +16,13 @@
  *
  * ?section=<id> opens a section.
  */
+import { AVATAR_PRESET, IMAGE_ACCEPT, LOGO_PRESET, extFor, resizeImage } from "@/lib/imageResize";
+import type { EditableProfile } from "@/lib/profile";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppSurface from "@/components/primitives/chrome";
 import { TIER_COLOR, usePersona } from "@/components/primitives/data";
+import { DataPrivacySection } from "@/components/settings/DataPrivacySection";
 import { SUPABASE_URL, slugify, supabase } from "@/lib/supabase";
 import MapSettings from "@/components/map/MapSettings";
 import { useAuth } from "@/lib/auth";
@@ -25,13 +30,20 @@ import { PLANS, fmtPlanPrice, planByCode } from "@/lib/plans";
 import ConnectCard from "@/components/payments/ConnectCard";
 import { downloadText } from "@/lib/zip";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
+import { DEFAULT_AFFILIATE_SETTINGS, affiliateUrlOk, canAddLink } from "@/lib/affiliate";
+import AppearanceSettings from "@/components/profile/AppearanceSettings";
+import { FabricTextureControl } from "@/components/settings/FabricTextureControl";
+import { isBusinessPersona, useIdentity, useIsPartner } from "@/lib/identity";
+import type { AffiliateLink, AffiliateProgram, AffiliateSettings } from "@/lib/affiliate";
 
 const errText = (e: { message?: string } | null) => e?.message?.replace(/^.*?:\s*/, "") ?? "unreachable";
 
 const SECTIONS: [string, string][] = [
   ["profile", "PROFILE"],
+  ["appearance", "APPEARANCE"],
   ["contact", "CONTACT & PHONE"],
   ["website", "WEBSITE & LINKS"],
+  ["affiliate", "AFFILIATE LINKS"],
   ["map", "MAP LOCATION"],
   ["email", "EMAIL & NOTIFICATIONS"],
   ["paid", "GETTING PAID"],
@@ -43,7 +55,7 @@ const SECTIONS: [string, string][] = [
 ];
 
 interface Account { user_id: string; persona_tier: string; display_name: string; business_name: string | null; profile_id: string | null; notify_email: boolean; certificate_name: string | null; phone: string | null; show_phone: boolean; reply_to_email: string | null; invoice_payment_instructions: string; default_currency: string; timezone: string }
-interface Profile { id: string; display_name: string; business_name: string | null; bio: string | null; location: string | null; country: string | null; avatar_url: string | null; logo_url: string | null; website: string | null; instagram: string | null; facebook: string | null; tiktok: string | null; whatsapp: string | null }
+type Profile = EditableProfile;
 
 function Section({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
   return (
@@ -82,11 +94,19 @@ function ImageUpload({ label, url, onUrl, accent, round }: { label: string; url:
   const [err, setErr] = useState<string | null>(null);
   const upload = async (f: File | undefined) => {
     if (!f || !user) return;
-    if (f.size > 2 * 1024 * 1024) return setErr("UP TO 2 MB");
     setBusy(true);
     setErr(null);
-    const path = `${user.id}/${label.toLowerCase().replace(/\W+/g, "-")}-${Date.now()}.${(f.name.split(".").pop() ?? "png").toLowerCase()}`;
-    const up = await supabase.storage.from("avatars").upload(path, f, { contentType: f.type, upsert: true });
+    let blob: Blob = f;
+    try {
+      // SVG logos upload as-is; every photo is resized and re-encoded to fit the 2 MB avatars bucket
+      if (!(f.type === "image/svg+xml" && f.size <= 2 * 1024 * 1024)) blob = await resizeImage(f, round ? AVATAR_PRESET : LOGO_PRESET);
+    } catch (e) {
+      setBusy(false);
+      return setErr((e as Error).message);
+    }
+    const ext = blob === f ? "svg" : extFor(blob);
+    const path = `${user.id}/${label.toLowerCase().replace(/\W+/g, "-")}-${Date.now()}.${ext}`;
+    const up = await supabase.storage.from("avatars").upload(path, blob, { contentType: blob.type || "image/svg+xml", upsert: true });
     setBusy(false);
     if (up.error) return setErr(up.error.message.toUpperCase());
     onUrl(supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl);
@@ -100,11 +120,11 @@ function ImageUpload({ label, url, onUrl, accent, round }: { label: string; url:
         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">{label}</p>
         <label className="inline-block cursor-pointer border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ borderColor: accent, color: accent }}>
           {busy ? "UPLOADING…" : "UPLOAD"}
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} />
+          <input type="file" accept={`${IMAGE_ACCEPT},image/svg+xml`} className="hidden" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
         {url && <button type="button" onClick={() => onUrl(null)} className="ml-2 font-mono text-[10px] uppercase underline text-slate">REMOVE</button>}
         {err && <p className="font-mono text-[9px] uppercase text-oxblood">{err}</p>}
-        <p className="font-mono text-[9px] uppercase text-slate">JPEG, PNG, WEBP OR SVG · UP TO 2 MB</p>
+        <p className="font-mono text-[9px] uppercase text-slate">JPEG, PNG, WEBP, HEIC OR SVG · LARGE PHOTOS ARE RESIZED AUTOMATICALLY</p>
       </div>
     </div>
   );
@@ -112,6 +132,8 @@ function ImageUpload({ label, url, onUrl, accent, round }: { label: string; url:
 
 function ProfileSection({ accent, account, profile, reload }: { accent: string; account: Account; profile: Profile | null; reload: () => void }) {
   const [f, setF] = useState({ display_name: account.display_name, business_name: account.business_name ?? "", certificate_name: account.certificate_name ?? "", bio: profile?.bio ?? "", location: profile?.location ?? "", country: profile?.country ?? "", avatar_url: profile?.avatar_url ?? null, logo_url: profile?.logo_url ?? null });
+  const { entitlements } = useAuth();
+  const identity = useIdentity();
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const save = async () => {
@@ -131,11 +153,13 @@ function ProfileSection({ accent, account, profile, reload }: { accent: string; 
     <Section title="PROFILE" note="How you appear on your public page, in the Feed, on products, invoices and customer emails.">
       <div className="grid gap-4 sm:grid-cols-2">
         <ImageUpload label="YOUR PHOTO" url={f.avatar_url} onUrl={(u) => setF({ ...f, avatar_url: u })} accent={accent} round />
-        <ImageUpload label="BUSINESS LOGO" url={f.logo_url} onUrl={(u) => setF({ ...f, logo_url: u })} accent={accent} />
+        {isBusinessPersona(entitlements.persona) && <ImageUpload label="BUSINESS LOGO" url={f.logo_url} onUrl={(u) => setF({ ...f, logo_url: u })} accent={accent} />}
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Lbl label="YOUR NAME"><In value={f.display_name} onChange={(e) => setF({ ...f, display_name: e.target.value })} autoComplete="name" /></Lbl>
-        <Lbl label="FARM / BUSINESS NAME"><In value={f.business_name} onChange={(e) => setF({ ...f, business_name: e.target.value })} autoComplete="organization" /></Lbl>
+        {isBusinessPersona(entitlements.persona) && (
+          <Lbl label={entitlements.persona === "farmer" ? "FARM NAME" : "BUSINESS NAME"}><In value={f.business_name} onChange={(e) => setF({ ...f, business_name: e.target.value })} autoComplete="organization" /></Lbl>
+        )}
         <Lbl label="LOCATION (TOWN, PROVINCE)"><In value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} /></Lbl>
         <Lbl label="COUNTRY"><In value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} autoComplete="country-name" /></Lbl>
         <Lbl label="NAME ON CERTIFICATES"><In value={f.certificate_name} onChange={(e) => setF({ ...f, certificate_name: e.target.value })} placeholder={f.display_name} /></Lbl>
@@ -144,7 +168,7 @@ function ProfileSection({ accent, account, profile, reload }: { accent: string; 
         <textarea value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} rows={3} maxLength={600} className="w-full border border-[var(--hairline)] bg-transparent p-2 text-sm text-ink" />
       </Lbl>
       <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-        PERSONA: {account.persona_tier.toUpperCase()} — FIXED AT SIGN-UP (CONTACT AUCTUM TO CHANGE) · PUBLIC PAGE: <Link to={`/p/${slugify(f.display_name)}`} className="underline">/p/{slugify(f.display_name)}</Link>
+        PERSONA: {identity ?? account.persona_tier.toUpperCase()} — FIXED AT SIGN-UP (CONTACT AUCTUM TO CHANGE) · PUBLIC PAGE: <Link to={`/p/${slugify(f.display_name)}`} className="underline">/p/{slugify(f.display_name)}</Link>
       </p>
       <div className="mt-3"><Btn accent={accent} solid onClick={() => void save()}>SAVE PROFILE</Btn></div>
       <Receipt msg={msg} accent={accent} />
@@ -206,10 +230,10 @@ function WebsiteSection({ accent, profile, reload }: { accent: string; profile: 
     ["YOUR AUCTUM PAGE (PRODUCTS, REVIEWS, LOTS)", page],
     ["REVIEW WIDGET — SCRIPT", `<script src="${widget}&format=js" async></script>`],
     ["REVIEW WIDGET — IFRAME", `<iframe src="${widget}" title="Reviews" width="420" height="360" style="border:0"></iframe>`],
-    ["BUTTON TO YOUR AUCTUM SHOP", `<a href="${page}" target="_blank" rel="noopener">Order on Auctum</a>`],
+    ["BUTTON TO YOUR AUCTUM SHOP", `<a href="${page}" target="_blank" rel="noopener">Order on AUCTUM</a>`],
   ];
   return (
-    <Section title="WEBSITE & LINKS" note="Link your own website and social accounts, and put Auctum on your website: a reviews widget and a link to your Auctum shop.">
+    <Section title="WEBSITE & LINKS" note="Link your own website and social accounts, and put AUCTUM on your website: a reviews widget and a link to your AUCTUM shop.">
       <div className="grid gap-3 sm:grid-cols-2">
         <Lbl label="WEBSITE"><In value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} placeholder="https://yourfarm.vn" inputMode="url" /></Lbl>
         <Lbl label="INSTAGRAM"><In value={f.instagram} onChange={(e) => setF({ ...f, instagram: e.target.value })} placeholder="@handle" /></Lbl>
@@ -236,6 +260,75 @@ function WebsiteSection({ accent, profile, reload }: { accent: string; profile: 
   );
 }
 
+function AffiliateSection({ accent }: { accent: string }) {
+  const [links, setLinks] = useState<AffiliateLink[] | null>(null);
+  const [settings, setSettings] = useState<AffiliateSettings>(DEFAULT_AFFILIATE_SETTINGS);
+  const [programs, setPrograms] = useState<AffiliateProgram[]>([]);
+  const [f, setF] = useState({ label: "", url: "", program: "", disclosure: "" });
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const [m, p] = await Promise.all([supabase.rpc("affiliate_mine"), supabase.from("affiliate_programs").select("*").order("sort")]);
+    if (m.error) return setErr("AFFILIATE LINKS AREN'T ON THIS PROJECT YET");
+    setLinks((m.data?.links as AffiliateLink[]) ?? []);
+    if (m.data?.settings) setSettings(m.data.settings as AffiliateSettings);
+    if (!p.error) setPrograms(p.data as AffiliateProgram[]);
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const add = async () => {
+    setErr(null);
+    setMsg(null);
+    if (!affiliateUrlOk(f.url)) return setErr("LINK MUST BE A FULL https:// ADDRESS");
+    const { error } = await supabase.rpc("affiliate_link_save", { p_id: null, p_label: f.label, p_url: f.url.trim(), p_program: f.program || null, p_disclosure: f.disclosure || null, p_public: true });
+    if (error) return setErr(errText(error).toUpperCase());
+    setF({ label: "", url: "", program: "", disclosure: "" });
+    setMsg("LINK ADDED — IT SHOWS ON YOUR PUBLIC PAGE WITH ITS DISCLOSURE");
+    void load();
+  };
+  const update = async (l: AffiliateLink, pub: boolean) => {
+    const { error } = await supabase.rpc("affiliate_link_save", { p_id: l.id, p_label: l.label, p_url: l.url, p_program: l.program_id, p_disclosure: l.disclosure, p_public: pub });
+    if (error) setErr(errText(error).toUpperCase());
+    void load();
+  };
+  const remove = async (id: string) => {
+    const { error } = await supabase.rpc("affiliate_link_delete", { p_id: id });
+    if (error) setErr(errText(error).toUpperCase());
+    void load();
+  };
+  return (
+    <Section title="AFFILIATE LINKS" note="Your own links into third-party programs (Amazon Associates, Kit, Shopify…). They show on your public page with a disclosure. AUCTUM never changes or tags them. Find programs in Funnel → Partner Directory.">
+      {links === null ? <p className="text-sm text-slate">Loading…</p> : (
+        <>
+          <Table head={["LINK", "CLICKS", "VISIBLE", ""]} empty="NO AFFILIATE LINKS YET." rows={links.map((l) => [
+            <span key="l"><span className="text-ink">{l.label}</span><br /><span className="break-all font-mono text-[10px] text-slate">{l.url}</span>{l.status === "hidden" && <span className="block text-xs text-oxblood">Hidden by AUCTUM{l.hidden_reason ? `: ${l.hidden_reason}` : ""}</span>}</span>,
+            String(l.clicks),
+            <button key="v" type="button" className="font-mono text-[10px] uppercase underline" style={{ color: accent }} onClick={() => void update(l, !l.public)}>{l.public ? "PUBLIC" : "PRIVATE"}</button>,
+            <button key="d" type="button" className="font-mono text-[10px] uppercase underline text-slate" onClick={() => void remove(l.id)}>REMOVE</button>,
+          ])} />
+          {canAddLink(links.length, settings) ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <Lbl label="LABEL"><In value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="My grinder pick" /></Lbl>
+              <Lbl label="LINK"><In value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder="https://amzn.to/…" inputMode="url" /></Lbl>
+              <Lbl label="PROGRAM (OPTIONAL)">
+                <Sel value={f.program} onChange={(e) => setF({ ...f, program: e.target.value })}>
+                  <option value="">Other / not listed</option>
+                  {programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </Sel>
+              </Lbl>
+              <Lbl label="DISCLOSURE"><In value={f.disclosure} onChange={(e) => setF({ ...f, disclosure: e.target.value })} placeholder={settings.default_disclosure} /></Lbl>
+              <div><Btn accent={accent} solid disabled={f.label.trim().length < 2 || !f.url} onClick={() => void add()}>ADD LINK</Btn></div>
+            </div>
+          ) : <p className="mt-3 text-sm text-slate">You've reached the limit of {settings.max_links_per_user} links.</p>}
+        </>
+      )}
+      <Receipt msg={msg} accent={accent} />
+      <Err msg={err} />
+    </Section>
+  );
+}
+
 function EmailSection({ accent, account, reload }: { accent: string; account: Account; reload: () => void }) {
   const [notify, setNotify] = useState(account.notify_email);
   const [reply, setReply] = useState(account.reply_to_email ?? "");
@@ -250,9 +343,9 @@ function EmailSection({ accent, account, reload }: { accent: string; account: Ac
     reload();
   };
   return (
-    <Section title="EMAIL & NOTIFICATIONS" note="Customer emails (order updates, invoices, quotes, campaigns) are sent as “your business via Auctum”. Replies go to your reply-to address.">
+    <Section title="EMAIL & NOTIFICATIONS" note="Customer emails (order updates, invoices, quotes, campaigns) are sent as “your business via AUCTUM”. Replies go to your reply-to address.">
       <label className="flex items-center gap-2 text-sm text-ink">
-        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Email me my notifications too (orders, leads, comments, task reminders) — they always show in Auctum
+        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Email me my notifications too (orders, leads, comments, task reminders) — they always show in AUCTUM
       </label>
       <div className="mt-3 max-w-md"><Lbl label="REPLY-TO FOR CUSTOMER EMAILS"><In type="email" value={reply} onChange={(e) => setReply(e.target.value)} placeholder="orders@yourfarm.vn" /></Lbl></div>
       <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">SENDER NAME: {(account.business_name || account.display_name).toUpperCase()} VIA AUCTUM · CAMPAIGNS: CUSTOMER FEED / BUYERS CRM</p>
@@ -297,7 +390,7 @@ function PlanSection({ accent }: { accent: string }) {
     <Section title="PLAN & BILLING">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.1em]">
         <dt className="text-slate">PLAN</dt>
-        <dd className="text-ink">{sub?.plan_code ? `${planByCode(sub.plan_code)?.name ?? sub.plan_code} · ${sub.status}` : entitlements.persona === "farmer" || entitlements.persona === "consumer" ? "FREE FOREVER" : "NO PLAN YET"}</dd>
+        <dd className="text-ink">{sub?.plan_code ? `${planByCode(sub.plan_code)?.name ?? sub.plan_code} · ${sub.status}` : entitlements.persona === "farmer" || entitlements.persona === "consumer" ? "FREE FOREVER" : entitlements.persona === "patron" ? "BY APPROVAL, NO PLAN" : "NO PLAN YET"}</dd>
         {sub?.current_period_end && (
           <>
             <dt className="text-slate">{sub.cancel_at_period_end ? "ENDS" : "RENEWS"}</dt>
@@ -346,10 +439,10 @@ function PosSection({ accent }: { accent: string }) {
   };
   const example = `curl -X POST ${endpoint} \\\n  -H "Authorization: Bearer ${fresh ?? "<your link token>"}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"sales":[{"external_id":"sale-1001-1","sku":"ESP-014","qty":2,"unit_price":3.5,"sold_at":"2026-10-22T08:15:00Z"}]}'`;
   if (!can("tool:pos-integration")) {
-    return <Section title="POS LINKING" note="Bring sales from your till (Square, Toast, Clover, Lightspeed, Sapo, KiotViet…) into Menu Engineering, margins and loyalty."><p className="text-sm text-slate">POS linking is part of Shop Pro. Auctum's own register is in POS Integration.</p></Section>;
+    return <Section title="POS LINKING" note="Bring sales from your till (Square, Toast, Clover, Lightspeed, Sapo, KiotViet…) into Menu Engineering, margins and loyalty."><p className="text-sm text-slate">POS linking is part of Shop Pro. AUCTUM's own register is in POS Integration.</p></Section>;
   }
   return (
-    <Section title="POS LINKING" note="Send sales from your till into Auctum so Menu Engineering, margins and loyalty see them. Each link has its own token; matching is by SKU or barcode, and resending the same sale never double-counts.">
+    <Section title="POS LINKING" note="Send sales from your till into AUCTUM so Menu Engineering, margins and loyalty see them. Each link has its own token; matching is by SKU or barcode, and resending the same sale never double-counts.">
       <div className="grid gap-2 sm:grid-cols-[160px_1fr_auto]">
         <Sel value={provider} onChange={(e) => setProvider(e.target.value)} aria-label="POS provider">
           {["square", "toast", "clover", "lightspeed", "sapo", "kiotviet", "other"].map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
@@ -391,7 +484,7 @@ function CopartnerSection({ accent }: { accent: string }) {
   }, []);
   const today = usage.find((u) => u.day === new Date().toISOString().slice(0, 10));
   return (
-    <Section title="COPARTNER (AI)" note="Your expert guide on every page: coffee from seed to cup, and every Auctum tool — it can set things up for you after you confirm each change. Open it from the COPARTNER button at the bottom right.">
+    <Section title="COPARTNER (AI)" note="Your expert guide on every page: coffee from seed to cup, and every AUCTUM tool — it can set things up for you after you confirm each change. Open it from the COPARTNER button at the bottom right.">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.1em]">
         <dt className="text-slate">TODAY</dt>
         <dd className="text-ink">{today?.requests ?? 0} REQUESTS (RESETS 00:00 UTC)</dd>
@@ -480,7 +573,7 @@ function SecuritySection({ accent }: { accent: string }) {
             <Cap>YOUR DATA</Cap>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Btn accent={accent} onClick={() => void exportData()}>DOWNLOAD MY DATA (JSON)</Btn>
-              <span className="text-xs text-slate">To close your account, email Auctum from this address.</span>
+              <span className="text-xs text-slate">To close your account, email AUCTUM from this address.</span>
             </div>
           </div>
         </div>
@@ -496,14 +589,46 @@ function SecuritySection({ accent }: { accent: string }) {
 type KeyStatus = Record<string, { set: boolean; last4: string | null; updated: string | null }>;
 const KEY_GROUPS: { title: string; note: string; keys: { name: string; label: string; secret: boolean; options?: string[]; placeholder?: string }[] }[] = [
   {
-    title: "COPARTNER (AI)",
-    note: "Claude powers the Copartner. Create a key in the Claude Console and set a monthly spend limit there. The backup model answers when Claude is unavailable or out of credit.",
+    title: "GEMINI AI (OVERALL AI CONNECTOR)",
+    note: "One Google AI Studio key powers the Copartner chatbot and every Biz AI tool (Procurement Advisor, Market Intelligence, AI Menu Copy, Customer Insights, and tool assist tabs) automatically whenever Claude or K-Dense is not configured.",
+    keys: [
+      { name: "GEMINI_API_KEY", label: "Gemini API key", secret: true, placeholder: "AIza…" },
+      { name: "GEMINI_MODEL", label: "Gemini model (optional)", secret: false, placeholder: "gemini-2.5-flash" },
+    ],
+  },
+  {
+    title: "COPARTNER (CLAUDE / BACKUP AI)",
+    note: "Optional primary Claude key for the Copartner. If unset, Gemini AI above answers automatically.",
     keys: [
       { name: "ANTHROPIC_API_KEY", label: "Anthropic API key", secret: true, placeholder: "sk-ant-…" },
       { name: "COPARTNER_DAILY_LIMIT", label: "Requests per member per day", secret: false, placeholder: "150" },
       { name: "FALLBACK_AI_PROVIDER", label: "Backup provider", secret: false, options: ["", "gemini", "groq", "openrouter"] },
       { name: "FALLBACK_AI_API_KEY", label: "Backup API key", secret: true },
       { name: "FALLBACK_AI_MODEL", label: "Backup model (optional)", secret: false, placeholder: "provider default" },
+    ],
+  },
+  {
+    title: "K-DENSE AI (BIZ TOOLS)",
+    note: "Optional dedicated K-Dense BYOK AG-UI endpoint. When unset, Biz AI tools automatically use Gemini AI (or Anthropic / Backup AI) above.",
+    keys: [
+      { name: "KDENSE_AGUI_ENDPOINT", label: "AG-UI SSE endpoint URL", secret: false, placeholder: "https://…/agui" },
+      { name: "KDENSE_API_KEY", label: "K-Dense API key", secret: true },
+    ],
+  },
+  {
+    title: "MASTERNEX MCP (NADE & AUDIT)",
+    note: "Optional MASTERNEX MCP server for NADE-2.0 anomaly detection and audit verification. When unset, tools use the built-in local z-score detector.",
+    keys: [
+      { name: "MASTERNEX_MCP_ENDPOINT", label: "MCP endpoint URL", secret: false, placeholder: "https://…/mcp" },
+      { name: "MASTERNEX_API_KEY", label: "MASTERNEX API key", secret: true },
+    ],
+  },
+  {
+    title: "TRACES-NT (EUDR B2G)",
+    note: "Server-side EUDR Due Diligence Statement relay (avoids browser CORS). Defaults to the EU TRACES-NT acceptance sandbox when unset.",
+    keys: [
+      { name: "TRACES_NT_ENDPOINT", label: "TRACES-NT DDS endpoint URL", secret: false, placeholder: "EU sandbox default" },
+      { name: "TRACES_NT_API_KEY", label: "TRACES-NT API key", secret: true },
     ],
   },
   {
@@ -556,6 +681,19 @@ const KEY_GROUPS: { title: string; note: string; keys: { name: string; label: st
     ],
   },
   {
+    title: "SATELLITE IMAGERY (SENTINEL HUB)",
+    note: "Powers the satellite crop view in Field Intelligence (vegetation reading from Sentinel-2, free Copernicus imagery). Create an account at Sentinel Hub / the Copernicus Data Space Ecosystem, then an OAuth client under Account Settings.",
+    keys: [
+      { name: "SENTINEL_HUB_CLIENT_ID", label: "OAuth client id", secret: false },
+      { name: "SENTINEL_HUB_CLIENT_SECRET", label: "OAuth client secret", secret: true },
+    ],
+  },
+  {
+    title: "DEFORESTATION SCREEN (GLOBAL FOREST WATCH)",
+    note: "Gives Risk Reviewers (Admin → Deforestation risk review) two independent forest-loss datasets to read before they record a plot's check — never written automatically. Free API key at globalforestwatch.org (My GFW account → Developer settings).",
+    keys: [{ name: "GFW_API_KEY", label: "API key", secret: true }],
+  },
+  {
     title: "SITE",
     note: "The public address of the app (used for checkout returns and links in widgets).",
     keys: [{ name: "SITE_URL", label: "Site URL", secret: false, placeholder: "https://auctum.app" }],
@@ -592,13 +730,19 @@ function PlatformSection({ accent }: { accent: string }) {
   };
   const hook = `${SUPABASE_URL}/functions/v1/stripe-webhook`;
   return (
-    <Section title="PLATFORM KEYS — ADMINS ONLY" note="Saved encrypted in Supabase Vault and read only by Auctum's server functions. Values are never shown again — only whether each is set. A secret set with `supabase secrets set` takes precedence.">
+    <Section title="PLATFORM KEYS — ADMINS ONLY" note="Saved encrypted in Supabase Vault and read only by AUCTUM's server functions. Values are never shown again — only whether each is set. A secret set with `supabase secrets set` takes precedence.">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">LIVE SERVICE STATUS</span>
+        <Btn accent={accent} onClick={() => { setMsg("TESTING CONNECTIONS…"); void load().then(() => setMsg("CONNECTION STATUS REFRESHED")); }}>
+          TEST CONNECTIONS
+        </Btn>
+      </div>
       {live && (
         <div className="mb-5 grid gap-2 sm:grid-cols-4">
           {Object.entries(live.services).map(([k, v]) => (
             <div key={k} className="border border-[var(--hairline)] p-2">
-              <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{k.replace("_", " ")}</p>
-              <p className="font-mono text-[11px] font-semibold uppercase" style={{ color: v === "ready" ? "var(--status-verified)" : v === "off" ? "var(--slate)" : "var(--status-review)" }}>{v}</p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{k.replace(/_/g, " ")}</p>
+              <p className="font-mono text-[11px] font-semibold uppercase" style={{ color: v.startsWith("ready") ? "var(--status-verified)" : v === "off" ? "var(--slate)" : "var(--status-review)" }}>{v}</p>
             </div>
           ))}
         </div>
@@ -669,18 +813,27 @@ function PlatformSection({ accent }: { accent: string }) {
 export default function Settings() {
   const [tier, setTier] = usePersona();
   const accent = TIER_COLOR[tier];
-  const { user, loading } = useAuth();
+  const { user, loading, entitlements } = useAuth();
   const [params, setParams] = useSearchParams();
   const { account, profile, load } = useAccount();
   const [admin, setAdmin] = useState(false);
   useEffect(() => {
     if (user) void supabase.rpc("is_platform_admin").then(({ data }) => setAdmin(data === true));
   }, [user]);
-  const sections = SECTIONS.filter(([id]) => id !== "platform" || admin);
-  const current = sections.find(([id]) => id === params.get("section"))?.[0] ?? "profile";
+  const business = isBusinessPersona(entitlements.persona);
+  const partner = useIsPartner();
+  const cupper = entitlements.plans.includes("cupper_pro");
+  const sections = SECTIONS.filter(([id]) =>
+    (id !== "platform" || admin) &&
+    (id !== "pos" || entitlements.persona === "shop") &&
+    (id !== "paid" || business || cupper || partner));
+  // ?section= is canonical; ?tab= is accepted so older links (and the guides) open the right section
+  const wanted = params.get("section") ?? params.get("tab");
+  const current = sections.find(([id]) => id === wanted)?.[0] ?? "profile";
   const open = (id: string) => {
     const next = new URLSearchParams(params);
     next.set("section", id);
+    next.delete("tab");
     setParams(next, { replace: true });
   };
 
@@ -692,9 +845,23 @@ export default function Settings() {
       {loading ? (
         <p className="mt-6 font-mono text-xs uppercase tracking-[0.18em] text-slate">OPENING…</p>
       ) : !user ? (
-        <p className="mt-6 text-sm text-slate"><Link to="/account?next=%2Fapp%2Fsettings" className="underline">Sign in</Link> to manage your settings.</p>
+        <div className="mt-6 space-y-6">
+          <p className="text-sm text-slate"><Link to="/account?next=%2Fapp%2Fsettings" className="underline">Sign in</Link> to manage your account settings. Browser display preferences below take effect immediately.</p>
+          <div className="max-w-3xl">
+            <Section title="CANVAS & FABRIC TEXTURE" note="Adjust the woven coffee-sack linen opacity across pages, modals, and drawers to balance readability with the tactile AUCTUM aesthetic.">
+              <FabricTextureControl accent={accent} />
+            </Section>
+          </div>
+        </div>
       ) : !account ? (
-        <p className="mt-6 text-sm text-slate">Loading your account…</p>
+        <div className="mt-6 space-y-6">
+          <p className="text-sm text-slate">Loading your account…</p>
+          <div className="max-w-3xl">
+            <Section title="CANVAS & FABRIC TEXTURE" note="Adjust the woven coffee-sack linen opacity across pages, modals, and drawers to balance readability with the tactile AUCTUM aesthetic.">
+              <FabricTextureControl accent={accent} />
+            </Section>
+          </div>
+        </div>
       ) : (
         <div className="mt-8 grid gap-6 lg:grid-cols-[220px_1fr]">
           <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto lg:flex-col">
@@ -708,15 +875,31 @@ export default function Settings() {
           </nav>
           <div className="min-w-0">
             {current === "profile" && <ProfileSection key={account.user_id + (profile?.id ?? "")} accent={accent} account={account} profile={profile} reload={() => void load()} />}
+            {current === "appearance" && (
+              <div className="space-y-6">
+                <Section title="CANVAS & FABRIC TEXTURE" note="Adjust the woven coffee-sack linen opacity across pages, modals, and drawers to balance readability with the tactile AUCTUM aesthetic.">
+                  <FabricTextureControl accent={accent} />
+                </Section>
+                <Section title="PUBLIC PROFILE APPEARANCE" note="Your cover, storefront background and loop video on your public profile.">
+                  <AppearanceSettings key={profile?.id ?? "none"} accent={accent} persona={account.persona_tier} raw={profile?.appearance} handle={profile ? slugify(profile.display_name) : null} reload={() => void load()} />
+                </Section>
+              </div>
+            )}
             {current === "contact" && <ContactSection accent={accent} account={account} reload={() => void load()} />}
             {current === "website" && <WebsiteSection key={profile?.id} accent={accent} profile={profile} reload={() => void load()} />}
+            {current === "affiliate" && <AffiliateSection accent={accent} />}
             {current === "map" && <Section title="MAP LOCATION" note="Where you appear on the member map (Market → Map), and how precisely."><MapSettings accent={accent} profileId={account.profile_id} persona={account.persona_tier} /></Section>}
             {current === "email" && <EmailSection accent={accent} account={account} reload={() => void load()} />}
             {current === "paid" && <PaidSection accent={accent} account={account} reload={() => void load()} />}
             {current === "plan" && <PlanSection accent={accent} />}
             {current === "pos" && <PosSection accent={accent} />}
             {current === "copartner" && <CopartnerSection accent={accent} />}
-            {current === "security" && <SecuritySection accent={accent} />}
+            {current === "security" && (
+              <>
+                <SecuritySection accent={accent} />
+                <DataPrivacySection accent={accent} />
+              </>
+            )}
             {current === "platform" && admin && <PlatformSection accent={accent} />}
           </div>
         </div>

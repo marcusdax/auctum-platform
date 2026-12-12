@@ -9,10 +9,14 @@
  * "LOCAL ONLY — WILL SYNC" note. All numbers in IBM Plex Mono, navy
  * (--c-shop) as accent only, 2px corners, hairline borders.
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
+import AddMenuItem from "@/components/app/AddMenuItem";
+import { markStep } from "@/lib/onboardingClient";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import QRCode from "qrcode";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import { useTable } from "@/lib/store";
 import { MENU, SEED_POS_SALES, type PosSale } from "@/lib/oss-seeds";
 import { ModeNote } from "@/components/oss/kit";
@@ -29,6 +33,10 @@ import {
   FormError,
   LocalOnlyNote,
 } from "@/components/primitives/biztools";
+import { EudrTransparencyBadgeTool } from "@/components/biz/EudrTransparencyBadge";
+import { ProcurementEudrStatusTool } from "@/components/biz/ProcurementEudrStatus";
+import { AiMenuCopyTool } from "@/components/biz/AiMenuCopy";
+import { CustomerInsightsTool } from "@/components/biz/CustomerInsights";
 
 const SHOP = "var(--c-shop)";
 
@@ -64,28 +72,34 @@ const FALLBACK_SHOP: ShopProfile = {
   reputation_score: 4.9,
 };
 
-/** The shop persona these tools manage: The Ledger Café (seeded owner of menu_items etc.). */
+/**
+ * The shop these tools manage. Signed in: the member's own profile — never a
+ * seeded sample (Phase 1, decision 3). Signed out: the sample café (preview).
+ */
 function useShopProfile(): ShopProfile {
+  const { user, profileId } = useAuth();
   const [shop, setShop] = useState<ShopProfile>(FALLBACK_SHOP);
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
+        if (user) {
+          if (!profileId) return;
+          const { data } = await supabase
+            .from("profiles")
+            .select("id,display_name,business_name,location,country,reputation_score")
+            .eq("id", profileId)
+            .maybeSingle();
+          if (!cancelled && data) setShop(data as ShopProfile);
+          else if (!cancelled) setShop({ ...FALLBACK_SHOP, id: profileId, display_name: "Your shop", business_name: null, location: null, country: null, reputation_score: null });
+          return;
+        }
         const { data, error } = await supabase
           .from("profiles")
           .select("id,display_name,business_name,location,country,reputation_score")
           .eq("business_name", "The Ledger Café")
           .maybeSingle();
-        if (!cancelled && !error && data) {
-          setShop(data as ShopProfile);
-          return;
-        }
-        const { data: anyShop } = await supabase
-          .from("profiles")
-          .select("id,display_name,business_name,location,country,reputation_score")
-          .eq("persona_tier", "shop")
-          .limit(1);
-        if (!cancelled && anyShop && anyShop.length) setShop(anyShop[0] as ShopProfile);
+        if (!cancelled && !error && data) setShop(data as ShopProfile);
       } catch {
         /* fallback stands */
       }
@@ -93,7 +107,7 @@ function useShopProfile(): ShopProfile {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user, profileId]);
   return shop;
 }
 
@@ -285,7 +299,7 @@ const SEED_SKU_BY_MENU_ID: Record<string, string> = {
 const MenuEngineeringTool: FC = () => {
   const shop = useShopProfile();
   const sales = useTable<PosSale>("pos_sales", SEED_POS_SALES, { column: "sold_at" });
-  const [items, setItems] = useState<MenuItem[]>(FALLBACK_MENU);
+  const [items, setItems] = useState<MenuItem[]>([]);
   const [editId, setEditId] = useState<string | null>(null);
   const [editPrice, setEditPrice] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -383,6 +397,8 @@ const MenuEngineeringTool: FC = () => {
 
   return (
     <div>
+      {items.length === 0 && <ToolEmpty what="Your menu with cost, price and sales mix — see which items carry the margin." action="Add your first menu item" />}
+      <AddMenuItem onAdded={(r) => setItems((xs) => [...xs, r as unknown as MenuItem])} />
       <p className="caption">
         MENU-MIX MATRIX (KASAVANA–SMITH) — {rows.length} ACTIVE SKUS · 28-DAY POS UNITS · POPULAR ≥ 70% × 1/N OF GROUP MIX · PROFITABLE ≥ UNITS-WEIGHTED AVG CM · BEVERAGE / RETAIL GROUPS
       </p>
@@ -517,12 +533,12 @@ interface LoyaltyEvent {
   localOnly?: boolean;
 }
 
-const FALLBACK_MEMBERS: LoyaltyMember[] = [
+export const FALLBACK_MEMBERS: LoyaltyMember[] = [
   { id: "fb-m-1", shop_id: FALLBACK_SHOP.id, customer_name: "Priya Nair", points: 90, tier: "brass" },
   { id: "fb-m-2", shop_id: FALLBACK_SHOP.id, customer_name: "Jonas Berg", points: 185, tier: "silver" },
 ];
 
-const FALLBACK_EVENTS: LoyaltyEvent[] = [
+export const FALLBACK_EVENTS: LoyaltyEvent[] = [
   { id: "fb-e-1", member_id: "fb-m-1", kind: "accrue", points: 20, note: "First visit bonus" },
   { id: "fb-e-2", member_id: "fb-m-2", kind: "accrue", points: 35, note: "Espresso ×7" },
 ];
@@ -544,8 +560,8 @@ function TierChip({ tier }: { tier: string }) {
 
 const LoyaltyTool: FC = () => {
   const shop = useShopProfile();
-  const [members, setMembers] = useState<LoyaltyMember[]>(FALLBACK_MEMBERS);
-  const [events, setEvents] = useState<LoyaltyEvent[]>(FALLBACK_EVENTS);
+  const [members, setMembers] = useState<LoyaltyMember[]>([]);
+  const [events, setEvents] = useState<LoyaltyEvent[]>([]);
   /** member.points captured at load — display = base + Σ events (events not yet folded). */
   const [basePoints, setBasePoints] = useState<Record<string, number>>({});
   const [form, setForm] = useState({ memberId: "", points: "", note: "" });
@@ -670,6 +686,7 @@ const LoyaltyTool: FC = () => {
 
   return (
     <div>
+      {members.length === 0 && <ToolEmpty what="Points and tiers for your regulars, earned at the register." action="Add your first member" />}
       <p className="caption">
         REGULARS, WRITTEN DOWN — {members.length} MEMBERS · BRASS &lt;100 · SILVER &lt;300 · GOLD ≥300
       </p>
@@ -1021,7 +1038,7 @@ const QrGeneratorTool: FC = () => {
       {!sheet && (
         <button
           type="button"
-          onClick={() => void downloadPng(t)}
+          onClick={() => { void markStep("table_qr"); void downloadPng(t); }}
           className="mt-2 w-full border px-2 py-1 font-mono text-[9px] font-medium uppercase tracking-[0.12em]"
           style={{ borderColor: SHOP, color: SHOP }}
         >
@@ -1037,7 +1054,7 @@ const QrGeneratorTool: FC = () => {
         <p className="caption">ONE QR PER SKU — SCAN TO STORY · {targets.length} ACTIVE SKUS</p>
         <button
           type="button"
-          onClick={() => setSheet((v) => !v)}
+          onClick={() => { void markStep("table_qr"); setSheet((v) => !v); }}
           aria-pressed={sheet}
           className="border px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
           style={{
@@ -1084,7 +1101,7 @@ interface StoryEntry {
   localOnly?: boolean;
 }
 
-const FALLBACK_STORIES: StoryEntry[] = [
+export const FALLBACK_STORIES: StoryEntry[] = [
   {
     id: "fb-s-1",
     shop_id: FALLBACK_SHOP.id,
@@ -1100,7 +1117,7 @@ const FALLBACK_STORIES: StoryEntry[] = [
 const StoryLedgerTool: FC = () => {
   const shop = useShopProfile();
   const badgesByLot = useLotBadges();
-  const [entries, setEntries] = useState<StoryEntry[]>(FALLBACK_STORIES);
+  const [entries, setEntries] = useState<StoryEntry[]>([]);
   const [listings, setListings] = useState<LiveListing[]>([]);
   const [form, setForm] = useState({ title: "", body: "", listingId: "" });
   const [error, setError] = useState<string | null>(null);
@@ -1199,6 +1216,7 @@ const StoryLedgerTool: FC = () => {
 
   return (
     <div>
+      {entries.length === 0 && <ToolEmpty what="The stories behind what you pour — each tied to a verified lot." action="Write your first story" />}
       <p className="caption">STORY LEDGER — {entries.length} ENTRIES · HASH-CHAINED · TIED TO PROCUREMENT RECORDS</p>
 
       <form onSubmit={submit} className="mt-4 grid gap-3 border border-[var(--hairline)] p-4">
@@ -1247,7 +1265,7 @@ const StoryLedgerTool: FC = () => {
                 <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-ink">
                   STORY — {e.created_at?.slice(0, 10) ?? "DRAFT"}
                 </span>
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink">AUCTUM</span>
+                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink">AUCTUM.COFFEE</span>
               </div>
               {listing && <TrustStrip badges={badges} subjectId={listing.title.slice(0, 24).toUpperCase()} />}
               <div className="p-3">
@@ -1838,4 +1856,8 @@ export const SHOP_TOOLS: Record<string, FC> = {
   "curated-lots": CuratedLotsTool,
   "schema-export": SchemaExportTool,
   "procurement-ledger": ProcurementLedgerTool,
+  "eudr-transparency-badge": EudrTransparencyBadgeTool,
+  "procurement-eudr-status": ProcurementEudrStatusTool,
+  "ai-menu-copy": AiMenuCopyTool,
+  "customer-insights": CustomerInsightsTool,
 };

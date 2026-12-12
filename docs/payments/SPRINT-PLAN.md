@@ -1,6 +1,6 @@
 # Payments rail + repricing — sprint plan (amended)
 
-Source: *Auctum — Payments-Rail Implementation Blueprint* (October 2026, HEAD `4eade5d`). This file is the
+Source: *AUCTUM — Payments-Rail Implementation Blueprint* (October 2026, HEAD `4eade5d`). This file is the
 engineering plan as executed; the blueprint's business rationale lives outside the repo. Amendments to the
 blueprint are marked **AMENDMENT** with the reason.
 
@@ -9,7 +9,7 @@ blueprint are marked **AMENDMENT** with the reason.
 1. A corrected plan catalog: Shops $69 / $179 / $349 (per location), Roasters $79 / $199 / $399, a Founding-50
    tier at exactly 50 % of Business ($89.50 shop, $99.50 roaster) for the first 50 paying logos, farmers and
    consumers free forever. The uncatalogued $499 / $1,499 / $4,000 supply-side block is removed and replaced by
-   an "Auctum Verified (coming)" waitlist.
+   an "AUCTUM Verified (coming)" waitlist.
 2. A Stripe Connect payments rail so buyers pay sellers by card for business-suite invoices, legacy wholesale
    orders and group-buy cycle balances — additive, behind `PAYMENTS_ENABLED` (off until the go-live checklist).
 3. Money-table hardening: no client can mark an order paid; farmer payouts are written through one RPC.
@@ -40,10 +40,10 @@ intends, so (decided by the founder, 2026-10-23):
   (`stripe_dashboard.type = full`, `fees.payer = account`, `losses.payments = stripe`).
 - PaymentIntents are created **on the connected account** (`Stripe-Account` header) with
   `application_fee_amount`. The browser confirms with `loadStripe(pk, { stripeAccount })`.
-- Stripe charges its processing fee to the seller directly. Auctum's application fee is therefore
+- Stripe charges its processing fee to the seller directly. AUCTUM's application fee is therefore
   **marketplace take + platform margin** only. The processing fee (`PAYMENTS_PROCESSING_FEE_PCT` /
-  `_FLAT_CENTS`) is quoted for disclosure, never collected by Auctum, and never written to `fee_ledger`.
-- Refunds are seller-initiated in their own dashboard. On `charge.refunded` the webhook refunds Auctum's
+  `_FLAT_CENTS`) is quoted for disclosure, never collected by AUCTUM, and never written to `fee_ledger`.
+- Refunds are seller-initiated in their own dashboard. On `charge.refunded` the webhook refunds AUCTUM's
   application fee proportionally (full refund → whole take back) and writes negative `fee_ledger` rows — so the
   ledger and the money agree (the blueprint's "reverse the take in the ledger but don't refund the fee" was
   inconsistent).
@@ -66,7 +66,7 @@ defaults table is the only place default values appear. Stripe keys stay secrets
 
 ## Further amendments found while building
 
-- **AMENDMENT 4 — fee ledger kinds.** With direct charges Auctum never earns processing, so `fee_ledger.kind` is
+- **AMENDMENT 4 — fee ledger kinds.** With direct charges AUCTUM never earns processing, so `fee_ledger.kind` is
   `marketplace_take | platform_margin | refund_reversal | adjustment`; `payments` gains `margin_cents` and
   `refunded_cents`, and a check that `application_fee_cents = take_cents + margin_cents`.
 - **AMENDMENT 5 — refunds move money, not just the ledger.** `refund_payment` returns the take to hand back and
@@ -81,7 +81,7 @@ defaults table is the only place default values appear. Stripe keys stay secrets
   (or cancels it if the amount changed), so two clicks never create two chargeable PaymentIntents.
 - **AMENDMENT 9 — founding seats enforced.** `billing_plans.seat_limit` (50, generated from the catalog) closes
   founding checkout automatically (`founding_full`) instead of relying only on an ops step.
-- **AMENDMENT 10 — Verified waitlist.** The Pricing page's "Auctum Verified (coming)" link is a real list
+- **AMENDMENT 10 — Verified waitlist.** The Pricing page's "AUCTUM Verified (coming)" link is a real list
   (`join_brand_waitlist`, admin-readable only), not a dead link.
 - **Sign-up fix carried into the generator.** The hosted-schema fallback in `handle_new_auth_user` had been
   hand-edited into the generated billing migration; it now lives in `scripts/gen-billing-migration.ts` so
@@ -92,7 +92,7 @@ defaults table is the only place default values appear. Stripe keys stay secrets
 | Project | Licence | Use in this sprint |
 | --- | --- | --- |
 | [stripe/stripe-mock](https://github.com/stripe/stripe-mock) | MIT | **Adopted (tests).** The e2e payments section runs `connect-onboarding` and `create-payment-intent` against stripe-mock (Stripe's OpenAPI-validated fake) when no test key is set, so request shapes are checked without a Stripe account. |
-| [stripe/stripe-js](https://github.com/stripe/stripe-js) + [stripe/react-stripe-js](https://github.com/stripe/react-stripe-js) | MIT | **Adopted (dependency).** Payment Element inside `PaymentSheet` only — card data never touches Auctum. |
+| [stripe/stripe-js](https://github.com/stripe/stripe-js) + [stripe/react-stripe-js](https://github.com/stripe/react-stripe-js) | MIT | **Adopted (dependency).** Payment Element inside `PaymentSheet` only — card data never touches AUCTUM. |
 | [stripe-samples/accept-a-payment](https://github.com/stripe-samples/accept-a-payment) | MIT | **Pattern.** PaymentIntent → Payment Element → `confirmPayment` with `redirect: "if_required"` and a return URL. |
 | [stripe/stripe-connect-rocketrides](https://github.com/stripe/stripe-connect-rocketrides) | MIT | **Pattern.** Account Link onboarding with refresh/return URLs and status polling. |
 | [stripe/stripe-node](https://github.com/stripe/stripe-node) | MIT | Already used (17.7.0) by the billing functions; the rail reuses it. |

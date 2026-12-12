@@ -118,6 +118,12 @@ export async function loadRows<T extends Row>(
       /* fall through to local */
     }
   }
+  // Signed-in members never get sample rows from the local mirror (Phase 1, decision 3):
+  // only their own not-yet-synced writes. Signed out, the mirror is the labelled preview.
+  if (await sessionUserId()) {
+    const pending = new Set(readPending(table));
+    return { rows: (readLocal<T>(table) ?? []).filter((r) => pending.has(r.id)), mode: "LOCAL" };
+  }
   const local = readLocal<T>(table);
   if (local) return { rows: local, mode: "LOCAL" };
   writeLocal(table, seed);
@@ -205,7 +211,8 @@ export async function flushLocal(table: string): Promise<number> {
  * `mode` tells the UI whether it is looking at Postgres or the local mirror.
  */
 export function useTable<T extends Row>(table: string, seed: T[], order?: { column: string; ascending?: boolean }) {
-  const [rows, setRows] = useState<T[]>(seed);
+  // start empty, never with the seed: members must not see sample rows flash before their own load (Phase 3)
+  const [rows, setRows] = useState<T[]>([]);
   const [mode, setMode] = useState<StoreMode>("LOCAL");
   const [loaded, setLoaded] = useState(false);
 

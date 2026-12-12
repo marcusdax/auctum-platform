@@ -17,26 +17,42 @@ import {
   followProfile,
   postFeedPost,
   readSessionJSON,
-  resolveProfileId,
   writeSessionJSON,
 } from "@/components/app/communityWrites";
 import TrustStrip from "@/components/TrustStrip";
+import DemoPill from "@/components/app/DemoPill";
 import WaxSeal from "@/components/WaxSeal";
 import SpacesHub from "@/components/social/SpacesHub";
 import CommonsStream from "@/components/social/CommonsStream";
 import { useSearchParams } from "react-router-dom";
 import { FeedForSale } from "@/components/business/BusinessSuite";
 import type { FeedPost, Lot, PersonaTier, Profile, TrustBadge } from "@/lib/fallback-data";
+import { useAuth } from "@/lib/auth";
+import { cuppingQuickScore, isCertifiedCupper, type CuppingGroup } from "@/lib/social/api";
+import CuppingScorecardForm from "@/components/social/CuppingScorecardForm";
+import { defaultScores, totalOf, type ScoreState } from "@/lib/social/scorecard";
+import CuppingScoreCard from "@/components/social/CuppingScoreCard";
+import ToolEmpty from "@/components/app/ToolEmpty";
+import GuideLink from "@/components/app/GuideLink";
+import { guideForTier } from "@/lib/guides";
+import { CuppingLog } from "@/components/oss/CuppingLog";
+import { CupperProSessions } from "@/components/oss/CupperPro";
+import { CupperBrandHeader, CupperProBadge } from "@/components/oss/CupperBrand";
+import { PersonaProfileEditor, PersonaBadge } from "@/components/oss/PersonaBrand";
+import { Gated } from "@/components/oss/extensions";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /* ---------------------------------------------------------------- model */
 
-/** the five post types (assignment) */
-type PostType = "story" | "knowledge" | "branded" | "update" | "question";
+/** the five post types (assignment), plus a certified cupper's quick score — a real cupping_groups
+ *  record (convened, scored, closed in one step), not a feed_posts row; see Composer's cupping branch. */
+type PostType = "story" | "knowledge" | "branded" | "update" | "question" | "cupping_score";
 type Artifact = "harvest" | "cupping" | "story" | "groupbuy" | "course" | null;
 
 interface FeedItem {
+  /** a public image shown under the body (Marketing Studio posters) */
+  media?: string | null;
   id: string;
   authorHandle: string;
   authorName: string;
@@ -50,6 +66,8 @@ interface FeedItem {
   lotCode?: string;
   artifact: Artifact;
   savedBy: string;
+  /** sample / demo content — only admins ever receive it; shown with a DEMO label */
+  demo?: boolean;
 }
 
 const PLATE_BY_TIER: Record<PersonaTier, string> = {
@@ -57,6 +75,7 @@ const PLATE_BY_TIER: Record<PersonaTier, string> = {
   roaster: "/plate-roaster-cellar.png",
   shop: "/plate-shop-bar.png",
   consumer: "/plate-consumer-cup.png",
+  patron: "/plate-consumer-cup.png",
 };
 
 /** Badges for the harvest-log artifact: origin ✓ green, the rest pending amber. */
@@ -93,6 +112,7 @@ const TOPIC_BY_TYPE: Record<PostType, string> = {
   branded: "BRANDED",
   update: "UPDATE",
   question: "QUESTION",
+  cupping_score: "CUPPING SCORE",
 };
 
 /** Bundled artifact posts (feed.md §S3) — the realized proof, always present. */
@@ -188,6 +208,7 @@ function liveItems(posts: FeedPost[], profiles: Profile[]): FeedItem[] {
       id: `live-${p.id}`,
       authorHandle: p.author_handle,
       authorName: author?.display_name ?? p.author_handle,
+      demo: author?.is_demo === true,
       authorTier: author?.persona_tier ?? p.persona_tier,
       plate: PLATE_BY_TIER[author?.persona_tier ?? p.persona_tier],
       time: new Date(p.created_at).toLocaleDateString("en-GB", {
@@ -197,7 +218,8 @@ function liveItems(posts: FeedPost[], profiles: Profile[]): FeedItem[] {
       topic: TOPIC_BY_TYPE[type],
       type,
       title: p.title,
-      body: p.body,
+      body: p.body ?? p.content ?? "",
+      media: p.media_url ?? null,
       lotCode: p.persona_tier === "farmer" ? "24-017" : undefined,
       artifact: null,
       savedBy: "SAVED BY 3 ROASTERS",
@@ -244,6 +266,7 @@ function Composer({
   onPost: (item: FeedItem, note: string, ok: boolean) => void;
 }) {
   const accent = TIER_COLORS[tier];
+  const { user } = useAuth();
   // /app/feed?mention=<handle> (from a profile) starts the post with the mention
   const [text, setText] = useState(() => {
     const m = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("mention");
@@ -253,13 +276,33 @@ function Composer({
   const [scope, setScope] = useState<string>("all");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [attached, setAttached] = useState<Lot | null>(null);
-  const [withScorecard, setWithScorecard] = useState(false);
   const typeRef = useRef<HTMLSelectElement>(null);
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // the cupping scorecard — a certified cupper's quick solo score, chained into the real cupping
+  // pipeline (cupping_quick_score), never into feed_posts; see submitScorecard below
+  const [certified, setCertified] = useState<boolean | null>(null);
+  const [cScores, setCScores] = useState<ScoreState>(() => defaultScores());
+  const [cDesc, setCDesc] = useState("");
+  const [cNotes, setCNotes] = useState("");
+  const [cResult, setCResult] = useState<CuppingGroup | null>(null);
+  const [cBusy, setCBusy] = useState(false);
+  const [cErr, setCErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user) {
+      setCertified(null);
+      return;
+    }
+    let alive = true;
+    void isCertifiedCupper(user.id).then((c) => alive && setCertified(c)).catch(() => alive && setCertified(false));
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
   /* consumers read and follow — businesses write (feed.md S2) */
-  if (tier === "consumer") {
+  if (tier === "consumer" || tier === "patron") {
     return (
       <p className="border border-[var(--hairline)] px-4 py-3 text-center font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-slate">
         CONSUMERS READ, FOLLOW, AND SCAN. BUSINESSES WRITE.
@@ -270,10 +313,7 @@ function Composer({
   const attachedBadges = attached ? badges.filter((b) => b.lot_id === attached.id) : [];
 
   const submit = async () => {
-    const scorecard = withScorecard && attached ? `
-
-Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"} (three-cup average, unrounded).` : "";
-    const body = (text.trim() + scorecard).trim();
+    const body = text.trim();
     if (!body || busy) return;
     setBusy(true);
     /* optimistic render at the top of the feed — the ledger write follows */
@@ -302,8 +342,50 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
     onPost(item, res.note, res.ok);
     setText("");
     setAttached(null);
-    setWithScorecard(false);
     setBusy(false);
+  };
+
+  // cupping_quick_score convenes, scores and closes a real (one-cupper) cupping_groups record in one
+  // call — it lands on the lot's public ledger and offers itself to the farmer's and roaster's spaces,
+  // same as a full panel (SPRINT-PLAN: cupping, lot tagging). Never writes feed_posts.
+  const submitScorecard = async () => {
+    if (!attached || cBusy) return;
+    setCBusy(true);
+    setCErr(null);
+    try {
+      const g = await cuppingQuickScore({
+        lot: attached.id,
+        scores: cScores,
+        descriptors: cDesc.split(",").map((x) => x.trim()).filter(Boolean),
+        notes: cNotes,
+      });
+      setCResult(g);
+      const total = totalOf(cScores).toFixed(2);
+      const item: FeedItem = {
+        id: `local-${Date.now()}`,
+        authorHandle: "you",
+        authorName: "Your desk",
+        authorTier: tier,
+        plate: PLATE_BY_TIER[tier],
+        time: "JUST NOW",
+        topic: "CUPPING SCORE",
+        type: "cupping_score",
+        title: `Cupped LOT ${attached.lot_code} — ${total}.`,
+        body: `Scorecard — LOT ${attached.lot_code} · ${total}${cDesc.trim() ? ` · ${cDesc.trim()}` : ""}`,
+        lotCode: attached.lot_code,
+        artifact: "cupping",
+        savedBy: "SAVED BY 0 — BE THE FIRST",
+      };
+      onPost(item, "Logged to the lot's public ledger.", true);
+      setAttached(null);
+      setCScores(defaultScores());
+      setCDesc("");
+      setCNotes("");
+    } catch (e) {
+      setCErr((e as Error).message);
+    } finally {
+      setCBusy(false);
+    }
   };
 
   return (
@@ -314,19 +396,21 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
     >
       {/* attached lot injects its TrustStrip into the post (feed.md S2) */}
       {attached && <TrustStrip badges={attachedBadges} subjectId={`LOT ${attached.lot_code}`} />}
-      <div className="flex items-start gap-3 px-4 pt-4">
-        <WaxSeal variant="light" size={36} spinning={false} />
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          rows={2}
-          placeholder="Write it down, or it did not happen…"
-          className="w-full resize-none bg-transparent font-display text-lg italic text-ink placeholder:text-slate focus:outline-none"
-          aria-label="Compose a post"
-        />
-      </div>
+      {postType !== "cupping_score" && (
+        <div className="flex items-start gap-3 px-4 pt-4">
+          <WaxSeal variant="light" size={36} spinning={false} />
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            rows={2}
+            placeholder="Write it down, or it did not happen…"
+            className="w-full resize-none bg-transparent font-display text-lg italic text-ink placeholder:text-slate focus:outline-none"
+            aria-label="Compose a post"
+          />
+        </div>
+      )}
       {/* tier-color hairline draws under the input on focus */}
       <motion.span
         className="mx-4 block h-px origin-left"
@@ -336,7 +420,7 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
         aria-hidden="true"
       />
       {/* post type + persona scope — the composer's ledger controls */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-1 pt-3">
         <label className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
           TYPE
           <select
@@ -346,28 +430,30 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
             className="border border-[var(--hairline)] bg-transparent px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
             aria-label="Post type"
           >
-            {(["story", "knowledge", "branded", "update", "question"] as PostType[]).map((t) => (
+            {(["story", "knowledge", "branded", "update", "question", "cupping_score"] as PostType[]).map((t) => (
               <option key={t} value={t}>
                 {TOPIC_BY_TYPE[t]}
               </option>
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-          SCOPE
-          <select
-            value={scope}
-            onChange={(e) => setScope(e.target.value)}
-            className="border border-[var(--hairline)] bg-transparent px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
-            aria-label="Persona scope"
-          >
-            {["all", "farmers", "roasters", "shops"].map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
+        {postType !== "cupping_score" && (
+          <label className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+            SCOPE
+            <select
+              value={scope}
+              onChange={(e) => setScope(e.target.value)}
+              className="border border-[var(--hairline)] bg-transparent px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
+              aria-label="Persona scope"
+            >
+              {["all", "farmers", "roasters", "shops"].map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
         <button
@@ -376,50 +462,96 @@ Scorecard — LOT ${attached.lot_code} · cup ${attached.cup_score ?? "pending"}
           className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
           style={{ color: attached ? accent : "var(--oxblood)" }}
         >
-          {attached ? `LOT ${attached.lot_code} ATTACHED ×` : "ATTACH LOT →"}
+          {attached ? `LOT ${attached.lot_code} ATTACHED ×` : postType === "cupping_score" ? "PICK THE LOT TO SCORE →" : "ATTACH LOT →"}
         </button>
-        {/* the scorecard rides with an attached lot — pick one first */}
-        <button
-          type="button"
-          onClick={() => (attached ? setWithScorecard((v) => !v) : setPickerOpen(true))}
-          className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] hover:text-ink"
-          style={{ color: withScorecard ? accent : "var(--slate)" }}
-        >
-          {withScorecard && attached ? `SCORECARD LOT ${attached.lot_code} ATTACHED ×` : attached ? "ATTACH SCORECARD" : "ATTACH SCORECARD — PICK A LOT →"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            typeRef.current?.focus();
-            try {
-              typeRef.current?.showPicker?.();
-            } catch {
-              /* showPicker needs a user gesture in some browsers — focus is enough */
-            }
-          }}
-          className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate hover:text-ink"
-        >
-          TAG TOPIC — {TOPIC_BY_TYPE[postType]}
-        </button>
-        {tier === "roaster" && (
+        {postType !== "cupping_score" && (
+          <button
+            type="button"
+            onClick={() => {
+              typeRef.current?.focus();
+              try {
+                typeRef.current?.showPicker?.();
+              } catch {
+                /* showPicker needs a user gesture in some browsers — focus is enough */
+              }
+            }}
+            className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate hover:text-ink"
+          >
+            TAG TOPIC — {TOPIC_BY_TYPE[postType]}
+          </button>
+        )}
+        {postType !== "cupping_score" && tier === "roaster" && (
           <Link
-            to="/app/biz?tier=roaster&tool=marketing-composer"
+            to="/app/biz?tool=marketing-composer"
             className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
             style={{ color: accent }}
           >
             BRANDED POST COMPOSER →
           </Link>
         )}
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!text.trim() || busy}
-          className="ml-auto border px-4 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40"
-          style={{ borderColor: accent, color: accent }}
-        >
-          {busy ? "WRITING…" : "WRITE IT DOWN"}
-        </button>
+        {postType !== "cupping_score" && (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!text.trim() || busy}
+            className="ml-auto border px-4 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40"
+            style={{ borderColor: accent, color: accent }}
+          >
+            {busy ? "WRITING…" : "WRITE IT DOWN"}
+          </button>
+        )}
       </div>
+
+      {/* cupping score — a certified cupper's quick solo scorecard on the attached lot; see
+          submitScorecard. Carries the AUCTUM seal; same card shown on /scan/:lot and in CuppingGroups. */}
+      {postType === "cupping_score" && (
+        <div className="border-t border-[var(--hairline)] px-4 py-3">
+          {!user ? (
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+              <Link to="/account" className="underline">SIGN IN</Link> TO LOG A CUPPING SCORE.
+            </p>
+          ) : !attached ? (
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">PICK A LOT ABOVE TO SCORE IT.</p>
+          ) : certified === null ? null : !certified ? (
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+              CERTIFIED CUPPERS LOG SCORES. <Link to="/app/learn" className="underline">EARN A CUPPER CREDENTIAL IN LEARN →</Link>
+            </p>
+          ) : (
+            <>
+              <CuppingScorecardForm
+                scores={cScores}
+                onChange={setCScores}
+                descriptors={cDesc}
+                onDescriptors={setCDesc}
+                notes={cNotes}
+                onNotes={setCNotes}
+                accent={accent}
+                lotName={`${attached.name} — LOT ${attached.lot_code}`}
+              />
+              <div className="mt-3 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void submitScorecard()}
+                  disabled={cBusy}
+                  className="border px-4 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40"
+                  style={{ borderColor: accent, color: accent }}
+                >
+                  {cBusy ? "WRITING…" : "WRITE IT DOWN"}
+                </button>
+                {cErr && <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood">{cErr}</span>}
+              </div>
+            </>
+          )}
+          {cResult && (
+            <div className="mt-4 border-t border-[var(--hairline)] pt-4">
+              <p className="caption">LOGGED — ON THE LOT'S PUBLIC LEDGER</p>
+              <div className="mt-2">
+                <CuppingScoreCard group={cResult} accent={accent} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* lot picker drawer */}
       <AnimatePresence>
@@ -605,7 +737,7 @@ function PostCard({
             loading="lazy"
           />
           <div>
-            <p className="font-display text-lg leading-tight text-ink">{item.authorName}</p>
+            <p className="font-display text-lg leading-tight text-ink">{item.authorName}{item.demo && <DemoPill />}</p>
             <p className="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate">
               <span style={{ color: tierColor }}>{TIER_LABELS[item.authorTier]}</span> · {item.time} · {item.topic}
             </p>
@@ -638,6 +770,7 @@ function PostCard({
         {/* body */}
         <h3 className="statement mt-4 text-2xl text-ink">{item.title}</h3>
         <p className="mt-2 max-w-[62ch] text-[15px] leading-relaxed text-ink">{item.body}</p>
+        {item.media && <img src={item.media} alt={item.title} loading="lazy" className="mt-3 max-h-[480px] w-auto border border-[var(--hairline)]" />}
 
         {/* artifact bodies */}
         {item.artifact === "harvest" && (
@@ -723,11 +856,11 @@ function PostCard({
 
 /* every entry opens the lesson or tool that holds it */
 const BANK_ENTRIES = [
-  { index: "01", title: "Fermentation & roast recipes, versioned", tag: "RECIPES · REFERENCE", to: "/app/biz?tier=roaster&tool=recipe-versioning" },
-  { index: "02", title: "Reading your True Price Receipt", tag: "PRIMER · TRACK D2", to: "/app/learn?tier=farmer&module=D2" },
-  { index: "03", title: "Moisture & drying — field guide", tag: "FIELD · TRACK D5", to: "/app/learn?tier=farmer&module=D5" },
-  { index: "04", title: "The five tiers, worked at the edge", tag: "LEDGER · TRACK D4", to: "/app/learn?tier=farmer&module=D4" },
-  { index: "05", title: "Collector pass-through, on one page", tag: "COLLECTORS · TRACK D8", to: "/app/learn?tier=farmer&module=D8" },
+  { index: "01", title: "Fermentation & roast recipes, versioned", tag: "RECIPES · REFERENCE", to: "/app/biz?tool=recipe-versioning" },
+  { index: "02", title: "Reading your True Price Receipt", tag: "PRIMER · TRACK D2", to: "/app/learn?module=D2" },
+  { index: "03", title: "Moisture & drying — field guide", tag: "FIELD · TRACK D5", to: "/app/learn?module=D5" },
+  { index: "04", title: "The five tiers, worked at the edge", tag: "LEDGER · TRACK D4", to: "/app/learn?module=D4" },
+  { index: "05", title: "Collector pass-through, on one page", tag: "COLLECTORS · TRACK D8", to: "/app/learn?module=D8" },
 ];
 
 function KnowledgeBankRail({ accent }: { accent: string }) {
@@ -867,15 +1000,15 @@ function ArtifactDrawer({
       {item && (
         <>
           <motion.div
-            className="fixed inset-0 z-[60] bg-[rgb(23_35_29/0.25)]"
+            className="bg-fabric-parchment fixed inset-0 z-[60] backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            animate={{ opacity: 0.82 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
           />
           <motion.aside
-            className="fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--hairline)] bg-[var(--parchment)]"
+            className="bg-fabric-parchment fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--ink)]/20 shadow-[0_14px_40px_rgb(23_35_29/0.16)]"
             initial={{ x: 320 }}
             animate={{ x: 0 }}
             exit={{ x: 320 }}
@@ -897,7 +1030,7 @@ function ArtifactDrawer({
             <div className="p-4">
               <p className="font-display text-xl text-ink">{item.title}</p>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-                {item.authorName} · {item.time}
+                {item.authorName} · {item.time}{item.demo && <DemoPill />}
               </p>
               <p className="mt-3 text-sm leading-relaxed text-ink">{item.body}</p>
               {item.artifact === "harvest" && <HarvestTable />}
@@ -977,8 +1110,9 @@ export default function Feed() {
   const badges = useTrustBadges();
 
   const [params, setParams] = useSearchParams();
-  const tab: "commons" | "spaces" | "ledger" = params.get("space") || params.get("tab") === "spaces" ? "spaces" : params.get("tab") === "ledger" ? "ledger" : "commons";
-  const setTab = (t: "commons" | "spaces" | "ledger") => {
+  const rawTab = params.get("space") ? "spaces" : params.get("tab");
+  const tab: "commons" | "spaces" | "ledger" | "cupping" = rawTab === "spaces" ? "spaces" : rawTab === "ledger" ? "ledger" : rawTab === "cupping" ? "cupping" : "commons";
+  const setTab = (t: "commons" | "spaces" | "ledger" | "cupping") => {
     const next = new URLSearchParams();
     if (t !== "commons") next.set("tab", t);
     setParams(next);
@@ -987,22 +1121,12 @@ export default function Feed() {
   const [localPosts, setLocalPosts] = useState<FeedItem[]>([]);
   /* follow graph persists per session; writes go to Supabase `follows` */
   const [following, setFollowing] = useState<Set<string>>(
-    () => new Set(readSessionJSON<string[]>("auctum:follows", ["toi-nguyen", "hana-choi"]))
+    () => new Set(readSessionJSON<string[]>("auctum:follows", []))
   );
   const [drawerItem, setDrawerItem] = useState<FeedItem | null>(null);
   const [stamp, setStamp] = useState<{ note: string; ok: boolean } | null>(null);
-  const [authorId, setAuthorId] = useState<string | null>(null);
-
-  /* demo persona identity for authored writes — null author_id is allowed */
-  useEffect(() => {
-    let alive = true;
-    resolveProfileId().then((id) => {
-      if (alive) setAuthorId(id);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  /* author = the signed-in account's own profile (never a seeded profile); null when signed out */
+  const { profileId: authorId, isAdmin } = useAuth();
 
   const toggleFollow = (handle: string) => {
     setFollowing((prev) => {
@@ -1024,13 +1148,14 @@ export default function Feed() {
   };
 
   /* consumers never see farmer scope (assignment / feed.md) */
-  const visibleFilters = FILTERS.filter((f) => !(tier === "consumer" && f.key === "farmers"));
+  const visibleFilters = FILTERS.filter((f) => !((tier === "consumer" || tier === "patron") && f.key === "farmers"));
 
   const allItems = useMemo(() => {
-    const items = [...localPosts, ...artifactPosts(profiles, lots), ...liveItems(posts, profiles)];
-    if (tier === "consumer") return items.filter((i) => i.authorTier !== "farmer");
+    // sample artifact posts are demo content: admins only (Phase 1, decision 2)
+    const items = [...localPosts, ...(isAdmin ? artifactPosts(profiles, lots).map((i) => ({ ...i, demo: true })) : []), ...liveItems(posts, profiles)];
+    if (tier === "consumer" || tier === "patron") return items.filter((i) => i.authorTier !== "farmer");
     return items;
-  }, [localPosts, profiles, lots, posts, tier]);
+  }, [localPosts, profiles, lots, posts, tier, isAdmin]);
 
   const filtered = allItems.filter((i) => {
     switch (filter) {
@@ -1072,9 +1197,9 @@ export default function Feed() {
           </p>
         </header>
 
-        {/* COMMONS (live posts from every public space) · SPACES (HumHub model) · LEDGER (receipted artifacts) */}
+        {/* COMMONS (live posts from every public space) · SPACES (HumHub model) · LEDGER (receipted artifacts) · CUPPING (cuppers/patrons: practice scoring, Cupper Pro, your profile) */}
         <div className="mt-8 flex gap-6 border-b border-[var(--hairline)]" role="tablist" aria-label="Feed sections">
-          {([["commons", "COMMONS"], ["spaces", "SPACES"], ["ledger", "LEDGER"]] as const).map(([k, label]) => (
+          {([["commons", "COMMONS"], ["spaces", "SPACES"], ["ledger", "LEDGER"], ...(tier === "consumer" || tier === "patron" ? [["cupping", "YOUR CUPPING"] as const] : [])] as const).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className="-mb-px border-b-2 pb-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors"
               style={tab === k ? { borderColor: accent, color: accent } : { borderColor: "transparent", color: "var(--slate)" }}>{label}</button>
@@ -1191,7 +1316,7 @@ export default function Feed() {
                       lots={lots}
                       badges={badges}
                       accent={accent}
-                      isConsumer={tier === "consumer"}
+                      isConsumer={tier === "consumer" || tier === "patron"}
                       followed={following.has(item.authorHandle)}
                       onToggleFollow={toggleFollow}
                       onOpenArtifact={setDrawerItem}
@@ -1199,9 +1324,12 @@ export default function Feed() {
                   </motion.div>
                 ))}
                 {filtered.length === 0 && (
-                  <p className="border-t border-[var(--hairline)] py-10 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-slate">
-                    NOTHING WRITTEN HERE YET — FOLLOW THE CHAIN.
-                  </p>
+                  <ToolEmpty
+                    what="Your feed shows harvest logs, cuppings and stories from the farms, roasters and shops you follow, and posts in your spaces. Follow a few to fill it."
+                    action="Find producers to follow"
+                    to="/app/map"
+                    extra={<GuideLink guide={guideForTier(tier)} />}
+                  />
                 )}
               </motion.div>
             </AnimatePresence>
@@ -1219,6 +1347,25 @@ export default function Feed() {
           </aside>
         </div>
         </>)}
+
+        {tab === "cupping" && (tier === "consumer" || tier === "patron") && (
+          <div className="mt-6 max-w-[720px] space-y-10">
+            <section>
+              <CupperBrandHeader />
+              <CuppingLog />
+            </section>
+            <section>
+              <Gated feature="cupper:samples" title="Cupper Pro sessions" accent={accent}>
+                <CupperProBadge />
+                <CupperProSessions />
+              </Gated>
+            </section>
+            <section>
+              <PersonaProfileEditor />
+              <PersonaBadge />
+            </section>
+          </div>
+        )}
       </main>
 
       <ArtifactDrawer item={drawerItem} lots={lots} badges={badges} onClose={() => setDrawerItem(null)} />

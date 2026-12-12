@@ -19,11 +19,12 @@ const ME: Record<PersonaTier, string> = {
   roaster: "Meridian Roast Works",
   shop: "The Ledger Café",
   consumer: "Amara Okafor",
+  patron: "Amara Okafor",
 };
 
 function canRead(s: Space, tier: PersonaTier): boolean {
   if (s.persona_scope === "all") return true;
-  if (s.persona_scope === "trade") return tier !== "consumer";
+  if (s.persona_scope === "trade") return tier !== "consumer" && tier !== "patron";
   return tier === "farmer";
 }
 
