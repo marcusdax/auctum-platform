@@ -306,3 +306,5 @@ export const CHAIN_TEST_VECTOR = {
     hashChainLeaf({ lotCode: "VN-DL-2701", netG: 18000000, paidUsd: "5.7000" }),
   ]).root,
 };
+
+export * from "./pairingClient.ts";
