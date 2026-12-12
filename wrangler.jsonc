@@ -21,5 +21,12 @@
   "routes": [
     { "pattern": "auctum.coffee", "custom_domain": true },
     { "pattern": "www.auctum.coffee", "custom_domain": true }
-  ]
+  ],
+  // Workers Previews do not inherit top-level bindings; isolate preview rate limits (4202 != prod 4201).
+  "previews": {
+    "ai": { "binding": "AI" },
+    "ratelimits": [
+      { "name": "ASSIST_LIMIT", "namespace_id": "4202", "simple": { "limit": 12, "period": 60 } }
+    ]
+  }
 }
