@@ -18,6 +18,7 @@ import { TIER_COLOR, usePersona } from "@/components/primitives/data";
 import { Certificates, OfflinePacks, issueCertificate } from "@/components/oss/LearnOps";
 import { Cohorts, LessonAuthoring } from "@/components/oss/LearnCohorts";
 import { Btn, Err, In, Receipt, Sel } from "@/components/oss/kit";
+import OmniExpertStudio from "@/components/cloud/OmniExpertStudio";
 import { useAuth } from "@/lib/auth";
 import { speak, useOnline } from "@/lib/offline";
 import { SafeMarkdown } from "@/lib/education/markdown";
@@ -112,7 +113,7 @@ function ReadinessPanel({
   const location = useLocation();
   const flagged = r.actions.filter((a) => a.mode !== "ok" || a.state === "expiring");
   return (
-    <section className="mt-8 border border-[var(--hairline)] p-4 md:p-5" aria-label={t(locale, "ui.readiness")}>
+    <section className="mt-8 border border-[var(--hairline)] bg-burlap-card p-4 md:p-5" aria-label={t(locale, "ui.readiness")}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="caption">{t(locale, "ui.readiness").toUpperCase()}</p>
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
@@ -122,7 +123,7 @@ function ReadinessPanel({
       </div>
       <p className="mt-2 text-sm text-slate">{t(locale, "ui.readiness_lead")}</p>
       {r.preview && (
-        <p className="mt-3 border border-[var(--hairline)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+        <p className="mt-3 border border-[var(--hairline)] bg-fabric-deep px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
           {t(locale, "ui.demo_readiness")}{" "}
           {!signedIn && (
             <Link to={`/account?next=${encodeURIComponent(location.pathname + location.search)}`} className="underline" style={{ color: accent }}>
@@ -152,7 +153,7 @@ function ReadinessPanel({
         {r.credentials.map((c) => {
           const s = STATE_STYLE[c.state] ?? STATE_STYLE.not_held;
           return (
-            <div key={c.type} className="border px-3 py-2" style={{ borderColor: s.border, background: s.bg }} title={c.type}>
+            <div key={c.type} className="border bg-burlap-card px-3 py-2" style={{ borderColor: s.border, backgroundColor: s.bg !== "transparent" ? s.bg : undefined }} title={c.type}>
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: s.color }}>
                 {c.state === "active" && "✓ "}
                 {c.label}
@@ -239,18 +240,18 @@ function TrackBlock({
   const cred = r.credentials.find((c) => c.type === course.credentialType);
   const field = course.track === "D";
   return (
-    <section className="border border-[var(--hairline)]">
+    <section className="border border-[var(--hairline)] bg-burlap-card">
       <button type="button" onClick={onToggle} aria-expanded={open} className="w-full p-4 text-left md:p-5">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <span className="font-mono text-xs tracking-[0.14em] text-slate">TRACK {course.track}</span>
           <span className="font-display text-2xl leading-tight text-ink">{course.title}</span>
           {recommended && (
-            <span className="border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em]" style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }}>
+            <span className="border bg-fabric-deep px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em]" style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }}>
               START HERE
             </span>
           )}
           {course.optional && (
-            <span className="border border-[var(--hairline)] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+            <span className="border border-[var(--hairline)] bg-fabric-deep px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
               {t(locale, "ui.optional")}
             </span>
           )}
@@ -269,7 +270,7 @@ function TrackBlock({
           </p>
         )}
         <div className="mt-3 flex items-center gap-3">
-          <div className="h-2 flex-1 bg-[var(--parchment-deep)]">
+          <div className="h-2 flex-1 bg-fabric-deep border border-[var(--hairline)]">
             <div className="h-full bg-[var(--sage)] transition-all duration-700" style={{ width: `${pct}%` }} />
           </div>
           <span className="font-mono text-[11px] font-semibold text-ink">{pct}%</span>
@@ -286,7 +287,7 @@ function TrackBlock({
                 <button
                   type="button"
                   onClick={() => onOpenModule(m)}
-                  className="group flex w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-[var(--parchment-deep)] md:px-5"
+                  className="group flex w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-fabric-deep md:px-5"
                 >
                   <span className="w-8 shrink-0 font-mono text-xs tracking-[0.12em] text-slate">{m.code}</span>
                   <span className="min-w-0 flex-1 truncate font-display text-lg text-ink">{m.title}</span>
@@ -321,7 +322,7 @@ function WorkedReceipt() {
   const total = floor + share;
   const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   return (
-    <div className="border border-[var(--hairline)]">
+    <div className="border border-[var(--hairline)] bg-burlap-card">
       <header className="flex h-7 items-center justify-between bg-[var(--sage)] px-3">
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
           WORKED RECEIPT — {lb.toLocaleString("en-US")} LB @ {score} PTS
@@ -418,7 +419,7 @@ function LessonView({
           type="button"
           onClick={toggle}
           aria-label={playing ? t(locale, "ui.stop") : t(locale, "ui.listen")}
-          className="flex h-12 w-12 shrink-0 items-center justify-center border-[1.5px]"
+          className="flex h-12 w-12 shrink-0 items-center justify-center border-[1.5px] bg-burlap-card"
           style={{ borderColor: accent, color: accent }}
         >
           {playing ? <span className="font-mono">❚❚</span> : <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5Z" /></svg>}
@@ -494,7 +495,7 @@ function AssessmentPanel({
 
   if (!sittable) {
     return (
-      <div className="border border-[var(--hairline)] p-4">
+      <div className="border border-[var(--hairline)] bg-burlap-card p-4">
         {header}
         <p className="mt-2 text-sm text-slate">{t(locale, assessment.kind === "practical" ? "ui.practical_note" : "ui.calibration_note")}</p>
       </div>
@@ -543,7 +544,7 @@ function AssessmentPanel({
   };
 
   return (
-    <div className="border border-[var(--hairline)] p-4 md:p-5">
+    <div className="border border-[var(--hairline)] bg-burlap-card p-4 md:p-5">
       {header}
       <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{t(locale, "ui.graded_on_server")}</p>
 
@@ -582,8 +583,8 @@ function AssessmentPanel({
                         key={o.id}
                         type="button"
                         onClick={() => setAnswers((a) => ({ ...a, [it.id]: o.id }))}
-                        className="block w-full border px-3 py-2 text-left font-mono text-xs"
-                        style={{ borderColor: on ? accent : "var(--hairline)", color: on ? "var(--ink)" : "var(--slate)", background: on ? `color-mix(in srgb, ${accent} 8%, transparent)` : "transparent" }}
+                        className={`block w-full border px-3 py-2 text-left font-mono text-xs ${on ? "bg-fabric-deep" : "bg-burlap-card"}`}
+                        style={{ borderColor: on ? accent : "var(--hairline)", color: on ? "var(--ink)" : "var(--slate)" }}
                       >
                         {String.fromCharCode(65 + oi)} — {o.text}
                       </button>
@@ -637,7 +638,7 @@ function AttestationPanel({ locale, edu, r, accent, onCredential }: { locale: Lo
     if (res.credential?.event) onCredential(res.credential);
   };
   return (
-    <div className="border p-4" style={{ borderColor: "var(--c-farmer)" }}>
+    <div className="border bg-burlap-card p-4" style={{ borderColor: "var(--c-farmer)" }}>
       <p className="caption">{t(locale, "ui.attestation").toUpperCase()} · EXHIBIT C</p>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink">
         <li>≥ {CONSTANTS.collectorPassThroughPct}% of every revenue-share dollar passes through to the named farmer.</li>
@@ -719,7 +720,7 @@ function AssessorDesk({ catalog, r, accent }: { catalog: ViewCourse[]; r: Readin
   };
 
   return (
-    <section className="mt-10 border border-[var(--hairline)] p-4 md:p-5" aria-label="Assessor desk">
+    <section className="mt-10 border border-[var(--hairline)] bg-burlap-card p-4 md:p-5" aria-label="Assessor desk">
       <p className="kicker" style={{ color: accent }}>ASSESSOR DESK</p>
       <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
         THE PLATFORM IS A WITNESS, NOT THE EXAMINER. DRIFT DATA IS VISIBLE ONLY TO THE LEARNER AND THE QC MANAGER.
@@ -772,7 +773,7 @@ function AssessorDesk({ catalog, r, accent }: { catalog: ViewCourse[]; r: Readin
                 onChange={(e) => setCal({ ...cal, lines: e.target.value })}
                 rows={4}
                 placeholder={"LOT-26-007, 84.50, 85.25\nLOT-26-014, 82.75, 82.50"}
-                className="min-w-[260px] flex-1 border border-[var(--hairline)] bg-transparent px-3 py-2 font-mono text-xs text-ink"
+                className="min-w-[260px] flex-1 border border-[var(--hairline)] bg-burlap-input px-3 py-2 font-mono text-xs text-ink"
               />
               <Btn accent={accent} disabled={!subject.trim()} onClick={() => void calibrate()}>RECORD SESSION</Btn>
             </div>
@@ -903,6 +904,8 @@ export default function Learn() {
         <ReadinessPanel r={r} locale={locale} edu={edu} signedIn={!!user} accent={accent} onGoTo={goTo} />
       </header>
 
+      <OmniExpertStudio accent={accent} />
+
       <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-3">
           <p className="caption">{t(locale, "ui.tracks").toUpperCase()}</p>
@@ -919,7 +922,7 @@ export default function Learn() {
             />
           ))}
         </div>
-        <aside className="border border-[var(--hairline)] p-4 md:p-5 lg:sticky lg:top-16 lg:self-start">
+        <aside className="border border-[var(--hairline)] bg-burlap-card p-4 md:p-5 lg:sticky lg:top-16 lg:self-start">
           <p className="kicker">WHERE CREDENTIALS ARE CHECKED</p>
           <ul className="mt-3 space-y-3">
             {GATED_ACTIONS.map((g) => (
@@ -952,7 +955,7 @@ export default function Learn() {
         </div>
       )}
 
-      <footer className="mt-16 border-y border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 py-5 text-center">
+      <footer className="mt-16 border-y border-[var(--hairline)] bg-burlap-band px-4 py-5 text-center">
         <p className="mx-auto max-w-3xl font-mono text-[10px] font-medium uppercase leading-relaxed tracking-[0.14em] text-slate">
           EVERY BLOCK EXPLAINS ITSELF AND STATES ITS REMEDY IN THE SAME BREATH. · VIETNAMESE-FIRST, AUDIO-PRIMARY, OFFLINE-FIRST. · FREE — FOREVER — FOR PRODUCERS.
         </p>

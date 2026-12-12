@@ -231,10 +231,10 @@ export default function CollectorDesk() {
 
   return (
     <div
-      className={`min-h-screen pb-20 text-ink ${outdoorMode ? "bg-[#F8F9F4]" : "bg-fabric-parchment"}`}
-      style={outdoorMode ? ({ "--fabric-intensity": "0.06" } as React.CSSProperties) : undefined}
+      className="min-h-screen bg-fabric-parchment pb-20 text-ink"
+      style={outdoorMode ? ({ "--fabric-intensity": "0.14" } as React.CSSProperties) : undefined}
     >
-      <header className="border-b border-[var(--hairline)] bg-[var(--parchment)]">
+      <header className="border-b border-[var(--hairline)] bg-burlap-band">
         <div className="mx-auto max-w-[1296px] px-4 py-8 md:px-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -254,7 +254,7 @@ export default function CollectorDesk() {
               <button
                 type="button"
                 onClick={() => setOutdoorMode((v) => !v)}
-                className={`${btnTarget} border border-[var(--hairline)] bg-[var(--parchment-deep)] uppercase tracking-[0.12em] whitespace-nowrap`}
+                className={`${btnTarget} border border-[var(--hairline)] bg-fabric-deep uppercase tracking-[0.12em] whitespace-nowrap`}
               >
                 {outdoorMode ? "SUNLIT FIELD MODE: ON" : "SUNLIT FIELD MODE: OFF"}
               </button>
@@ -262,7 +262,7 @@ export default function CollectorDesk() {
                 type="button"
                 onClick={() => setOfflineSim((v) => !v)}
                 className={`${btnTarget} inline-flex items-center gap-1.5 border border-[var(--hairline)] uppercase tracking-[0.12em] whitespace-nowrap ${
-                  offlineSim ? "bg-[var(--status-review)] text-[var(--parchment)]" : "bg-transparent text-ink"
+                  offlineSim ? "bg-[var(--status-review)] text-[var(--parchment)]" : "bg-burlap-card text-ink"
                 }`}
               >
                 {offlineSim ? <WifiOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}
@@ -270,7 +270,7 @@ export default function CollectorDesk() {
               </button>
               <Link
                 to="/steward"
-                className={`${btnTarget} inline-flex items-center border border-[var(--c-steward)] uppercase tracking-[0.12em] text-[var(--c-steward)] whitespace-nowrap`}
+                className={`${btnTarget} inline-flex items-center border border-[var(--c-steward)] bg-burlap-card uppercase tracking-[0.12em] text-[var(--c-steward)] whitespace-nowrap`}
               >
                 DOOR 06 STEWARD →
               </Link>
@@ -289,7 +289,7 @@ export default function CollectorDesk() {
                 <button
                   type="button"
                   onClick={replayOutbox}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 text-[11px] uppercase text-[var(--parchment)]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 border border-[var(--ink)] bg-fabric-ink px-3 py-1.5 text-[11px] uppercase text-[var(--parchment)]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> REPLAY 2G OUTBOX
                 </button>
@@ -317,7 +317,7 @@ export default function CollectorDesk() {
           </div>
 
           {syncMsg && (
-            <p className="mt-3 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 font-mono text-xs text-ink">
+            <p className="mt-3 border border-[var(--hairline)] bg-fabric-deep px-3 py-2 font-mono text-xs text-ink">
               {syncMsg}
             </p>
           )}
@@ -333,7 +333,7 @@ export default function CollectorDesk() {
             className={`${btnTarget} flex items-center justify-center gap-2 border font-mono text-xs uppercase tracking-[0.12em] ${
               tab === "zalo"
                 ? "border-[var(--c-farmer)] bg-[var(--c-farmer)] text-[var(--parchment)]"
-                : "border-[var(--hairline)] bg-[var(--parchment)] text-ink"
+                : "border-[var(--hairline)] bg-burlap-card text-ink"
             }`}
           >
             <Mic className="h-4 w-4" />
@@ -345,7 +345,7 @@ export default function CollectorDesk() {
             className={`${btnTarget} flex items-center justify-center gap-2 border font-mono text-xs uppercase tracking-[0.12em] ${
               tab === "plot"
                 ? "border-[var(--c-farmer)] bg-[var(--c-farmer)] text-[var(--parchment)]"
-                : "border-[var(--hairline)] bg-[var(--parchment)] text-ink"
+                : "border-[var(--hairline)] bg-burlap-card text-ink"
             }`}
           >
             <MapPin className="h-4 w-4" />
@@ -357,7 +357,7 @@ export default function CollectorDesk() {
             className={`${btnTarget} flex items-center justify-center gap-2 border font-mono text-xs uppercase tracking-[0.12em] ${
               tab === "grade"
                 ? "border-[var(--c-farmer)] bg-[var(--c-farmer)] text-[var(--parchment)]"
-                : "border-[var(--hairline)] bg-[var(--parchment)] text-ink"
+                : "border-[var(--hairline)] bg-burlap-card text-ink"
             }`}
           >
             <Camera className="h-4 w-4" />
@@ -368,7 +368,7 @@ export default function CollectorDesk() {
         {/* 1. ThunderPhone VI → Zalo Receipt */}
         {tab === "zalo" && (
           <section className="mt-6 grid gap-6 lg:grid-cols-12">
-            <div className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-2xl text-ink">ThunderPhone VI Voice Check-In</h2>
                 <span className="font-mono text-[11px] uppercase text-[var(--c-farmer)]">SOVEREIGN SHIELDED</span>
@@ -385,7 +385,7 @@ export default function CollectorDesk() {
                     type="text"
                     value={farmerAlias}
                     onChange={(e) => setFarmerAlias(e.target.value)}
-                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-transparent px-3 py-2 text-ink"
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-burlap-input px-3 py-2 text-ink"
                   />
                 </label>
                 <label className="block">
@@ -396,14 +396,14 @@ export default function CollectorDesk() {
                       step="0.5"
                       value={coffeeKg}
                       onChange={(e) => setCoffeeKg(Number(e.target.value))}
-                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-burlap-input px-2.5 py-2 tabular-nums"
                     />
                     <input
                       type="number"
                       step="0.25"
                       value={cupScore}
                       onChange={(e) => setCupScore(Number(e.target.value))}
-                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-burlap-input px-2.5 py-2 tabular-nums"
                     />
                   </div>
                 </label>
@@ -414,7 +414,7 @@ export default function CollectorDesk() {
                     step="25"
                     value={grossCoffeeUsd}
                     onChange={(e) => setGrossCoffeeUsd(Number(e.target.value))}
-                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-transparent px-3 py-2 tabular-nums"
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-burlap-input px-3 py-2 tabular-nums"
                   />
                 </label>
                 <label className="block">
@@ -425,7 +425,7 @@ export default function CollectorDesk() {
                       step="10"
                       value={fertilizerAdvanceUsd}
                       onChange={(e) => setFertilizerAdvanceUsd(Number(e.target.value))}
-                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-burlap-input px-2.5 py-2 tabular-nums"
                     />
                     <input
                       type="number"
@@ -433,7 +433,7 @@ export default function CollectorDesk() {
                       min={0}
                       value={collectorSharePct}
                       onChange={(e) => setCollectorSharePct(Number(e.target.value))}
-                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-burlap-input px-2.5 py-2 tabular-nums"
                     />
                   </div>
                 </label>
@@ -445,7 +445,7 @@ export default function CollectorDesk() {
                   rows={3}
                   value={voiceTranscript}
                   onChange={(e) => setVoiceTranscript(e.target.value)}
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent p-3 text-xs text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input p-3 text-xs text-ink"
                 />
               </label>
 
@@ -459,7 +459,7 @@ export default function CollectorDesk() {
               </button>
             </div>
 
-            <div className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-2xl text-ink">Zalo Settlement Receipt</h3>
                 <ShieldCheck className="h-5 w-5 text-[var(--c-farmer)]" />
@@ -489,7 +489,7 @@ export default function CollectorDesk() {
 
                   <div>
                     <p className="text-[10px] uppercase text-slate">VIETNAMESE ZALO RECEIPT</p>
-                    <p className="mt-1 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 leading-relaxed text-ink">
+                    <p className="mt-1 border border-[var(--hairline)] bg-fabric-deep p-3 leading-relaxed text-ink">
                       {zaloResult.zaloMessageVi}
                     </p>
                   </div>
@@ -517,7 +517,7 @@ export default function CollectorDesk() {
         {/* 2. Plot Walk */}
         {tab === "plot" && (
           <section className="mt-6 grid gap-6 lg:grid-cols-12">
-            <div className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <h2 className="font-display text-2xl text-ink">Plot Walk — Offline WGS84 Topology Gate</h2>
               <p className="text-sm text-slate">
                 Replaces manual $45–$60 polygon surveys with a ~$6 offline boundary walk checked against registered
@@ -529,7 +529,7 @@ export default function CollectorDesk() {
                   type="button"
                   onClick={() => setPlotMode("clean")}
                   className={`${btnTarget} border ${
-                    plotMode === "clean" ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--parchment)]" : "border-[var(--hairline)]"
+                    plotMode === "clean" ? "border-[var(--ink)] bg-fabric-ink text-[var(--parchment)]" : "border-[var(--hairline)]"
                   }`}
                 >
                   CLEAN PARCEL (VN-DL-PLOT-014)
@@ -545,7 +545,7 @@ export default function CollectorDesk() {
                 </button>
               </div>
 
-              <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[11px] text-ink">
+              <div className="border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[11px] text-ink">
                 <p className="text-[10px] uppercase text-slate">6-DECIMAL WGS84 VERTICES ({POLYGON_PRESETS[plotMode].coords.length} POINTS)</p>
                 <p className="mt-1 break-all tabular-nums">
                   {POLYGON_PRESETS[plotMode].coords.map(([lng, lat]) => `[${lng.toFixed(4)}, ${lat.toFixed(4)}]`).join(" → ")}
@@ -562,7 +562,7 @@ export default function CollectorDesk() {
               </button>
             </div>
 
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <h3 className="font-display text-2xl text-ink">Geopandas Gate Result</h3>
               {polyResult ? (
                 <div className="mt-4 space-y-3 font-mono text-xs">
@@ -593,7 +593,7 @@ export default function CollectorDesk() {
         {/* 3. Green Grade Camera */}
         {tab === "grade" && (
           <section className="mt-6 grid gap-6 lg:grid-cols-12">
-            <div className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <h2 className="font-display text-2xl text-ink">Green Grade Camera (RF-DETR Edge Rubric)</h2>
               <p className="text-sm text-slate">
                 Scores 350 g green samples offline on full defect equivalents and moisture (11.0–12.5% Cupping SOP) to route
@@ -607,7 +607,7 @@ export default function CollectorDesk() {
                     type="text"
                     value={sampleCode}
                     onChange={(e) => setSampleCode(e.target.value)}
-                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-transparent px-3 py-2"
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-burlap-input px-3 py-2"
                   />
                 </label>
                 <label className="block">
@@ -617,7 +617,7 @@ export default function CollectorDesk() {
                     step="0.1"
                     value={moisturePct}
                     onChange={(e) => setMoisturePct(Number(e.target.value))}
-                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-transparent px-3 py-2 tabular-nums"
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-burlap-input px-3 py-2 tabular-nums"
                   />
                 </label>
                 <label className="block">
@@ -627,7 +627,7 @@ export default function CollectorDesk() {
                     min={0}
                     value={cat1Defects}
                     onChange={(e) => setCat1Defects(Number(e.target.value))}
-                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-transparent px-3 py-2 tabular-nums"
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-burlap-input px-3 py-2 tabular-nums"
                   />
                 </label>
                 <label className="block">
@@ -639,14 +639,14 @@ export default function CollectorDesk() {
                       min={0}
                       value={cat2Defects}
                       onChange={(e) => setCat2Defects(Number(e.target.value))}
-                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-burlap-input px-2.5 py-2 tabular-nums"
                     />
                     <input
                       type="number"
                       min={0}
                       value={quakerCount}
                       onChange={(e) => setQuakerCount(Number(e.target.value))}
-                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-burlap-input px-2.5 py-2 tabular-nums"
                     />
                   </div>
                 </label>
@@ -662,7 +662,7 @@ export default function CollectorDesk() {
               </button>
             </div>
 
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <h3 className="font-display text-2xl text-ink">Classification & Calibration Output</h3>
               {gradeResult ? (
                 <div className="mt-4 space-y-3 font-mono text-xs">
@@ -696,7 +696,7 @@ export default function CollectorDesk() {
 
         {/* Recent Outbox Log */}
         {outbox.length > 0 && (
-          <section className="mt-8 border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+          <section className="mt-8 border border-[var(--hairline)] bg-burlap-card p-5">
             <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">
               OFFLINE-FIRST TRANSACTIONAL OUTBOX (LAST {outbox.length})
             </h3>

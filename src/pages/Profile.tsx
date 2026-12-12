@@ -81,7 +81,7 @@ function TruePriceReceipt({ lot, badges, index }: { lot: Lot; badges: TrustBadge
 
   return (
     <motion.article
-      className="relative border border-[var(--hairline)] bg-[var(--parchment)]"
+      className="relative border border-[var(--hairline)] bg-burlap-card"
       initial={{ opacity: 0, y: 28, rotate: allVerified ? 1 : 0 }}
       whileInView={{ opacity: 1, y: 0, rotate: 0 }}
       viewport={{ once: true, amount: 0.3 }}
@@ -485,7 +485,7 @@ export default function ProfilePage() {
             </div>
 
             <div className="lg:col-span-4">
-              <FadeUp className="border border-[var(--hairline)] bg-[var(--parchment)] p-6 text-ink lg:sticky lg:top-24">
+              <FadeUp className="border border-[var(--hairline)] bg-burlap-card p-6 text-ink lg:sticky lg:top-24">
                 <p className="kicker">WORM ARCHIVE</p>
                 <hr className="rule mt-3 mb-5" />
                 <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
@@ -590,7 +590,7 @@ export default function ProfilePage() {
             </footer>
           </blockquote>
 
-          <FadeUp className="mx-auto mt-16 flex max-w-xl flex-col items-center gap-6 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-8 text-center">
+          <FadeUp className="mx-auto mt-16 flex max-w-xl flex-col items-center gap-6 border border-[var(--hairline)] bg-fabric-deep p-8 text-center">
             <img src="/qr-card.svg" alt="QR card — scan to verify this profile" className="h-28 w-28" loading="lazy" />
             {featuredLot && (
               <Link

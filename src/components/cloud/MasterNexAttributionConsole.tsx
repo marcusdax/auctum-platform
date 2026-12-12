@@ -342,14 +342,14 @@ export default function MasterNexAttributionConsole() {
           <button
             type="button"
             onClick={() => void loadKotlinService()}
-            className="inline-flex items-center gap-1.5 border border-[var(--ink)] bg-[var(--parchment)] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+            className="inline-flex items-center gap-1.5 border border-[var(--ink)] bg-burlap-card px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
           >
             <Code2 size={12} /> {showKotlin ? "HIDE KDENSEANALYTICALSERVICE.KT" : "INSPECT KDENSEANALYTICALSERVICE.KT"}
           </button>
           <button
             type="button"
             onClick={() => void downloadAuditBundle()}
-            className="inline-flex items-center gap-1.5 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:border-[var(--ink)]"
+            className="inline-flex items-center gap-1.5 border border-[var(--hairline)] bg-fabric-deep px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:border-[var(--ink)]"
           >
             <Download size={12} /> EXPORT AUDIT BUNDLE (.JSON)
           </button>
@@ -358,7 +358,7 @@ export default function MasterNexAttributionConsole() {
 
       {/* Standardized KDenseAnalyticalService.kt Viewer */}
       {showKotlin && (
-        <section className="border border-[var(--ink)] bg-[#17231D] p-4 text-[#F1F2EA]">
+        <section className="border border-[var(--ink)] bg-fabric-ink p-4 text-[var(--parchment)]">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2.5">
             <div>
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#E8C5B0]">
@@ -395,7 +395,7 @@ export default function MasterNexAttributionConsole() {
       {/* Honest Capability & ACP-SQL Verification Strip */}
       {overview && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 font-mono">
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+          <div className="border border-[var(--hairline)] bg-burlap-card p-3">
             <span className="block text-[9px] text-slate">ACP-SQL HASH CHAIN</span>
             <strong
               className="mt-1 block text-xs"
@@ -407,7 +407,7 @@ export default function MasterNexAttributionConsole() {
               {overview.verification.totalRecords} DIGEST RECORDS
             </span>
           </div>
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+          <div className="border border-[var(--hairline)] bg-burlap-card p-3">
             <span className="block text-[9px] text-slate">MERKLE BATCHES</span>
             <strong className="mt-1 block text-base text-ink tabular-nums">
               {overview.verification.totalBatches} SEALED
@@ -416,17 +416,17 @@ export default function MasterNexAttributionConsole() {
               {overview.verification.unbatchedCount} UNBATCHED PENDING
             </span>
           </div>
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+          <div className="border border-[var(--hairline)] bg-burlap-card p-3">
             <span className="block text-[9px] text-slate">ED25519 SIGNER KEY</span>
             <strong className="mt-1 block truncate text-xs text-ink">{overview.signerKeyId}</strong>
             <span className="text-[9px] text-slate">PUBLIC KEY IN BUNDLE</span>
           </div>
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+          <div className="border border-[var(--hairline)] bg-burlap-card p-3">
             <span className="block text-[9px] text-slate">AI FLIGHT RECORDER</span>
             <strong className="mt-1 block text-xs text-[#1F5B3C]">● DIGEST-ONLY ACTIVE</strong>
             <span className="text-[9px] text-slate">ZERO RAW SECRETS LOGGED</span>
           </div>
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+          <div className="border border-[var(--hairline)] bg-burlap-card p-3">
             <span className="block text-[9px] text-slate">EXTERNAL MASTERNEX NODE</span>
             <strong className="mt-1 block text-xs text-ink">
               {overview.capabilities.externalMasterNexNodeConfigured ? "● BRIDGED" : "○ CLOUD SQL NATIVE"}
@@ -453,7 +453,7 @@ export default function MasterNexAttributionConsole() {
               setCustomHops(s.hops);
               setNotice(null);
             }}
-            className="border border-[var(--hairline)] bg-[var(--parchment-deep)] px-2.5 py-1 font-mono text-[10px] text-ink hover:border-[var(--oxblood)]"
+            className="border border-[var(--hairline)] bg-fabric-deep px-2.5 py-1 font-mono text-[10px] text-ink hover:border-[var(--oxblood)]"
           >
             {s.label}
           </button>
@@ -463,7 +463,7 @@ export default function MasterNexAttributionConsole() {
       {/* Main Split: Left Evidence Controls, Right Shapley + Intent Graph + ACP-SQL Ledger */}
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         {/* Left: Cognitive Evidence Inputs */}
-        <div className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment)] p-4">
+        <div className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-4">
           <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
             <Scale size={12} className="text-oxblood" />
             TRIUNE ENGINE EVIDENCE INPUTS
@@ -474,7 +474,7 @@ export default function MasterNexAttributionConsole() {
             <input
               value={lotCode}
               onChange={(e) => setLotCode(e.target.value)}
-              className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1 font-mono text-xs text-ink"
+              className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1 font-mono text-xs text-ink"
             />
           </label>
 
@@ -488,7 +488,7 @@ export default function MasterNexAttributionConsole() {
                 max={60}
                 value={retailUsd}
                 onChange={(e) => setRetailUsd(Number(e.target.value))}
-                className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1 font-mono text-xs text-ink tabular-nums"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1 font-mono text-xs text-ink tabular-nums"
               />
             </label>
             <label className="block">
@@ -500,7 +500,7 @@ export default function MasterNexAttributionConsole() {
                 max={20}
                 value={proposedFarmUsd}
                 onChange={(e) => setProposedFarmUsd(Number(e.target.value))}
-                className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1 font-mono text-xs text-ink tabular-nums"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1 font-mono text-xs text-ink tabular-nums"
               />
             </label>
           </div>
@@ -548,7 +548,7 @@ export default function MasterNexAttributionConsole() {
               type="button"
               disabled={sealing}
               onClick={() => void sealMerkleBatch()}
-              className="inline-flex items-center justify-center gap-1.5 border border-[var(--ink)] bg-[var(--parchment)] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)] disabled:opacity-45"
+              className="inline-flex items-center justify-center gap-1.5 border border-[var(--ink)] bg-burlap-card px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)] disabled:opacity-45"
             >
               <Lock size={11} />
               {sealing ? "SIGNING MERKLE ROOT…" : "SEAL SIGNED MERKLE BATCH"}
@@ -563,7 +563,7 @@ export default function MasterNexAttributionConsole() {
           {outcome ? (
             <>
               {/* DTA Shapley Value Attribution Breakdown */}
-              <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-3">
                   <div>
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
@@ -601,7 +601,7 @@ export default function MasterNexAttributionConsole() {
                           <strong>{a.shapleySharePct.toFixed(1)}%</strong> · ${a.usdPerLb.toFixed(2)}/lb
                         </span>
                       </div>
-                      <div className="h-2 w-full bg-[var(--parchment-deep)]">
+                      <div className="h-2 w-full bg-fabric-deep">
                         <div
                           className="h-full"
                           style={{
@@ -617,7 +617,7 @@ export default function MasterNexAttributionConsole() {
 
               {/* T1-D Intent Graph & GAP-3 Collusion Scan */}
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-4">
+                <div className="border border-[var(--hairline)] bg-burlap-card p-4">
                   <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-2">
                     <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                       <ShieldAlert size={12} className="text-oxblood" />
@@ -652,7 +652,7 @@ export default function MasterNexAttributionConsole() {
                       {outcome.intentGraph.collusionScan.flags.map((f) => (
                         <li
                           key={f.code}
-                          className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-2.5 text-xs"
+                          className="border border-[var(--hairline)] bg-fabric-deep p-2.5 text-xs"
                         >
                           <span
                             className="block font-mono text-[10px] font-semibold"
@@ -667,7 +667,7 @@ export default function MasterNexAttributionConsole() {
                   )}
                 </div>
 
-                <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-4">
+                <div className="border border-[var(--hairline)] bg-burlap-card p-4">
                   <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-2">
                     <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                       <GitBranch size={12} className="text-oxblood" />
@@ -682,7 +682,7 @@ export default function MasterNexAttributionConsole() {
                     {outcome.intentGraph.edges.map((e, idx) => (
                       <li
                         key={idx}
-                        className="flex items-center justify-between gap-2 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-2.5 py-1.5"
+                        className="flex items-center justify-between gap-2 border border-[var(--hairline)] bg-fabric-deep px-2.5 py-1.5"
                       >
                         <span className="truncate text-ink">
                           {e.from} → {e.to} ({e.feeSharePct}%)
@@ -697,7 +697,7 @@ export default function MasterNexAttributionConsole() {
               </div>
             </>
           ) : (
-            <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-5 text-xs leading-relaxed text-slate">
+            <div className="border border-[var(--hairline)] bg-fabric-deep p-5 text-xs leading-relaxed text-slate">
               Select a scenario or adjust the 6 Triune cognitive evidence sliders on the left, then click{" "}
               <strong className="text-ink">RUN DTA SHAPLEY &amp; SEAL</strong> to execute a protocol-first MASTERNEX.os attribution run into Cloud SQL PostgreSQL.
             </div>
@@ -706,7 +706,7 @@ export default function MasterNexAttributionConsole() {
           {/* Recent ACP-SQL Records & Sealed Merkle Batches */}
           {overview && (
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-4">
+              <div className="border border-[var(--hairline)] bg-fabric-deep p-4">
                 <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-2">
                   <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                     <ShieldCheck size={12} className="text-[#1F5B3C]" />
@@ -723,7 +723,7 @@ export default function MasterNexAttributionConsole() {
                     overview.recentRecords.map((r) => (
                       <li
                         key={r.id}
-                        className="flex items-center justify-between gap-2 border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-1.5"
+                        className="flex items-center justify-between gap-2 border border-[var(--hairline)] bg-burlap-card px-2.5 py-1.5"
                       >
                         <span className="truncate text-ink">
                           #{r.id} [{r.recordType}] {r.lotCode}
@@ -737,7 +737,7 @@ export default function MasterNexAttributionConsole() {
                 </ul>
               </div>
 
-              <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-4">
+              <div className="border border-[var(--hairline)] bg-fabric-deep p-4">
                 <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-2">
                   <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                     <Lock size={12} className="text-oxblood" />
@@ -756,7 +756,7 @@ export default function MasterNexAttributionConsole() {
                     overview.recentBatches.map((b) => (
                       <li
                         key={b.id}
-                        className="border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-2"
+                        className="border border-[var(--hairline)] bg-burlap-card px-2.5 py-2"
                       >
                         <div className="flex items-center justify-between text-ink">
                           <strong>{b.batchCode}</strong>

@@ -19,7 +19,6 @@ import { fetchCuppingScores, fetchLotByCode, fetchTrustBadges, slugify } from "@
 import { useAuth } from "@/lib/auth";
 import { cuppingForLot, isCertifiedCupper, type CuppingGroup } from "@/lib/social/api";
 import CuppingScoreCard from "@/components/social/CuppingScoreCard";
-import { isCertifiedCupper } from "@/lib/social/api";
 import {
   recordScanEvent,
   resolveProfileId,
@@ -89,7 +88,7 @@ function VerificationSection({ lot, badges, verifiedToday }: { lot: Lot; badges:
   return (
     <section aria-label="Verification record">
       {/* the strip, rendered large */}
-      <div className="flex h-14 items-center gap-3 border border-[var(--hairline)] bg-[var(--parchment)] px-3">
+      <div className="flex h-14 items-center gap-3 border border-[var(--hairline)] bg-burlap-card px-3">
         <WaxSeal variant="light" size={30} />
         <span className="flex items-center gap-2">
           {ordered.map(
@@ -432,7 +431,7 @@ function PeopleSection({
       </div>
 
       {/* 6-Actor Shapley Value Attribution Waterfall (public proof, dual-consent safe) */}
-      <div className="mt-10 border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+      <div className="mt-10 border border-[var(--hairline)] bg-burlap-card p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
             6-ACTOR SHAPLEY MARGIN WATERFALL · $0.00/LB UNDISCLOSED
@@ -510,55 +509,7 @@ function CupLotSection({ lot }: { lot: Lot }) {
 
   return (
     <section aria-label="Cup this lot" className="mt-14">
-      <div className="border border-[var(--hairline)] bg-[var(--parchment)]">
-        <span className="block h-0.5 w-full bg-[var(--c-consumer)]" aria-hidden="true" />
-        <div className="p-6">
-          <h2 className="font-display text-3xl italic text-ink">Cup this lot.</h2>
-          <p className="mt-3 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate md:text-[11px]">
-            CERTIFIED CUPPERS CONVENE A PUBLIC TABLE — SCORES STAY BLIND UNTIL CLOSE; THE PANEL RESULT JOINS THE LOT'S
-            PUBLIC RECORD WHEN THE FARMER AND ROASTER ACCEPT. SOCIAL SCORES, NOT QC AUTHORITY.
-          </p>
-          <div className="mt-5">
-            {!user && <GhostButton accent="var(--c-consumer)" to="/account">SIGN IN TO CUP</GhostButton>}
-            {user && certified && (
-              <GhostButton accent="var(--c-consumer)" to={`/app/feed?tab=spaces&cup=${lot.id}`}>CUP THIS LOT</GhostButton>
-            )}
-            {user && certified === false && (
-              <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate">
-                CERTIFIED CUPPERS CONVENE CUPPING TABLES.{" "}
-                <Link to="/app/learn" className="underline">EARN A CUPPER CREDENTIAL IN LEARN →</Link>
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ---------------- S3b — cup this lot (social cupping entry) ---------------- */
-
-function CupLotSection({ lot }: { lot: Lot }) {
-  const { user } = useAuth();
-  const [certified, setCertified] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    if (!user) {
-      setCertified(null);
-      return;
-    }
-    let alive = true;
-    void isCertifiedCupper(user.id)
-      .then((c) => alive && setCertified(c))
-      .catch(() => alive && setCertified(false));
-    return () => {
-      alive = false;
-    };
-  }, [user]);
-
-  return (
-    <section aria-label="Cup this lot" className="mt-14">
-      <div className="border border-[var(--hairline)] bg-[var(--parchment)]">
+      <div className="border border-[var(--hairline)] bg-burlap-card">
         <span className="block h-0.5 w-full bg-[var(--c-consumer)]" aria-hidden="true" />
         <div className="p-6">
           <h2 className="font-display text-3xl italic text-ink">Cup this lot.</h2>
@@ -628,7 +579,7 @@ function TipSection({ lot, dualConsentActive }: { lot: Lot; dualConsentActive: b
   if (!dualConsentActive) {
     return (
       <section aria-label="Tip the farmer" className="mt-14">
-        <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-6">
+        <div className="border border-[var(--hairline)] bg-burlap-card p-6">
           <div className="flex items-center justify-between gap-3">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
               RING 2 DUAL-CONSENT FIREWALL ACTIVE
@@ -647,7 +598,7 @@ function TipSection({ lot, dualConsentActive }: { lot: Lot; dualConsentActive: b
 
   return (
     <section aria-label="Tip the farmer" className="mt-14">
-      <div className="border border-[var(--hairline)] bg-[var(--parchment)]">
+      <div className="border border-[var(--hairline)] bg-burlap-card">
         <span className="block h-0.5 w-full bg-[var(--c-consumer)]" aria-hidden="true" />
         <div className="p-6">
           <h2 className="font-display text-3xl italic text-ink">Tip the farmer.</h2>
@@ -685,7 +636,7 @@ function TipSection({ lot, dualConsentActive }: { lot: Lot; dualConsentActive: b
                 setSent(false);
                 setReceipt(null);
               }}
-              className="w-28 border border-[var(--hairline)] bg-transparent px-3 py-2 font-mono text-sm text-ink placeholder:text-slate focus:border-[var(--c-consumer)] focus:outline-none"
+              className="w-28 border border-[var(--hairline)] bg-burlap-input px-3 py-2 font-mono text-sm text-ink placeholder:text-slate focus:border-[var(--c-consumer)] focus:outline-none"
               aria-label="Custom tip amount"
             />
           </div>
@@ -794,7 +745,7 @@ function ChainCtaSection({ lot, badges }: { lot: Lot; badges: TrustBadge[] }) {
       </button>
 
       {/* entry card */}
-      <FadeUp className="mt-10 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-6 text-center">
+      <FadeUp className="mt-10 border border-[var(--hairline)] bg-fabric-deep p-6 text-center">
         <h2 className="font-display text-2xl italic text-ink">Want the whole ledger?</h2>
         <p className="mt-3 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate md:text-[11px]">
           FOLLOW THIS FARM · SCAN MORE LOTS · JOIN FREE — CONSUMERS INHERIT TRANSPARENCY, NOT TOOLS.
@@ -943,7 +894,7 @@ export default function ScanPage() {
       <ReferralClaim />
 
       {/* 4-Ring Dual-Consent Policy Strip (Clause 5: Floor Paid always public) */}
-      <div className="mt-4 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[10px]">
+      <div className="mt-4 border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[10px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
@@ -957,14 +908,14 @@ export default function ScanPage() {
             <button
               type="button"
               onClick={() => setFarmerConsent((v) => !v)}
-              className="border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 uppercase tracking-[0.1em] text-ink"
+              className="border border-[var(--hairline)] bg-burlap-card px-2 py-1 uppercase tracking-[0.1em] text-ink"
             >
               Farmer: {farmerConsent ? "Consented ✓" : "Withheld"}
             </button>
             <button
               type="button"
               onClick={() => setImporterConsent((v) => !v)}
-              className="border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 uppercase tracking-[0.1em] text-ink"
+              className="border border-[var(--hairline)] bg-burlap-card px-2 py-1 uppercase tracking-[0.1em] text-ink"
             >
               Steward Grant: {importerConsent ? "Granted ✓" : "Sealed"}
             </button>
@@ -988,11 +939,6 @@ export default function ScanPage() {
       <CuppingResultsSection lot={lot} />
       <CupLotSection lot={lot} />
       <TipSection lot={lot} dualConsentActive={dualConsentActive} />
-      <AutopsySection lot={lot} />
-      <PeopleSection lot={lot} badges={orderedBadges} />
-      <LotPlots lotId={lot.id} />
-      <CupLotSection lot={lot} />
-      <TipSection lot={lot} />
       <ChainCtaSection lot={lot} badges={orderedBadges} />
 
       {/* minimal footer */}

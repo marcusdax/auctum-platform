@@ -437,7 +437,7 @@ export default function StewardDesk() {
   return (
     <div className="min-h-screen bg-fabric-parchment pb-20 text-ink">
       {/* Header Band */}
-      <header className="border-b border-[var(--hairline)] bg-[var(--parchment)]">
+      <header className="border-b border-[var(--hairline)] bg-burlap-card">
         <div className="mx-auto max-w-[1296px] px-4 py-8 md:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -455,13 +455,13 @@ export default function StewardDesk() {
             <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
               <Link
                 to="/collector"
-                className="border border-[var(--c-farmer)] px-3 py-2 uppercase tracking-[0.14em] text-[var(--c-farmer)] hover:bg-[var(--parchment-deep)]"
+                className="border border-[var(--c-farmer)] px-3 py-2 uppercase tracking-[0.14em] text-[var(--c-farmer)] hover:bg-fabric-deep"
               >
                 COLLECTOR FIELD DESK →
               </Link>
               <Link
                 to="/scan/lot-001?ring=sealed"
-                className="border border-[var(--c-steward)] px-3 py-2 uppercase tracking-[0.14em] text-[var(--c-steward)] hover:bg-[var(--parchment-deep)]"
+                className="border border-[var(--c-steward)] px-3 py-2 uppercase tracking-[0.14em] text-[var(--c-steward)] hover:bg-fabric-deep"
               >
                 PREVIEW SEALED QR SCAN →
               </Link>
@@ -475,7 +475,7 @@ export default function StewardDesk() {
           </div>
 
           {/* Tabular KPI Strip */}
-          <div className="mt-6 grid grid-cols-2 border border-[var(--hairline)] bg-[var(--parchment)] md:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 border border-[var(--hairline)] bg-burlap-card md:grid-cols-4">
             <div className="border-b border-r border-[var(--hairline)] p-4 md:border-b-0">
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">SHIP-READY LOTS</p>
               <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--c-steward)]">
@@ -503,7 +503,7 @@ export default function StewardDesk() {
           {/* Regulatory Clocks Strip */}
           <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
             {REGULATORY_TIMELINE.map((m) => (
-              <div key={m.date} className="border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 font-mono">
+              <div key={m.date} className="border border-[var(--hairline)] bg-fabric-deep px-3 py-2 font-mono">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--c-steward)]">{m.date}</p>
                 <p className="mt-0.5 text-[11px] font-medium text-ink">{m.label}</p>
                 <p className="text-[10px] text-slate">{m.scope}</p>
@@ -521,7 +521,7 @@ export default function StewardDesk() {
                 className={`border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors ${
                   activeTab === t.id
                     ? "border-[var(--c-steward)] bg-[var(--c-steward)] text-[var(--parchment)]"
-                    : "border-[var(--hairline)] bg-[var(--parchment)] text-slate hover:text-ink"
+                    : "border-[var(--hairline)] bg-burlap-card text-slate hover:text-ink"
                 }`}
               >
                 {t.label}
@@ -535,7 +535,7 @@ export default function StewardDesk() {
         {/* TAB 1: QUEUE & NETWORK REGISTER */}
         {activeTab === "queue" && (
           <>
-            <section className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+            <section className="border border-[var(--hairline)] bg-burlap-card p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
@@ -558,7 +558,7 @@ export default function StewardDesk() {
                       }}
                       className={`border px-2.5 py-1 uppercase tracking-[0.12em] ${
                         queueFilter === f
-                          ? "border-[var(--c-steward)] bg-[var(--parchment-deep)] text-ink"
+                          ? "border-[var(--c-steward)] bg-fabric-deep text-ink"
                           : "border-[var(--hairline)] text-slate"
                       }`}
                     >
@@ -574,7 +574,7 @@ export default function StewardDesk() {
                       setSelectedIndex(0);
                     }}
                     placeholder="Filter lot, province, flag…"
-                    className="border border-[var(--hairline)] bg-transparent px-2.5 py-1 text-[11px] text-ink focus:border-[var(--c-steward)] focus:outline-none"
+                    className="border border-[var(--hairline)] bg-burlap-input px-2.5 py-1 text-[11px] text-ink focus:border-[var(--c-steward)] focus:outline-none"
                   />
                 </div>
               </div>
@@ -609,7 +609,7 @@ export default function StewardDesk() {
                           key={row.id}
                           onClick={() => setSelectedIndex(idx)}
                           className={`cursor-pointer border-b border-[var(--hairline)] transition-colors ${
-                            selected ? "bg-[var(--parchment-deep)]" : "hover:bg-[var(--parchment-deep)]/50"
+                            selected ? "bg-fabric-deep" : "hover:bg-fabric-deep/50"
                           }`}
                         >
                           <td className="py-2.5 pr-3">
@@ -666,7 +666,7 @@ export default function StewardDesk() {
               </div>
 
               {activeLot && (
-                <div className="mt-4 grid gap-4 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-4 md:grid-cols-3">
+                <div className="mt-4 grid gap-4 border border-[var(--hairline)] bg-fabric-deep p-4 md:grid-cols-3">
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">ACTIVE INSPECTION LOT</p>
                     <p className="mt-1 font-mono text-sm font-semibold text-ink">
@@ -692,7 +692,7 @@ export default function StewardDesk() {
 
             {/* Geopandas Polygon Validator + False-Forest Appeal Builder */}
             <section className="grid gap-6 lg:grid-cols-12">
-              <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-5">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-5">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                   GEOPANDAS OVERLAP GATE & FALSE-FOREST APPEAL
                 </p>
@@ -705,7 +705,7 @@ export default function StewardDesk() {
                     type="button"
                     disabled={polyBusy}
                     onClick={() => void runPolygonCheck("overlap")}
-                    className="border border-[var(--status-flagged)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--status-flagged)] hover:bg-[var(--parchment-deep)]"
+                    className="border border-[var(--status-flagged)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--status-flagged)] hover:bg-fabric-deep"
                   >
                     TEST OVERLAPPING PARCEL (#014)
                   </button>
@@ -713,14 +713,14 @@ export default function StewardDesk() {
                     type="button"
                     disabled={polyBusy}
                     onClick={() => void runPolygonCheck("clean")}
-                    className="border border-[var(--c-steward)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--c-steward)] hover:bg-[var(--parchment-deep)]"
+                    className="border border-[var(--c-steward)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--c-steward)] hover:bg-fabric-deep"
                   >
                     TEST CLEAN PARCEL (#088)
                   </button>
                 </div>
 
                 {polyResult && (
-                  <div className="mt-4 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[11px]">
+                  <div className="mt-4 border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[11px]">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-ink">{polyResult.plotCode}</span>
                       <span
@@ -745,7 +745,7 @@ export default function StewardDesk() {
                 )}
               </div>
 
-              <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-7">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-7">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                   CANOPY WATCH · SENTINEL-2 2019→PRESENT & 31 DEC 2020 CUTOFF
                 </p>
@@ -759,7 +759,7 @@ export default function StewardDesk() {
             </section>
 
             {/* Green Grade Camera RF-DETR Bland-Altman */}
-            <section className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+            <section className="border border-[var(--hairline)] bg-burlap-card p-5">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                 GREEN GRADE CAMERA · RF-DETR ONNX/WASM DEFECT & BLAND-ALTMAN CALIBRATION
               </p>
@@ -776,7 +776,7 @@ export default function StewardDesk() {
         {/* TAB 2: CONTAINER SEAL & LOGISTICS OCR */}
         {activeTab === "seal" && (
           <section className="grid gap-6 lg:grid-cols-12">
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                 LOGISTICS DOCUMENT MISMATCH DESK & SOVEREIGN SHIELD
               </p>
@@ -791,7 +791,7 @@ export default function StewardDesk() {
                   <select
                     value={ocrDocType}
                     onChange={(e) => setOcrDocType(e.target.value as typeof ocrDocType)}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-1.5 text-ink"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-card px-2.5 py-1.5 text-ink"
                   >
                     <option value="BOL">Bill of Lading (BoL)</option>
                     <option value="CMR">CMR Waybill</option>
@@ -806,7 +806,7 @@ export default function StewardDesk() {
                     type="number"
                     value={ocrWeightKg}
                     onChange={(e) => setOcrWeightKg(Number(e.target.value))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 tabular-nums text-ink"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 tabular-nums text-ink"
                   />
                 </label>
                 <label className="block">
@@ -815,7 +815,7 @@ export default function StewardDesk() {
                     type="text"
                     value={ocrSealCode}
                     onChange={(e) => setOcrSealCode(e.target.value)}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-ink"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-ink"
                   />
                 </label>
                 <label className="block">
@@ -825,7 +825,7 @@ export default function StewardDesk() {
                     step="0.1"
                     value={ocrMoisture}
                     onChange={(e) => setOcrMoisture(Number(e.target.value))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 tabular-nums text-ink"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 tabular-nums text-ink"
                   />
                 </label>
               </div>
@@ -838,7 +838,7 @@ export default function StewardDesk() {
                   rows={2}
                   value={ocrDocText}
                   onChange={(e) => setOcrDocText(e.target.value)}
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent p-2 text-xs text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input p-2 text-xs text-ink"
                 />
               </label>
 
@@ -852,7 +852,7 @@ export default function StewardDesk() {
               </button>
 
               {ocrResult && (
-                <div className="mt-4 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[11px]">
+                <div className="mt-4 border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[11px]">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-ink">
                       {ocrResult.lotCode} · {ocrResult.docType}
@@ -883,7 +883,7 @@ export default function StewardDesk() {
               )}
             </div>
 
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                 CONTAINER SEAL · CHERRY → GREEN MASS-BALANCE BULLET
               </p>
@@ -896,7 +896,7 @@ export default function StewardDesk() {
             </div>
 
             {/* Soluble EUDR Dec 30 2027 & Retained 60kg Sample 4-Disposition Desk */}
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                 EUDR SOLUBLE COFFEE MASS-BALANCE (IN SCOPE 30 DEC 2027 · 2.6:1)
               </p>
@@ -911,7 +911,7 @@ export default function StewardDesk() {
                     step={250}
                     value={solubleOutKg}
                     onChange={(e) => setSolubleOutKg(Number(e.target.value))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 tabular-nums"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 tabular-nums"
                   />
                 </label>
                 <label>
@@ -921,14 +921,14 @@ export default function StewardDesk() {
                     step={500}
                     value={solubleGreenInKg}
                     onChange={(e) => setSolubleGreenInKg(Number(e.target.value))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 tabular-nums"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 tabular-nums"
                   />
                 </label>
               </div>
               <button
                 type="button"
                 onClick={() => void runSolubleCheck()}
-                className="mt-3 border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase text-[var(--parchment)]"
+                className="mt-3 border border-[var(--ink)] bg-fabric-ink px-3 py-1.5 font-mono text-[10px] uppercase text-[var(--parchment)]"
               >
                 VALIDATE SOLUBLE MASS BALANCE →
               </button>
@@ -940,7 +940,7 @@ export default function StewardDesk() {
               )}
             </div>
 
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                 INTAKE & EXCEPTION DESK · RETAINED 60-KG SAMPLE DISPOSITIONS
               </p>
@@ -981,7 +981,7 @@ export default function StewardDesk() {
         {/* TAB 3: PASS-THROUGH MONITOR & VIETNAM COLLECTOR DESK */}
         {activeTab === "passthrough" && (
           <section className="grid gap-6 lg:grid-cols-12">
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                 80+ SPECIALTY FLOOR vs 70–79 MARKET+15% EVALUATOR
               </p>
@@ -998,7 +998,7 @@ export default function StewardDesk() {
                     step="0.25"
                     value={evalCupScore}
                     onChange={(e) => setEvalCupScore(Number(e.target.value))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums"
                   />
                 </label>
                 <label>
@@ -1008,7 +1008,7 @@ export default function StewardDesk() {
                     step="0.05"
                     value={evalMarketBench}
                     onChange={(e) => setEvalMarketBench(Number(e.target.value))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums"
                   />
                 </label>
                 <label>
@@ -1018,7 +1018,7 @@ export default function StewardDesk() {
                     step="0.05"
                     value={evalSalePrice}
                     onChange={(e) => setEvalSalePrice(Number(e.target.value))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums"
                   />
                 </label>
                 <label>
@@ -1028,7 +1028,7 @@ export default function StewardDesk() {
                     step="0.05"
                     value={evalPaidFarmer}
                     onChange={(e) => setEvalPaidFarmer(Number(e.target.value))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums"
                   />
                 </label>
                 <label>
@@ -1037,7 +1037,7 @@ export default function StewardDesk() {
                     type="number"
                     value={evalCollectorPct}
                     onChange={(e) => setEvalCollectorPct(Number(e.target.value))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums"
                   />
                 </label>
                 <label>
@@ -1046,7 +1046,7 @@ export default function StewardDesk() {
                     type="number"
                     value={evalDays}
                     onChange={(e) => setEvalDays(Number(e.target.value))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums"
                   />
                 </label>
               </div>
@@ -1061,7 +1061,7 @@ export default function StewardDesk() {
               </button>
 
               {floorEvalResult && (
-                <div className="mt-4 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[11px]">
+                <div className="mt-4 border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[11px]">
                   <p className="font-semibold text-ink">
                     {floorEvalResult.track} · Required Floor: ${floorEvalResult.requiredFloorPerLbUsd.toFixed(2)}/lb
                   </p>
@@ -1084,14 +1084,14 @@ export default function StewardDesk() {
               )}
             </div>
 
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                 CORRIDOR PASS-THROUGH DOT PLOT & PRE-TẾT COLLECTOR DESK
               </p>
               <div className="mt-3">
                 <PassThroughDotPlot lots={lots} />
               </div>
-              <div className="mt-4 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[10px]">
+              <div className="mt-4 border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[10px]">
                 <p className="font-semibold uppercase tracking-[0.12em] text-ink">
                   KARMIC CIRCLE PILOT GATE 1 (PAID BEFORE TẾT · 06 FEB 2027)
                 </p>
@@ -1108,7 +1108,7 @@ export default function StewardDesk() {
         {activeTab === "offer" && (
           <section className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-12">
-              <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                     SEALED OFFER SHEET · 4-RING DISCLOSURE GRANT MATRIX
@@ -1122,13 +1122,13 @@ export default function StewardDesk() {
                     type="text"
                     value={buyerName}
                     onChange={(e) => setBuyerName(e.target.value)}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-ink"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-ink"
                   />
                 </label>
 
                 <div className="mt-4 space-y-2 border-t border-[var(--hairline)] pt-3 font-mono text-[11px]">
                   {/* Hard Brass-Locked Clause 5 Row */}
-                  <div className="flex items-center justify-between border border-[var(--c-steward)] bg-[var(--parchment-deep)] px-3 py-2">
+                  <div className="flex items-center justify-between border border-[var(--c-steward)] bg-fabric-deep px-3 py-2">
                     <span className="inline-flex items-center gap-2 font-semibold text-ink">
                       <Lock className="h-3.5 w-3.5 text-[var(--c-steward)]" aria-hidden="true" />
                       Ring 1 — Floor Paid Proof & Share Band (Clause 5)
@@ -1180,7 +1180,7 @@ export default function StewardDesk() {
                 </div>
               </div>
 
-              <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
                 <div className="flex items-center justify-between">
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                     SIGNED ZK_ATTEST PROOF PAYLOAD (&lt;5 KB)
@@ -1193,7 +1193,7 @@ export default function StewardDesk() {
                       ✓ Ed25519 Signed ({offerProof.signerKeyId}) · {offerProof.payloadBytes} bytes · SHA-256{" "}
                       {offerProof.payloadHash.slice(0, 18)}…
                     </p>
-                    <pre className="max-h-60 overflow-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 text-[10px] leading-relaxed text-ink">
+                    <pre className="max-h-60 overflow-auto border border-[var(--hairline)] bg-fabric-deep p-3 text-[10px] leading-relaxed text-ink">
                       {JSON.stringify(offerProof.proof, null, 2)}
                     </pre>
                   </div>
@@ -1208,7 +1208,7 @@ export default function StewardDesk() {
 
             {/* Offline EU Audit Bundle + Ring 4 Cryptographic Erasure Tombstone */}
             <div className="grid gap-6 lg:grid-cols-12">
-              <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                   OFFLINE EU AUDIT BUNDLE (MASTERNEX AUDIT-VERIFY PARITY)
                 </p>
@@ -1220,12 +1220,12 @@ export default function StewardDesk() {
                   type="button"
                   disabled={auditBundleBusy}
                   onClick={() => void exportAuditBundle()}
-                  className="mt-3 border border-[var(--ink)] bg-[var(--ink)] px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--parchment)]"
+                  className="mt-3 border border-[var(--ink)] bg-fabric-ink px-4 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--parchment)]"
                 >
                   {auditBundleBusy ? "BUILDING DOSSIER..." : "EXPORT & VERIFY OFFLINE EU AUDIT BUNDLE ↓"}
                 </button>
                 {auditBundleSummary && (
-                  <div className="mt-3 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[10px] text-ink">
+                  <div className="mt-3 border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[10px] text-ink">
                     <p className="text-[var(--status-verified)]">
                       ✓ {auditBundleSummary.schema} · Chain Valid: {String(auditBundleSummary.chainValid)} ·{" "}
                       {auditBundleSummary.totalRecords} record(s)
@@ -1235,7 +1235,7 @@ export default function StewardDesk() {
                 )}
               </div>
 
-              <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                   RING 4 CRYPTOGRAPHIC ERASURE TOMBSTONE (GDPR / DECREE 13 vs EUDR)
                 </p>
@@ -1248,12 +1248,12 @@ export default function StewardDesk() {
                     type="text"
                     value={tombstoneSubject}
                     onChange={(e) => setTombstoneSubject(e.target.value)}
-                    className="border border-[var(--hairline)] bg-transparent px-2.5 py-1.5"
+                    className="border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5"
                   />
                   <select
                     value={tombstoneJurisdiction}
                     onChange={(e) => setTombstoneJurisdiction(e.target.value as typeof tombstoneJurisdiction)}
-                    className="border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-1.5"
+                    className="border border-[var(--hairline)] bg-burlap-card px-2.5 py-1.5"
                   >
                     <option value="VN_DECREE13_LAW91">Vietnam Decree 13 / Law 91</option>
                     <option value="GDPR_ART17">EU GDPR Art. 17</option>
@@ -1268,7 +1268,7 @@ export default function StewardDesk() {
                   SEAL CRYPTOGRAPHIC ERASURE TOMBSTONE →
                 </button>
                 {tombstoneResult && (
-                  <p className="mt-3 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-2.5 font-mono text-[10px] text-ink">
+                  <p className="mt-3 border border-[var(--hairline)] bg-fabric-deep p-2.5 font-mono text-[10px] text-ink">
                     ✓ {tombstoneResult.personalDataStatus} · Tombstone {tombstoneResult.tombstoneLeafHash.slice(0, 16)}… · Floor Paid Preserved:{" "}
                     {String(tombstoneResult.floorPaidProofPreserved)}
                   </p>
@@ -1276,7 +1276,7 @@ export default function StewardDesk() {
               </div>
             </div>
 
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
@@ -1295,7 +1295,7 @@ export default function StewardDesk() {
                   <select
                     value={forecastOrigin}
                     onChange={(e) => setForecastOrigin(e.target.value as typeof forecastOrigin)}
-                    className="border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-1 text-ink"
+                    className="border border-[var(--hairline)] bg-burlap-card px-2.5 py-1 text-ink"
                   >
                     <option value="Vietnam Robusta 80+">Vietnam Robusta 80+ ($3.00 floor)</option>
                     <option value="Vietnam Arabica 80+">Vietnam Arabica 80+ ($3.00 floor)</option>
@@ -1308,7 +1308,7 @@ export default function StewardDesk() {
                     max={500}
                     value={forecastTonnes}
                     onChange={(e) => setForecastTonnes(Math.max(1, Number(e.target.value)))}
-                    className="w-20 border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums text-ink"
+                    className="w-20 border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums text-ink"
                   />
                   <span className="text-[10px] text-slate">tonnes</span>
                 </div>
@@ -1320,7 +1320,7 @@ export default function StewardDesk() {
               )}
             </div>
 
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                 6-ACTOR SHAPLEY MARGIN WATERFALL ($18/LB EQUIVALENT · $0.00/LB UNDISCLOSED)
               </p>
@@ -1336,7 +1336,7 @@ export default function StewardDesk() {
           <section className="space-y-6">
             <div className="grid gap-4 md:grid-cols-3">
               {DOOR06_PLANS.map((plan) => (
-                <div key={plan.code} className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+                <div key={plan.code} className="border border-[var(--hairline)] bg-burlap-card p-5">
                   <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--c-steward)]">
                     BILLING PREVIEW · {DOOR06_BILLING_START}
                   </p>
@@ -1362,7 +1362,7 @@ export default function StewardDesk() {
             </div>
 
             {/* 50,000-Farm Illustrative Corridor Model */}
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                 ILLUSTRATIVE CORRIDOR SCENARIO MODEL (NOT REALIZED CUSTOMER REVENUE)
               </p>
@@ -1374,7 +1374,7 @@ export default function StewardDesk() {
                     step={1000}
                     value={corridorFarms}
                     onChange={(e) => setCorridorFarms(Math.max(100, Number(e.target.value)))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 tabular-nums"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 tabular-nums"
                   />
                 </label>
                 <label className="text-[11px]">
@@ -1384,10 +1384,10 @@ export default function StewardDesk() {
                     step={50}
                     value={corridorContainers}
                     onChange={(e) => setCorridorContainers(Math.max(10, Number(e.target.value)))}
-                    className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 tabular-nums"
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 tabular-nums"
                   />
                 </label>
-                <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3">
+                <div className="border border-[var(--hairline)] bg-fabric-deep p-3">
                   <p className="text-[10px] uppercase text-slate">MODELED YEAR-1 SAVINGS vs $288K DESK</p>
                   <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--c-steward)]">
                     ${totalCorridorSavings.toLocaleString()} ({roiMultiple}×)
@@ -1398,7 +1398,7 @@ export default function StewardDesk() {
 
             {/* Five Promises & Honest System Boundaries */}
             <div className="grid gap-6 lg:grid-cols-2">
-              <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-5">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                   THE 5-CLAUSE IMPORTER COVENANT
                 </p>
@@ -1414,7 +1414,7 @@ export default function StewardDesk() {
                 </dl>
               </div>
 
-              <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 font-mono text-[11px]">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-5 font-mono text-[11px]">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--status-review)]">
                   HONEST SYSTEM BOUNDARIES & EXCLUSIONS
                 </p>
@@ -1443,7 +1443,7 @@ export default function StewardDesk() {
 
             {/* PRINCE Federated Enclave & Tenant-RLS Benchmark (Sprints 8-9) */}
             {corridorBenchmark && (
-              <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
                     PRINCE FEDERATED ENCLAVE · SUPERSET TENANT-RLS CORRIDOR BENCHMARK

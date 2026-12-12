@@ -43,7 +43,7 @@ export default function AppSurface({ folio, section, tier, onTier, children }: A
       <div className={`px-4 pb-24 pt-12 md:pr-12 md:pt-16 ${anon ? "md:pl-12" : "md:pl-[104px]"}`}>
         <div className="mx-auto max-w-[1296px]">
           {anon && (
-            <div data-testid="public-preview" className="mb-10 flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] p-4">
+            <div data-testid="public-preview" className="bg-burlap-card mb-10 flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] p-4">
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate md:text-[11px]">
                 PUBLIC PREVIEW — READ ONLY. SIGN UP FREE TO BUY, COMMIT, POST AND TRACK PROGRESS.
               </p>
@@ -62,17 +62,23 @@ export default function AppSurface({ folio, section, tier, onTier, children }: A
                 key={t}
                 type="button"
                 onClick={() => onTier(t)}
-                className="flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors"
+                className="bg-burlap-card flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors"
                 style={{
                   borderColor: tier === t ? TIER_COLOR[t] : "var(--hairline)",
                   color: tier === t ? TIER_COLOR[t] : "var(--slate)",
-                  backgroundColor: tier === t ? `color-mix(in srgb, ${TIER_COLOR[t]} 8%, transparent)` : "transparent",
+                  backgroundColor: tier === t ? `color-mix(in srgb, ${TIER_COLOR[t]} 8%, var(--parchment))` : undefined,
                 }}
               >
                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: TIER_COLOR[t] }} />
                 {TIER_LABEL[t]}
               </button>
             ))}
+            <Link to="/app/collector" className="bg-burlap-card border border-[var(--hairline)] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--c-farmer)] hover:border-[var(--ink)]">
+              COLLECTOR DESK
+            </Link>
+            <Link to="/app/steward" className="bg-burlap-card border border-[var(--hairline)] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--c-steward)] hover:border-[var(--ink)]">
+              DOOR 06 STEWARD
+            </Link>
             <ViewAsPlanSelect className="border border-[var(--hairline)]" />
           </div>
           )}

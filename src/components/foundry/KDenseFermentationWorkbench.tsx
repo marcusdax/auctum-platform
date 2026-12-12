@@ -251,14 +251,14 @@ export default function KDenseFermentationWorkbench() {
           <button
             type="button"
             onClick={() => setShowThresholdControls((v) => !v)}
-            className="inline-flex items-center gap-1 border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:border-[var(--ink)]"
+            className="inline-flex items-center gap-1 border border-[var(--hairline)] bg-burlap-card px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:border-[var(--ink)]"
           >
             <Sliders size={11} /> {showThresholdControls ? "HIDE THRESHOLDS" : "NATURE.COM THRESHOLDS"}
           </button>
           <button
             type="button"
             onClick={() => void handleToggleKotlin()}
-            className="inline-flex items-center gap-1 border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:border-[var(--ink)]"
+            className="inline-flex items-center gap-1 border border-[var(--hairline)] bg-burlap-card px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:border-[var(--ink)]"
           >
             <Code2 size={12} /> {showKotlin ? "HIDE KOTLIN (.KT)" : "KDenseAnalyticalService.kt"}
           </button>
@@ -266,7 +266,7 @@ export default function KDenseFermentationWorkbench() {
       </div>
 
       {/* Nature.com Scientific Parameter Profile & Thermal Stress Thresholds */}
-      <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)]/65 p-4">
+      <div className="border border-[var(--hairline)] bg-fabric-deep p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Thermometer size={13} className="text-oxblood" />
@@ -289,8 +289,8 @@ export default function KDenseFermentationWorkbench() {
                 onClick={() => setParams(preset)}
                 className={`border px-2.5 py-1 font-mono text-[10px] transition-colors ${
                   active
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--parchment)]"
-                    : "border-[var(--hairline)] bg-[var(--parchment)] text-ink hover:border-[var(--ink)]"
+                    ? "border-[var(--ink)] bg-fabric-ink text-[var(--parchment)]"
+                    : "border-[var(--hairline)] bg-burlap-card text-ink hover:border-[var(--ink)]"
                 }`}
               >
                 {preset.label}
@@ -320,7 +320,7 @@ export default function KDenseFermentationWorkbench() {
                     },
                   })
                 }
-                className="mt-1 w-full border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 font-mono text-xs tabular-nums text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-card px-2 py-1 font-mono text-xs tabular-nums text-ink"
               />
             </label>
             <label className="block">
@@ -342,7 +342,7 @@ export default function KDenseFermentationWorkbench() {
                     },
                   })
                 }
-                className="mt-1 w-full border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 font-mono text-xs tabular-nums text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-card px-2 py-1 font-mono text-xs tabular-nums text-ink"
               />
             </label>
             <label className="block">
@@ -364,7 +364,7 @@ export default function KDenseFermentationWorkbench() {
                     },
                   })
                 }
-                className="mt-1 w-full border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 font-mono text-xs tabular-nums text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-card px-2 py-1 font-mono text-xs tabular-nums text-ink"
               />
             </label>
             <label className="block">
@@ -383,7 +383,7 @@ export default function KDenseFermentationWorkbench() {
                     optimalFermentPhMin: Number(e.target.value) || 4.15,
                   })
                 }
-                className="mt-1 w-full border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 font-mono text-xs tabular-nums text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-card px-2 py-1 font-mono text-xs tabular-nums text-ink"
               />
             </label>
             <label className="block">
@@ -402,7 +402,7 @@ export default function KDenseFermentationWorkbench() {
                     criticalOtaWaterActivity: Number(e.target.value) || 0.62,
                   })
                 }
-                className="mt-1 w-full border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 font-mono text-xs tabular-nums text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-card px-2 py-1 font-mono text-xs tabular-nums text-ink"
               />
             </label>
           </div>
@@ -422,7 +422,7 @@ export default function KDenseFermentationWorkbench() {
               setInput(p.input);
               setSavedNotice(null);
             }}
-            className="border border-[var(--hairline)] bg-[var(--parchment-deep)] px-2.5 py-1 font-mono text-[10px] text-ink hover:border-[var(--oxblood)]"
+            className="border border-[var(--hairline)] bg-fabric-deep px-2.5 py-1 font-mono text-[10px] text-ink hover:border-[var(--oxblood)]"
           >
             {p.label}
           </button>
@@ -432,7 +432,7 @@ export default function KDenseFermentationWorkbench() {
       {/* Main Asymmetric Console: Left Controls, Right Structured Analysis */}
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         {/* Left: Telemetry Inputs */}
-        <div className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment)] p-4">
+        <div className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-4">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
             WET-MILL &amp; PATIO SENSORS
           </p>
@@ -445,7 +445,7 @@ export default function KDenseFermentationWorkbench() {
               <input
                 value={input.lotCode}
                 onChange={(e) => setInput({ ...input, lotCode: e.target.value })}
-                className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 font-mono text-xs text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 font-mono text-xs text-ink"
               />
             </label>
             <label className="block">
@@ -460,7 +460,7 @@ export default function KDenseFermentationWorkbench() {
                     process: e.target.value as FermentationTelemetryInput["process"],
                   })
                 }
-                className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 font-mono text-xs text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 font-mono text-xs text-ink"
               >
                 <option value="washed">Washed</option>
                 <option value="honey">Honey</option>
@@ -510,7 +510,7 @@ export default function KDenseFermentationWorkbench() {
             <button
               type="button"
               onClick={handleSaveToOutbox}
-              className="inline-flex items-center justify-center gap-1.5 border border-[var(--ink)] bg-[var(--ink)] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--parchment)] hover:opacity-90"
+              className="inline-flex items-center justify-center gap-1.5 border border-[var(--ink)] bg-fabric-ink px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--parchment)] hover:opacity-90"
             >
               <Database size={12} /> SAVE TO ROOM SYNC_OUTBOX
             </button>
@@ -531,7 +531,7 @@ export default function KDenseFermentationWorkbench() {
         <div className="space-y-4">
           {/* 4-Column Precision Telemetry Readout Strip */}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-3">
               <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
                 THERMAL STRESS INDEX
               </span>
@@ -552,7 +552,7 @@ export default function KDenseFermentationWorkbench() {
                 CRIT ≥ 1.00 ({params.thermalStress.criticalBeanTempC}°C)
               </span>
             </div>
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-3">
               <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
                 EST. WATER ACTIVITY
               </span>
@@ -573,7 +573,7 @@ export default function KDenseFermentationWorkbench() {
                 SAFE: {params.optimalWaterActivityMin}–{params.optimalWaterActivityMax}
               </span>
             </div>
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-3">
               <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
                 WASH WINDOW ETA
               </span>
@@ -586,7 +586,7 @@ export default function KDenseFermentationWorkbench() {
                 −{report.estimatedPhDropRate.toFixed(3)} pH/h
               </span>
             </div>
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-3">
               <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
                 PROJECTED CUP DELTA
               </span>
@@ -597,8 +597,8 @@ export default function KDenseFermentationWorkbench() {
           </div>
 
           {/* Hypothesis -> Biomarker -> Threshold -> Action Matrix */}
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 py-2">
+          <div className="border border-[var(--hairline)] bg-burlap-card">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-fabric-deep px-4 py-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 <FlaskConical size={12} className="text-oxblood" />
                 HYPOTHESIS → BIOMARKER → THRESHOLD → ACTION ANALYSIS
@@ -668,7 +668,7 @@ export default function KDenseFermentationWorkbench() {
 
           {/* Inline Telemetry SVG Curve & Drying Schedule */}
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-4">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-4">
               <div className="flex items-center justify-between font-mono text-[10px]">
                 <span className="font-semibold uppercase tracking-[0.12em] text-ink">
                   PH &amp; VOC ESTER KINETIC CURVE
@@ -677,7 +677,7 @@ export default function KDenseFermentationWorkbench() {
               </div>
               <svg
                 viewBox="0 0 320 112"
-                className="mt-2 h-28 w-full border border-[var(--hairline)] bg-[var(--parchment-deep)]"
+                className="mt-2 h-28 w-full border border-[var(--hairline)] bg-fabric-deep"
                 role="img"
                 aria-label="Fermentation pH and volatile ester curve"
               >
@@ -704,7 +704,7 @@ export default function KDenseFermentationWorkbench() {
               </svg>
             </div>
 
-            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-4">
+            <div className="border border-[var(--hairline)] bg-burlap-card p-4">
               <div className="flex items-center justify-between font-mono text-[10px]">
                 <span className="font-semibold uppercase tracking-[0.12em] text-ink">
                   RAISED-BED MOISTURE &amp; AW SCHEDULE
@@ -715,7 +715,7 @@ export default function KDenseFermentationWorkbench() {
                 {report.dryingCurve.map((pt) => (
                   <div
                     key={pt.day}
-                    className="border border-[var(--hairline)] bg-[var(--parchment-deep)] px-2 py-1.5"
+                    className="border border-[var(--hairline)] bg-fabric-deep px-2 py-1.5"
                   >
                     <span className="block text-[9px] text-slate">DAY {pt.day}</span>
                     <strong className="text-ink">{pt.moisturePct}%</strong>
@@ -728,7 +728,7 @@ export default function KDenseFermentationWorkbench() {
 
           {/* Live Gemini K-Dense Stream Output */}
           {(kdense.streaming || kdense.text || kdense.error) && (
-            <div className="border border-[var(--oxblood)] bg-[var(--parchment-deep)] p-4">
+            <div className="border border-[var(--oxblood)] bg-fabric-deep p-4">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
                 GEMINI K-DENSE SCIENTIFIC SYNTHESIS{" "}
                 {kdense.streaming
@@ -749,7 +749,7 @@ export default function KDenseFermentationWorkbench() {
 
           {/* Live Kotlin KDenseAnalyticalService.kt Source Inspector (fetched from disk, zero stubs) */}
           {showKotlin && (
-            <div className="border border-[var(--hairline)] bg-[#17231D] p-4 text-[#F1F2EA]">
+            <div className="border border-[var(--hairline)] bg-fabric-ink p-4 text-[var(--parchment)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2">
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em]">
                   android/app/src/main/java/coffee/auctum/app/kdense/KDenseAnalyticalService.kt

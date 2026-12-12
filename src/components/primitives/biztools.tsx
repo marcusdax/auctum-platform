@@ -85,7 +85,7 @@ export function PatternCaption({ toolSlug, className = "" }: { toolSlug: string;
 /* ================================================================== */
 
 const inputCls =
-  "w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-slate focus:outline-none";
+  "w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-slate focus:outline-none";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -429,7 +429,7 @@ export function HarvestLogTool({ accent }: { accent: string }) {
           <FormError msg={error} />
         </div>
         {receipt && (
-          <p className="col-span-2 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+          <p className="col-span-2 border border-[var(--hairline)] bg-fabric-deep px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
             {receipt} ✓
           </p>
         )}
@@ -993,7 +993,7 @@ export function OrderPipelineTool({ accent }: { accent: string }) {
                   const li = listingFor(o);
                   const lastIdx = ORDER_STAGES.indexOf(o.status as (typeof ORDER_STAGES)[number]);
                   return (
-                    <article key={o.id} className="border border-[var(--hairline)] bg-[var(--parchment)] p-2">
+                    <article key={o.id} className="border border-[var(--hairline)] bg-burlap-card p-2">
                       <button type="button" onClick={() => setExpanded((cur) => (cur === o.id ? null : o.id))} className="w-full text-left">
                         <p className="font-mono text-[10px] font-semibold leading-snug text-ink">
                           {li?.title ?? `ORDER ${hash8(o.id)}`}

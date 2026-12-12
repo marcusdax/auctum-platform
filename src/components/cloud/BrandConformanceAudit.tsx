@@ -243,7 +243,7 @@ export default function BrandConformanceAudit() {
             </p>
             <div className="mt-2.5 grid gap-2 sm:grid-cols-5">
               {PERSONA_DOORS.map((d) => (
-                <div key={d.name} className="border border-[var(--hairline)] bg-[var(--parchment)] p-2">
+                <div key={d.name} className="border border-[var(--hairline)] bg-burlap-card p-2">
                   <div className="h-3 w-full" style={{ backgroundColor: d.hex }} />
                   <p className="mt-1.5 font-mono text-[9px] font-semibold text-ink">{d.name}</p>
                   <p className="font-mono text-[9px] text-slate">{d.hex}</p>
@@ -316,7 +316,7 @@ export default function BrandConformanceAudit() {
                   "AUCTUM operates auctum.coffee — verified, from origin. Every custom lot sale prepares EUDR Art. 9 geolocation dossiers, records counterparty acceptance records, and enforces our $3.00/lb USD True Price Floor (2.0% seller-paid fee on settled card trade; farmers $0)."
                 )
               }
-              className="border border-[var(--ink)] px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+              className="border border-[var(--ink)] px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
             >
               LOAD CANONICAL SAMPLE
             </button>
@@ -329,7 +329,7 @@ export default function BrandConformanceAudit() {
             value={sampleCopy}
             onChange={(e) => setSampleCopy(e.target.value)}
             aria-label="Paste AUCTUM copy to audit against Brand Architecture and Disclosure Guardrails"
-            className="w-full border border-[var(--hairline)] bg-[var(--parchment)] p-3 text-xs leading-relaxed text-ink focus:border-[var(--ink)] focus:outline-none"
+            className="w-full border border-[var(--hairline)] bg-burlap-card p-3 text-xs leading-relaxed text-ink focus:border-[var(--ink)] focus:outline-none"
           />
 
           <div className="bg-fabric-deep border border-[var(--hairline)] p-3.5">
@@ -348,7 +348,7 @@ export default function BrandConformanceAudit() {
             ) : (
               <ul className="max-h-36 space-y-2 overflow-y-auto text-xs">
                 {findings.map((f, idx) => (
-                  <li key={idx} className="border border-[var(--hairline)] bg-[var(--parchment)] p-2">
+                  <li key={idx} className="border border-[var(--hairline)] bg-burlap-card p-2">
                     <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
                       <span
                         className="inline-flex items-center gap-1 font-semibold"

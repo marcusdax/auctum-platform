@@ -123,14 +123,14 @@ const STARTERS: Record<PersonaTier | "guest", string[]> = {
   farmer: [
     "Lô Robusta của tôi đang lên men 48 giờ — làm sao để đạt 84 điểm?",
     "What does the True Price Floor mean for my next sale?",
+    "Generate an 80/20 collector pass-through receipt for my station lot",
     "Walk me through EUDR geo-mapping for my plots",
-    "Open my Harvest Log and explain the ODK form",
   ],
   roaster: [
     "Design a fermentation protocol for a lactic Gesha with white peach and jasmine",
     "Build a hedging plan for 20 t of Vietnamese Robusta for Q1",
+    "Verify Door 06 Steward TRACES-NT DDS & Ring 2 zk_attest proof cards",
     "Set up an order cycle for my group buy, split evenly across members",
-    "Name and position a double-anaerobic natural as a signature lot",
   ],
   shop: [
     "Set up a win-back automation for regulars who lapse 30 days",
@@ -152,7 +152,7 @@ const STARTERS: Record<PersonaTier | "guest", string[]> = {
   ],
   guest: [
     "What is AUCTUM and who is it for?",
-    "How do AUCTUM's trust badges and transparency log work?",
+    "How do Door 06 The Steward & Collector Desk work?",
     "What do roasters get on Roaster Pro?",
     "Explain Vietnam's Robusta market in 2026",
   ],
@@ -372,7 +372,7 @@ export default function Copartner() {
                 <p className="text-[13px] text-slate">Ask anything from soil to shelf, or have me set something up in AUCTUM — I'll show each change for your OK first. I answer in your language.</p>
                 <div className="grid gap-2">
                   {STARTERS[persona].map((s) => (
-                    <button key={s} type="button" onClick={() => cp.send(s, ctx)} className="border border-[var(--hairline)] px-3 py-2 text-left text-[13px] text-ink hover:border-current" style={{ color: "var(--ink)" }}>
+                    <button key={s} type="button" onClick={() => cp.send(s, ctx)} className="bg-burlap-card border border-[var(--hairline)] px-3 py-2 text-left text-[13px] text-ink hover:border-current" style={{ color: "var(--ink)" }}>
                       {s}
                     </button>
                   ))}
@@ -386,7 +386,7 @@ export default function Copartner() {
                 if (!t) return null;
                 return (
                   <div key={mi} className="my-3 flex justify-end">
-                    <p className="max-w-[85%] whitespace-pre-wrap border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 text-[14px] text-ink">{t}</p>
+                    <p className="bg-fabric-deep max-w-[85%] whitespace-pre-wrap border border-[var(--hairline)] px-3 py-2 text-[14px] text-ink">{t}</p>
                   </div>
                 );
               }
@@ -453,7 +453,7 @@ export default function Copartner() {
                 maxLength={20000}
                 placeholder="Ask the Copartner, or tell it what to set up…"
                 aria-label="Message the Copartner"
-                className="w-full resize-none border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14px] text-ink focus:outline-none"
+                className="bg-burlap-input w-full resize-none border border-[var(--hairline)] px-3 py-2 text-[14px] text-ink focus:outline-none"
               />
               <div className="mt-2 flex items-center justify-between gap-2">
                 <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">

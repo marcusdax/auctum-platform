@@ -2,7 +2,7 @@
  * Shared furniture for the OSS-pattern modules: tab strips that extend a
  * locked registry tool without adding slugs, the LIVE/LOCAL store label,
  * compact tables, buttons and a multi-series line chart. Archival-ledger
- * rules: mono for data, hairlines, 2px corners, tier colour as accent only.
+ * rules: mono for data, hairlines, 2px corners, tier color as accent only.
  */
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -73,8 +73,8 @@ export function Btn({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-40"
-      style={solid ? { borderColor: accent, background: accent, color: "var(--parchment)" } : { borderColor: accent, color: accent }}
+      className={`${solid ? "bg-fabric-ink" : "bg-burlap-card"} border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-40`}
+      style={solid ? { borderColor: accent, backgroundColor: accent, color: "var(--parchment)" } : { borderColor: accent, color: accent }}
     >
       {children}
     </button>
@@ -101,12 +101,12 @@ export function Err({ msg }: { msg: string | null }) {
 
 export function Table({ head, rows, empty = "NO ROWS YET." }: { head: string[]; rows: ReactNode[][]; empty?: string }) {
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Table: ${head.join(", ")}`}>
+    <div className="bg-burlap-card overflow-x-auto border border-[var(--hairline)] px-2" tabIndex={0} role="region" aria-label={`Table: ${head.join(", ")}`}>
       <table className="w-full min-w-[520px] border-collapse">
         <thead>
-          <tr className="border-y border-[var(--hairline)]">
+          <tr className="bg-fabric-deep border-b border-[var(--hairline)]">
             {head.map((h) => (
-              <th key={h} className="py-1.5 pr-3 text-left font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate last:pr-0">
+              <th key={h} className="px-2 py-2 text-left font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate">
                 {h}
               </th>
             ))}
@@ -114,9 +114,9 @@ export function Table({ head, rows, empty = "NO ROWS YET." }: { head: string[]; 
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-b border-[var(--hairline)] align-top">
+            <tr key={i} className="border-b border-[var(--hairline)] align-top last:border-b-0">
               {r.map((c, k) => (
-                <td key={k} className="py-2 pr-3 font-mono text-[11px] text-ink last:pr-0">
+                <td key={k} className="px-2 py-2 font-mono text-[11px] text-ink">
                   {c}
                 </td>
               ))}
@@ -124,7 +124,7 @@ export function Table({ head, rows, empty = "NO ROWS YET." }: { head: string[]; 
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={head.length} className="py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+              <td colSpan={head.length} className="px-2 py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
                 {empty}
               </td>
             </tr>
@@ -136,7 +136,7 @@ export function Table({ head, rows, empty = "NO ROWS YET." }: { head: string[]; 
 }
 
 const inputCls =
-  "w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-slate focus:outline-none focus:border-[var(--ink)]";
+  "bg-burlap-input w-full border border-[var(--hairline)] px-2.5 py-1.5 font-mono text-xs text-ink placeholder:text-slate focus:outline-none focus:border-[var(--ink)]";
 
 // every field gets an accessible name: an explicit aria-label, else its placeholder or title
 const named = (p: { "aria-label"?: string; placeholder?: string; title?: string; name?: string }) => p["aria-label"] ?? p.placeholder ?? p.title ?? p.name;

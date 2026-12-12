@@ -237,12 +237,12 @@ export default function NdviAlertCenter() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-2 border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-1.5 font-mono text-[10px] text-ink">
+          <label className="inline-flex items-center gap-2 border border-[var(--hairline)] bg-burlap-card px-2.5 py-1.5 font-mono text-[10px] text-ink">
             <span>DROP THRESHOLD:</span>
             <select
               value={threshold}
               onChange={(e) => setThreshold(Number(e.target.value))}
-              className="bg-transparent font-semibold text-oxblood focus:outline-none"
+              className="bg-burlap-input px-1.5 py-0.5 font-semibold text-oxblood focus:outline-none"
             >
               <option value={0.05}>−0.05 (High Sensitivity)</option>
               <option value={0.08}>−0.08 (Standard)</option>
@@ -258,7 +258,7 @@ export default function NdviAlertCenter() {
             className={`inline-flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] ${
               fcmEnabled
                 ? "border-[#1F5B3C] bg-[#1F5B3C]/10 text-[#1F5B3C]"
-                : "border-[var(--ink)] bg-[var(--ink)] text-[var(--parchment)]"
+                : "border-[var(--ink)] bg-fabric-ink text-[var(--parchment)]"
             }`}
           >
             {fcmEnabled ? <BellRing size={12} /> : <Bell size={12} />}
@@ -272,7 +272,7 @@ export default function NdviAlertCenter() {
       {error && <p className="font-mono text-[11px] text-oxblood">{error}</p>}
 
       {!firebaseUser && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-fabric-deep px-4 py-3 text-xs">
           <span className="text-slate">
             Sign in with Google to bind your device FCM push token to your personal Cloud SQL &amp; Firestore farm plots. You can still run live Sentinel-2 evaluations below.
           </span>
@@ -289,7 +289,7 @@ export default function NdviAlertCenter() {
       {/* Main Split: Left Registered Plots Telemetry, Right Triggered Alert Ledger */}
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
         {/* Registered Plots */}
-        <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+        <div className="border border-[var(--hairline)] bg-burlap-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-3">
             <div>
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
@@ -314,7 +314,7 @@ export default function NdviAlertCenter() {
                 type="button"
                 disabled={scanning}
                 onClick={handleSimulateRustDrop}
-                className="inline-flex items-center gap-1 border border-[var(--ink)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)] disabled:opacity-45"
+                className="inline-flex items-center gap-1 border border-[var(--ink)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)] disabled:opacity-45"
               >
                 <ShieldAlert size={10} /> SIMULATE DROP (−0.17)
               </button>
@@ -330,7 +330,7 @@ export default function NdviAlertCenter() {
               const statusLabel = isCritical ? "✖ CRITICAL DROP" : isWarning ? "▲ WATCH" : "● NOMINAL";
 
               return (
-                <div key={p.plotCode} className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3.5">
+                <div key={p.plotCode} className="border border-[var(--hairline)] bg-fabric-deep p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood">
@@ -394,7 +394,7 @@ export default function NdviAlertCenter() {
         </div>
 
         {/* Persisted NDVI Alerts & Agronomy Triage */}
-        <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-5">
+        <div className="border border-[var(--hairline)] bg-fabric-deep p-5">
           <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-3">
             <h3 className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
               <AlertTriangle size={12} className="text-oxblood" />
@@ -420,7 +420,7 @@ export default function NdviAlertCenter() {
                 return (
                   <li
                     key={`${a.id}-${a.plotCode}`}
-                    className="border border-[var(--hairline)] bg-[var(--parchment)] p-3.5 text-xs"
+                    className="border border-[var(--hairline)] bg-burlap-card p-3.5 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
                       <span
@@ -450,7 +450,7 @@ export default function NdviAlertCenter() {
                         <button
                           type="button"
                           onClick={() => void handleAcknowledge(a.id)}
-                          className="border border-[var(--ink)] px-2 py-0.5 uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+                          className="border border-[var(--ink)] px-2 py-0.5 uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
                         >
                           ACKNOWLEDGE
                         </button>
