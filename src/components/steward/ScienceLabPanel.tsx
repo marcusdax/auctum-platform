@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
   ComposedChart,
+  Legend,
   Line,
   ReferenceLine,
   ResponsiveContainer,
@@ -12,6 +15,7 @@ import {
 import {
   authenticateNirSample,
   disambiguateCanopySeries,
+  evaluateDualSidedGreenGrade,
   evaluateShelfLifeAndOta,
   simulateDifferentialExposure,
   validateIso6346ContainerId,
@@ -20,6 +24,20 @@ import {
   type DeclaredSpecies,
   type PackagingBarrier,
 } from "../../../packages/domain/src/index.ts";
+
+interface SealedScienceReceipt {
+  id: string;
+  lotId: string | null;
+  plotId: string | null;
+  engine: string;
+  formulaVersion: string;
+  verdict: string;
+  reasonCode: string;
+  advisoryOnly: boolean;
+  payloadSha256: string;
+  evaluatedBy: string;
+  evaluatedAt: string;
+}
 
 const AXIS_STYLE = { fontSize: 10, fontFamily: "IBM Plex Mono, monospace", fill: "#536056" };
 const GRID_COLOR = "rgba(23, 35, 29, 0.12)";
@@ -149,6 +167,190 @@ export default function ScienceLabPanel() {
   );
 
   const isoCheck = useMemo(() => validateIso6346ContainerId(isoInput), [isoInput]);
+
+  // 5. Dual-Sided Green Grade Camera 2.0 (Side A + Flip Side B) state
+  const [sideACat1, setSideACat1] = useState(0);
+  const [sideACat2, setSideACat2] = useState(2);
+  const [sideACbb, setSideACbb] = useState(2);
+  const [sideAPartialBlack, setSideAPartialBlack] = useState(1);
+  const [sideBCat1, setSideBCat1] = useState(0);
+  const [sideBCat2, setSideBCat2] = useState(3);
+  const [sideBCbb, setSideBCbb] = useState(6);
+  const [sideBPartialBlack, setSideBPartialBlack] = useState(3);
+  const [qGraderHandEq, setQGraderHandEq] = useState<string>("5.2");
+
+  const dualGrade = useMemo(() => {
+    const parsedHand = qGraderHandEq.trim() === "" ? null : Number(qGraderHandEq);
+    return evaluateDualSidedGreenGrade({
+      sampleCode: "VN-DL-2601-350G",
+      sampleWeightGrams: 350,
+      sideA: {
+        cat1Full: sideACat1,
+        cat2Full: sideACat2,
+        cbbInsectBeans: sideACbb,
+        partialBlackBeans: sideAPartialBlack,
+        brokenBeans: 1,
+      },
+      sideB: {
+        cat1Full: sideBCat1,
+        cat2Full: sideBCat2,
+        cbbInsectBeans: sideBCbb,
+        partialBlackBeans: sideBPartialBlack,
+        brokenBeans: 2,
+      },
+      qGraderConfirmedEq: parsedHand !== null && Number.isFinite(parsedHand) ? parsedHand : null,
+      moisturePct,
+      waterActivity,
+    });
+  }, [
+    sideACat1,
+    sideACat2,
+    sideACbb,
+    sideAPartialBlack,
+    sideBCat1,
+    sideBCat2,
+    sideBCbb,
+    sideBPartialBlack,
+    qGraderHandEq,
+    moisturePct,
+    waterActivity,
+  ]);
+
+  const dualComparisonData = useMemo(
+    () => [
+      {
+        metric: "Cat 1 Full Eq",
+        singleSide: dualGrade.singleSideCat1Eq,
+        dualSided: dualGrade.dualSidedCat1Eq,
+      },
+      {
+        metric: "Cat 2 Secondary Eq",
+        singleSide: dualGrade.singleSideCat2Eq,
+        dualSided: dualGrade.dualSidedCat2Eq,
+      },
+      {
+        metric: "Total Defect Eq",
+        singleSide: Number((dualGrade.singleSideCat1Eq + dualGrade.singleSideCat2Eq).toFixed(2)),
+        dualSided: dualGrade.totalDefectEquivalents,
+      },
+    ],
+    [dualGrade]
+  );
+
+  // 6. Insert-only Sealed Science Evaluation Ledger (/v1/science/evaluations)
+  const [sealBusy, setSealBusy] = useState<string | null>(null);
+  const [sealMessage, setSealMessage] = useState<string | null>(null);
+  const [sealedReceipts, setSealedReceipts] = useState<SealedScienceReceipt[]>([]);
+
+  const loadEvaluations = useCallback(async () => {
+    try {
+      const res = await fetch("/v1/science/evaluations");
+      if (!res.ok) return;
+      const json = (await res.json()) as { evaluations?: SealedScienceReceipt[] };
+      if (Array.isArray(json.evaluations)) {
+        setSealedReceipts(json.evaluations.slice(0, 8));
+      }
+    } catch {
+      /* offline or static preview fallback */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadEvaluations();
+  }, [loadEvaluations]);
+
+  const sealScienceEvaluation = async (
+    kind: "shelf_life" | "nir" | "canopy" | "dual_grade"
+  ) => {
+    setSealBusy(kind);
+    setSealMessage(null);
+    try {
+      const endpoint =
+        kind === "shelf_life"
+          ? "/v1/science/shelf-life"
+          : kind === "nir"
+          ? "/v1/science/nir-authenticate"
+          : kind === "canopy"
+          ? "/v1/eo/disambiguate"
+          : "/v1/green-grade/dual-sided";
+
+      const payload =
+        kind === "shelf_life"
+          ? {
+              lotId: "VN-DL-2601",
+              moisturePct,
+              waterActivity,
+              storageTempC,
+              packaging,
+              process,
+              initialCupScore: 86.5,
+            }
+          : kind === "nir"
+          ? {
+              lotId: "VN-DL-2601",
+              declaredSpecies,
+              declaredProcess,
+              declaredOrigin: "Đắk Lắk Highlands, VN",
+              caffeinePct,
+              sucrosePct,
+              cga5CqaPct: 5.42,
+              trigonellinePct: 1.05,
+              caffeoyltyrosineScore,
+              ohPeak1925Abs: waterActivity,
+            }
+          : kind === "canopy"
+          ? {
+              plotId: canopyPreset.plotId,
+              region: canopyPreset.region,
+              observations: canopyPreset.observations,
+              hasFieldAuditPhotos: canopyPreset.hasFieldAuditPhotos,
+            }
+          : {
+              lotId: "VN-DL-2601",
+              sampleCode: "VN-DL-2601-350G",
+              sampleWeightGrams: 350,
+              sideA: {
+                cat1Full: sideACat1,
+                cat2Full: sideACat2,
+                cbbInsectBeans: sideACbb,
+                partialBlackBeans: sideAPartialBlack,
+                brokenBeans: 1,
+              },
+              sideB: {
+                cat1Full: sideBCat1,
+                cat2Full: sideBCat2,
+                cbbInsectBeans: sideBCbb,
+                partialBlackBeans: sideBPartialBlack,
+                brokenBeans: 2,
+              },
+              qGraderConfirmedEq:
+                qGraderHandEq.trim() !== "" && Number.isFinite(Number(qGraderHandEq))
+                  ? Number(qGraderHandEq)
+                  : null,
+              moisturePct,
+              waterActivity,
+            };
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-actor-uid": "steward-science-lab" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as { evaluationReceipt?: SealedScienceReceipt; detail?: string };
+      if (!res.ok || !json.evaluationReceipt) {
+        setSealMessage(json.detail || "Could not seal science evaluation to ledger.");
+        return;
+      }
+      setSealedReceipts((prev) => [json.evaluationReceipt!, ...prev].slice(0, 8));
+      setSealMessage(
+        `Sealed ${json.evaluationReceipt.engine} [${json.evaluationReceipt.verdict}] · SHA-256 ${json.evaluationReceipt.payloadSha256.slice(0, 16)}…`
+      );
+    } catch {
+      setSealMessage("Desk API unreachable — evaluation remains live locally.");
+    } finally {
+      setSealBusy(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -610,6 +812,329 @@ export default function ScienceLabPanel() {
               className="w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 font-mono text-xs uppercase text-ink"
             />
             <p className="text-slate">{isoCheck.reason} — <strong>{isoCheck.remedy}</strong></p>
+          </div>
+        </section>
+      </div>
+
+      {/* Row 3: Dual-Sided Green Grade Camera 2.0 & Sealed Science Audit Ledger */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section className="border border-[var(--hairline)] bg-burlap-card p-5 space-y-4 lg:col-span-7">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
+                DUAL-SIDED GREEN GRADE 2.0 · MDPI AGRICULTURE 2026 · RF-DETR NANO INT8
+              </p>
+              <h2 className="mt-1 font-display text-xl text-ink">Two-Pass Tray Inspection (Side A + Flip Side B)</h2>
+            </div>
+            <span
+              className={`border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase ${
+                dualGrade.gradeBand === "OFF_GRADE_HOLD"
+                  ? "border-[var(--status-alert)] text-[var(--status-alert)]"
+                  : !dualGrade.calibration.withinLoa95
+                  ? "border-[var(--status-review)] text-[var(--status-review)]"
+                  : "border-[var(--status-verified)] text-[var(--status-verified)]"
+              }`}
+            >
+              {dualGrade.gradeBand} · ADVISORY ONLY
+            </span>
+          </div>
+
+          <div className="grid gap-3 border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[11px] sm:grid-cols-2">
+            <fieldset className="space-y-2 border border-[var(--hairline)] p-2.5">
+              <legend className="px-1 text-[10px] font-semibold uppercase text-[var(--c-steward)]">
+                PASS 1 · SIDE A (350G TRAY)
+              </legend>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>CAT 1 FULL</span>
+                  <strong className="tabular-nums">{sideACat1}</strong>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={6}
+                  step={1}
+                  value={sideACat1}
+                  onChange={(e) => setSideACat1(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>CAT 2 SECONDARY</span>
+                  <strong className="tabular-nums">{sideACat2}</strong>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={18}
+                  step={1}
+                  value={sideACat2}
+                  onChange={(e) => setSideACat2(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>CBB INSECT BEANS</span>
+                  <strong className="tabular-nums">{sideACbb}</strong>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={15}
+                  step={1}
+                  value={sideACbb}
+                  onChange={(e) => setSideACbb(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>PARTIAL BLACK</span>
+                  <strong className="tabular-nums">{sideAPartialBlack}</strong>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={12}
+                  step={1}
+                  value={sideAPartialBlack}
+                  onChange={(e) => setSideAPartialBlack(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+            </fieldset>
+
+            <fieldset className="space-y-2 border border-[var(--hairline)] p-2.5">
+              <legend className="px-1 text-[10px] font-semibold uppercase text-[var(--c-steward)]">
+                PASS 2 · FLIP SIDE B (UNDERSIDE)
+              </legend>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>CAT 1 FULL</span>
+                  <strong className="tabular-nums">{sideBCat1}</strong>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={6}
+                  step={1}
+                  value={sideBCat1}
+                  onChange={(e) => setSideBCat1(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>CAT 2 SECONDARY</span>
+                  <strong className="tabular-nums">{sideBCat2}</strong>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={18}
+                  step={1}
+                  value={sideBCat2}
+                  onChange={(e) => setSideBCat2(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>CBB INSECT BEANS</span>
+                  <strong className="tabular-nums">{sideBCbb}</strong>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={15}
+                  step={1}
+                  value={sideBCbb}
+                  onChange={(e) => setSideBCbb(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+              <label className="block space-y-1">
+                <div className="flex justify-between">
+                  <span>PARTIAL BLACK</span>
+                  <strong className="tabular-nums">{sideBPartialBlack}</strong>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={12}
+                  step={1}
+                  value={sideBPartialBlack}
+                  onChange={(e) => setSideBPartialBlack(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+            </fieldset>
+
+            <label className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
+              <span>OPTIONAL Q-GRADER HAND COUNT (EQ / 350G FOR BLAND-ALTMAN)</span>
+              <input
+                type="number"
+                step="0.1"
+                min={0}
+                value={qGraderHandEq}
+                onChange={(e) => setQGraderHandEq(e.target.value)}
+                aria-label="Q-Grader Hand Defect Equivalents"
+                className="w-28 border border-[var(--hairline)] bg-burlap-input px-2 py-1 font-mono text-xs tabular-nums text-ink"
+              />
+            </label>
+          </div>
+
+          <div className="h-52 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={dualComparisonData} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+                <CartesianGrid stroke={GRID_COLOR} strokeDasharray="3 3" />
+                <XAxis dataKey="metric" tick={AXIS_STYLE} />
+                <YAxis tick={AXIS_STYLE} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#F1F2EA",
+                    borderColor: "rgba(23,35,29,0.25)",
+                    fontFamily: "IBM Plex Mono, monospace",
+                    fontSize: 11,
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: 10, fontFamily: "IBM Plex Mono, monospace" }} />
+                <Bar dataKey="singleSide" name="Single-Side (Side A)" fill="#536056" />
+                <Bar dataKey="dualSided" name="Dual-Sided (A + Flip B)" fill="#1a6666" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 font-mono text-[11px]">
+            <div className="border border-[var(--hairline)] bg-fabric-deep p-2.5">
+              <div className="text-[10px] text-slate">FLIP RECOVERED</div>
+              <div className="mt-0.5 text-sm font-semibold tabular-nums text-[var(--c-steward)]">
+                +{dualGrade.hiddenDefectsRecoveredByFlip} eq
+              </div>
+            </div>
+            <div className="border border-[var(--hairline)] bg-fabric-deep p-2.5">
+              <div className="text-[10px] text-slate">COHEN&apos;S κ</div>
+              <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
+                {dualGrade.calibration.estimatedCohensKappa}
+              </div>
+            </div>
+            <div className="border border-[var(--hairline)] bg-fabric-deep p-2.5">
+              <div className="text-[10px] text-slate">BLAND-ALTMAN Δ</div>
+              <div
+                className={`mt-0.5 text-sm font-semibold tabular-nums ${
+                  dualGrade.calibration.withinLoa95 ? "text-[var(--status-verified)]" : "text-[var(--status-alert)]"
+                }`}
+              >
+                {dualGrade.calibration.blandAltmanDeltaEq !== null
+                  ? `${dualGrade.calibration.blandAltmanDeltaEq > 0 ? "+" : ""}${dualGrade.calibration.blandAltmanDeltaEq} eq`
+                  : "UNSEALED"}
+              </div>
+            </div>
+          </div>
+
+          <div className="border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[11px] space-y-1">
+            <div className="font-semibold text-ink">
+              {dualGrade.reasonCode}: {dualGrade.reason}
+            </div>
+            <div className="text-slate">
+              <strong>Remedy:</strong> {dualGrade.remedy}
+            </div>
+          </div>
+        </section>
+
+        {/* Insert-Only Sealed Science Evaluation Audit Ledger */}
+        <section className="border border-[var(--hairline)] bg-burlap-card p-5 space-y-4 lg:col-span-5">
+          <div>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
+              INSERT-ONLY AUDIT LEDGER · ZERO POLYMORPHIC FKS · RLS TENANT ISOLATED
+            </p>
+            <h2 className="mt-1 font-display text-xl text-ink">Seal Science Evaluation Receipts</h2>
+            <p className="mt-1 text-xs text-slate">
+              Persist any active workbench calculation as a SHA-256 tamper-evident row in{" "}
+              <code className="font-mono text-[11px] text-ink">science_evaluation</code> and the tenant audit hash chain.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
+            <button
+              type="button"
+              disabled={sealBusy !== null}
+              onClick={() => void sealScienceEvaluation("shelf_life")}
+              className="min-h-[40px] border border-[var(--hairline)] bg-fabric-deep px-3 py-2 text-left uppercase hover:border-[var(--c-steward)] disabled:opacity-50"
+            >
+              {sealBusy === "shelf_life" ? "SEALING…" : "SEAL SHELFLIFE GAB"}
+            </button>
+            <button
+              type="button"
+              disabled={sealBusy !== null}
+              onClick={() => void sealScienceEvaluation("nir")}
+              className="min-h-[40px] border border-[var(--hairline)] bg-fabric-deep px-3 py-2 text-left uppercase hover:border-[var(--c-steward)] disabled:opacity-50"
+            >
+              {sealBusy === "nir" ? "SEALING…" : "SEAL SPECLAB FT-NIR"}
+            </button>
+            <button
+              type="button"
+              disabled={sealBusy !== null}
+              onClick={() => void sealScienceEvaluation("canopy")}
+              className="min-h-[40px] border border-[var(--hairline)] bg-fabric-deep px-3 py-2 text-left uppercase hover:border-[var(--c-steward)] disabled:opacity-50"
+            >
+              {sealBusy === "canopy" ? "SEALING…" : "SEAL CANOPY SAR"}
+            </button>
+            <button
+              type="button"
+              disabled={sealBusy !== null}
+              onClick={() => void sealScienceEvaluation("dual_grade")}
+              className="min-h-[40px] border border-[var(--c-steward)] bg-[var(--c-steward)] px-3 py-2 text-left uppercase text-[var(--parchment)] disabled:opacity-50"
+            >
+              {sealBusy === "dual_grade" ? "SEALING…" : "SEAL DUAL-SIDED GRADE"}
+            </button>
+          </div>
+
+          {sealMessage && (
+            <p className="border border-[var(--status-verified)] bg-fabric-deep px-3 py-2 font-mono text-[11px] text-ink">
+              {sealMessage}
+            </p>
+          )}
+
+          <div className="auctum-table-wrap border border-[var(--hairline)] bg-fabric-deep">
+            <table className="auctum-responsive-table w-full text-left font-mono text-[11px]">
+              <thead className="border-b border-[var(--hairline)] text-[10px] uppercase text-slate">
+                <tr>
+                  <th className="px-2.5 py-2">Engine</th>
+                  <th className="px-2.5 py-2">Subject</th>
+                  <th className="px-2.5 py-2">Verdict</th>
+                  <th className="px-2.5 py-2">SHA-256</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--hairline)]">
+                {sealedReceipts.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-2.5 py-4 text-center text-slate">
+                      No science evaluations sealed in this session yet. Click a seal action above to record one.
+                    </td>
+                  </tr>
+                ) : (
+                  sealedReceipts.map((r) => (
+                    <tr key={r.id}>
+                      <td data-label="Engine" className="px-2.5 py-2 font-semibold text-ink">
+                        {r.engine}
+                      </td>
+                      <td data-label="Subject" className="px-2.5 py-2 text-slate">
+                        {r.lotId ?? r.plotId ?? "—"}
+                      </td>
+                      <td data-label="Verdict" className="px-2.5 py-2 text-ink">
+                        {r.verdict}
+                      </td>
+                      <td data-label="SHA-256" className="px-2.5 py-2 tabular-nums text-[var(--c-steward)]">
+                        {r.payloadSha256.slice(0, 12)}…
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </section>
       </div>

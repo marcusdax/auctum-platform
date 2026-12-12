@@ -28,6 +28,13 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
   }
 
   handleReset = () => {
+    const isDynamicImportError = /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
+      this.state.message
+    );
+    if (isDynamicImportError) {
+      window.location.reload();
+      return;
+    }
     this.setState({ hasError: false, message: "" });
   };
 
