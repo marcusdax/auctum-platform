@@ -176,7 +176,7 @@ function PriceBenchmarkTool() {
                       ${r.price_per_lb.toFixed(2)}/LB
                     </span>
                   </div>
-                  <div className="relative mt-1 h-4 w-full bg-[var(--parchment-deep)]">
+                  <div className="relative mt-1 h-4 w-full bg-fabric-deep">
                     <div
                       className="absolute inset-y-0 w-0.5 bg-[var(--oxblood)]"
                       style={{ left: pct(FLOOR) }}
@@ -230,7 +230,7 @@ function PriceBenchmarkTool() {
         REFRESH SNAPSHOT →
       </button>
       {stamp && (
-        <p className="mt-2 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+        <p className="mt-2 border border-[var(--hairline)] bg-fabric-deep px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
           SNAPSHOT RE-STAMPED — {stamp.slice(0, 16).replace("T", " ")} UTC ✓
         </p>
       )}
@@ -413,7 +413,7 @@ function IncomeGuaranteeTool() {
           </span>
           <span className="text-oxblood">FLOOR $3.00/LB</span>
         </div>
-        <div className="relative mt-2 h-4 w-full bg-[var(--parchment-deep)]">
+        <div className="relative mt-2 h-4 w-full bg-fabric-deep">
           <div
             className="absolute inset-y-0 left-0 transition-all duration-700"
             style={{ width: `${barPct}%`, backgroundColor: GREEN, transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}
@@ -513,7 +513,7 @@ function IncomeGuaranteeTool() {
         </button>
         <FormError msg={error} />
         {receipt && (
-          <p className="border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+          <p className="border border-[var(--hairline)] bg-fabric-deep px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
             {receipt} ✓
           </p>
         )}
@@ -720,7 +720,7 @@ function CropHealthTool() {
             {phase === "analyzing" ? "ANALYZING LEAF…" : "PHOTOGRAPH A LEAF →"}
           </button>
           <label
-            className="flex min-h-[64px] cursor-pointer items-center justify-center border border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-ink hover:border-[var(--ink)]"
+            className="flex min-h-[64px] cursor-pointer items-center justify-center border border-[var(--hairline)] bg-fabric-deep px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-ink hover:border-[var(--ink)]"
           >
             <span>UPLOAD LEAF PHOTO</span>
             <input
@@ -745,7 +745,7 @@ function CropHealthTool() {
             {thumbs[o.id] ? (
               <img src={thumbs[o.id]} alt="" className="h-14 w-14 shrink-0 border border-[var(--hairline)] object-cover" />
             ) : (
-              <div className="h-14 w-14 shrink-0 border border-[var(--hairline)] bg-[var(--parchment-deep)]" />
+              <div className="h-14 w-14 shrink-0 border border-[var(--hairline)] bg-fabric-deep" />
             )}
             <div className="min-w-0 flex-1">
               {o.status === "pending" && <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">ANALYZING…</p>}
@@ -852,17 +852,26 @@ function FieldIntelligenceTool() {
     };
   }, [plot]);
 
+  const [ndviStoredDays, setNdviStoredDays] = useState<number | null>(null);
   // the last stored satellite reading, if any — free; a fresh check is the farmer's own action (runNdviCheck)
   useEffect(() => {
     setNdviErr(null);
     if (!plot) {
       setNdvi(null);
+      setNdviStoredDays(null);
       return;
     }
     let cancelled = false;
     (async () => {
       const cached = await fetchNdviCached(plot.id);
-      if (!cancelled) setNdvi(cached);
+      if (!cancelled) {
+        setNdvi(cached);
+        setNdviStoredDays(
+          cached?.created_at
+            ? Math.floor((Date.now() - new Date(cached.created_at).getTime()) / 86_400_000)
+            : null
+        );
+      }
     })();
     return () => {
       cancelled = true;
@@ -874,15 +883,17 @@ function FieldIntelligenceTool() {
     setNdviChecking(true);
     setNdviErr(null);
     const { reading, error } = await runNdviCheck(plot.id);
-    if (reading) setNdvi(reading);
+    if (reading) {
+      setNdvi(reading);
+      setNdviStoredDays(
+        reading.created_at
+          ? Math.floor((Date.now() - new Date(reading.created_at).getTime()) / 86_400_000)
+          : 0
+      );
+    }
     if (error) setNdviErr(error);
     setNdviChecking(false);
   };
-
-  // freshness of the stored satellite reading, derived from its genuine timestamps
-  const ndviStoredDays = ndvi?.created_at
-    ? Math.floor((Date.now() - new Date(ndvi.created_at).getTime()) / 86_400_000)
-    : null;
 
   if (!plots.length) {
     return (
@@ -1202,7 +1213,7 @@ function FarmManagementTool() {
             {readinessPct}%
           </p>
         </div>
-        <div className="mt-2 h-2 w-full bg-[var(--parchment-deep)]">
+        <div className="mt-2 h-2 w-full bg-fabric-deep">
           <div className="h-full transition-all duration-700" style={{ width: `${readinessPct}%`, backgroundColor: GREEN }} />
         </div>
         <ul className="mt-3 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
@@ -1522,7 +1533,7 @@ function ExportReadinessTool() {
           {pct}%
         </p>
       </div>
-      <div className="mt-2 h-2 w-full bg-[var(--parchment-deep)]">
+      <div className="mt-2 h-2 w-full bg-fabric-deep">
         <div className="h-full transition-all duration-700" style={{ width: `${pct}%`, backgroundColor: GREEN }} />
       </div>
 
@@ -1637,7 +1648,7 @@ function LearnCatalogTool() {
                 const minutes = m.lessons.reduce((n, l) => n + l.estMinutes, 0);
                 return (
                   <li key={m.id}>
-                    <Link to={`/app/learn?module=${m.code}`} className="flex items-center gap-3 py-2 hover:bg-[var(--parchment-deep)]">
+                    <Link to={`/app/learn?module=${m.code}`} className="flex items-center gap-3 py-2 hover:bg-fabric-deep">
                       <span className="w-8 shrink-0 font-mono text-[10px] text-slate">{m.code}</span>
                       <span className="min-w-0 flex-1 truncate text-sm text-ink">{m.title}</span>
                       <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
@@ -1653,7 +1664,7 @@ function LearnCatalogTool() {
         );
       })}
       {note && (
-        <p className="mt-3 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">{note}</p>
+        <p className="mt-3 border border-[var(--hairline)] bg-fabric-deep px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">{note}</p>
       )}
       <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
         GROW MORE, SELL HIGHER, LEARN FREE · NO CREDENTIAL EVER GATES A FLOOR PAYMENT

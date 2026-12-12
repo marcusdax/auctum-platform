@@ -18,6 +18,7 @@ import {
 import type { DeskTool, PersonaTier } from "@/components/primitives/data";
 import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
+import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 import {
   HarvestLogTool,
   PlotMapTool,
@@ -521,6 +522,11 @@ export default function Biz() {
                 BIZ — {TIER_LABEL[tier]} DESK
               </p>
               <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+                <FieldPairingDrawer
+                  deskPersona={tier === "farmer" ? "farmer" : "roaster"}
+                  triggerLabel="PAIR FIELD HANDSET"
+                  triggerClassName="inline-flex items-center gap-1.5 border border-[var(--status-verified)] px-2.5 py-1 text-ink hover:bg-[var(--parchment-deep)]"
+                />
                 <Link
                   to="/app/steward"
                   className="border border-[var(--c-steward)] px-2.5 py-1 text-[var(--c-steward)] hover:bg-[var(--parchment-deep)]"
@@ -599,7 +605,7 @@ export default function Biz() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="FILTER TOOLS — /"
-                className="w-56 border border-[var(--hairline)] bg-transparent px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink placeholder:text-slate focus:outline-none"
+                className="w-56 border border-[var(--hairline)] bg-burlap-input px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink placeholder:text-slate focus:outline-none"
                 style={{ caretColor: TIER_COLOR[tier] }}
               />
             </div>
@@ -680,7 +686,7 @@ export default function Biz() {
       >
         {readOnlyTool && (
           <div>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-[var(--hairline)] bg-fabric-deep px-3 py-2">
               <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
                 INHERITED FROM {TIER_LABEL[readOnlyTool.ownerTier]} LAYER · READ-ONLY PROVENANCE AUDIT
               </p>

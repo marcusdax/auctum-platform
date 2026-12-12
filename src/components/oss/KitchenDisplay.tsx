@@ -63,7 +63,7 @@ export function KitchenDisplay() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
         {columns.map((col) => (
-          <section key={col.key} className="rounded-sm border border-[var(--hairline)] bg-[var(--parchment)] p-3 shadow-sm">
+          <section key={col.key} className="rounded-sm border border-[var(--hairline)] bg-fabric-parchment p-3 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: col.color }}>
                 {col.label}
@@ -76,7 +76,7 @@ export function KitchenDisplay() {
               {tickets
                 .filter((t) => t.kds_status === col.key)
                 .map((t) => (
-                  <li key={t.id} className="rounded-sm border border-[var(--hairline)] bg-white p-2.5">
+                  <li key={t.id} className="rounded-sm border border-[var(--hairline)] bg-burlap-card p-2.5">
                     <p className="font-mono text-sm font-semibold text-ink">R{t.receipt_no}</p>
                     <ul className="mt-1 space-y-0.5 font-mono text-[11px] text-slate">
                       {t.lines.map((l, i) => (

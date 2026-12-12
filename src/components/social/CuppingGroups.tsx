@@ -54,10 +54,11 @@ function AddPerson({ g, accent, onDone }: { g: CuppingGroup; accent: string; onD
   const [hits, setHits] = useState<MemberCard[]>([]);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    if (q.trim().length < 2) return setHits([]);
+    if (q.trim().length < 2) return;
     const t = setTimeout(() => searchMembers(q).then(setHits).catch(() => setHits([])), 200);
     return () => clearTimeout(t);
   }, [q]);
+  const visibleHits = q.trim().length < 2 ? [] : hits;
   const add = async (m: MemberCard, role: "cupper" | "observer") => {
     setErr(null);
     try { await cuppingAdd(g.id, m.id!, role); setQ(""); onDone(); } catch (e) { setErr((e as Error).message); }
@@ -66,7 +67,7 @@ function AddPerson({ g, accent, onDone }: { g: CuppingGroup; accent: string; onD
     <div className="mt-2">
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add a cupper or observer by name…" className="w-full border-b border-[var(--hairline)] bg-transparent py-1 text-[14px] text-ink outline-none" />
       <ul className="mt-1 space-y-1">
-        {hits.map((m) => (
+        {visibleHits.map((m) => (
           <li key={m.id} className="flex items-center gap-2 text-sm text-ink">
             <Avatar who={m} size={22} /> <span className="flex-1">{m.name}</span>
             <Btn accent={accent} onClick={() => void add(m, "cupper")}>CUPPER</Btn>
@@ -84,7 +85,11 @@ export function CuppingCard({ group, accent, onChange }: { group: CuppingGroup; 
   const [g, setG] = useState(group);
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => setG(group), [group]);
+  const [prevGroup, setPrevGroup] = useState(group);
+  if (prevGroup !== group) {
+    setPrevGroup(group);
+    setG(group);
+  }
   const reload = async () => {
     const d = await cuppingDetail(g.id).catch(() => null);
     if (d) setG(d);
@@ -185,11 +190,14 @@ export function NewCuppingGroup({ accent, presetLot = null, startOpen = false, o
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { if (user) void isCertifiedCupper(user.id).then(setCertified).catch(() => setCertified(false)); }, [user]);
   // deep links (?cup=<lot id>) open the form pre-tagged with that lot
-  useEffect(() => {
-    if (!presetLot) return;
-    setOpen(true);
-    setF((x) => ({ ...x, lot: presetLot }));
-  }, [presetLot]);
+  const [prevPresetLot, setPrevPresetLot] = useState(presetLot);
+  if (prevPresetLot !== presetLot) {
+    setPrevPresetLot(presetLot);
+    if (presetLot) {
+      setOpen(true);
+      setF((x) => ({ ...x, lot: presetLot }));
+    }
+  }
   useEffect(() => {
     if (!open) return;
     void (async () => {
@@ -206,7 +214,7 @@ export function NewCuppingGroup({ accent, presetLot = null, startOpen = false, o
         if (preset) setF((x) => ({ ...x, lot: presetLot, name: x.name || `${preset.name} panel` }));
       }
     })();
-  }, [open, presetLot]);  
+  }, [open, presetLot]);
   useEffect(() => {
     if (!open) return;
     const t = setTimeout(() => roasterSearch(roasterQ).then(setRoasters).catch(() => setRoasters([])), 200);

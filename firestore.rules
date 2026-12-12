@@ -2,12 +2,21 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
     function isAuthenticated() {
       return request.auth != null;
     }
 
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && request.auth.token.email_verified == true;
     }
 
     function isAdmin() {
@@ -24,8 +33,17 @@ service cloud.firestore {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
+    function isValidSha256(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidDecimalMoney(val) {
+      return val is string && val.size() >= 6 && val.size() <= 19 && val.matches('^\\d+\\.\\d{4}$');
+    }
+
     function isValidUserProfile(data, userId) {
-      return data.keys().hasOnly(['uid', 'email', 'displayName', 'personaTier', 'currency', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'personaTier', 'currency', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'personaTier', 'currency', 'createdAt', 'updatedAt'])
         && data.uid == userId
         && isValidString(data.email, 3, 255)
         && isValidString(data.displayName, 1, 160)
@@ -36,7 +54,8 @@ service cloud.firestore {
     }
 
     function isValidOutboxMutation(data, userId, mutationId) {
-      return data.keys().hasOnly(['id', 'uid', 'entityType', 'lotCode', 'summary', 'payloadJson', 'status', 'createdAt'])
+      return data.keys().hasAll(['id', 'uid', 'entityType', 'lotCode', 'summary', 'payloadJson', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'entityType', 'lotCode', 'summary', 'payloadJson', 'status', 'createdAt'])
         && data.id == mutationId
         && data.uid == userId
         && data.entityType in ['harvest_log', 'farm_plot', 'custody_event', 'cupping_note', 'fermentation_run']
@@ -48,7 +67,8 @@ service cloud.firestore {
     }
 
     function isValidAuditLog(data, userId, logId) {
-      return data.keys().hasOnly(['id', 'uid', 'toolSlug', 'actionType', 'localHash', 'verifiedHash', 'status', 'summary', 'reconciledAt'])
+      return data.keys().hasAll(['id', 'uid', 'toolSlug', 'actionType', 'localHash', 'verifiedHash', 'status', 'summary', 'reconciledAt'])
+        && data.keys().hasOnly(['id', 'uid', 'toolSlug', 'actionType', 'localHash', 'verifiedHash', 'status', 'summary', 'reconciledAt'])
         && data.id == logId
         && data.uid == userId
         && isValidString(data.toolSlug, 1, 64)
@@ -61,7 +81,8 @@ service cloud.firestore {
     }
 
     function isValidNdviAlert(data, userId, alertId) {
-      return data.keys().hasOnly(['id', 'uid', 'plotCode', 'farmName', 'baselineNdvi', 'currentNdvi', 'ndviDelta', 'severity', 'diagnosis', 'acknowledged', 'createdAt'])
+      return data.keys().hasAll(['id', 'uid', 'plotCode', 'farmName', 'baselineNdvi', 'currentNdvi', 'ndviDelta', 'severity', 'diagnosis', 'acknowledged', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'plotCode', 'farmName', 'baselineNdvi', 'currentNdvi', 'ndviDelta', 'severity', 'diagnosis', 'acknowledged', 'createdAt'])
         && data.id == alertId
         && data.uid == userId
         && isValidString(data.plotCode, 1, 64)
@@ -76,7 +97,8 @@ service cloud.firestore {
     }
 
     function isValidCustodyEntry(data, userId, entryId) {
-      return data.keys().hasOnly(['id', 'uid', 'lotCode', 'domain', 'eventType', 'severityTier', 'corridor', 'notes', 'leafHash', 'createdAt'])
+      return data.keys().hasAll(['id', 'uid', 'lotCode', 'domain', 'eventType', 'severityTier', 'corridor', 'notes', 'leafHash', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'lotCode', 'domain', 'eventType', 'severityTier', 'corridor', 'notes', 'leafHash', 'createdAt'])
         && data.id == entryId
         && data.uid == userId
         && isValidString(data.lotCode, 1, 64)
@@ -89,8 +111,58 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidIntake(data, userId, intakeId) {
+      return data.keys().hasAll(['id', 'uid', 'lotId', 'netGrams', 'grade', 'packetRoot', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'lotId', 'netGrams', 'grade', 'packetRoot', 'createdAt'])
+        && data.id == intakeId
+        && data.uid == userId
+        && isValidString(data.lotId, 1, 64)
+        && data.netGrams is int && data.netGrams > 0 && data.netGrams <= 100000000
+        && isValidString(data.grade, 1, 64)
+        && isValidSha256(data.packetRoot)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOriginAudit(data, userId, auditId) {
+      return data.keys().hasAll(['id', 'uid', 'lotId', 'outcome', 'packetRoot', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'lotId', 'outcome', 'packetRoot', 'createdAt'])
+        && data.id == auditId
+        && data.uid == userId
+        && isValidString(data.lotId, 1, 64)
+        && data.outcome in ['pass', 'conditional', 'fail']
+        && isValidSha256(data.packetRoot)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPaymentAttestation(data, userId, paymentId) {
+      return data.keys().hasAll(['id', 'uid', 'lotId', 'farmerCode', 'paidUsd', 'floorUsd', 'packetRoot', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'lotId', 'farmerCode', 'paidUsd', 'floorUsd', 'packetRoot', 'createdAt'])
+        && data.id == paymentId
+        && data.uid == userId
+        && isValidString(data.lotId, 1, 64)
+        && isValidString(data.farmerCode, 1, 64)
+        && isValidDecimalMoney(data.paidUsd)
+        && isValidDecimalMoney(data.floorUsd)
+        && isValidSha256(data.packetRoot)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidContainerSeal(data, userId, containerId) {
+      return data.keys().hasAll(['id', 'uid', 'iso6346', 'scaleGrams', 'status', 'sealRoot', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'iso6346', 'scaleGrams', 'status', 'sealRoot', 'createdAt', 'updatedAt'])
+        && data.id == containerId
+        && data.uid == userId
+        && data.iso6346 is string && data.iso6346.size() == 11
+        && data.scaleGrams is int && data.scaleGrams > 0 && data.scaleGrams <= 50000000
+        && data.status in ['open', 'sealed', 'submitted']
+        && isValidSha256(data.sealRoot)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidSharedLot(data, lotId) {
-      return data.keys().hasOnly(['lotCode', 'ownerUid', 'originRegion', 'farmName', 'cultivar', 'pricePerLbUsd', 'eudrCleared', 'leafHash', 'createdAt'])
+      return data.keys().hasAll(['lotCode', 'ownerUid', 'originRegion', 'farmName', 'cultivar', 'pricePerLbUsd', 'eudrCleared', 'leafHash', 'createdAt'])
+        && data.keys().hasOnly(['lotCode', 'ownerUid', 'originRegion', 'farmName', 'cultivar', 'pricePerLbUsd', 'eudrCleared', 'leafHash', 'createdAt'])
         && data.lotCode == lotId
         && isValidString(data.ownerUid, 1, 128)
         && isValidString(data.originRegion, 2, 160)
@@ -99,6 +171,52 @@ service cloud.firestore {
         && data.pricePerLbUsd is number && data.pricePerLbUsd >= 3.0 && data.pricePerLbUsd <= 500.0
         && data.eudrCleared is bool
         && isValidString(data.leafHash, 16, 128)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustodyException(data, userId, exceptionId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'lotId', 'supplierCode', 'tier', 'code', 'status',
+          'detectedByActorId', 'escrowDeltaUsd', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'lotId', 'supplierCode', 'tier', 'code', 'status',
+          'detectedByActorId', 'reviewedByActorId', 'blindSampleRef',
+          'escrowDeltaUsd', 'reason', 'remedy', 'createdAt', 'updatedAt'
+        ])
+        && data.id == exceptionId
+        && data.uid == userId
+        && isValidString(data.lotId, 1, 64)
+        && isValidString(data.supplierCode, 1, 64)
+        && data.tier is int && data.tier >= 1 && data.tier <= 3
+        && isValidString(data.code, 2, 64)
+        && data.status in [
+          'OPEN', 'BLIND_PANEL_REQUIRED', 'QUARANTINE_HOLD',
+          'DISPOSED_RELEASED', 'DISPOSED_SORT_CLEAN', 'DISPOSED_DISCOUNT_ESCROW', 'DISPOSED_REJECT_RETURN'
+        ]
+        && isValidString(data.detectedByActorId, 1, 128)
+        && isValidDecimalMoney(data.escrowDeltaUsd)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRetainedSample(data, userId, sampleId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'lotId', 'sealCode', 'panelBlindCode',
+          'sampleWeightG', 'storageTempC', 'relativeHumidityPct', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'lotId', 'sealCode', 'panelBlindCode',
+          'sampleWeightG', 'storageTempC', 'relativeHumidityPct', 'createdAt'
+        ])
+        && data.id == sampleId
+        && data.uid == userId
+        && isValidString(data.lotId, 1, 64)
+        && isValidString(data.sealCode, 3, 64)
+        && data.panelBlindCode is string && data.panelBlindCode.matches('^BLIND-[A-Za-z0-9-]+$')
+        && data.sampleWeightG is int && data.sampleWeightG > 0 && data.sampleWeightG <= 100000
+        && data.storageTempC is number && data.storageTempC >= -20.0 && data.storageTempC <= 35.0
+        && data.relativeHumidityPct is number && data.relativeHumidityPct >= 10.0 && data.relativeHumidityPct <= 95.0
         && data.createdAt is timestamp;
     }
 
@@ -122,7 +240,7 @@ service cloud.firestore {
 
       match /outbox/{mutationId} {
         allow get: if isValidId(userId) && isValidId(mutationId) && isOwner(userId);
-        allow list: if isValidId(userId) && isOwner(userId) && request.query.limit <= 100;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid && request.query.limit <= 100;
         allow create: if isValidId(userId)
           && isValidId(mutationId)
           && isOwner(userId)
@@ -133,6 +251,7 @@ service cloud.firestore {
           && isOwner(userId)
           && isValidOutboxMutation(request.resource.data, userId, mutationId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && resource.data.status != 'synced'
           && request.resource.data.id == resource.data.id
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.createdAt == resource.data.createdAt;
@@ -141,7 +260,7 @@ service cloud.firestore {
 
       match /auditLogs/{logId} {
         allow get: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
-        allow list: if isValidId(userId) && isOwner(userId) && request.query.limit <= 100;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid && request.query.limit <= 100;
         allow create: if isValidId(userId)
           && isValidId(logId)
           && isOwner(userId)
@@ -152,7 +271,7 @@ service cloud.firestore {
 
       match /ndviAlerts/{alertId} {
         allow get: if isValidId(userId) && isValidId(alertId) && (isOwner(userId) || isAdmin());
-        allow list: if isValidId(userId) && isOwner(userId) && request.query.limit <= 100;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid && request.query.limit <= 100;
         allow create: if isValidId(userId)
           && isValidId(alertId)
           && isOwner(userId)
@@ -163,6 +282,7 @@ service cloud.firestore {
           && isOwner(userId)
           && isValidNdviAlert(request.resource.data, userId, alertId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acknowledged'])
+          && resource.data.acknowledged == false
           && request.resource.data.id == resource.data.id
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.createdAt == resource.data.createdAt;
@@ -171,7 +291,7 @@ service cloud.firestore {
 
       match /custody/{entryId} {
         allow get: if isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
-        allow list: if isValidId(userId) && isOwner(userId) && request.query.limit <= 100;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid && request.query.limit <= 100;
         allow create: if isValidId(userId)
           && isValidId(entryId)
           && isOwner(userId)
@@ -179,18 +299,123 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update, delete: if false;
       }
+
+      match /intakes/{intakeId} {
+        allow get: if isValidId(userId) && isValidId(intakeId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid && request.query.limit <= 100;
+        allow create: if isValidId(userId)
+          && isValidId(intakeId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidIntake(request.resource.data, userId, intakeId)
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /audits/{auditId} {
+        allow get: if isValidId(userId) && isValidId(auditId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid && request.query.limit <= 100;
+        allow create: if isValidId(userId)
+          && isValidId(auditId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidOriginAudit(request.resource.data, userId, auditId)
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isValidId(userId) && isValidId(paymentId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid && request.query.limit <= 100;
+        allow create: if isValidId(userId)
+          && isValidId(paymentId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidPaymentAttestation(request.resource.data, userId, paymentId)
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /containers/{containerId} {
+        allow get: if isValidId(userId) && isValidId(containerId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid && request.query.limit <= 100;
+        allow create: if isValidId(userId)
+          && isValidId(containerId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidContainerSeal(request.resource.data, userId, containerId)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(containerId)
+          && isValidContainerSeal(request.resource.data, userId, containerId)
+          && (
+            isAdmin() || (
+              isVerifiedOwner(userId)
+              && resource.data.status != 'submitted'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'sealRoot', 'scaleGrams', 'updatedAt'])
+            )
+          )
+          && request.resource.data.id == resource.data.id
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+
+      match /exceptions/{exceptionId} {
+        allow get: if isValidId(userId) && isValidId(exceptionId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid && request.query.limit <= 100;
+        allow create: if isValidId(userId)
+          && isValidId(exceptionId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidCustodyException(request.resource.data, userId, exceptionId)
+          && request.resource.data.status in ['OPEN', 'BLIND_PANEL_REQUIRED', 'QUARANTINE_HOLD']
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(exceptionId)
+          && isVerifiedOwner(userId)
+          && isValidCustodyException(request.resource.data, userId, exceptionId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'reviewedByActorId', 'blindSampleRef', 'escrowDeltaUsd', 'reason', 'remedy', 'updatedAt'
+          ])
+          && request.resource.data.reviewedByActorId is string
+          && request.resource.data.reviewedByActorId != resource.data.detectedByActorId
+          && request.resource.data.id == resource.data.id
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.detectedByActorId == resource.data.detectedByActorId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+
+      match /retainedSamples/{sampleId} {
+        allow get: if isValidId(userId) && isValidId(sampleId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.uid == request.auth.uid && request.query.limit <= 100;
+        allow create: if isValidId(userId)
+          && isValidId(sampleId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidRetainedSample(request.resource.data, userId, sampleId)
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
     }
 
     match /sharedLots/{lotId} {
       allow get: if isValidId(lotId);
-      allow list: if request.query.limit <= 50;
+      allow list: if resource.data.eudrCleared is bool && request.query.limit <= 50;
       allow create: if isValidId(lotId)
         && isAuthenticated()
+        && request.auth.token.email_verified == true
         && isValidSharedLot(request.resource.data, lotId)
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.createdAt == request.time;
       allow update: if isValidId(lotId)
         && isAuthenticated()
+        && request.auth.token.email_verified == true
         && resource.data.ownerUid == request.auth.uid
         && isValidSharedLot(request.resource.data, lotId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['originRegion', 'farmName', 'cultivar', 'pricePerLbUsd', 'eudrCleared', 'leafHash'])
@@ -198,10 +423,6 @@ service cloud.firestore {
         && request.resource.data.lotCode == resource.data.lotCode
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if false;
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
     }
   }
 }

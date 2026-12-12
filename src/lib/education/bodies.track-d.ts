@@ -51,7 +51,7 @@ What is in your control? More than the folklore says. Clean cherry selection, co
 
 When your score arrives, read it with the tier table beside it, and read the decimal. Then compare it with your own sense of the lot — you know your coffee. If the gap ever feels wrong, the dispute path in lesson D7 exists, and it includes an independent re-grade. The score is a measurement, and measurements can be challenged with better measurements.
 
-You do not need to memorise the scorecard to use it. Read it as a description of your own work: aroma and flavor carry what happened on the drying bed; uniformity and clean cup carry how the picking and sorting went; sweetness carries ripeness. When a score disappoints you, the attribute lines tell you where the loss entered — that is why you may always ask for the attribute sheet and not only the total. A single number can judge you; the ten lines can teach you, and teaching is what they are for.
+You do not need to memorize the scorecard to use it. Read it as a description of your own work: aroma and flavor carry what happened on the drying bed; uniformity and clean cup carry how the picking and sorting went; sweetness carries ripeness. When a score disappoints you, the attribute lines tell you where the loss entered — that is why you may always ask for the attribute sheet and not only the total. A single number can judge you; the ten lines can teach you, and teaching is what they are for.
   `,
   'Score bands to share percentages, with worked arithmetic': `
 This lesson does the arithmetic of the tier table slowly, with worked numbers, so that when your lot sells you can check the settlement yourself. No formulas to memorise — just the habit of checking.

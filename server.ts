@@ -36,6 +36,12 @@ import {
   validatePlotPolygonTopology,
 } from "./server/sovereignShield.ts";
 import { getTortelliniCncAdapterStatus } from "./server/integrations/tortelliniCnc.ts";
+import { createDeskApiRouter } from "./services/desk-api/src/index.ts";
+import { prepareRelayPrompt } from "./services/relay/src/index.ts";
+import {
+  computeCanephoraRtdEconomics,
+  GLOBAL_HUB_COMPLIANCE_MATRIX,
+} from "./packages/domain/src/index.ts";
 import { optionalAuth, requireAuth, type AuthedRequest } from "./src/middleware/auth.ts";
 import { getOrCreateUser } from "./src/db/users.ts";
 import { adminMessaging } from "./src/lib/firebase-admin.ts";
@@ -121,6 +127,9 @@ async function startServer() {
       timestamp: new Date().toISOString(),
     });
   });
+
+  // --- Shared Evidence Chain, Ingest & Door 06 /v1 REST API ---
+  app.use("/v1", createDeskApiRouter());
 
   // --- Scientific Corpus Catalog ---
   app.get("/api/science/corpus", (_req, res) => {
@@ -1530,6 +1539,75 @@ async function startServer() {
     }
   });
 
+  // --- 8b. Sovereign-Shielded Audio Analysis (Relay Parity) ---
+  app.post("/api/audio/analyze", optionalAuth, async (req: AuthedRequest, res) => {
+    try {
+      const body = (req.body ?? {}) as {
+        transcriptText?: string;
+        base64Data?: string;
+        mimeType?: string;
+        lotCode?: string;
+        consentGranted?: boolean;
+      };
+      if (!body.consentGranted) {
+        res.status(422).json({
+          code: "CONSENT_REQUIRED",
+          reason: "Collector audio analysis requires explicit farmer consent before relay processing.",
+          remedy: "Set consentGranted: true after recording verbal or tap consent on field handset.",
+        });
+        return;
+      }
+      let sourceText = String(body.transcriptText || "").trim();
+      if (!sourceText && body.base64Data && body.mimeType) {
+        const ai = getGeminiClient();
+        const trRes = await ai.models.generateContent({
+          model: GEMINI_MODELS.TRANSCRIBE,
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { inlineData: { mimeType: body.mimeType, data: body.base64Data } },
+                { text: "Transcribe this field coffee audio note faithfully without adding commentary." },
+              ],
+            },
+          ],
+        });
+        sourceText = (trRes.text || "").trim();
+      }
+      if (!sourceText) {
+        res.status(400).json({ error: "Provide transcriptText or audio base64Data + mimeType." });
+        return;
+      }
+      const relay = prepareRelayPrompt(sourceText, { preserveRoughPriceBand: true });
+      if (!relay.allowed) {
+        res.status(422).json({
+          code: "RELAY_PII_BLOCKED",
+          reason: relay.blockReason,
+          remedy: relay.remedy,
+        });
+        return;
+      }
+      void recordFlightRecorderEvent({
+        toolSlug: "audio-analyze-relay",
+        modelId: body.base64Data ? GEMINI_MODELS.TRANSCRIBE : "sovereign-shield-relay-v1",
+        lotCode: body.lotCode || "VOICE-CHECK",
+        promptText: relay.sanitizedPrompt,
+        responseText: `digest:${relay.promptSha256}`,
+        scalarMeta: { redactedCount: relay.redactedCount },
+      });
+      res.json({
+        allowed: true,
+        sanitizedTranscript: relay.sanitizedPrompt,
+        transcriptSha256: relay.promptSha256,
+        redactedCount: relay.redactedCount,
+        rawAudioRetained: false,
+      });
+    } catch (error) {
+      console.error("[/api/audio/analyze]", error);
+      res.status(500).json({ error: "Audio analysis failed." });
+    }
+  });
+
   // --- 9. Door 06 "The Steward" & Cross-Stack Trust Endpoints ---
   app.post("/api/ai/logistics-ocr", optionalAuth, async (req: AuthedRequest, res) => {
     try {
@@ -1614,6 +1692,147 @@ async function startServer() {
     } catch (error) {
       console.error("[/api/ai/logistics-ocr]", error);
       res.status(500).json({ error: error instanceof Error ? error.message : "Logistics OCR reconciliation failed." });
+    }
+  });
+
+  app.post("/api/ai/omni-advisor", optionalAuth, async (req: AuthedRequest, res) => {
+    try {
+      const body = (req.body ?? {}) as {
+        pillar?: string;
+        lotCode?: string;
+        process?: string;
+        tankPh?: number;
+        brix?: number;
+        corridorId?: string;
+        greenUsdPerLb?: string | number;
+        cupScore?: number;
+        roastLossPct?: number;
+        extractionYieldPct?: number;
+        brewStrengthTdsPct?: number;
+        canVolumeMl?: number;
+        packagingAndRetortUsd?: string | number;
+        wholesaleCanPriceUsd?: string | number;
+        question?: string;
+      };
+
+      const lotCode = String(body.lotCode || "VN-DL-2701").trim();
+      const pillar = String(body.pillar || "hubs").trim();
+      const proc = String(body.process || "anaerobic").trim();
+      const tankPh = Number(body.tankPh ?? 3.95);
+      const brix = Number(body.brix ?? 18);
+      const cupScore = Number(body.cupScore ?? 82);
+      const format4 = (val: string | number | undefined, fallback: string): string => {
+        const n = Number(val ?? fallback);
+        return Number.isFinite(n) ? Math.max(0, n).toFixed(4) : fallback;
+      };
+
+      const rawPrompt = [
+        `Pillar=${pillar}`,
+        `Lot=${lotCode}`,
+        `Process=${proc}`,
+        `TankPH=${tankPh.toFixed(2)}`,
+        `Brix=${brix}`,
+        `Corridor=${String(body.corridorId || "VN-EU-DE")}`,
+        body.question ? `Query=${body.question}` : "",
+      ]
+        .filter(Boolean)
+        .join(" | ");
+
+      const relay = prepareRelayPrompt(rawPrompt, { preserveRoughPriceBand: true });
+      if (!relay.allowed) {
+        res.status(422).json({
+          code: "RELAY_PII_BLOCKED",
+          reason: relay.blockReason,
+          remedy: relay.remedy,
+        });
+        return;
+      }
+
+      const deterministicEconomics = computeCanephoraRtdEconomics({
+        greenUsdPerLb: format4(body.greenUsdPerLb, "3.2500"),
+        cupScore,
+        roastLossPct: Number(body.roastLossPct ?? 14.5),
+        extractionYieldPct: Number(body.extractionYieldPct ?? 21.0),
+        brewStrengthTdsPct: Number(body.brewStrengthTdsPct ?? 1.45),
+        canVolumeMl: Number(body.canVolumeMl ?? 250),
+        packagingAndRetortUsd: format4(body.packagingAndRetortUsd, "0.4800"),
+        wholesaleCanPriceUsd: format4(body.wholesaleCanPriceUsd, "2.3500"),
+      });
+
+      const corridor =
+        GLOBAL_HUB_COMPLIANCE_MATRIX.find((c) => c.corridorId === body.corridorId) ??
+        GLOBAL_HUB_COMPLIANCE_MATRIX[0];
+
+      const deterministicFallback = [
+        `Corridor ${corridor.corridorId} (${corridor.originHub} -> ${corridor.importHub}): ${corridor.legalComplianceRule}`,
+        `Required dossier: ${corridor.mandatoryDocuments.join("; ")}.`,
+        `Fermentation & Flavor IP Safeguard (${proc}, pH ${tankPh.toFixed(2)}, ${brix} deg Brix): Keep raw starter ratios and HS-GC-MS chromatograms in Ring 3 trade-secret vaults under signed NDAs while publishing SHA-256 batch digests and filing trademark protection in Nice Classes 30, 32, and 43.`,
+        `CANEPHORA RTD Economics: ${deterministicEconomics.beansGramsPerCan}g roasted bean dosage/can (${deterministicEconomics.totalUnitCogsUsd} USD COGS, ${deterministicEconomics.grossMarginPct}% gross margin; $3.0000/lb 80+ floor compliant = ${String(deterministicEconomics.floorCompliant)}).`,
+      ].join(" ");
+
+      let advisory = deterministicFallback;
+      let modelUsed = "deterministic-omni-advisor-v1";
+
+      if (process.env.GEMINI_API_KEY?.trim()) {
+        try {
+          const ai = getGeminiClient();
+          const geminiRes = await ai.models.generateContent({
+            model: GEMINI_MODELS.CHAT_HYDROGEN,
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  {
+                    text: [
+                      "You are AUCTUM's Coffee Industry Omni-Expert Advisor (strictly documented legal compliance, American English, no exclamation marks).",
+                      `Sanitized context: ${relay.sanitizedPrompt}`,
+                      `Corridor: ${corridor.corridorId} (${corridor.regulatoryFramework}). Rule: ${corridor.legalComplianceRule}.`,
+                      `Deterministic RTD Economics: ${JSON.stringify(deterministicEconomics)}`,
+                      "Deliver a crisp 3-sentence operational brief covering (1) Fermentation/Flavor IP protection, (2) CANEPHORA Fine Robusta RTD margin & $3.00/lb floor hygiene, and (3) mandatory legal corridor filings.",
+                    ].join("\n"),
+                  },
+                ],
+              },
+            ],
+            config: {
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            },
+          });
+          const candidate = geminiRes.text?.trim();
+          if (candidate) {
+            advisory = candidate;
+            modelUsed = GEMINI_MODELS.CHAT_HYDROGEN;
+          }
+        } catch {
+          // Deterministic fallback keeps preview resilient offline or without active quota
+        }
+      }
+
+      void recordFlightRecorderEvent({
+        toolSlug: "omni-expert-advisor",
+        modelId: modelUsed,
+        lotCode,
+        promptText: relay.sanitizedPrompt,
+        responseText: advisory,
+        scalarMeta: {
+          corridorId: corridor.corridorId,
+          redactedCount: relay.redactedCount,
+          beansGramsPerCan: deterministicEconomics.beansGramsPerCan,
+          grossMarginPct: deterministicEconomics.grossMarginPct,
+        },
+      });
+
+      res.json({
+        advisory,
+        deterministicEconomics,
+        corridor,
+        promptSha256: relay.promptSha256,
+        redactedCount: relay.redactedCount,
+        modelUsed,
+      });
+    } catch (error) {
+      console.error("[/api/ai/omni-advisor]", error);
+      res.status(500).json({ error: error instanceof Error ? error.message : "Omni advisor failed." });
     }
   });
 

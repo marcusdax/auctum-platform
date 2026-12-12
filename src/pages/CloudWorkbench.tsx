@@ -9,6 +9,7 @@ import {
   FileText,
   FlaskConical,
   GitBranch,
+  GraduationCap,
   Image as ImageIcon,
   MessageSquare,
   Mic,
@@ -24,11 +25,13 @@ import NdviAlertCenter from "@/components/cloud/NdviAlertCenter";
 import ToolAuditWorkbench from "@/components/cloud/ToolAuditWorkbench";
 import KDenseFermentationWorkbench from "@/components/foundry/KDenseFermentationWorkbench";
 import ScientificToolsPanel from "@/components/cloud/ScientificToolsPanel";
+import OmniExpertStudio from "@/components/cloud/OmniExpertStudio";
 import { useAuth } from "@/lib/auth";
 import { enqueueOutboxMutation } from "@/lib/syncOutbox";
 
 type WorkbenchTab =
   | "chat"
+  | "curriculum"
   | "fermentation"
   | "masternex"
   | "brand"
@@ -44,6 +47,7 @@ type WorkbenchTab =
 
 const VALID_TABS = new Set<WorkbenchTab>([
   "chat",
+  "curriculum",
   "fermentation",
   "masternex",
   "brand",
@@ -556,6 +560,7 @@ export default function CloudWorkbench() {
 
   const TABS: { id: WorkbenchTab; label: string; icon: typeof MessageSquare }[] = [
     { id: "chat", label: "SCIENTIFIC COPARTNER", icon: MessageSquare },
+    { id: "curriculum", label: "OMNI-EXPERT LAB", icon: GraduationCap },
     { id: "fermentation", label: "K-DENSE FERMENTATION LAB", icon: FlaskConical },
     { id: "masternex", label: "MASTERNEX.OS ATTRIBUTION", icon: GitBranch },
     { id: "brand", label: "BRAND & TRUST AUDIT", icon: ShieldCheck },
@@ -587,19 +592,25 @@ export default function CloudWorkbench() {
           <div className="flex flex-wrap gap-2">
             <Link
               to="/steward"
-              className="border border-[var(--c-steward)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--c-steward)] hover:bg-[var(--parchment-deep)]"
+              className="border border-[var(--c-steward)] bg-burlap-card px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--c-steward)] whitespace-nowrap shrink-0 hover:bg-fabric-deep"
             >
               DOOR 06 STEWARD DESK →
             </Link>
             <Link
+              to="/collector"
+              className="border border-[var(--c-farmer)] bg-burlap-card px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--c-farmer)] whitespace-nowrap shrink-0 hover:bg-fabric-deep"
+            >
+              COLLECTOR DESK →
+            </Link>
+            <Link
               to="/map"
-              className="border border-[var(--hairline)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink hover:border-[var(--ink)]"
+              className="border border-[var(--hairline)] bg-burlap-card px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink whitespace-nowrap shrink-0 hover:border-[var(--ink)]"
             >
               OPEN SENTINEL MAP →
             </Link>
             <Link
               to="/app/biz"
-              className="border border-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+              className="border border-[var(--ink)] bg-burlap-card px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink whitespace-nowrap shrink-0 hover:bg-fabric-ink hover:text-[var(--parchment)]"
             >
               56 PERSONA TOOLS DESK →
             </Link>
@@ -618,10 +629,10 @@ export default function CloudWorkbench() {
                 type="button"
                 aria-selected={active}
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 border px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                className={`inline-flex items-center gap-1.5 border px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] whitespace-nowrap shrink-0 transition-colors ${
                   active
-                    ? "border-[var(--oxblood)] bg-[var(--oxblood)] text-[var(--parchment)]"
-                    : "border-[var(--hairline)] bg-[var(--parchment)] text-ink hover:border-[var(--ink)]"
+                    ? "border-[var(--ink)] bg-fabric-ink text-[var(--parchment)]"
+                    : "border-[var(--hairline)] bg-burlap-card text-ink hover:border-[var(--ink)]"
                 }`}
               >
                 <Icon size={12} />
@@ -635,13 +646,13 @@ export default function CloudWorkbench() {
       {/* TAB 1: MULTI-TURN GEMINI CHATBOT */}
       {tab === "chat" && (
         <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
-          <div className="flex flex-col border border-[var(--hairline)] bg-[var(--parchment)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 py-2.5">
+          <div className="flex flex-col border border-[var(--hairline)] bg-burlap-card">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-fabric-deep px-4 py-2.5">
               <select
                 aria-label="Select Gemini model"
                 value={chatModel}
                 onChange={(e) => setChatModel(e.target.value)}
-                className="border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-1 font-mono text-[10px] text-ink"
+                className="border border-[var(--hairline)] bg-burlap-input px-2.5 py-1 font-mono text-[10px] text-ink"
               >
                 {CHAT_MODELS.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -656,7 +667,7 @@ export default function CloudWorkbench() {
                     aria-label="Thinking depth"
                     value={thinkingLevel}
                     onChange={(e) => setThinkingLevel(e.target.value as "LOW" | "MEDIUM" | "HIGH")}
-                    className="border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 font-mono text-[10px] uppercase text-ink"
+                    className="border border-[var(--hairline)] bg-burlap-input px-2 py-1 font-mono text-[10px] uppercase text-ink"
                   >
                     <option value="LOW">THINKING: LOW</option>
                     <option value="MEDIUM">THINKING: MEDIUM</option>
@@ -692,7 +703,7 @@ export default function CloudWorkbench() {
                         key={s}
                         type="button"
                         onClick={() => void sendChat(s)}
-                        className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 text-left text-xs leading-relaxed text-ink hover:border-[var(--oxblood)]"
+                        className="border border-[var(--hairline)] bg-fabric-deep p-3 text-left text-xs leading-relaxed text-ink hover:border-[var(--oxblood)]"
                       >
                         {s}
                       </button>
@@ -705,8 +716,8 @@ export default function CloudWorkbench() {
                     key={idx}
                     className={`border p-3.5 text-sm leading-relaxed ${
                       m.role === "user"
-                        ? "ml-8 border-[var(--ink)]/30 bg-[var(--parchment-deep)]"
-                        : "mr-4 border-[var(--hairline)] bg-[var(--parchment)]"
+                        ? "ml-8 border-[var(--ink)]/30 bg-fabric-deep"
+                        : "mr-4 border-[var(--hairline)] bg-burlap-card"
                     }`}
                   >
                     <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-oxblood">
@@ -723,7 +734,7 @@ export default function CloudWorkbench() {
                             href={c.uri}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 border border-[var(--hairline)] px-2 py-0.5 font-mono text-[9px] text-oxblood hover:underline"
+                            className="inline-flex items-center gap-1 border border-[var(--hairline)] bg-burlap-card px-2 py-0.5 font-mono text-[9px] text-oxblood hover:underline"
                           >
                             {c.title} <ExternalLink size={9} />
                           </a>
@@ -748,12 +759,12 @@ export default function CloudWorkbench() {
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Ask about fermentation VOCs, leaf pathology, roast DTR, EUDR compliance, or direct-trade pricing…"
-                className="flex-1 border border-[var(--hairline)] bg-transparent px-3 py-2 text-sm text-ink focus:border-[var(--ink)] focus:outline-none"
+                className="flex-1 border border-[var(--hairline)] bg-burlap-input px-3 py-2 text-sm text-ink focus:border-[var(--ink)] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={chatStreaming || !chatInput.trim()}
-                className="inline-flex items-center gap-1.5 border border-[var(--oxblood)] bg-[var(--oxblood)] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 border border-[var(--ink)] bg-fabric-ink px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] whitespace-nowrap shrink-0 disabled:opacity-45"
               >
                 <Sparkles size={12} /> {chatStreaming ? "STREAMING…" : "SEND"}
               </button>
@@ -761,7 +772,7 @@ export default function CloudWorkbench() {
           </div>
 
           {/* Grounding Context Sidebar */}
-          <aside className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-4">
+          <aside className="space-y-4 border border-[var(--hairline)] bg-fabric-deep p-4">
             <div className="flex items-center gap-2">
               <BookOpen size={14} className="text-oxblood" />
               <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
@@ -783,6 +794,13 @@ export default function CloudWorkbench() {
               </li>
             </ul>
           </aside>
+        </section>
+      )}
+
+      {/* TAB: COFFEE OMNI-EXPERT CURRICULUM STUDIO */}
+      {tab === "curriculum" && (
+        <section className="mt-6">
+          <OmniExpertStudio />
         </section>
       )}
 
@@ -824,7 +842,7 @@ export default function CloudWorkbench() {
       {/* TAB 2: GEMINI DECISIONS API (gemini-decision-1) */}
       {tab === "decisions" && (
         <section className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+          <div className="border border-[var(--hairline)] bg-burlap-card p-5">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
               CALIBRATED SORT, SCORE &amp; DECIDE · GEMINI-DECISION-1 (V1BETA)
             </p>
@@ -844,8 +862,8 @@ export default function CloudWorkbench() {
                   }}
                   className={`border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] ${
                     presetIdx === idx
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--parchment)]"
-                      : "border-[var(--hairline)] text-ink"
+                      ? "border-[var(--ink)] bg-fabric-ink text-[var(--parchment)]"
+                      : "border-[var(--hairline)] bg-burlap-card text-ink"
                   }`}
                 >
                   {p.label}
@@ -861,7 +879,7 @@ export default function CloudWorkbench() {
                 rows={6}
                 value={decisionSubject}
                 onChange={(e) => setDecisionSubject(e.target.value)}
-                className="mt-1 w-full border border-[var(--hairline)] bg-transparent p-3 text-xs leading-relaxed text-ink focus:border-[var(--ink)] focus:outline-none"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input p-3 text-xs leading-relaxed text-ink focus:border-[var(--ink)] focus:outline-none"
               />
             </label>
 
@@ -881,14 +899,14 @@ export default function CloudWorkbench() {
               type="button"
               disabled={decisionBusy}
               onClick={() => void runDecisions()}
-              className="mt-4 border border-[var(--oxblood)] bg-[var(--oxblood)] px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] disabled:opacity-50"
+              className="mt-4 border border-[var(--ink)] bg-fabric-ink px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] disabled:opacity-50"
             >
               {decisionBusy ? "EVALUATING BATCH…" : "RUN GEMINI-DECISION-1 GATE →"}
             </button>
             {decisionError && <p className="mt-3 font-mono text-[11px] text-oxblood">{decisionError}</p>}
           </div>
 
-          <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-5">
+          <div className="border border-[var(--hairline)] bg-fabric-deep p-5">
             <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
               CALIBRATED VERDICT BREAKDOWN
             </h2>
@@ -901,7 +919,7 @@ export default function CloudWorkbench() {
                 {DECISION_PRESETS[presetIdx].questions.map((q, idx) => {
                   const ans = decisionAnswers[idx];
                   return (
-                    <div key={idx} className="border border-[var(--hairline)] bg-[var(--parchment)] p-3.5">
+                    <div key={idx} className="border border-[var(--hairline)] bg-burlap-card p-3.5">
                       <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
                         {q.type.toUpperCase()} GATE #{idx + 1}
                       </p>
@@ -913,7 +931,7 @@ export default function CloudWorkbench() {
                             className="font-semibold"
                             style={{
                               color:
-                                String(ans.noul.answer || "").toUpperCase() === "YES" ? "#1F5B3C" : "#8C2F22",
+                                String(ans.noul.answer || "").toUpperCase() === "YES" ? "var(--status-verified)" : "var(--oxblood)",
                             }}
                           >
                             VERDICT: {String(ans.noul.answer ?? "EVALUATED").toUpperCase()}
@@ -941,7 +959,7 @@ export default function CloudWorkbench() {
 
                       {q.type === "score" && ans?.score && (
                         <div className="mt-2 border-t border-[var(--hairline)] pt-2 font-mono text-xs text-ink">
-                          <p className="font-semibold text-[#1F5B3C]">
+                          <p className="font-semibold" style={{ color: "var(--status-verified)" }}>
                             SCORE: {Number(ans.score.score ?? 0).toFixed(2)} / {q.rubric?.maxScore ?? 10}
                           </p>
                         </div>
@@ -958,7 +976,7 @@ export default function CloudWorkbench() {
       {/* TAB 3: SMART SEARCH & MULTIMODAL MATCH (gemini-embedding-2) */}
       {tab === "search" && (
         <section className="mt-6 space-y-5">
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+          <div className="border border-[var(--hairline)] bg-burlap-card p-5">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
               MULTIMODAL SEMANTIC SEARCH &amp; SIMILARITY · GEMINI-EMBEDDING-2
             </p>
@@ -972,12 +990,12 @@ export default function CloudWorkbench() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && void runSmartSearch()}
                 placeholder="Describe symptoms, sensory notes, fermentation curve, or compliance requirement…"
-                className="border border-[var(--hairline)] bg-transparent px-3 py-2 text-xs text-ink focus:border-[var(--ink)] focus:outline-none"
+                className="border border-[var(--hairline)] bg-burlap-input px-3 py-2 text-xs text-ink focus:border-[var(--ink)] focus:outline-none"
               />
               <select
                 value={searchCategory}
                 onChange={(e) => setSearchCategory(e.target.value)}
-                className="border border-[var(--hairline)] bg-transparent px-2.5 py-2 font-mono text-[10px] uppercase text-ink"
+                className="border border-[var(--hairline)] bg-burlap-input px-2.5 py-2 font-mono text-[10px] uppercase text-ink"
               >
                 <option value="all">ALL SOURCES</option>
                 <option value="pathology">LEAF PATHOLOGY (HF)</option>
@@ -991,7 +1009,7 @@ export default function CloudWorkbench() {
                 type="button"
                 disabled={searchBusy}
                 onClick={() => void runSmartSearch()}
-                className="border border-[var(--oxblood)] bg-[var(--oxblood)] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] disabled:opacity-50"
+                className="border border-[var(--ink)] bg-fabric-ink px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] disabled:opacity-50"
               >
                 {searchBusy ? "EMBEDDING…" : "MATCH CORPUS →"}
               </button>
@@ -1008,7 +1026,7 @@ export default function CloudWorkbench() {
                 />
               </label>
               {searchDims && (
-                <span className="font-mono text-[10px] text-[#1F5B3C]">
+                <span className="font-mono text-[10px]" style={{ color: "var(--status-verified)" }}>
                   VECTOR SPACE: {searchDims} DIMENSIONS
                 </span>
               )}
@@ -1019,12 +1037,12 @@ export default function CloudWorkbench() {
           {searchMatches.length > 0 && (
             <div className="grid gap-4 md:grid-cols-2">
               {searchMatches.map((m) => (
-                <article key={m.id} className="border border-[var(--hairline)] bg-[var(--parchment)] p-4">
+                <article key={m.id} className="border border-[var(--hairline)] bg-burlap-card p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
                       {m.source} · {m.category.toUpperCase()}
                     </span>
-                    <span className="border border-[#1F5B3C] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1F5B3C]">
+                    <span className="border border-[var(--status-verified)] bg-fabric-deep px-2 py-0.5 font-mono text-[10px] font-semibold" style={{ color: "var(--status-verified)" }}>
                       COSINE {(m.score * 100).toFixed(1)}%
                     </span>
                   </div>
@@ -1034,7 +1052,7 @@ export default function CloudWorkbench() {
                     {m.metrics.map((met) => (
                       <span
                         key={met}
-                        className="border border-[var(--hairline)] bg-[var(--parchment-deep)] px-2 py-0.5 font-mono text-[9px] text-ink"
+                        className="border border-[var(--hairline)] bg-fabric-deep px-2 py-0.5 font-mono text-[9px] text-ink"
                       >
                         {met}
                       </span>
@@ -1051,7 +1069,7 @@ export default function CloudWorkbench() {
       {/* TAB 4: DOCUMENT & FILE ANALYZER */}
       {tab === "docs" && (
         <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.3fr]">
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+          <div className="border border-[var(--hairline)] bg-burlap-card p-5">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
               DOCUMENT &amp; COA ANALYZER · GEMINI-4-HYDROGEN
             </p>
@@ -1065,7 +1083,7 @@ export default function CloudWorkbench() {
                 type="file"
                 accept=".pdf,.docx,.xlsx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                 onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
-                className="mt-1 block w-full border border-[var(--hairline)] p-2 text-xs"
+                className="mt-1 block w-full border border-[var(--hairline)] bg-burlap-input p-2 text-xs"
               />
             </label>
 
@@ -1083,8 +1101,8 @@ export default function CloudWorkbench() {
                   onClick={() => setDocMode(m)}
                   className={`border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] ${
                     docMode === m
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--parchment)]"
-                      : "border-[var(--hairline)] text-ink"
+                      ? "border-[var(--ink)] bg-fabric-ink text-[var(--parchment)]"
+                      : "border-[var(--hairline)] bg-burlap-card text-ink"
                   }`}
                 >
                   {label}
@@ -1101,7 +1119,7 @@ export default function CloudWorkbench() {
                   value={docQuestion}
                   onChange={(e) => setDocQuestion(e.target.value)}
                   placeholder="e.g., Does the FOB price satisfy the $3.00/lb floor and are EUDR coordinates included?"
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-3 py-2 text-xs text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-3 py-2 text-xs text-ink"
                 />
               </label>
             )}
@@ -1110,14 +1128,14 @@ export default function CloudWorkbench() {
               type="button"
               disabled={!docFile || docBusy}
               onClick={() => void runDocAnalysis()}
-              className="mt-5 border border-[var(--oxblood)] bg-[var(--oxblood)] px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] disabled:opacity-45"
+              className="mt-5 border border-[var(--ink)] bg-fabric-ink px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] disabled:opacity-45"
             >
               {docBusy ? "ANALYZING FILE…" : "ANALYZE DOCUMENT →"}
             </button>
             {docError && <p className="mt-3 font-mono text-[11px] text-oxblood">{docError}</p>}
           </div>
 
-          <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-5">
+          <div className="border border-[var(--hairline)] bg-fabric-deep p-5">
             <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
               EXTRACTION &amp; COMPLIANCE REPORT
             </h2>
@@ -1144,14 +1162,14 @@ export default function CloudWorkbench() {
       {/* TAB 6: CREATE & EDIT IMAGES (gemini-nano-banana-2.1) */}
       {tab === "images" && (
         <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+          <div className="border border-[var(--hairline)] bg-burlap-card p-5">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
               CREATE &amp; EDIT VISUALS · GEMINI-NANO-BANANA-2.1
             </p>
             <p className="mt-1 text-xs text-slate">
               Generate high-resolution coffee bag labels, origin editorial artwork, or edit an existing photo via natural language.
             </p>
-            <p className="mt-2 border border-[var(--oxblood)]/40 bg-[var(--oxblood)]/5 px-3 py-1.5 font-mono text-[10px] text-oxblood">
+            <p className="mt-2 border border-[var(--oxblood)]/40 bg-fabric-deep px-3 py-1.5 font-mono text-[10px] text-oxblood">
               TRUST ENGINE RULE E-6 / I-7 · AI-GENERATED VISUALS ARE EDITORIAL ARTWORK ONLY AND ARE NEVER ADMISSIBLE AS PROVENANCE EVIDENCE.
             </p>
 
@@ -1163,7 +1181,7 @@ export default function CloudWorkbench() {
                 rows={4}
                 value={imgPrompt}
                 onChange={(e) => setImgPrompt(e.target.value)}
-                className="mt-1 w-full border border-[var(--hairline)] bg-transparent p-3 text-xs leading-relaxed text-ink focus:border-[var(--ink)] focus:outline-none"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input p-3 text-xs leading-relaxed text-ink focus:border-[var(--ink)] focus:outline-none"
               />
             </label>
 
@@ -1173,7 +1191,7 @@ export default function CloudWorkbench() {
                 <select
                   value={imgAspect}
                   onChange={(e) => setImgAspect(e.target.value)}
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 font-mono text-xs text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 font-mono text-xs text-ink"
                 >
                   {["1:1", "4:3", "3:4", "16:9", "9:16"].map((ar) => (
                     <option key={ar} value={ar}>
@@ -1187,7 +1205,7 @@ export default function CloudWorkbench() {
                 <select
                   value={imgSize}
                   onChange={(e) => setImgSize(e.target.value as "1K" | "2K" | "4K")}
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 font-mono text-xs text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 font-mono text-xs text-ink"
                 >
                   <option value="1K">1K STUDIO</option>
                   <option value="2K">2K PRINT</option>
@@ -1222,7 +1240,7 @@ export default function CloudWorkbench() {
                 type="button"
                 disabled={imgBusy}
                 onClick={() => void runImageStudio()}
-                className="border border-[var(--oxblood)] bg-[var(--oxblood)] px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] disabled:opacity-45"
+                className="border border-[var(--ink)] bg-fabric-ink px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] disabled:opacity-45"
               >
                 {imgBusy ? "GENERATING ARTWORK…" : imgEditSource ? "EDIT IMAGE →" : "GENERATE IMAGE →"}
               </button>
@@ -1233,7 +1251,7 @@ export default function CloudWorkbench() {
           <div className="bg-fabric-deep flex flex-col items-center justify-center border border-[var(--hairline)] p-5">
             {imgOutput ? (
               <div className="w-full space-y-3">
-                <p className="border border-[var(--oxblood)]/40 bg-[var(--parchment)] px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-oxblood">
+                <p className="border border-[var(--oxblood)]/40 bg-burlap-card px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-oxblood">
                   AI-GENERATED EDITORIAL ASSET · NON-EVIDENTIARY (RULE E-6 / I-7)
                 </p>
                 <img
@@ -1245,7 +1263,7 @@ export default function CloudWorkbench() {
                 <a
                   href={imgOutput.dataUrl}
                   download="auctum-editorial-visual.png"
-                  className="inline-flex items-center gap-1.5 border border-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+                  className="inline-flex items-center gap-1.5 border border-[var(--ink)] bg-burlap-card px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
                 >
                   <Download size={12} /> DOWNLOAD PNG
                 </a>
@@ -1262,7 +1280,7 @@ export default function CloudWorkbench() {
       {/* TAB 7: 6-DOMAIN CHAIN OF CUSTODY & CLOUD SQL LEDGER */}
       {tab === "custody" && (
         <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-          <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+          <div className="border border-[var(--hairline)] bg-burlap-card p-5">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
               6-DOMAIN WORM CUSTODY · COLD-CHAIN SAMPLES · TIER 1–3 EXCEPTIONS
             </p>
@@ -1276,7 +1294,7 @@ export default function CloudWorkbench() {
                 <input
                   value={custodyForm.lotCode}
                   onChange={(e) => setCustodyForm({ ...custodyForm, lotCode: e.target.value })}
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-xs text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-xs text-ink"
                 />
               </label>
               <label className="block">
@@ -1284,7 +1302,7 @@ export default function CloudWorkbench() {
                 <select
                   value={custodyForm.domain}
                   onChange={(e) => setCustodyForm({ ...custodyForm, domain: e.target.value })}
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 font-mono text-[10px] text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 font-mono text-[10px] text-ink"
                 >
                   {CUSTODY_DOMAINS.map((d) => (
                     <option key={d} value={d}>
@@ -1298,7 +1316,7 @@ export default function CloudWorkbench() {
                 <select
                   value={custodyForm.eventType}
                   onChange={(e) => setCustodyForm({ ...custodyForm, eventType: e.target.value })}
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 font-mono text-[10px] text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 font-mono text-[10px] text-ink"
                 >
                   <option value="HANDOFF">PHYSICAL HANDOFF</option>
                   <option value="COLD_CHAIN_SAMPLE">COLD-CHAIN RETAINED SAMPLE</option>
@@ -1316,7 +1334,7 @@ export default function CloudWorkbench() {
                   max={3}
                   value={custodyForm.severityTier}
                   onChange={(e) => setCustodyForm({ ...custodyForm, severityTier: Number(e.target.value) })}
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-xs text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-xs text-ink"
                 />
               </label>
               <label className="block">
@@ -1324,7 +1342,7 @@ export default function CloudWorkbench() {
                 <input
                   value={custodyForm.sealCode}
                   onChange={(e) => setCustodyForm({ ...custodyForm, sealCode: e.target.value })}
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-xs text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-xs text-ink"
                 />
               </label>
               <label className="block">
@@ -1332,7 +1350,7 @@ export default function CloudWorkbench() {
                 <input
                   value={custodyForm.tempC}
                   onChange={(e) => setCustodyForm({ ...custodyForm, tempC: e.target.value })}
-                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-xs text-ink"
+                  className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-xs text-ink"
                 />
               </label>
             </div>
@@ -1343,7 +1361,7 @@ export default function CloudWorkbench() {
                 rows={3}
                 value={custodyForm.notes}
                 onChange={(e) => setCustodyForm({ ...custodyForm, notes: e.target.value })}
-                className="mt-1 w-full border border-[var(--hairline)] bg-transparent p-2.5 text-xs text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input p-2.5 text-xs text-ink"
               />
             </label>
 
@@ -1351,23 +1369,23 @@ export default function CloudWorkbench() {
               <button
                 type="button"
                 onClick={() => void submitCustodyEvent(false)}
-                className="border border-[var(--oxblood)] bg-[var(--oxblood)] px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--parchment)]"
+                className="border border-[var(--ink)] bg-fabric-ink px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--parchment)]"
               >
                 {firebaseUser ? "COMMIT TO CLOUD SQL →" : "QUEUE IN OUTBOX →"}
               </button>
               <button
                 type="button"
                 onClick={() => void submitCustodyEvent(true)}
-                className="border border-[var(--ink)] px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink"
+                className="border border-[var(--ink)] bg-burlap-card px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink"
               >
                 QUEUE OFFLINE (TEST OUTBOX)
               </button>
             </div>
-            {ledgerMsg && <p className="mt-3 font-mono text-[10px] text-[#1F5B3C]">{ledgerMsg}</p>}
+            {ledgerMsg && <p className="mt-3 font-mono text-[10px]" style={{ color: "var(--status-verified)" }}>{ledgerMsg}</p>}
           </div>
 
           {/* Persisted Cloud SQL Ledger */}
-          <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-5">
+          <div className="border border-[var(--hairline)] bg-fabric-deep p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                 CLOUD SQL PERSISTED WORM LEDGER
@@ -1384,7 +1402,7 @@ export default function CloudWorkbench() {
                 <button
                   type="button"
                   onClick={() => void signInWithGoogle()}
-                  className="border border-[var(--oxblood)] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood"
+                  className="border border-[var(--oxblood)] bg-burlap-card px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood"
                 >
                   SIGN IN WITH GOOGLE
                 </button>
@@ -1400,15 +1418,15 @@ export default function CloudWorkbench() {
             ) : (
               <div className="mt-4 space-y-4">
                 <div className="grid grid-cols-3 gap-2 font-mono text-xs">
-                  <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-2.5">
+                  <div className="border border-[var(--hairline)] bg-burlap-card p-2.5">
                     <span className="block text-[9px] text-slate">CUSTODY EVENTS</span>
                     <strong>{ledger.custody.length}</strong>
                   </div>
-                  <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-2.5">
+                  <div className="border border-[var(--hairline)] bg-burlap-card p-2.5">
                     <span className="block text-[9px] text-slate">HARVEST LOGS</span>
                     <strong>{ledger.harvests.length}</strong>
                   </div>
-                  <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-2.5">
+                  <div className="border border-[var(--hairline)] bg-burlap-card p-2.5">
                     <span className="block text-[9px] text-slate">SAVED PLOTS</span>
                     <strong>{ledger.plots.length}</strong>
                   </div>
@@ -1416,7 +1434,7 @@ export default function CloudWorkbench() {
 
                 <ul className="max-h-72 space-y-2 overflow-y-auto">
                   {ledger.custody.map((c) => (
-                    <li key={c.id} className="border border-[var(--hairline)] bg-[var(--parchment)] p-3 text-xs">
+                    <li key={c.id} className="border border-[var(--hairline)] bg-burlap-card p-3 text-xs">
                       <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
                         <span className="font-semibold text-oxblood">
                           {c.lotCode} · {c.domain} · {c.eventType}
@@ -1427,9 +1445,9 @@ export default function CloudWorkbench() {
                     </li>
                   ))}
                   {ledger.harvests.map((h) => (
-                    <li key={`h-${h.id}`} className="border border-[var(--hairline)] bg-[var(--parchment)] p-3 text-xs">
+                    <li key={`h-${h.id}`} className="border border-[var(--hairline)] bg-burlap-card p-3 text-xs">
                       <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                        <span className="font-semibold text-[#1F5B3C]">
+                        <span className="font-semibold" style={{ color: "var(--status-verified)" }}>
                           HARVEST {h.lotCode} · {h.weightKg} kg · ${h.pricePerLbUsd.toFixed(2)}/lb
                         </span>
                         <span className="text-slate">SHA {h.leafHash.slice(0, 10)}</span>

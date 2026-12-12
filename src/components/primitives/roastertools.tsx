@@ -795,7 +795,7 @@ export const CooperativePurchaseTool: FC<ToolProps & { tier?: "roaster" | "shop"
       setError(`OVERSHOOT — ONLY ${Math.max(remaining, 0)} KG REMAIN IN THIS POOL.`);
       return;
     }
-    const hash = demoHash(JSON.stringify({ l: gb.listing.id, q, at: Date.now() }));
+    const hash = demoHash(JSON.stringify({ l: gb.listing.id, q, at: new Date().toISOString() }));
     const row: LiveCommit = {
       id: `local-${hash.slice(0, 12)}`,
       listing_id: gb.listing.id,
