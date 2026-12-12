@@ -28,12 +28,14 @@ import {
 import { DOOR06_BILLING_START, DOOR06_PLANS } from "@/lib/plans";
 import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 import ScienceLabPanel from "@/components/steward/ScienceLabPanel";
+import LogisticsControlTowerPanel from "@/components/steward/LogisticsControlTowerPanel";
 
-type StewardTab = "queue" | "seal" | "science" | "passthrough" | "offer" | "commercial";
+type StewardTab = "queue" | "seal" | "logistics" | "science" | "passthrough" | "offer" | "commercial";
 
 const TABS: Array<{ id: StewardTab; label: string }> = [
   { id: "queue", label: "QUEUE & NETWORK" },
   { id: "seal", label: "SEAL & LOGISTICS OCR" },
+  { id: "logistics", label: "LOGISTICS CONTROL TOWER" },
   { id: "science", label: "SCIENCE LAB & VAR" },
   { id: "passthrough", label: "PASS-THROUGH & COLLECTORS" },
   { id: "offer", label: "SEALED OFFER & FORECAST" },
@@ -2319,6 +2321,7 @@ export default function StewardDesk() {
           </section>
         )}
 
+        {activeTab === "logistics" && <LogisticsControlTowerPanel />}
         {activeTab === "science" && <ScienceLabPanel />}
       </main>
     </div>

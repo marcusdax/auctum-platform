@@ -427,7 +427,8 @@ dialog.auctum-pairing-dialog::backdrop {
 }
 
 /* Modern Web Guidance: @container-driven responsive table with sticky headers */
-.auctum-table-wrapper {
+.auctum-table-wrapper,
+.auctum-table-wrap {
   container-type: inline-size;
 }
 .auctum-responsive-table {
@@ -474,5 +475,30 @@ dialog.auctum-pairing-dialog::backdrop {
     color: var(--slate, #536056);
     text-transform: uppercase;
     font-size: 10px;
+  }
+}
+
+/* Modern Web Guidance: non-color border underline for selected tabs (WCAG 1.4.1 / Forced Colors) */
+.auctum-tower-tab {
+  position: relative;
+}
+.auctum-tower-tab[aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.auctum-tower-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--c-steward);
+}
+
+/* Modern Web Guidance: progressive CSS Anchor Positioning for popover toggletips */
+@supports (position-area: block-end) {
+  .auctum-toggletip[popover] {
+    inset: auto;
+    margin: 0.25rem 0 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline;
   }
 }
