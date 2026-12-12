@@ -123,14 +123,14 @@ const STARTERS: Record<PersonaTier | "guest", string[]> = {
   farmer: [
     "Lô Robusta của tôi đang lên men 48 giờ — làm sao để đạt 84 điểm?",
     "What does the True Price Floor mean for my next sale?",
+    "Generate an 80/20 collector pass-through receipt for my station lot",
     "Walk me through EUDR geo-mapping for my plots",
-    "Open my Harvest Log and explain the ODK form",
   ],
   roaster: [
     "Design a fermentation protocol for a lactic Gesha with white peach and jasmine",
     "Build a hedging plan for 20 t of Vietnamese Robusta for Q1",
+    "Verify Door 06 Steward TRACES-NT DDS & Ring 2 zk_attest proof cards",
     "Set up an order cycle for my group buy, split evenly across members",
-    "Name and position a double-anaerobic natural as a signature lot",
   ],
   shop: [
     "Set up a win-back automation for regulars who lapse 30 days",
@@ -152,7 +152,7 @@ const STARTERS: Record<PersonaTier | "guest", string[]> = {
   ],
   guest: [
     "What is AUCTUM and who is it for?",
-    "How do AUCTUM's trust badges and transparency log work?",
+    "How do Door 06 The Steward & Collector Desk work?",
     "What do roasters get on Roaster Pro?",
     "Explain Vietnam's Robusta market in 2026",
   ],
@@ -265,15 +265,13 @@ export default function Copartner() {
   const [deep, setDeep] = useState(false);
   const cp = useCopartner(user?.id ?? null, go, { persona: tierParam ?? "roaster", deep });
   // simple (free, voice) is the default for farmers, consumers and visitors; trade members get the expert
-  const [mode, setMode] = useState<"simple" | "expert">(() => readJSON<"simple" | "expert" | null>(MODE_KEY, null) ?? (user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple"));
-  const chooseMode = (m: "simple" | "expert") => { setMode(m); writeJSON(MODE_KEY, m); };
-  // until the member picks a mode, follow who they are (sign-in loads after the first render)
-  useEffect(() => {
-    if (readJSON<string | null>(MODE_KEY, null)) return;
-    setMode(user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple");
-  }, [user, tierParam]);
+  const [modeOverride, setModeOverride] = useState<"simple" | "expert" | null>(() => readJSON<"simple" | "expert" | null>(MODE_KEY, null));
+  const defaultMode: "simple" | "expert" = user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple";
+  const mode = modeOverride ?? defaultMode;
+  const chooseMode = (m: "simple" | "expert") => { setModeOverride(m); writeJSON(MODE_KEY, m); };
   const onAppPage = location.pathname.startsWith("/app");
-  const drag = useDraggable(onAppPage && window.innerWidth < 768 ? 76 : 20, () => setOpen(true));
+  const isOperationalDesk = onAppPage || location.pathname.startsWith("/steward") || location.pathname.startsWith("/collector") || location.pathname.startsWith("/cloud");
+  const drag = useDraggable(onAppPage && window.innerWidth < 768 ? 76 : 16, () => setOpen(true));
   const panel = usePanelDrag();
 
   useEffect(() => {
@@ -284,10 +282,7 @@ export default function Copartner() {
     }
   }, [open]);
 
-  // long answers get a wider panel automatically
-  useEffect(() => {
-    if (cp.draft.length > LONG) setWide(true);
-  }, [cp.draft.length]);
+  const effectiveWide = wide || cp.draft.length > LONG;
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [cp.history.length, cp.draft, cp.phase, open]);
@@ -308,14 +303,20 @@ export default function Copartner() {
         <button
           type="button"
           {...drag.handlers}
-          className={`bg-fabric-parchment fixed z-[75] flex cursor-grab select-none items-center gap-2 rounded-full border px-3.5 py-2.5 shadow-[0_8px_30px_rgb(23_35_29/0.18)] active:cursor-grabbing ${drag.dragging ? "scale-105 shadow-[0_14px_40px_rgb(23_35_29/0.28)]" : "transition-all duration-200"}`}
+          className={`bg-burlap-card fixed z-[75] flex cursor-grab select-none items-center gap-2 border-2 px-2.5 py-1.5 shadow-[0_6px_22px_rgb(23_35_29/0.18)] active:cursor-grabbing ${drag.dragging ? "scale-105 shadow-[0_14px_40px_rgb(23_35_29/0.28)]" : "transition-all duration-200"}`}
           style={{ borderColor: accent, ...drag.style }}
           aria-label="Open the AUCTUM Copartner (drag to move; arrow keys move it too)"
         >
-          <Seal color={accent} />
-          <span className={`text-left ${location.pathname === "/" ? "sr-only md:not-sr-only" : ""}`}>
-            <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>{mode === "simple" ? "ASK AUCTUM" : "COPARTNER"}</span>
-            <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-slate sm:block">{mode === "simple" ? "FREE · TAP TO TALK" : "EXPERT GUIDE · SEED TO CUP"}</span>
+          <Seal color={accent} size={isOperationalDesk ? 22 : 26} />
+          <span className={`text-left ${isOperationalDesk ? "sr-only" : location.pathname === "/" ? "sr-only md:not-sr-only" : ""}`}>
+            <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: accent }}>
+              {mode === "simple" ? "ASK AUCTUM" : "COPARTNER"}
+            </span>
+            {!isOperationalDesk && (
+              <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-slate sm:block">
+                {mode === "simple" ? "FREE · TAP TO TALK" : "EXPERT GUIDE"}
+              </span>
+            )}
           </span>
         </button>
       )}
@@ -324,7 +325,7 @@ export default function Copartner() {
         <section
           aria-label="AUCTUM Copartner"
           className={`bg-fabric-parchment fixed z-[75] flex flex-col border border-[var(--ink)]/25 shadow-[0_18px_60px_rgb(23_35_29/0.25)] inset-0 md:inset-auto ${
-            panel.at ? "" : `md:bottom-6 ${panelSide}`} ${wide && mode === "expert" ? "md:h-[88vh] md:w-[min(1040px,calc(100vw-120px))]" : "md:h-[min(720px,86vh)] md:w-[440px]"
+            panel.at ? "" : `md:bottom-6 ${panelSide}`} ${effectiveWide && mode === "expert" ? "md:h-[88vh] md:w-[min(1040px,calc(100vw-120px))]" : "md:h-[min(720px,86vh)] md:w-[440px]"
           }`}
           style={panel.at ? { left: panel.at.x, top: panel.at.y } : undefined}
         >
@@ -372,7 +373,7 @@ export default function Copartner() {
                 <p className="text-[13px] text-slate">Ask anything from soil to shelf, or have me set something up in AUCTUM — I'll show each change for your OK first. I answer in your language.</p>
                 <div className="grid gap-2">
                   {STARTERS[persona].map((s) => (
-                    <button key={s} type="button" onClick={() => cp.send(s, ctx)} className="border border-[var(--hairline)] px-3 py-2 text-left text-[13px] text-ink hover:border-current" style={{ color: "var(--ink)" }}>
+                    <button key={s} type="button" onClick={() => cp.send(s, ctx)} className="bg-burlap-card border border-[var(--hairline)] px-3 py-2 text-left text-[13px] text-ink hover:border-current" style={{ color: "var(--ink)" }}>
                       {s}
                     </button>
                   ))}
@@ -386,7 +387,7 @@ export default function Copartner() {
                 if (!t) return null;
                 return (
                   <div key={mi} className="my-3 flex justify-end">
-                    <p className="max-w-[85%] whitespace-pre-wrap border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 text-[14px] text-ink">{t}</p>
+                    <p className="bg-fabric-deep max-w-[85%] whitespace-pre-wrap border border-[var(--hairline)] px-3 py-2 text-[14px] text-ink">{t}</p>
                   </div>
                 );
               }
@@ -453,7 +454,7 @@ export default function Copartner() {
                 maxLength={20000}
                 placeholder="Ask the Copartner, or tell it what to set up…"
                 aria-label="Message the Copartner"
-                className="w-full resize-none border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14px] text-ink focus:outline-none"
+                className="bg-burlap-input w-full resize-none border border-[var(--hairline)] px-3 py-2 text-[14px] text-ink focus:outline-none"
               />
               <div className="mt-2 flex items-center justify-between gap-2">
                 <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">

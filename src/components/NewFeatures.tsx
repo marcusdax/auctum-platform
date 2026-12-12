@@ -1,20 +1,49 @@
 /** "New on AUCTUM" blocks. One source list (src/lib/newFeatures.ts), three shapes: hub grid, door list, Today strip. */
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { NEW_FEATURES, featuresFor, type Door } from "@/lib/newFeatures";
 
 const mono = "font-mono text-[10px] md:text-[11px] font-medium uppercase tracking-[0.14em]";
 
-/** Home hub section. */
+const FEATURED_HOME_IDS = new Set([
+  "flavor-foundry",
+  "patron-access",
+  "sales-funnel",
+  "circles",
+  "fermentation-lab",
+  "eudr-compliance",
+]);
+
+/** Home hub section — curated 6-card highlight with on-demand expansion to all 31 capabilities. */
 export function NewOnAuctum() {
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll
+    ? NEW_FEATURES
+    : NEW_FEATURES.filter((f) => FEATURED_HOME_IDS.has(f.id));
+
   return (
-    <section className="border-t border-[var(--hairline)] py-28 md:py-40" aria-label="New on AUCTUM">
+    <section className="border-t border-[var(--hairline)] py-20 md:py-28" aria-label="New on AUCTUM">
       <div className="mx-auto max-w-[1296px] px-4 md:px-8">
-        <p className="kicker">NEW ON THE LEDGER</p>
-        <h2 className="mt-4 font-display text-4xl text-ink md:text-6xl">New tools, written in.</h2>
-        <p className="deck mt-4 max-w-2xl text-lg">Every one of these is live behind its door. Each says what it does, who it is for, and what it costs.</p>
-        <ul className="mt-12 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-2 lg:grid-cols-3">
-          {NEW_FEATURES.map((f) => (
-            <li key={f.id} className="bg-[var(--parchment)] p-5 md:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="kicker">LIVE ON THE LEDGER</p>
+            <h2 className="mt-3 font-display text-4xl text-ink md:text-5xl">Built, wired, and priced in the open.</h2>
+            <p className="deck mt-3 max-w-2xl text-lg">
+              Every capability says what it does, which door opens it, and what it costs. No promised features disguised as live.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className={`${mono} bg-burlap-card cursor-pointer border border-[var(--ink)]/30 px-4 py-2.5 text-ink transition-colors hover:border-[var(--ink)]`}
+          >
+            {showAll ? "SHOW FEATURED 6 ▲" : `INSPECT ALL ${NEW_FEATURES.length} CAPABILITIES ▼`}
+          </button>
+        </div>
+
+        <ul className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-2 lg:grid-cols-3">
+          {visible.map((f) => (
+            <li key={f.id} className="bg-burlap-card p-5 md:p-6">
               <Link to={f.to} className="group block">
                 <p className={`${mono} text-slate`}>{f.doors.map((d) => d.toUpperCase()).join(" · ")}</p>
                 <p className="mt-2 font-display text-2xl text-ink group-hover:underline">{f.name}</p>

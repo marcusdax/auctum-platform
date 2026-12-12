@@ -45,7 +45,11 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
   const videoInput = useRef<HTMLInputElement>(null);
   const docInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => setStream(defaultStream), [defaultStream]);
+  const [prevDefaultStream, setPrevDefaultStream] = useState(defaultStream);
+  if (prevDefaultStream !== defaultStream) {
+    setPrevDefaultStream(defaultStream);
+    setStream(defaultStream);
+  }
   useEffect(() => { void mediaConfig().then((c) => setVideoOn(c.enabled)); }, []);
   useEffect(() => {
     if (!focus || lots.length) return;

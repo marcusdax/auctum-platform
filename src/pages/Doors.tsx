@@ -641,6 +641,125 @@ function UpgradePath() {
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
+const COLLECTOR_BENEFITS: Benefit[] = [
+  { name: "80/20 Pass-Through Register", evidence: "≥80% OF REVENUE SHARE TO NAMED FARMER · COLLECTOR MARGIN ≤20%" },
+  { name: "Instant Zalo & SMS split receipts", evidence: "TRANSPARENT CHERRY WEIGHT, MOISTURE & FLOOR RECEIPT IN THE FIELD" },
+  { name: "RF-DETR cherry & green grading", evidence: "AUTOMATED DEFECT & RIPENESS SCORING AT STATION INTAKE" },
+  { name: "Multi-farm EUDR overlap screen", evidence: "GEOPANDAS POLYGON CHECK BEFORE STATION AGGREGATION" },
+];
+
+const STEWARD_BENEFITS: Benefit[] = [
+  { name: "Operator DDS Desk (EUDR)", evidence: "TRACES-NT SANDBOX & OFFLINE EU AUDIT BUNDLES" },
+  { name: "Sealed Offer Sheet (zk_attest)", evidence: "ED25519 ZERO-PII PROOF CARDS ACROSS RING 2" },
+  { name: "Sovereign Shield & 4-Ring Firewall", evidence: "SEALS FARMER IDENTITIES & FOB MARGINS INSIDE RING 3" },
+  { name: "Container & Soluble mass balance", evidence: "2.6:1 SOLUBLE EXTRACT & CONTAINER SEAL LEDGER CHECKS" },
+  { name: "TimesFM & PRINCE federated corridor", evidence: "QUANTILE PRICE RISK + ENCLAVE BENCHMARKING" },
+];
+
+function CollectorPartnerDoor() {
+  const c = "var(--c-farmer)";
+  return (
+    <ChapterShell id="collector" colors={[c, "var(--gold)"]} ariaLabel="Partner Desk — Origin Collectors & Wet Mills">
+      <div className="lg:col-span-6">
+        <ChapterHeading
+          color={c}
+          kicker="PARTNER DESK — ORIGIN COLLECTORS & WET MILLS"
+          statement="Aggregate cherry cleanly. Split every dollar in the open."
+          deck="Built for village collectors, buying stations, and wet mills connecting smallholders to verified exporters."
+        />
+        <BenefitRows benefits={COLLECTOR_BENEFITS} />
+        <div className="mt-8 flex flex-wrap gap-3">
+          <GhostButton to="/collector" accent={c}>
+            OPEN COLLECTOR FIELD DESK
+          </GhostButton>
+          <GhostButton to="/account?mode=signup&persona=farmer&desk=collector" accent={c}>
+            SIGN UP AS COLLECTOR
+          </GhostButton>
+        </div>
+      </div>
+      <div className="lg:col-span-6">
+        <div className="bg-burlap-card border border-[var(--hairline)] p-6">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: c }}>
+            THE 80/20 REGISTER RULE — SETTLEMENT INTEGRITY
+          </p>
+          <p className="deck mt-3 text-base">
+            Collectors do real physical aggregation, moisture sorting, and station hauling. Instead of hiding spread behind opaque farmgate deductions, AUCTUM separates the base $3.00/lb True Price Floor from revenue-share upside: at least 80% routes directly to the named producer and up to 20% pays the station partner.
+          </p>
+          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+            {[
+              "Zalo / SMS bilingual farmer receipts",
+              "Wet-mill cherry-to-parchment yield ledger",
+              "Station plot polygon overlap screen",
+              "Synced offline-first on 390px phones",
+            ].map((item) => (
+              <li key={item} className="bg-fabric-parchment border border-[var(--hairline)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </ChapterShell>
+  );
+}
+
+function StewardDoor() {
+  const c = "var(--c-steward)";
+  return (
+    <ChapterShell
+      id="steward"
+      colors={["var(--c-farmer)", "var(--c-roaster)", "var(--c-shop)", c]}
+      ariaLabel="Door 06 — The Steward"
+    >
+      <div className="lg:col-span-6">
+        <ChapterHeading
+          color={c}
+          kicker="DOOR 06 — THE STEWARD · GREEN-COFFEE IMPORTERS & EXPORT HOUSES"
+          statement="Proof without exposure."
+          deck="Importers are the legal EUDR Operator between hundreds of farms and hundreds of roasters — proving compliance and floor pass-through without leaking supplier lists."
+        />
+        <BenefitRows benefits={STEWARD_BENEFITS} />
+        <div className="mt-8 flex flex-wrap gap-3">
+          <GhostButton to="/steward" accent={c}>
+            OPEN THE STEWARD DESK
+          </GhostButton>
+          <GhostButton to="/account?mode=signup&persona=roaster&desk=steward" accent={c}>
+            SIGN UP AS STEWARD
+          </GhostButton>
+          <GhostButton to="/scan/lot-001?ring=sealed" accent={c}>
+            INSPECT RING 2 SEALED QR
+          </GhostButton>
+        </div>
+      </div>
+      <div className="lg:col-span-6">
+        <div className="bg-burlap-card border border-[var(--hairline)] p-6">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: c }}>
+            4-RING CRYPTOGRAPHIC RELATIONSHIP FIREWALL
+          </p>
+          <div className="mt-4 space-y-2">
+            {[
+              ["RING 1 · PUBLIC CONSUMER QR", "Lot story, farm region, roast curve & verified seals — zero buyer PII."],
+              ["RING 2 · SEALED OFFER SHEET", "zk_attest Ed25519 proof cards confirming EUDR & $3.00/lb floor without exposing vendor identities."],
+              ["RING 3 · IMPORTER / EXPORTER VAULT", "Encrypted contracts, customs mass-balance (2.6:1 soluble rule) & per-buyer grant matrix."],
+              ["RING 4 · IN-COUNTRY DATA NODE", "Geopandas WGS84 farm polygons & tombstone erasure controls at origin."],
+            ].map(([ring, desc]) => (
+              <div key={ring} className="bg-fabric-parchment border border-[var(--hairline)] p-3">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em]" style={{ color: c }}>
+                  {ring}
+                </p>
+                <p className="mt-1 text-xs text-ink">{desc}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+            DOOR 06 LADDER: EXPORTER $499/MO · IMPORT HOUSE $1,499/MO · MASTERNEX $2,000/MO — BILLING OFF UNTIL APRIL 1, 2027 (M4)
+          </p>
+        </div>
+      </div>
+    </ChapterShell>
+  );
+}
+
 export default function Doors() {
   const [liveTools, setLiveTools] = useState<Tool[]>(FALLBACK_TOOLS);
 
@@ -673,37 +792,11 @@ export default function Doors() {
       <PageHeader />
       <DoorSubNav />
       <FarmerDoor tools={farmerTools} />
+      <CollectorPartnerDoor />
       <RoasterDoor farmerTools={farmerTools} roasterTools={roasterTools} />
       <ShopDoor farmerTools={farmerTools} roasterTools={roasterTools} shopTools={shopTools} />
       <ConsumerDoor />
-      <section id="steward" aria-label="Door 06 — The Steward" className="border-t border-[var(--hairline)] bg-[var(--parchment)] py-16">
-        <ChapterStrip colors={["var(--c-farmer)", "var(--c-roaster)", "var(--c-shop)", "var(--c-steward)"]} />
-        <div className="mx-auto max-w-[1296px] px-4 pt-12 md:px-8">
-          <p className="kicker" style={{ color: "var(--c-steward)" }}>
-            DOOR 06 — THE STEWARD · GREEN-COFFEE IMPORTERS &amp; EXPORT HOUSES
-          </p>
-          <hr className="rule mt-4 mb-6" />
-          <h2 className="statement text-4xl text-ink md:text-[52px]">
-            Proof without exposure.
-          </h2>
-          <p className="deck mt-4 max-w-2xl text-lg">
-            Importers are the EUDR Operator between hundreds of farms and hundreds of roasters. Door 06 adds the
-            Network Register, Operator DDS Desk, Container Seal, Pass-Through Monitor, and 4-Ring Sealed Offer Sheet—
-            publishing fairness and deforestation proofs while sealing supplier identities and FOB margins inside Ring 3.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <GhostButton to="/steward" accent="var(--c-steward)">
-              OPEN THE STEWARD DESK
-            </GhostButton>
-            <GhostButton to="/collector" accent="var(--c-farmer)">
-              OPEN COLLECTOR FIELD DESK
-            </GhostButton>
-            <GhostButton to="/scan/lot-001?ring=sealed" accent="var(--c-steward)">
-              INSPECT RING 2 SEALED QR
-            </GhostButton>
-          </div>
-        </div>
-      </section>
+      <StewardDoor />
       <UpgradePath />
     </>
   );

@@ -6,17 +6,18 @@ import GhostButton from "@/components/GhostButton";
 import { useAuth } from "@/lib/auth";
 
 const PRIMARY_LINKS = [
-  { to: "/foundry", label: "FLAVOR FOUNDRY" },
   { to: "/doors", label: "THE DOORS" },
+  { to: "/foundry", label: "FLAVOR FOUNDRY" },
   { to: "/trust", label: "TRUST" },
   { to: "/pricing", label: "PRICING" },
   { to: "/market", label: "MARKET" },
-  { to: "/learn", label: "LEARN" },
-  { to: "/cloud", label: "CLOUD AI" },
 ];
 
 const ALL_LINKS = [
   ...PRIMARY_LINKS,
+  { to: "/learn", label: "LEARN" },
+  { to: "/collector", label: "COLLECTOR DESK" },
+  { to: "/steward", label: "DOOR 06 · STEWARD" },
   { to: "/funnel", label: "SALES FUNNEL" },
   { to: "/circles", label: "CIRCLES" },
   { to: "/download", label: "GET THE APP" },
@@ -24,8 +25,8 @@ const ALL_LINKS = [
 
 /**
  * §5.1 MarketingNav — sticky top, parchment, hairline bottom border.
- * Left: rotating compass seal + AUCTUM wordmark. Center: mono uppercase links.
- * Right: ghost button ENTER THE PLATFORM →. Mobile: full-parchment ledger menu.
+ * Left: rotating compass seal + AUCTUM wordmark. Center: 5 buyer-journey mono uppercase tabs.
+ * Right: sign-in + ghost button ENTER PLATFORM →. Mobile: full-parchment ledger menu.
  */
 export default function MarketingNav() {
   const [openPath, setOpenPath] = useState<string | null>(null);
@@ -59,8 +60,8 @@ export default function MarketingNav() {
           <span className="whitespace-nowrap font-display text-xl font-semibold tracking-[0.02em] text-ink">AUCTUM.COFFEE</span>
         </Link>
 
-        {/* center: focused mono uppercase links (Hick's law — primary journeys visible at >=1024px) */}
-        <div className="hidden items-center gap-4 lg:flex xl:gap-5">
+        {/* center: focused mono uppercase links aligned to buyer journey (Hick's law — 5 tabs >=1024px) */}
+        <div className="hidden items-center gap-6 lg:flex xl:gap-8">
           {PRIMARY_LINKS.map((l) => (
             <NavLink
               key={l.to}

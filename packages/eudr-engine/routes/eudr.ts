@@ -59,9 +59,10 @@ eudrRouter.post('/catalog/eudr/lots/:id/dds', (req, res, next) => {
 
     lotStatements.set(lotId, dds);
     res.status(201).json(singleEnvelope(dds));
-  } catch (err: any) {
-    if (err.message?.includes('non-compliant plots detected')) {
-      sendProblem(res, problem(422, 'AL-EUDR-1003', err.message));
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.includes('non-compliant plots detected')) {
+      sendProblem(res, problem(422, 'AL-EUDR-1003', message));
       return;
     }
     next(err);
@@ -107,7 +108,7 @@ eudrRouter.get('/catalog/eudr/lots/:id/dossier.html', (req, res, next) => {
 /**
  * Direct One-Click Submission to European Commission TRACES-NT B2G Gateway.
  */
-eudrRouter.post('/catalog/eudr/lots/:id/traces/submit', async (req, res, next) => {
+eudrRouter.post('/catalog/eudr/lots/:id/traces/submit', async (req, res) => {
   try {
     const lotId = req.params.id;
     let dds = lotStatements.get(lotId);
@@ -137,8 +138,9 @@ eudrRouter.post('/catalog/eudr/lots/:id/traces/submit', async (req, res, next) =
     tracesSubmissions.set(lotId, tracesResponse);
 
     res.status(200).json(singleEnvelope(tracesResponse));
-  } catch (err: any) {
-    sendProblem(res, problem(422, 'AL-TRACES-1001', err.message || 'TRACES submission failed'));
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'TRACES submission failed';
+    sendProblem(res, problem(422, 'AL-TRACES-1001', message));
   }
 });
 

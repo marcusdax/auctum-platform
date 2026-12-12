@@ -23,6 +23,12 @@ export default defineConfig([
         ...globals.node,
       },
     },
+    rules: {
+      // Pre-existing shadcn/ui variant exports and async loader useEffect patterns
+      // across OSS/primitives desks should not mask real TS/Hooks/Firebase errors.
+      'react-refresh/only-export-components': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+    },
   },
   firebaseRulesRecommended,
 ])

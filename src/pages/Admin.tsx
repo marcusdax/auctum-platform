@@ -51,10 +51,10 @@ async function call(fn: string, args: Record<string, unknown>): Promise<string |
   return error ? error.message : null;
 }
 
-const btn = "border border-[var(--hairline)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-ink hover:border-ink disabled:opacity-40";
-const input = "w-full border border-[var(--hairline)] bg-transparent px-2 py-1 text-sm text-ink";
+const btn = "bg-burlap-card border border-[var(--hairline)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-ink hover:border-ink disabled:opacity-40";
+const input = "bg-burlap-input w-full border border-[var(--hairline)] px-2 py-1 text-sm text-ink";
 const Card = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="mt-6 border border-[var(--hairline)] p-5"><p className="kicker">{title}</p><div className="mt-3">{children}</div></section>
+  <section className="bg-burlap-card mt-6 border border-[var(--hairline)] p-5"><p className="kicker">{title}</p><div className="mt-3">{children}</div></section>
 );
 const Err = ({ e }: { e: string | null }) => (e ? <p role="alert" className="mt-2 text-sm text-oxblood">{e}</p> : null);
 

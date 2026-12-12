@@ -1,0 +1,24 @@
+/* AUCTUM Unified Design Tokens — Shared across apps/field, apps/desk, and Astryx primitives */
+:root {
+  --auctum-parchment: #F1F2EA;
+  --auctum-parchment-deep: #D5DAC6;
+  --auctum-ink: #17231D;
+  --auctum-navy: #1F2E33;
+  --auctum-oxblood: #8C2F22;
+  --auctum-sage: #526055;
+  --auctum-deep-green: #27693B;
+  --auctum-slate: #536056;
+  --auctum-gold: #6D592D;
+  --auctum-roaster-brown: #4A3728;
+
+  /* Astryx Semantic Mapping */
+  --astryx-bg: var(--auctum-parchment);
+  --astryx-bg-subtle: var(--auctum-parchment-deep);
+  --astryx-fg: var(--auctum-ink);
+  --astryx-fg-muted: var(--auctum-slate);
+  --astryx-accent: var(--auctum-oxblood);
+  --astryx-success: var(--auctum-deep-green);
+  --astryx-steward: var(--auctum-roaster-brown);
+  --astryx-border: rgb(23 35 29 / 0.14);
+  --astryx-radius: 2px;
+}
