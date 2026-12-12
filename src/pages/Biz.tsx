@@ -1,7 +1,7 @@
 /**
  * FOLIO 07 — THE DESK. `/app/biz`
  * The signature screen: the Inheritance Layer stacked above native tools,
- * the full locked tool registry (6/8/12), order-pipeline drawer,
+ * the full locked tool registry (16/10/14), order-pipeline drawer,
  * margin-dashboard full canvas, and the Expand Tier path.
  * Consumers never see this page.
  */
@@ -18,6 +18,7 @@ import {
 import type { DeskTool, PersonaTier } from "@/components/primitives/data";
 import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
+import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 import {
   HarvestLogTool,
   PlotMapTool,
@@ -26,8 +27,9 @@ import {
   MarginDashboardLive,
   LicenseComplianceTool,
   PatternCaption,
-  demoHash,
-  hash8,
+  useShopKpis,
+  useFarmerKpis,
+  useRoasterKpis,
 } from "@/components/primitives/biztools";
 import { FARMER_TOOLS } from "@/components/primitives/farmertools";
 import { ROASTER_TOOLS } from "@/components/primitives/roastertools";
@@ -39,6 +41,8 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { cheapestPlanFor, fmtPlanPrice, paidPlansFor, planByCode } from "@/lib/plans";
 import Paywall, { DemoBanner } from "@/components/billing/Paywall";
+import { ComplianceDashboard } from "@/components/farmer/ComplianceDashboard";
+import { EUDRComplianceCenter } from "@/components/shared/EUDRComplianceCenter";
 
 /* Every expansion tool resolves here — a slug with no entry renders blank,
    so the registry must cover all persona tool slugs. */
@@ -50,7 +54,7 @@ const EXPANSION_TOOLS: Record<string, React.FC> = {
   ...BUSINESS_TOOLS,
 };
 
-const GREETING: Record<Exclude<PersonaTier, "consumer">, string> = {
+const GREETING: Record<Exclude<PersonaTier, "consumer" | "patron">, string> = {
   farmer: "Grow more, sell higher, learn free.",
   roaster: "Roast with confidence, sell with story.",
   shop: "Buy verified, tell the story, keep the margin.",
@@ -59,7 +63,7 @@ const GREETING: Record<Exclude<PersonaTier, "consumer">, string> = {
 /** Plan ladder strings, read from the catalog (src/lib/plans.ts) — never typed prices. */
 const ladder = (tier: "roaster" | "shop") =>
   "PLANS — " + paidPlansFor(tier).map((p) => `${p.name.replace(/^(Roaster|Shop) /, "").toUpperCase()} ${fmtPlanPrice(p).toUpperCase()}`).join(" · ");
-const PLAN: Record<Exclude<PersonaTier, "consumer">, string> = {
+const PLAN: Record<Exclude<PersonaTier, "consumer" | "patron">, string> = {
   farmer: "PLAN — FREE FOREVER",
   roaster: ladder("roaster"),
   shop: ladder("shop"),
@@ -183,120 +187,90 @@ function Kpi({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function KpiStrip({ tier }: { tier: Exclude<PersonaTier, "consumer"> }) {
-  if (tier === "farmer")
-    return (
-      <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
-        <Kpi label="MORE/KG YOY">
-          $<CountUp value={1.14} decimals={2} />
-        </Kpi>
-        <Kpi label="FLOOR HELD">
-          $<CountUp value={3.0} decimals={2} />
-        </Kpi>
-        <Kpi label="PENDING SETTLEMENT">
-          $<CountUp value={420} />
-        </Kpi>
-      </div>
-    );
-  if (tier === "roaster")
-    return (
-      <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
-        <Kpi label="OPEN ORDERS">
-          <CountUp value={7} />
-        </Kpi>
-        <Kpi label="PIPELINE">
-          $<CountUp value={18240} />
-        </Kpi>
-        <Kpi label="AVG MARGIN">
-          <CountUp value={38} />%
-        </Kpi>
-      </div>
-    );
+  if (tier === "farmer") return <FarmerKpiStrip />;
+  if (tier === "roaster") return <RoasterKpiStrip />;
+  return <ShopKpiStrip />;
+}
+
+/** Farmer KPIs read live from this account's own farmer_payouts and orders on their own
+ *  listings. FLOOR HELD is the one platform-wide constant (every farmer's $3.00/lb guarantee),
+ *  not account data, so it never needs to load. */
+function FarmerKpiStrip() {
+  const { moreYoyPerKg, floorPerLb, pendingUsd } = useFarmerKpis();
   return (
     <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
-      <Kpi label="MARGIN PER SKU">
-        <CountUp value={61} />%
+      <Kpi label="MORE/KG YOY">
+        {moreYoyPerKg != null ? (
+          <>
+            {moreYoyPerKg < 0 ? "-$" : "$"}
+            <CountUp value={Math.abs(moreYoyPerKg)} decimals={2} />
+          </>
+        ) : (
+          "—"
+        )}
       </Kpi>
-      <Kpi label="SKUS LIVE">
-        <CountUp value={26} />
+      <Kpi label="FLOOR HELD">
+        $<CountUp value={floorPerLb} decimals={2} />
       </Kpi>
-      <Kpi label="QR SCANS — TODAY">
-        <CountUp value={142} />
+      <Kpi label="PENDING SETTLEMENT">
+        {pendingUsd != null ? (
+          <>
+            $<CountUp value={pendingUsd} />
+          </>
+        ) : (
+          "—"
+        )}
       </Kpi>
     </div>
   );
 }
 
-/* ================================================================== */
-/* Farmer blocks (S7)                                                  */
-/* ================================================================== */
-
-function FarmerBlocks() {
+/** Roaster KPIs read live from orders against listings this account created (group-buys, custom
+ *  lots). AVG MARGIN is left off rather than faked — there's no real per-roaster margin table
+ *  (roasted-product cost vs. sell price) behind this app yet. */
+function RoasterKpiStrip() {
+  const { openOrders, pipelineUsd, avgMarginPct } = useRoasterKpis();
   return (
-    <div className="mt-8 grid gap-3 md:grid-cols-2">
-      {/* income guarantee tracker */}
-      <section className="border border-[var(--hairline)] p-4">
-        <p className="caption">INCOME GUARANTEE TRACKER — LIVE</p>
-        <div className="mt-3">
-          <div className="flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-            <span>REALIZED $5.70/LB</span>
-            <span className="text-oxblood">FLOOR $3.00</span>
-          </div>
-          <div className="relative mt-1 h-3 w-full bg-[var(--parchment-deep)]">
-            <div
-              className="absolute inset-y-0 left-0 bg-[var(--c-farmer)] transition-all duration-700"
-              style={{ width: "100%" }}
-            />
-            <div
-              className="absolute inset-y-0 w-0.5 bg-[var(--oxblood)]"
-              style={{ left: `${(3.0 / 5.7) * 100}%` }}
-              role="img"
-              aria-label="Floor line"
-            />
-          </div>
-          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-            WHEN THE MARKET FALLS, THE FLOOR DOES NOT · NEVER CLAWED BACK EXCEPT CONFIRMED FRAUD
-          </p>
-        </div>
-        <ul className="mt-4 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-          {[
-            ["$3,000", "FLOOR — SETTLED 3 BD ✓"],
-            ["$420", "REVENUE SHARE 35% — SETTLED 11 BD ✓"],
-          ].map(([amt, line]) => (
-            <li key={line} className="flex items-baseline justify-between gap-3 py-2">
-              <span className="font-mono text-sm font-semibold text-ink">{amt}</span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">{line}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+      <Kpi label="OPEN ORDERS">{openOrders != null ? <CountUp value={openOrders} /> : "—"}</Kpi>
+      <Kpi label="PIPELINE">
+        {pipelineUsd != null ? (
+          <>
+            $<CountUp value={pipelineUsd} />
+          </>
+        ) : (
+          "—"
+        )}
+      </Kpi>
+      <Kpi label="AVG MARGIN">
+        {avgMarginPct != null ? (
+          <>
+            <CountUp value={avgMarginPct} decimals={1} />%
+          </>
+        ) : (
+          "—"
+        )}
+      </Kpi>
+    </div>
+  );
+}
 
-      {/* benchmark card */}
-      <section className="border border-[var(--hairline)] p-4">
-        <p className="caption">YOUR $/KG vs DISTRICT vs FLOOR</p>
-        <div className="mt-4 space-y-3">
-          {[
-            { label: "YOU — $12.56/KG", pct: 100, color: "var(--c-farmer)" },
-            { label: "DISTRICT — $9.40/KG", pct: 75, color: "var(--sage)" },
-            { label: "FLOOR — $6.61/KG", pct: 53, color: "var(--oxblood)" },
-          ].map((b) => (
-            <div key={b.label}>
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">{b.label}</p>
-              <div className="mt-1 h-2.5 w-full bg-[var(--parchment-deep)]">
-                <div
-                  className="h-full transition-all duration-700"
-                  style={{ width: `${b.pct}%`, backgroundColor: b.color, transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-          BENCHMARKS RENDER FROM LEDGERED SETTLEMENTS ONLY
-        </p>
-        <p className="mt-2 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink">
-          SNAPSHOT ANCHORED — {hash8(demoHash("benchmark|you:12.56|district:9.40|floor:6.61"))} · TAMPER-EVIDENT
-        </p>
-      </section>
+/** Shop KPIs read live from menu_items/pos_sales/scan_events — no literal numbers here. */
+function ShopKpiStrip() {
+  const { marginPct, skusLive, qrScansToday } = useShopKpis();
+  return (
+    <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+      <Kpi label="MARGIN PER SKU">
+        {marginPct != null ? (
+          <>
+            <CountUp value={marginPct} />%
+          </>
+        ) : (
+          "—"
+        )}
+      </Kpi>
+      <Kpi label="SKUS LIVE">{skusLive != null ? <CountUp value={skusLive} /> : "—"}</Kpi>
+      <Kpi label="QR SCANS — TODAY">{qrScansToday != null ? <CountUp value={qrScansToday} /> : "—"}</Kpi>
     </div>
   );
 }
@@ -328,7 +302,7 @@ function ToolCard({
     <button
       type="button"
       onClick={() => onOpen(tool)}
-      className="group relative overflow-hidden border border-[var(--hairline)] bg-[var(--parchment)] p-4 text-left transition-all duration-300 hover:-translate-y-0.5"
+      className="bg-fabric-parchment group relative overflow-hidden border border-[var(--hairline)] p-4 text-left transition-all duration-300 hover:-translate-y-0.5"
       style={{
         opacity: dealt ? 1 : 0,
         transform: dealt ? "rotate(0deg)" : `rotate(${index % 2 === 0 ? -1 : 1}deg) translateY(12px)`,
@@ -433,7 +407,9 @@ function ToolDrawerBody({ tool, readOnly }: { tool: DeskTool; readOnly: boolean 
 /* ================================================================== */
 
 export default function Biz() {
-  const [tier, setTier] = usePersona();
+  const [tierRaw, setTier] = usePersona();
+  const isPatron = tierRaw === "patron";
+  const tier = isPatron ? "consumer" : tierRaw;
   const tools = useTools();
   const market = useMarketData();
   const [openTool, setOpenTool] = useState<DeskTool | null>(null);
@@ -490,15 +466,38 @@ export default function Biz() {
   useEffect(() => {
     if (!deepTool) return;
     const t = nativeTools.find((x) => x.slug === deepTool);
-    if (t) handleOpenTool(t);
+    if (!t) return;
+    const id = setTimeout(() => handleOpenTool(t), 0);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deepTool, nativeTools]);
 
   return (
     <AppSurface folio="07" section="THE DESK" pillar="biz" tier={tier} onTier={setTier}>
-      {tier === "consumer" ? (
+      {isPatron ? (
+        <div className="bg-fabric-parchment flex min-h-[50dvh] flex-col items-start justify-center border border-[var(--hairline)] p-8 md:p-16">
+          <p className="kicker" style={{ color: TIER_COLOR.patron }}>
+            PATRON ACCESS — PRIVATE COMMISSIONS
+          </p>
+          <hr className="rule mt-4 w-full" />
+          <h1 className="statement mt-8 text-4xl text-ink md:text-5xl">
+            Patrons commission single Foundry lots, rather than running retail tools.
+          </h1>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate">
+            Open your provenance dossiers and active commissions in Market, or customize private lot cards in Patron Atelier.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <GhostButton to="/app/market?tab=commissions" accent={TIER_COLOR.patron}>
+              OPEN COMMISSIONS →
+            </GhostButton>
+            <GhostButton to="/app/studio" accent={TIER_COLOR.patron}>
+              OPEN PATRON ATELIER
+            </GhostButton>
+          </div>
+        </div>
+      ) : tier === "consumer" ? (
         /* S0 — Consumers never see Biz tools */
-        <div className="flex min-h-[50dvh] flex-col items-start justify-center border border-[var(--hairline)] p-8 md:p-16">
+        <div className="bg-fabric-parchment flex min-h-[50dvh] flex-col items-start justify-center border border-[var(--hairline)] p-8 md:p-16">
           <p className="kicker" style={{ color: TIER_COLOR.consumer }}>
             BIZ — DISABLED
           </p>
@@ -522,14 +521,27 @@ export default function Biz() {
               <p className="kicker" style={{ color: TIER_COLOR[tier] }}>
                 BIZ — {TIER_LABEL[tier]} DESK
               </p>
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-                {entitlements.mode === "member" ? (currentPlanName ? `PLAN — ${currentPlanName.toUpperCase()}` : tier === "farmer" ? PLAN.farmer : "NO PLAN YET") : PLAN[tier]}
-                {tier !== "farmer" && (
-                  <Link to="/account" className="ml-2 text-oxblood underline">
-                    · {entitlements.mode === "demo" ? "SIGN IN" : "MANAGE"} →
-                  </Link>
-                )}
-              </p>
+              <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+                <FieldPairingDrawer
+                  deskPersona={tier === "farmer" ? "farmer" : "roaster"}
+                  triggerLabel="PAIR FIELD HANDSET"
+                  triggerClassName="inline-flex items-center gap-1.5 border border-[var(--status-verified)] px-2.5 py-1 text-ink hover:bg-[var(--parchment-deep)]"
+                />
+                <Link
+                  to="/app/steward"
+                  className="border border-[var(--c-steward)] px-2.5 py-1 text-[var(--c-steward)] hover:bg-[var(--parchment-deep)]"
+                >
+                  DOOR 06 — THE STEWARD →
+                </Link>
+                <p>
+                  {entitlements.mode === "member" ? (currentPlanName ? `PLAN — ${currentPlanName.toUpperCase()}` : tier === "farmer" ? PLAN.farmer : "NO PLAN YET") : PLAN[tier]}
+                  {tier !== "farmer" && (
+                    <Link to="/account" className="ml-2 text-oxblood underline">
+                      · {entitlements.mode === "demo" ? "SIGN IN" : "MANAGE"} →
+                    </Link>
+                  )}
+                </p>
+              </div>
             </div>
             <hr className="rule mt-4" />
             <h1 className="statement mt-8 text-[40px] leading-tight text-ink">
@@ -538,8 +550,23 @@ export default function Biz() {
             <KpiStrip tier={tier} />
           </header>
 
-          {/* S7 — farmer blocks above the tool grid */}
-          {tier === "farmer" && <FarmerBlocks />}
+          {/* S7 — compliance + business metrics dashboard, above the tool grid */}
+          {tier === "farmer" && (
+            <ComplianceDashboard
+              onOpenSlug={(slug) => {
+                const t = nativeTools.find((x) => x.slug === slug);
+                if (t) handleOpenTool(t);
+              }}
+            />
+          )}
+          <EUDRComplianceCenter
+            tier={tier}
+            accent={TIER_COLOR[tier]}
+            onOpenSlug={(slug) => {
+              const t = nativeTools.find((x) => x.slug === slug);
+              if (t) handleOpenTool(t);
+            }}
+          />
 
           {/* S2 — the Inheritance Layer: serial position, above native tools */}
           <section className="mt-10" aria-label="Inheritance layer">
@@ -578,7 +605,7 @@ export default function Biz() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="FILTER TOOLS — /"
-                className="w-56 border border-[var(--hairline)] bg-transparent px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink placeholder:text-slate focus:outline-none"
+                className="w-56 border border-[var(--hairline)] bg-burlap-input px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink placeholder:text-slate focus:outline-none"
                 style={{ caretColor: TIER_COLOR[tier] }}
               />
             </div>
@@ -599,9 +626,24 @@ export default function Biz() {
             )}
           </section>
 
+          {/* S3b — Cloud AI & MASTERNEX bridge */}
+          <section className="bg-fabric-deep mt-8 flex flex-wrap items-center justify-between gap-4 border border-[var(--hairline)] px-4 py-3" aria-label="Cloud AI and scientific engines">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink">
+              K-DENSE WORKFLOWS · MASTERNEX ATTRIBUTION · SENTINEL-2 NDVI · GEMINI EUDR GATE
+            </p>
+            <div className="flex flex-wrap gap-3 font-mono text-[10px] font-semibold uppercase tracking-[0.12em]">
+              <Link to="/cloud" className="text-oxblood underline underline-offset-2">
+                OPEN CLOUD WORKBENCH →
+              </Link>
+              <Link to="/app/funnel" className="text-ink underline underline-offset-2">
+                SALES FUNNEL BOARD →
+              </Link>
+            </div>
+          </section>
+
           {/* S6 — the upgrade path */}
           {NEXT_TIER[tier] && (
-            <section className="mt-10 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-6 md:p-8">
+            <section className="bg-fabric-deep mt-10 border border-[var(--hairline)] p-6 md:p-8">
               <div className="flex flex-wrap items-center justify-between gap-6">
                 <h2 className="font-display text-3xl italic text-ink">Expand the desk.</h2>
                 <p className="max-w-xl font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate">
@@ -635,14 +677,35 @@ export default function Biz() {
           ))}
       </Drawer>
 
-      {/* inherited tool — read-only drawer */}
+      {/* inherited tool — interactive read-only audit drawer */}
       <Drawer
         open={readOnlyTool !== null}
         onClose={() => setReadOnlyTool(null)}
-        kicker={`INHERITED — ${readOnlyTool?.name ?? ""}`}
+        kicker={`INHERITED AUDIT — ${readOnlyTool?.name ?? ""}`}
         accent={readOnlyTool ? TIER_COLOR[readOnlyTool.ownerTier] : undefined}
       >
-        {readOnlyTool && <ToolDrawerBody tool={readOnlyTool} readOnly />}
+        {readOnlyTool && (
+          <div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-[var(--hairline)] bg-fabric-deep px-3 py-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+                INHERITED FROM {TIER_LABEL[readOnlyTool.ownerTier]} LAYER · READ-ONLY PROVENANCE AUDIT
+              </p>
+              <Link
+                to="/cloud"
+                className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood underline underline-offset-2"
+              >
+                OPEN IN GCP AI WORKBENCH →
+              </Link>
+            </div>
+            {BaseToolBody({ slug: readOnlyTool.slug, accent: TIER_COLOR[readOnlyTool.ownerTier] }) !== null ? (
+              <div className="opacity-95">
+                <FunctionalToolBody slug={readOnlyTool.slug} accent={TIER_COLOR[readOnlyTool.ownerTier]} />
+              </div>
+            ) : (
+              <ToolDrawerBody tool={readOnlyTool} readOnly />
+            )}
+          </div>
+        )}
       </Drawer>
 
       {/* S5 — margin dashboard (depth example B): dashboards take the desk */}
@@ -667,7 +730,7 @@ export default function Biz() {
           <WaxSeal variant="light" size={72} />
           <h3 className="statement mt-4 text-3xl text-ink">One account. Nothing left behind.</h3>
           <p className="mt-3 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
-            14 LEDGER ENTRIES · {tier === "farmer" ? "6" : "8"} TOOLS · TRUST PROFILE 4.9★
+            14 LEDGER ENTRIES · {nativeTools.length} TOOLS · TRUST PROFILE 4.9★
           </p>
           <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
             CARRIES OVER TO {NEXT_TIER[tier] ? TIER_LABEL[NEXT_TIER[tier]!] : ""} — THE STACK ACCUMULATES.

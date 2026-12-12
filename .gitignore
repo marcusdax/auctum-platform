@@ -14,3 +14,6 @@ supabase/functions/.env
 
 # generated before each build (scripts/gen-notices.mjs)
 public/third-party-notices.txt
+
+# signed Android APK served from the site (see README "App download")
+!public/downloads/*.apk

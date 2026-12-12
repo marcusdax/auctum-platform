@@ -1,5 +1,5 @@
 /**
- * Offline "Ask Auctum": a small open-source model running on the phone with WebLLM (Apache-2.0,
+ * Offline "Ask AUCTUM": a small open-source model running on the phone with WebLLM (Apache-2.0,
  * WebGPU). Downloaded once (cached by the browser), then it answers without a connection.
  * Loaded only when the member chooses it, in a Web Worker so the page stays responsive.
  */
@@ -37,12 +37,24 @@ let engine: MLCEngineInterface | null = null;
 let loading: Promise<MLCEngineInterface> | null = null;
 let loadedId: string | null = null;
 
+type WebLlmModule = typeof import("@mlc-ai/web-llm");
+
+async function importWebLlm(): Promise<WebLlmModule> {
+  const localUrl = `${window.location.origin}/vendor/web-llm.js`;
+  try {
+    return (await import(/* @vite-ignore */ localUrl)) as WebLlmModule;
+  } catch {
+    const cdnUrl = "https://esm.run/@mlc-ai/web-llm@0.2.86";
+    return (await import(/* @vite-ignore */ cdnUrl)) as WebLlmModule;
+  }
+}
+
 /** Download (first time) and start the model; progress 0–1 with a short status text. */
 export function loadOffline(id: OfflineModelId, onProgress: (p: number, text: string) => void): Promise<MLCEngineInterface> {
   if (engine && loadedId === id) return Promise.resolve(engine);
   if (loading) return loading;
   loading = (async () => {
-    const { CreateWebWorkerMLCEngine } = await import("@mlc-ai/web-llm");
+    const { CreateWebWorkerMLCEngine } = await importWebLlm();
     const worker = new Worker(new URL("./webllm.worker.ts", import.meta.url), { type: "module" });
     const e = await CreateWebWorkerMLCEngine(worker, id, {
       initProgressCallback: (r: InitProgressReport) => onProgress(r.progress, r.text),
@@ -69,7 +81,7 @@ export async function askOffline(messages: SimpleMsg[], langName: string, onText
   const q = messages[messages.length - 1]?.content ?? "";
   const { searchKnowledge } = await import("../../../supabase/functions/_shared/knowledge-search.ts");
   const bg = searchKnowledge(q, { budget: 1200, max: 1, prefer: ["guide:farmer"] }).map((c) => c.x).join("\n");
-  const system = `You are "Ask Auctum", a kind coffee helper for farmers. Answer in ${langName}, in 2 to 4 short, simple sentences. ` +
+  const system = `You are "Ask AUCTUM", a kind coffee helper for farmers. Answer in ${langName}, in 2 to 4 short, simple sentences. ` +
     `If unsure, say so and suggest the local extension office. Never invent prices. /no_think` + (bg ? `\nBackground: ${bg}` : "");
   let text = "";
   const chunks = await engine.chat.completions.create({

@@ -10,8 +10,8 @@ const read = (p) => readFileSync(new URL(p, root), "utf8").replace(/\r\n/g, "\n"
 const tabSlug = (label) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // tool registry: ('id', 'slug', 'Name', 'biz', 'persona', rank, 'description')
-const registry = read("supabase/migrations/20261019000001_base_tables_local_parity.sql") + read("supabase/migrations/20261107000000_business_suite.sql");
-const tools = [...registry.matchAll(/\((?:'[0-9a-f-]{36}'|gen_random_uuid\(\)), '([a-z-]+)', '([^']+)', 'biz', '(farmer|roaster|shop)', (?:\d+, )?'([^']*)'\)/g)]
+const registry = read("supabase/migrations/20261019000001_base_tables_local_parity.sql") + read("supabase/migrations/20261107000000_business_suite.sql") + read("supabase/migrations/20261126000000_custom_lot_pipeline.sql") + read("supabase/migrations/20261224000000_crop_health.sql") + read("supabase/migrations/20261225000000_farmer_tools_batch2.sql") + read("supabase/migrations/20261229000000_marketing_studio.sql") + read("supabase/migrations/20261230000000_satellite_ndvi.sql");
+const tools = [...registry.matchAll(/\((?:(?:'[0-9a-f-]{36}'|gen_random_uuid\(\)), )?'([a-z-]+)', '([^']+)', 'biz', '(farmer|roaster|shop)', (?:\d+, )?'([^']*)'\)/g)]
   .map(([, slug, name, persona, description]) => ({ slug, name, persona, description }));
 // the app's registry is the source of truth for names (what members see on cards and drawers)
 const appNames = Object.fromEntries([...read("src/components/primitives/data.ts").matchAll(/\{ slug: "([a-z-]+)", name: "([^"]+)"/g)].map((m) => [m[1], m[2]]));
@@ -48,7 +48,7 @@ const status = read("docs/oss-embedding-status.md");
 const embedded = status.slice(status.indexOf("## 1. Complete"), status.indexOf("## 3. Evaluated"));
 
 const platform = [
-  "# Auctum platform guide (generated — do not edit by hand)",
+  "# AUCTUM platform guide (generated — do not edit by hand)",
   read("docs/copartner/platform-notes.md"),
   toolMap.join("\n"),
   "# Platform overview (README)",
@@ -102,7 +102,7 @@ export const EXPERT_KNOWLEDGE = ${JSON.stringify(expert)};
 
 export const PLATFORM_KNOWLEDGE = ${JSON.stringify(platform)};
 
-/** Always sent (and cached): how to move around Auctum, plans, house rules, the tool map. */
+/** Always sent (and cached): how to move around AUCTUM, plans, house rules, the tool map. */
 export const PLATFORM_CORE = ${JSON.stringify(core)};
 
 /** Retrieved per question (see knowledge-search.ts): s = source, t = heading path, x = text. */

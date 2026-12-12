@@ -46,7 +46,7 @@ export const HARVEST_FORM: FormDefinition = {
       relevant: "${stage} != 'cherry'",
       choices: [
         { value: "insect", label: "Insect damage" },
-        { value: "mould", label: "Mould" },
+        { value: "mould", label: "Mold" },
         { value: "black", label: "Black beans" },
         { value: "broken", label: "Broken / chipped" },
         { value: "foreign", label: "Stones, sticks" },

@@ -11,6 +11,7 @@ import { CONSUMER_CHIPS, toolsForTier } from "@/components/doors/registry";
 import { fetchTools } from "@/lib/supabase";
 import { FALLBACK_TOOLS } from "@/lib/fallback-data";
 import type { Tool } from "@/lib/fallback-data";
+import { DoorNew } from "@/components/NewFeatures";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -66,10 +67,10 @@ const chipItem: Variants = {
 /* ------------------------------------------------------------------ */
 
 const ORIENTATION = [
-  { label: "FARMER 6 TOOLS", color: "var(--c-farmer)" },
-  { label: "ROASTER +8", color: "var(--c-roaster)" },
-  { label: "SHOP +12", color: "var(--c-shop)" },
-  { label: "CONSUMER TRUST-ONLY", color: "var(--c-consumer)" },
+  { label: "FARMER 17 TOOLS", color: "var(--c-farmer)" },
+  { label: "ROASTER +19", color: "var(--c-roaster)" },
+  { label: "SHOP +20", color: "var(--c-shop)" },
+  { label: "CUPPER TRUST-ONLY", color: "var(--c-consumer)" },
 ];
 
 function PageHeader() {
@@ -95,7 +96,7 @@ function PageHeader() {
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, amount: 0.8 }}
-          aria-label="FARMER 6 TOOLS → ROASTER +8 → SHOP +12 → CONSUMER TRUST-ONLY"
+          aria-label="FARMER 17 TOOLS → ROASTER +19 → SHOP +20 → CUPPER TRUST-ONLY"
         >
           {ORIENTATION.map((seg, i) => (
             <motion.span
@@ -203,7 +204,7 @@ function NativeToolCards({ tools, color, columns = 2 }: { tools: Tool[]; color: 
         <motion.li
           key={t.id}
           variants={chipItem}
-          className="border border-[var(--hairline)] bg-[var(--parchment)] px-3 py-2.5"
+          className="bg-fabric-parchment border border-[var(--hairline)] px-3 py-2.5"
           style={{ borderTopWidth: 2, borderTopColor: color }}
         >
           <p className="font-mono text-[11px] font-medium text-ink">{t.slug}</p>
@@ -281,10 +282,11 @@ function FarmerDoor({ tools }: { tools: Tool[] }) {
           deck="Mobile-first, offline-first, one-thumb. The field is the office; the ledger travels in a pocket."
         />
         <BenefitRows benefits={FARMER_BENEFITS} />
+        <DoorNew door="farmer" color={c} />
         <ToolChips tools={tools} color={c} />
         <p className="caption mt-6">BUILT FOR 390PX · OFFLINE PRE-CACHE · IDEMPOTENT SYNC</p>
         <div className="mt-8">
-          <GhostButton to="/app?tier=farmer" accent={c}>
+          <GhostButton to="/account?mode=signup&persona=farmer" accent={c}>
             ENTER AS FARMER
           </GhostButton>
         </div>
@@ -316,6 +318,7 @@ function FarmerDoor({ tools }: { tools: Tool[] }) {
 /* ------------------------------------------------------------------ */
 
 const ROASTER_BENEFITS: Benefit[] = [
+  { name: "Author the lot itself", evidence: "FLAVOR FOUNDRY — NINE DIALS → RECIPE VERSION → RFQ" },
   { name: "Diversify the menu", evidence: "CATALOG BUILDER" },
   { name: "Market with proof", evidence: "BRANDED POST COMPOSER" },
   { name: "Buy without fear", evidence: "COUNTERPARTY SCORING — SCAMMER RESISTANT" },
@@ -335,6 +338,7 @@ function RoasterDoor({ farmerTools, roasterTools }: { farmerTools: Tool[]; roast
           deck="Desktop and tablet. Everything the farmer had, plus the tools of transformation."
         />
         <BenefitRows benefits={ROASTER_BENEFITS} />
+        <DoorNew door="roaster" color={c} />
       </div>
       <div className="lg:col-span-6">
         <motion.div
@@ -348,10 +352,36 @@ function RoasterDoor({ farmerTools, roasterTools }: { farmerTools: Tool[]; roast
         {/* the signature demo — inherited layer renders first, native second */}
         <div className="mt-10">
           <InheritedLayerPill fromTier="farmer" tools={farmerTools} autoExpandOnce />
-          <p className="caption mt-6">NATIVE LAYER — 8 ROASTER TOOLS</p>
+          <p className="caption mt-6">CORE FOUNDATION LAYER — {roasterTools.length} SPOTLIGHT WORKFLOWS (19 IN FULL DESK)</p>
           <NativeToolCards tools={roasterTools} color={c} />
+          {/* Flavor Foundry — what it is, how to use it, what it costs */}
+          <div className="mt-8 border border-[var(--hairline)] p-5 md:p-6">
+            <p className="font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink">FLAVOR FOUNDRY — NINE DIALS. ONE AUTHORED LOT.</p>
+            <p className="deck mt-4 text-base">
+              Inside Recipe Versioning: turn nine process dials — ripeness, mucilage, strain, temperature, time, oxygen, agitation,
+              drying, rest — and four roast dials, and watch the predicted cup move across nine sensory families. Save the board as
+              the recipe's next hash-chained version, or brief the Foundry and get quotes from verified mills.
+            </p>
+            <p className="deck mt-3 text-base">
+              <strong className="text-ink">HOUSE</strong> from 5 bags / 300 kg · <strong className="text-ink">SEMI</strong> from 10 bags /
+              600 kg · <strong className="text-ink">DE NOVO</strong> research lots, 6–18 months. Included with Roaster Pro ($79/mo); lots
+              are quoted per kg on the RFQ, with the farmer's $3.00/lb floor as the base. Under the minimum? Join a <strong className="text-ink">Community Composition</strong> —
+              25 or 50 kg shares of a pooled lot, priced per kg, or share your own profile for others to join.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <GhostButton to="/app/biz?tool=recipe-versioning&tab=flavor-foundry" accent={c}>
+                OPEN THE FOUNDRY
+              </GhostButton>
+              <GhostButton to="/app/market?tab=community" accent={c}>
+                COMMUNITY COMPOSITIONS
+              </GhostButton>
+              <GhostButton to="/pricing" accent={c}>
+                ROASTER PRO
+              </GhostButton>
+            </div>
+          </div>
           <div className="mt-8">
-            <GhostButton to="/app?tier=roaster" accent={c}>
+            <GhostButton to="/account?mode=signup&persona=roaster" accent={c}>
               ENTER AS ROASTER
             </GhostButton>
           </div>
@@ -389,11 +419,12 @@ function ShopDoor({
           color={c}
           kicker="DOOR 03 — SHOPS & BARS · RETAILERS & RESELLERS"
           statement="Buy verified, tell the story, keep the margin."
-          deck="Desktop, POS, and mobile. Fourteen tools inherited. Twelve of your own."
+          deck="Desktop, POS, and mobile. Inherits the 36 farm and roaster workflows, plus 20 dedicated shop tools."
         />
         <BenefitRows benefits={SHOP_BENEFITS} />
+        <DoorNew door="shop" color={c} />
         <div className="mt-10">
-          <GhostButton to="/app?tier=shop" accent={c}>
+          <GhostButton to="/account?mode=signup&persona=shop" accent={c}>
             ENTER AS SHOP
           </GhostButton>
         </div>
@@ -412,7 +443,7 @@ function ShopDoor({
           className="mt-10 font-mono text-[11px] font-medium uppercase tracking-[0.18em]"
           style={{ color: c }}
         >
-          14 TOOLS INHERITED FROM FARMERS & ROASTERS
+          {farmerTools.length + roasterTools.length} CORE FOUNDATION WORKFLOWS INHERITED (36 TOTAL IN DESK)
         </p>
         <div className="mt-4 space-y-3">
           <motion.div
@@ -432,7 +463,7 @@ function ShopDoor({
             <InheritedLayerPill fromTier="roaster" tools={roasterTools} />
           </motion.div>
         </div>
-        <p className="caption mt-6">NATIVE LAYER — 12 SHOP TOOLS</p>
+        <p className="caption mt-6">CORE FOUNDATION LAYER — {shopTools.length} SPOTLIGHT WORKFLOWS (20 IN FULL DESK)</p>
         <NativeToolCards tools={shopTools} color={c} columns={3} />
       </div>
     </ChapterShell>
@@ -445,7 +476,7 @@ function ShopDoor({
 
 const CONSUMER_BENEFITS: Benefit[] = [
   { name: "Trust as home", evidence: "DEFAULT TAB" },
-  { name: "Scan the bag", evidence: "AUCTUM AUTOPSY QR — NO LOGIN" },
+  { name: "Scan the bag", evidence: "AUCTUM PROVENANCE CHECK QR — NO SIGN-IN" },
   { name: "Follow the farm", evidence: "FOLLOW GRAPH" },
   { name: "Find the real", evidence: "VERIFIED DISCOVERY" },
 ];
@@ -466,8 +497,9 @@ function ConsumerDoor() {
           deck="Mobile-first, QR-native. Your first tab is Trust — the answer to 'why should I trust this coffee?'"
         />
         <BenefitRows benefits={CONSUMER_BENEFITS} />
+        <DoorNew door="consumer" color={c} />
         <div className="mt-10">
-          <GhostButton to="/app?tier=consumer" accent={c}>
+          <GhostButton to="/account?mode=signup&persona=consumer" accent={c}>
             ENTER AS CONSUMER
           </GhostButton>
         </div>
@@ -498,6 +530,44 @@ function ConsumerDoor() {
             Consumers never see business tools. They inherit the receipts.
           </p>
         </div>
+
+        {/* cupping — participate, get tagged into the verified record, and Cupper Pro */}
+        <div className="mt-6 border border-[var(--hairline)] p-5 md:p-6">
+          <div className="flex items-center gap-3">
+            <svg viewBox="0 0 120 120" width="20" height="20" fill="none" stroke={c} strokeWidth="5" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" strokeDasharray="10 12" />
+              <path d="M60 24 L68 52 L60 60 L52 52 Z" fill={c} stroke="none" />
+              <line x1="60" y1="60" x2="60" y2="96" />
+            </svg>
+            <p className="font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink">
+              CUP IT YOURSELF. GET WRITTEN IN.
+            </p>
+          </div>
+          <p className="deck mt-4 text-base">
+            Earn a cupping credential free in Learn, and you can convene a public cupping table on any lot — a real,
+            scheduled cupping event, open to the other certified cuppers who join it. Scores stay blind until the
+            table closes, the same SCA protocol a roaster's own QC desk uses.
+          </p>
+          <p className="deck mt-3 text-base">
+            Closing the table doesn't just score the coffee — it writes it in. The result publishes to the table's
+            own space, and once the farmer and the roaster each accept it, it's tagged straight into <em>their</em>{" "}
+            verified spaces too. It also lands on the lot's own public ledger: the same scorecard — total, the ten
+            SCA attributes, who cupped it — that anyone scanning the bag can read on its page, forever.
+          </p>
+          <p className="deck mt-3 text-base">
+            <strong className="text-ink">Cupper Pro</strong> ($19/mo) is for cuppers who want to taste more:
+            everything above, plus up to 3 sample packages a month from roasters and shops on the platform, free
+            with the plan.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <GhostButton to="/app/feed?tab=spaces" accent={c}>
+              CONVENE A TABLE
+            </GhostButton>
+            <GhostButton to="/pricing" accent={c}>
+              CUPPER PRO
+            </GhostButton>
+          </div>
+        </div>
       </div>
     </ChapterShell>
   );
@@ -511,7 +581,7 @@ const FLOW_NODES = ["FARMER ACCOUNT", "+ ROASTER TIER", "+ SHOP TIER"];
 
 function UpgradePath() {
   return (
-    <section id="upgrade" aria-label="The upgrade path" className="scroll-mt-28 bg-[var(--parchment-deep)]">
+    <section id="upgrade" aria-label="The upgrade path" className="bg-fabric-deep scroll-mt-28">
       <div className="mx-auto max-w-[1296px] px-4 py-20 md:px-8 md:py-28">
         <p className="kicker">THE GROWTH LOOP</p>
         <hr className="rule mt-4 mb-8" />
@@ -529,7 +599,7 @@ function UpgradePath() {
         >
           {FLOW_NODES.map((n, i) => (
             <motion.div key={n} variants={staggerItem} className="flex flex-col items-stretch gap-3 md:flex-row md:items-center">
-              <span className="border border-[var(--ink)] bg-[var(--parchment)] px-5 py-3 text-center font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink">
+              <span className="bg-fabric-parchment border border-[var(--ink)] px-5 py-3 text-center font-mono text-xs font-medium uppercase tracking-[0.18em] text-ink">
                 {n}
               </span>
               {i < FLOW_NODES.length - 1 && (
@@ -571,6 +641,125 @@ function UpgradePath() {
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
+const COLLECTOR_BENEFITS: Benefit[] = [
+  { name: "80/20 Pass-Through Register", evidence: "≥80% OF REVENUE SHARE TO NAMED FARMER · COLLECTOR MARGIN ≤20%" },
+  { name: "Instant Zalo & SMS split receipts", evidence: "TRANSPARENT CHERRY WEIGHT, MOISTURE & FLOOR RECEIPT IN THE FIELD" },
+  { name: "RF-DETR cherry & green grading", evidence: "AUTOMATED DEFECT & RIPENESS SCORING AT STATION INTAKE" },
+  { name: "Multi-farm EUDR overlap screen", evidence: "GEOPANDAS POLYGON CHECK BEFORE STATION AGGREGATION" },
+];
+
+const STEWARD_BENEFITS: Benefit[] = [
+  { name: "Operator DDS Desk (EUDR)", evidence: "TRACES-NT SANDBOX & OFFLINE EU AUDIT BUNDLES" },
+  { name: "Sealed Offer Sheet (zk_attest)", evidence: "ED25519 ZERO-PII PROOF CARDS ACROSS RING 2" },
+  { name: "Sovereign Shield & 4-Ring Firewall", evidence: "SEALS FARMER IDENTITIES & FOB MARGINS INSIDE RING 3" },
+  { name: "Container & Soluble mass balance", evidence: "2.6:1 SOLUBLE EXTRACT & CONTAINER SEAL LEDGER CHECKS" },
+  { name: "TimesFM & PRINCE federated corridor", evidence: "QUANTILE PRICE RISK + ENCLAVE BENCHMARKING" },
+];
+
+function CollectorPartnerDoor() {
+  const c = "var(--c-farmer)";
+  return (
+    <ChapterShell id="collector" colors={[c, "var(--gold)"]} ariaLabel="Partner Desk — Origin Collectors & Wet Mills">
+      <div className="lg:col-span-6">
+        <ChapterHeading
+          color={c}
+          kicker="PARTNER DESK — ORIGIN COLLECTORS & WET MILLS"
+          statement="Aggregate cherry cleanly. Split every dollar in the open."
+          deck="Built for village collectors, buying stations, and wet mills connecting smallholders to verified exporters."
+        />
+        <BenefitRows benefits={COLLECTOR_BENEFITS} />
+        <div className="mt-8 flex flex-wrap gap-3">
+          <GhostButton to="/collector" accent={c}>
+            OPEN COLLECTOR FIELD DESK
+          </GhostButton>
+          <GhostButton to="/account?mode=signup&persona=farmer&desk=collector" accent={c}>
+            SIGN UP AS COLLECTOR
+          </GhostButton>
+        </div>
+      </div>
+      <div className="lg:col-span-6">
+        <div className="bg-burlap-card border border-[var(--hairline)] p-6">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: c }}>
+            THE 80/20 REGISTER RULE — SETTLEMENT INTEGRITY
+          </p>
+          <p className="deck mt-3 text-base">
+            Collectors do real physical aggregation, moisture sorting, and station hauling. Instead of hiding spread behind opaque farmgate deductions, AUCTUM separates the base $3.00/lb True Price Floor from revenue-share upside: at least 80% routes directly to the named producer and up to 20% pays the station partner.
+          </p>
+          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+            {[
+              "Zalo / SMS bilingual farmer receipts",
+              "Wet-mill cherry-to-parchment yield ledger",
+              "Station plot polygon overlap screen",
+              "Synced offline-first on 390px phones",
+            ].map((item) => (
+              <li key={item} className="bg-fabric-parchment border border-[var(--hairline)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </ChapterShell>
+  );
+}
+
+function StewardDoor() {
+  const c = "var(--c-steward)";
+  return (
+    <ChapterShell
+      id="steward"
+      colors={["var(--c-farmer)", "var(--c-roaster)", "var(--c-shop)", c]}
+      ariaLabel="Door 06 — The Steward"
+    >
+      <div className="lg:col-span-6">
+        <ChapterHeading
+          color={c}
+          kicker="DOOR 06 — THE STEWARD · GREEN-COFFEE IMPORTERS & EXPORT HOUSES"
+          statement="Proof without exposure."
+          deck="Importers are the legal EUDR Operator between hundreds of farms and hundreds of roasters — proving compliance and floor pass-through without leaking supplier lists."
+        />
+        <BenefitRows benefits={STEWARD_BENEFITS} />
+        <div className="mt-8 flex flex-wrap gap-3">
+          <GhostButton to="/steward" accent={c}>
+            OPEN THE STEWARD DESK
+          </GhostButton>
+          <GhostButton to="/account?mode=signup&persona=roaster&desk=steward" accent={c}>
+            SIGN UP AS STEWARD
+          </GhostButton>
+          <GhostButton to="/scan/lot-001?ring=sealed" accent={c}>
+            INSPECT RING 2 SEALED QR
+          </GhostButton>
+        </div>
+      </div>
+      <div className="lg:col-span-6">
+        <div className="bg-burlap-card border border-[var(--hairline)] p-6">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: c }}>
+            4-RING CRYPTOGRAPHIC RELATIONSHIP FIREWALL
+          </p>
+          <div className="mt-4 space-y-2">
+            {[
+              ["RING 1 · PUBLIC CONSUMER QR", "Lot story, farm region, roast curve & verified seals — zero buyer PII."],
+              ["RING 2 · SEALED OFFER SHEET", "zk_attest Ed25519 proof cards confirming EUDR & $3.00/lb floor without exposing vendor identities."],
+              ["RING 3 · IMPORTER / EXPORTER VAULT", "Encrypted contracts, customs mass-balance (2.6:1 soluble rule) & per-buyer grant matrix."],
+              ["RING 4 · IN-COUNTRY DATA NODE", "Geopandas WGS84 farm polygons & tombstone erasure controls at origin."],
+            ].map(([ring, desc]) => (
+              <div key={ring} className="bg-fabric-parchment border border-[var(--hairline)] p-3">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em]" style={{ color: c }}>
+                  {ring}
+                </p>
+                <p className="mt-1 text-xs text-ink">{desc}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+            DOOR 06 LADDER: EXPORTER $499/MO · IMPORT HOUSE $1,499/MO · MASTERNEX $2,000/MO — BILLING OFF UNTIL APRIL 1, 2027 (M4)
+          </p>
+        </div>
+      </div>
+    </ChapterShell>
+  );
+}
+
 export default function Doors() {
   const [liveTools, setLiveTools] = useState<Tool[]>(FALLBACK_TOOLS);
 
@@ -603,9 +792,11 @@ export default function Doors() {
       <PageHeader />
       <DoorSubNav />
       <FarmerDoor tools={farmerTools} />
+      <CollectorPartnerDoor />
       <RoasterDoor farmerTools={farmerTools} roasterTools={roasterTools} />
       <ShopDoor farmerTools={farmerTools} roasterTools={roasterTools} shopTools={shopTools} />
       <ConsumerDoor />
+      <StewardDoor />
       <UpgradePath />
     </>
   );

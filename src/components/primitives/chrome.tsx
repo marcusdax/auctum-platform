@@ -1,15 +1,22 @@
 /**
  * Primitives group — shared app-surface chrome for /app/* pages.
  * AppSurface renders the existing <AppNav />, the pillar watermark, a folio
- * mark, and a page-local demo-persona chip row (the AppNav switcher is
- * nav-local state; pages sync tier through ?tier=).
+ * mark, and — for platform admins only — a "View as" persona chip row.
+ * Members always see their own account persona (src/lib/persona.ts).
  */
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import AppNav, { PillarWatermark } from "@/components/AppNav";
+import AppNav from "@/components/AppNav";
 import FolioMark from "@/components/FolioMark";
 import { TIER_COLOR, TIER_LABEL } from "@/components/primitives/data";
 import type { PersonaTier } from "@/components/primitives/data";
+import { usePersonaSwitch } from "@/components/app/persona";
+import ViewAsPlanSelect from "@/components/app/ViewAsPlanSelect";
+import ViewAsBanner from "@/components/app/ViewAsBanner";
+import { useAuth } from "@/lib/auth";
+import { isBusinessPersona } from "@/lib/identity";
+import { signupHref } from "@/lib/gate";
+import { Link, useLocation } from "react-router-dom";
 
 /* ---------------- AppSurface ---------------- */
 
@@ -22,34 +29,59 @@ interface AppSurfaceProps {
   children: ReactNode;
 }
 
-export default function AppSurface({ folio, section, pillar, tier, onTier, children }: AppSurfaceProps) {
+export default function AppSurface({ folio, section, tier, onTier, children }: AppSurfaceProps) {
+  const { canSwitch } = usePersonaSwitch();
+  const { user, loading, entitlements } = useAuth();
+  const { pathname } = useLocation();
+  const showFolio = !user || isBusinessPersona(entitlements.persona);
+  const anon = !loading && !user;
   return (
-    <div className="relative min-h-[100dvh] bg-[var(--parchment)]">
-      <AppNav />
-      <PillarWatermark primitive={pillar} />
-      <FolioMark folio={folio} section={section} />
-      <div className="px-4 pb-24 pt-12 md:pl-[104px] md:pr-12 md:pt-16">
+    <div className="bg-fabric-parchment relative min-h-[100dvh]">
+      {!anon && <AppNav />}
+      {showFolio && <FolioMark folio={folio} section={section} />}
+      {!anon && <div className="md:pl-[72px]"><ViewAsBanner /></div>}
+      <div className={`px-4 pb-24 pt-12 md:pr-12 md:pt-16 ${anon ? "md:pl-12" : "md:pl-[104px]"}`}>
         <div className="mx-auto max-w-[1296px]">
-          {/* demo persona chips — drive tier variants (AppNav switcher is nav-local) */}
+          {anon && (
+            <div data-testid="public-preview" className="bg-burlap-card mb-10 flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] p-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate md:text-[11px]">
+                PUBLIC PREVIEW — READ ONLY. SIGN UP FREE TO BUY, COMMIT, POST AND TRACK PROGRESS.
+              </p>
+              <span className="flex gap-4 font-mono text-[11px] uppercase tracking-[0.14em]">
+                <Link to={signupHref(pathname)} className="text-ink underline">SIGN UP FREE →</Link>
+                <Link to={signupHref(pathname, "signin")} className="text-slate underline">SIGN IN</Link>
+              </span>
+            </div>
+          )}
+          {/* admin-only "View as" chips — members never see a persona switcher */}
+          {canSwitch && (
           <div className="mb-10 flex flex-wrap items-center gap-3">
-            <span className="caption">DEMO PERSONA</span>
-            {(["farmer", "roaster", "shop", "consumer"] as PersonaTier[]).map((t) => (
+            <span className="caption">VIEW AS (ADMIN)</span>
+            {(["farmer", "roaster", "shop", "consumer", "patron"] as PersonaTier[]).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => onTier(t)}
-                className="flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors"
+                className="bg-burlap-card flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors"
                 style={{
                   borderColor: tier === t ? TIER_COLOR[t] : "var(--hairline)",
                   color: tier === t ? TIER_COLOR[t] : "var(--slate)",
-                  backgroundColor: tier === t ? `color-mix(in srgb, ${TIER_COLOR[t]} 8%, transparent)` : "transparent",
+                  backgroundColor: tier === t ? `color-mix(in srgb, ${TIER_COLOR[t]} 8%, var(--parchment))` : undefined,
                 }}
               >
                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: TIER_COLOR[t] }} />
                 {TIER_LABEL[t]}
               </button>
             ))}
+            <Link to="/app/collector" className="bg-burlap-card border border-[var(--hairline)] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--c-farmer)] hover:border-[var(--ink)]">
+              COLLECTOR DESK
+            </Link>
+            <Link to="/app/steward" className="bg-burlap-card border border-[var(--hairline)] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--c-steward)] hover:border-[var(--ink)]">
+              DOOR 06 STEWARD
+            </Link>
+            <ViewAsPlanSelect className="border border-[var(--hairline)]" />
           </div>
+          )}
           {children}
         </div>
       </div>
@@ -149,8 +181,8 @@ export function Drawer({ open, onClose, kicker, accent = "var(--oxblood)", child
     <>
       {/* dim layer */}
       <div
-        className={`fixed inset-0 z-[60] bg-[var(--ink)] transition-opacity duration-300 ${
-          open ? "opacity-30" : "pointer-events-none opacity-0"
+        className={`bg-fabric-parchment fixed inset-0 z-[60] backdrop-blur-[2px] transition-opacity duration-300 ${
+          open ? "opacity-85" : "pointer-events-none opacity-0"
         }`}
         onClick={onClose}
         aria-hidden="true"
@@ -159,7 +191,7 @@ export function Drawer({ open, onClose, kicker, accent = "var(--oxblood)", child
         role="dialog"
         aria-modal="true"
         aria-label={kicker}
-        className={`fixed z-[70] overflow-y-auto border-[var(--hairline)] bg-[var(--parchment)] transition-transform duration-300
+        className={`bg-fabric-parchment fixed z-[70] overflow-y-auto border-[var(--ink)]/20 shadow-[0_14px_40px_rgb(23_35_29/0.16)] transition-transform duration-300
           inset-x-0 bottom-0 max-h-[90dvh] rounded-t-sm border-t
           md:inset-x-auto md:bottom-0 md:right-0 md:top-0 md:h-full md:max-h-none md:w-[640px] md:max-w-[92vw] md:border-l md:border-t-0
           ${
@@ -169,7 +201,7 @@ export function Drawer({ open, onClose, kicker, accent = "var(--oxblood)", child
           }`}
         style={{ transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}
       >
-        <header className="sticky top-0 z-10 flex h-12 items-center justify-between border-b border-[var(--hairline)] bg-[var(--parchment)] px-4 md:px-6">
+        <header className="bg-fabric-parchment sticky top-0 z-10 flex h-12 box-content pt-safe items-center justify-between border-b border-[var(--hairline)] px-4 md:px-6">
           <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: accent }}>
             {kicker}
           </span>
@@ -208,8 +240,8 @@ export function FullCanvas({ open, onClose, kicker, accent = "var(--oxblood)", c
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--parchment)]">
-      <header className="sticky top-0 z-10 flex h-12 items-center justify-between border-b border-[var(--hairline)] bg-[var(--parchment)] px-4 md:px-8">
+    <div className="bg-fabric-parchment fixed inset-0 z-[70] overflow-y-auto">
+      <header className="bg-fabric-parchment sticky top-0 z-10 flex h-12 box-content pt-safe items-center justify-between border-b border-[var(--hairline)] px-4 md:px-8">
         <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: accent }}>
           {kicker}
         </span>
@@ -239,14 +271,15 @@ export function Modal({ open, onClose, children, label }: ModalProps) {
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgb(23_35_29/0.4)] px-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center px-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={label}
     >
+      <div className="bg-fabric-parchment fixed inset-0 opacity-85 backdrop-blur-[2px]" aria-hidden="true" />
       <div
-        className="w-full max-w-md border border-[var(--hairline)] bg-[var(--parchment)] p-6"
+        className="bg-fabric-parchment relative z-10 w-full max-w-md border border-[var(--ink)]/25 p-6 shadow-[0_14px_40px_rgb(23_35_29/0.16)]"
         style={{ animation: "modalIn 0.25s cubic-bezier(0.22,1,0.36,1)" }}
         onClick={(e) => e.stopPropagation()}
       >

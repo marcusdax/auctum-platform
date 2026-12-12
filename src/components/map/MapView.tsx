@@ -29,11 +29,13 @@ export default function MapView({ pins, focus = [], height = 520, onSelect, sele
   const ready = useRef(false);
   const [failed, setFailed] = useState(false);
   const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
   const pinsRef = useRef(pins);
-  pinsRef.current = pins;
   const onPickRef = useRef(onPick);
-  onPickRef.current = onPick;
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+    pinsRef.current = pins;
+    onPickRef.current = onPick;
+  }, [onSelect, pins, onPick]);
   const pickData = (pt: { lat: number; lng: number } | null | undefined) => ({
     type: "FeatureCollection" as const,
     features: pt ? [{ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [pt.lng, pt.lat] }, properties: {} }] : [],
@@ -154,5 +156,5 @@ export default function MapView({ pins, focus = [], height = 520, onSelect, sele
       </div>
     );
   }
-  return <div ref={el} role="region" aria-label="Map of Auctum members" className="w-full overflow-hidden border border-[var(--hairline)] bg-[#e8ebe0]" style={{ height }} />;
+  return <div ref={el} role="region" aria-label="Map of AUCTUM members" className="w-full overflow-hidden border border-[var(--hairline)] bg-fabric-deep" style={{ height }} />;
 }

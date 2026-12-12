@@ -6,31 +6,45 @@
 
 @layer base {
   :root {
-    /* Auctum — The Archival Ledger shell (§1.1) */
+    /* AUCTUM — The Archival Burlap & Ledger shell (§1.1) */
     --parchment: #F1F2EA;
+    --parchment-rgb: 241 242 234;
     --parchment-deep: #D5DAC6;
+    --parchment-deep-rgb: 213 218 198;
     --ink: #17231D;
+    --ink-rgb: 23 35 29;
     --navy: #1F2E33;
     --oxblood: #8C2F22;
-    --sage: #526055; /* darkened from #7B8E7F: used as text, AA on parchment */
+    --sage: #526055; /* WCAG AA on parchment */
     --slate: #536056; /* WCAG AA on parchment and parchment-deep */
-    --gold: #6d592d; /* darkened from #A98A45: used as text, AA on parchment */
+    --gold: #6d592d; /* WCAG AA on parchment */
 
-    /* Persona ladder (§1.2 — locked) */
-    --c-farmer: #315c26; /* darkened from #4a8b3a for AA text contrast, also on tinted chips */
-    --c-roaster: #1a6666; /* from #1f7a7a */
+    /* Persona ladder (§1.2) */
+    --c-farmer: #315c26;
+    --c-roaster: #1a6666;
     --c-shop: #1a3a6b;
     --c-consumer: #5b3a8b;
+    --c-patron: #7a5c14;
     --c-trust: #0f2244;
+    --c-steward: #4A3728;
 
     /* Trust status (§1.3) */
-    --status-verified: #27693b; /* from #2F7D46 */
-    --status-review: #7e5415; /* from #B7791F */
+    --status-verified: #27693b;
+    --status-review: #7e5415;
     --status-flagged: #8C2F22;
+
+    /* Tactile woven archival burlap/linen canvas (verified clean assets, zero watermarks) */
+    --fabric-weave: url('/assets/aistudio/images__15__5589ab36.jpeg');
+    --fabric-deep-weave: url('/assets/aistudio/images__19__58a5eecc.jpeg');
+    --fabric-dark-weave: url('/assets/aistudio/images__11__8c40191f.jpeg');
+    /* User-adjustable burlap texture intensity (0 = flat paper, 0.42 = default burlap weave, up to 0.85 = heavy grain) */
+    --fabric-intensity: 0.42;
+    --fabric-veil-scale: 0.72;
+    --fabric-deep-veil-scale: 0.56;
 
     /* Hairlines (§3) */
     --hairline: rgb(23 35 29 / 0.14);
-    --hairline-dark: rgb(241 242 234 / 0.14);
+    --hairline-dark: rgb(241 242 234 / 0.16);
 
     /* shadcn bridge tokens */
     --background: 75 20% 93%;
@@ -70,19 +84,148 @@
   }
   html {
     scroll-behavior: smooth;
+    /* decorative overhang (spinning seals, long hashes) must never widen the page on phones; clip keeps sticky working */
+    overflow-x: clip;
   }
   body {
-    @apply bg-parchment text-ink font-sans antialiased;
+    @apply text-ink font-sans antialiased;
+    background-color: var(--parchment);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale))),
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale) * 0.84))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 280px 280px;
+    background-repeat: repeat, repeat;
+    background-attachment: scroll, fixed;
     font-size: 16px;
     line-height: 1.7;
+    overflow-x: clip;
   }
   ::selection {
     background: var(--oxblood);
     color: var(--parchment);
   }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    background-color: rgb(var(--parchment-rgb) / 0.65);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale) * 0.58)),
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale) * 0.48))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 220px 220px;
+    background-repeat: repeat, repeat;
+  }
 }
 
 @layer components {
+  /* Woven archival burlap cloth surfaces — dynamically modulated by --fabric-intensity & active palette RGB */
+  .bg-fabric-parchment {
+    background-color: var(--parchment);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale))),
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale) * 0.84))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 280px 280px;
+    background-repeat: repeat, repeat;
+  }
+  .bg-fabric-deep {
+    background-color: var(--parchment-deep);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-deep-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-deep-veil-scale))),
+        rgb(var(--parchment-deep-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-deep-veil-scale) * 0.8))
+      ),
+      var(--fabric-deep-weave);
+    background-size: auto, 260px 260px;
+    background-repeat: repeat, repeat;
+  }
+  .bg-fabric-ink {
+    background-color: var(--ink);
+    background-image:
+      linear-gradient(
+        rgb(var(--ink-rgb) / calc(1 - var(--fabric-intensity) * 0.36)),
+        rgb(var(--ink-rgb) / calc(1 - var(--fabric-intensity) * 0.24))
+      ),
+      var(--fabric-dark-weave);
+    background-size: auto, 280px 280px;
+    background-repeat: repeat, repeat;
+  }
+  .bg-burlap-card {
+    background-color: var(--parchment);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale) * 0.85)),
+        rgb(var(--parchment-deep-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-deep-veil-scale) * 0.85))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 240px 240px;
+    background-repeat: repeat, repeat;
+    box-shadow: inset 0 1px 0 rgb(var(--parchment-rgb) / 0.45);
+  }
+  .bg-burlap-band {
+    background-color: var(--parchment-deep);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-deep-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-deep-veil-scale))),
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale) * 0.88))
+      ),
+      var(--fabric-deep-weave);
+    background-size: auto, 250px 250px;
+    background-repeat: repeat, repeat;
+  }
+  .bg-burlap-input {
+    background-color: var(--parchment);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale) * 0.62)),
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale) * 0.52))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 220px 220px;
+    background-repeat: repeat, repeat;
+  }
+
+  /* Cross-browser tactile range control for --fabric-intensity */
+  .fabric-range {
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--parchment-deep);
+    border: 1px solid var(--hairline);
+    border-radius: 2px;
+    height: 6px;
+  }
+  .fabric-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--fabric-accent, var(--ink));
+    border: 1px solid var(--parchment);
+    box-shadow: 0 1px 3px rgb(23 35 29 / 0.25);
+    cursor: pointer;
+  }
+  .fabric-range::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--fabric-accent, var(--ink));
+    border: 1px solid var(--parchment);
+    box-shadow: 0 1px 3px rgb(23 35 29 / 0.25);
+    cursor: pointer;
+  }
+  .fabric-range:focus-visible {
+    outline: 2px solid var(--fabric-accent, var(--ink));
+    outline-offset: 3px;
+  }
+
   /* Kicker / eyebrow — IBM Plex Mono 500, 11–12px, uppercase, 0.18em (§2) */
   .kicker {
     @apply font-mono text-[11px] md:text-xs font-medium uppercase;
@@ -120,9 +263,16 @@
     font-weight: 400;
     color: var(--slate);
   }
-  /* Ghost button (§5.9) */
+  /* Ghost button (§5.9) — subtle woven transparency instead of slick fill */
   .ghost-btn {
-    @apply inline-flex items-center gap-2 font-mono text-xs font-medium uppercase border bg-transparent px-5 py-3 transition-all duration-200;
+    @apply inline-flex items-center gap-2 font-mono text-xs font-medium uppercase border px-5 py-3 transition-all duration-200;
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * 0.45)),
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * 0.35))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 180px 180px;
     letter-spacing: 0.18em;
     border-radius: 2px;
   }
@@ -137,14 +287,30 @@
     color: var(--oxblood);
   }
   .ghost-btn-light:hover {
-    background: rgb(140 47 34 / 0.08);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-deep-rgb) / 0.72),
+        rgb(var(--parchment-deep-rgb) / 0.8)
+      ),
+      var(--fabric-deep-weave);
   }
   .ghost-btn-dark {
     border-color: var(--parchment);
     color: var(--parchment);
+    background-image:
+      linear-gradient(
+        rgb(var(--ink-rgb) / calc(1 - var(--fabric-intensity) * 0.25)),
+        rgb(var(--ink-rgb) / calc(1 - var(--fabric-intensity) * 0.2))
+      ),
+      var(--fabric-dark-weave);
   }
   .ghost-btn-dark:hover {
-    background: rgb(241 242 234 / 0.08);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-rgb) / 0.14),
+        rgb(var(--parchment-rgb) / 0.1)
+      ),
+      var(--fabric-dark-weave);
   }
 }
 
@@ -152,34 +318,187 @@
   .text-balance {
     text-wrap: balance;
   }
+  /* Global safety net: eliminate smooth flat paper/card surfaces across Tailwind utilities & shadcn primitives */
+  .bg-parchment,
+  .bg-\[var\(--parchment\)\],
+  .bg-background,
+  .bg-card,
+  .bg-popover {
+    background-color: var(--parchment);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale))),
+        rgb(var(--parchment-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-veil-scale) * 0.84))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 280px 280px;
+    background-repeat: repeat, repeat;
+  }
+  .bg-parchment-deep,
+  .bg-\[var\(--parchment-deep\)\],
+  .bg-muted,
+  .bg-secondary,
+  .bg-accent {
+    background-color: var(--parchment-deep);
+    background-image:
+      linear-gradient(
+        rgb(var(--parchment-deep-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-deep-veil-scale))),
+        rgb(var(--parchment-deep-rgb) / calc(1 - var(--fabric-intensity) * var(--fabric-deep-veil-scale) * 0.8))
+      ),
+      var(--fabric-deep-weave);
+    background-size: auto, 260px 260px;
+    background-repeat: repeat, repeat;
+  }
+  .bg-ink,
+  .bg-\[var\(--ink\)\] {
+    background-color: var(--ink);
+    background-image:
+      linear-gradient(
+        rgb(var(--ink-rgb) / calc(1 - var(--fabric-intensity) * 0.36)),
+        rgb(var(--ink-rgb) / calc(1 - var(--fabric-intensity) * 0.24))
+      ),
+      var(--fabric-dark-weave);
+    background-size: auto, 280px 280px;
+    background-repeat: repeat, repeat;
+  }
+  .bg-\[var\(--c-trust\)\],
+  .bg-\[var\(--navy\)\] {
+    background-image:
+      linear-gradient(
+        rgb(15 34 68 / calc(1 - var(--fabric-intensity) * 0.32)),
+        rgb(15 34 68 / calc(1 - var(--fabric-intensity) * 0.22))
+      ),
+      var(--fabric-dark-weave);
+    background-size: auto, 280px 280px;
+    background-repeat: repeat, repeat;
+  }
 }
 
-/* Dark panels (navy trust panels, the ink footer, slate-navy bars): the same colours, lightened so
-   text keeps WCAG AA contrast on every dark background. */
+/* Dark panels (navy trust panels, the ink footer, slate-navy bars): lightened palette tokens for WCAG AA contrast. */
 [class*="bg-[var(--c-trust)]"],
 [class*="bg-[var(--ink)]"],
-[class*="bg-[var(--navy)]"] {
+[class*="bg-[var(--navy)]"],
+[class*="bg-fabric-ink"] {
   --slate: #88998c;
   --sage: #88988b;
   --c-farmer: #59a646;
   --c-roaster: #2aa5a5;
+  --c-steward: #C89B6E;
   --status-verified: #3fa85e;
   --status-review: #cb8622;
   --status-flagged: #db7869;
   --oxblood: #db7869;
-  --gold: #b09048;
+  --gold: #c9a75a;
 }
 
-/* A light card inside a dark panel goes back to the light-background colours. */
-:is([class*="bg-[var(--c-trust)]"], [class*="bg-[var(--ink)]"], [class*="bg-[var(--navy)]"])
-  :is([class*="bg-[var(--parchment)]"], [class*="bg-[var(--parchment-deep)]"], [class*="bg-white"], [class*="bg-parchment"]) {
+/* A light burlap card inside a dark panel goes back to the light-background colors. */
+:is([class*="bg-[var(--c-trust)]"], [class*="bg-[var(--ink)]"], [class*="bg-[var(--navy)]"], [class*="bg-fabric-ink"])
+  :is([class*="bg-[var(--parchment)]"], [class*="bg-[var(--parchment-deep)]"], [class*="bg-fabric-parchment"], [class*="bg-fabric-deep"], [class*="bg-burlap-card"], [class*="bg-burlap-band"], [class*="bg-white"], [class*="bg-parchment"]) {
   --slate: #536056;
   --sage: #526055;
   --c-farmer: #315c26;
   --c-roaster: #1a6666;
+  --c-steward: #4A3728;
   --status-verified: #27693b;
   --status-review: #7e5415;
   --status-flagged: #8C2F22;
   --oxblood: #8C2F22;
   --gold: #6d592d;
+}
+
+/* PWA: respect notches / home indicator (non-zero only with viewport-fit=cover) */
+@layer utilities {
+  .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+@media (display-mode: standalone) {
+  body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+}
+
+/* Modern Web Guidance: native <dialog> scroll containment & backdrop */
+dialog.auctum-pairing-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.auctum-pairing-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(23 35 29 / 0.54);
+  backdrop-filter: blur(2px);
+}
+
+/* Modern Web Guidance: @container-driven responsive table with sticky headers */
+.auctum-table-wrapper,
+.auctum-table-wrap {
+  container-type: inline-size;
+}
+.auctum-responsive-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.auctum-responsive-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+.auctum-responsive-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--parchment, #f1f2ea);
+  z-index: 1;
+}
+@container (width < 560px) {
+  .auctum-responsive-table,
+  .auctum-responsive-table thead,
+  .auctum-responsive-table tbody,
+  .auctum-responsive-table tr,
+  .auctum-responsive-table th,
+  .auctum-responsive-table td {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+  .auctum-responsive-table thead {
+    display: none;
+  }
+  .auctum-responsive-table tr {
+    border-bottom: 1px solid var(--hairline);
+    padding-block: 0.5rem;
+  }
+  .auctum-responsive-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+  .auctum-responsive-table td::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: var(--slate, #536056);
+    text-transform: uppercase;
+    font-size: 10px;
+  }
+}
+
+/* Modern Web Guidance: non-color border underline for selected tabs (WCAG 1.4.1 / Forced Colors) */
+.auctum-tower-tab {
+  position: relative;
+}
+.auctum-tower-tab[aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.auctum-tower-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--c-steward);
+}
+
+/* Modern Web Guidance: progressive CSS Anchor Positioning for popover toggletips */
+@supports (position-area: block-end) {
+  .auctum-toggletip[popover] {
+    inset: auto;
+    margin: 0.25rem 0 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
 }

@@ -9,6 +9,10 @@
  *
  *   timeindex = [CHARGE, DRY END, FC START, FC END, SC START, SC END, DROP, COOL]
  *   temp1 = ET (environment), temp2 = BT (bean), timex = seconds
+ *
+ * When `timeindex` is missing or an event is unset (0), the `computed` block
+ * Artisan writes on save (CHARGE_BT, TP_time/TP_BT, DRY_time/DRY_BT,
+ * FCs_time/FCs_BT, DROP_time/DROP_BT — times in seconds from CHARGE) is used.
  */
 
 type Py = string | number | boolean | null | Py[] | { [k: string]: Py };
@@ -17,7 +21,11 @@ type Py = string | number | boolean | null | Py[] | { [k: string]: Py };
 export function parsePythonLiteral(src: string): Py {
   let i = 0;
   const ws = () => {
-    while (i < src.length && /\s/.test(src[i])) i++;
+    for (;;) {
+      while (i < src.length && /\s/.test(src[i])) i++;
+      if (src[i] !== "#") return;
+      while (i < src.length && src[i] !== "\n") i++; // python comment
+    }
   };
   const fail = (msg: string): never => {
     throw new Error(`.alog parse error at ${i}: ${msg}`);
@@ -45,7 +53,7 @@ export function parsePythonLiteral(src: string): Py {
       i += 4;
       return null;
     }
-    if (src.startsWith("nan", i)) {
+    if (src.startsWith("nan", i) || src.startsWith("NaN", i)) {
       i += 3;
       return null;
     }
@@ -122,6 +130,8 @@ export function parsePythonLiteral(src: string): Py {
   }
 
   const v = value();
+  ws();
+  if (i < src.length) fail("trailing content after the profile");
   return v;
 }
 
@@ -133,6 +143,12 @@ export interface RoastProfile {
   weightIn: number | null;
   weightOut: number | null;
   weightUnit: string | null;
+  roasterType: string | null;
+  operator: string | null;
+  /** roasting notes + cupping notes as written in Artisan */
+  notes: string | null;
+  /** Artisan version that wrote the file, if present */
+  artisanVersion: string | null;
   /** seconds from CHARGE, bean temp °C */
   bt: { t: number; temp: number }[];
   et: { t: number; temp: number }[];
@@ -157,17 +173,20 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
 
 /** Parse an `.alog` (Python literal or JSON) into a normalised roast profile. */
 export function readAlog(text: string): RoastProfile {
+  const src = text.replace(/^\uFEFF/, "").trim();
+  if (!src) throw new Error("file is empty");
   let raw: Py;
   try {
-    raw = JSON.parse(text) as Py;
+    raw = JSON.parse(src) as Py;
   } catch {
-    raw = parsePythonLiteral(text.trim());
+    raw = parsePythonLiteral(src);
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("not an Artisan profile (expected a dict)");
   const d = raw as { [k: string]: Py };
-  const timex = (d.timex as number[] | undefined) ?? [];
-  const temp1 = (d.temp1 as (number | null)[] | undefined) ?? [];
-  const temp2 = (d.temp2 as (number | null)[] | undefined) ?? [];
+  const nums = (v: Py | undefined) => (Array.isArray(v) ? v.map((x) => (typeof x === "number" && Number.isFinite(x) ? x : null)) : []);
+  const timex = nums(d.timex).map((t) => t ?? 0);
+  const temp1 = nums(d.temp1);
+  const temp2 = nums(d.temp2);
   if (!timex.length || !temp2.length) throw new Error("profile has no timex / temp2 (bean temperature) series");
   const mode: "C" | "F" = d.mode === "F" ? "F" : "C";
   const ti = ((d.timeindex as number[] | undefined) ?? []).map((v) => Number(v) || 0);
@@ -183,10 +202,20 @@ export function readAlog(text: string): RoastProfile {
 
   const bt = series(temp2);
   const et = series(temp1);
+  const comp = d.computed && typeof d.computed === "object" && !Array.isArray(d.computed) ? (d.computed as { [k: string]: Py }) : {};
+  const cnum = (k: string) => (typeof comp[k] === "number" && Number.isFinite(comp[k] as number) && (comp[k] as number) > 0 ? (comp[k] as number) : null);
   const at = (idx: number | undefined) =>
     idx && idx > 0 && typeof temp2[idx] === "number"
       ? { t: round1((timex[idx] ?? 0) - t0), temp: round1(toC(temp2[idx] as number, mode)) }
       : null;
+  /** event from timeindex, else from Artisan's computed block (`<EV>_time` s from CHARGE, `<EV>_BT`). */
+  const ev = (idx: number | undefined, key: string) => {
+    const fromIdx = at(idx);
+    if (fromIdx) return fromIdx;
+    const t = cnum(`${key}_time`);
+    const temp = cnum(`${key}_BT`);
+    return t != null && temp != null ? { t: round1(t), temp: round1(toC(temp, mode)) } : null;
+  };
 
   // turning point — BT minimum within the first 3 minutes after CHARGE
   let tp: { t: number; temp: number } | null = null;
@@ -195,26 +224,40 @@ export function readAlog(text: string): RoastProfile {
     if (!tp || p.temp < tp.temp) tp = p;
   }
 
-  const drop = at(dropIdx);
-  const fcs = at(ti[2]);
+  const hasDropIdx = !!(ti[6] && ti[6] > 0);
+  const drop = hasDropIdx ? at(dropIdx) : ev(undefined, "DROP") ?? at(dropIdx);
+  const fcs = ev(ti[2], "FCs");
   const durationS = drop ? drop.t : bt.length ? bt[bt.length - 1].t : null;
-  const chargeTempC = typeof temp2[chargeIdx] === "number" ? round1(toC(temp2[chargeIdx] as number, mode)) : null;
+  const chargeTempC =
+    typeof temp2[chargeIdx] === "number" && (temp2[chargeIdx] as number) > -1
+      ? round1(toC(temp2[chargeIdx] as number, mode))
+      : cnum("CHARGE_BT") != null
+        ? round1(toC(cnum("CHARGE_BT")!, mode))
+        : null;
+  const compTp = cnum("TP_time") != null && cnum("TP_BT") != null ? { t: round1(cnum("TP_time")!), temp: round1(toC(cnum("TP_BT")!, mode)) } : null;
+  if (compTp) tp = compTp;
 
-  const w = d.weight as [number, number, string] | undefined;
+  const w = Array.isArray(d.weight) ? (d.weight as [number, number, string]) : undefined;
+  const str = (v: Py | undefined) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const notes = [str(d.roastingnotes), str(d.cuppingnotes) && `Cupping: ${str(d.cuppingnotes)}`].filter(Boolean).join("\n") || null;
   const weightIn = w && typeof w[0] === "number" && w[0] > 0 ? w[0] : null;
   const weightOut = w && typeof w[1] === "number" && w[1] > 0 ? w[1] : null;
 
   return {
     title: typeof d.title === "string" && d.title ? d.title : "Untitled roast",
-    roastDate: typeof d.roastdate === "string" ? d.roastdate : null,
+    roastDate: str(d.roastisodate) ?? str(d.roastdate),
     mode,
     beans: typeof d.beans === "string" && d.beans ? d.beans : null,
     weightIn,
     weightOut,
     weightUnit: w && typeof w[2] === "string" ? w[2] : null,
+    roasterType: str(d.roastertype),
+    operator: str(d.operator),
+    notes,
+    artisanVersion: str(d.version),
     bt,
     et,
-    milestones: { chargeTempC, turningPoint: tp, dryEnd: at(ti[1]), fcStart: fcs, drop },
+    milestones: { chargeTempC, turningPoint: tp, dryEnd: ev(ti[1], "DRY"), fcStart: fcs, drop },
     durationS,
     dtrPct: fcs && drop && drop.t > 0 ? round1(((drop.t - fcs.t) / drop.t) * 100) : null,
     weightLossPct: weightIn && weightOut ? round1(((weightIn - weightOut) / weightIn) * 100) : null,

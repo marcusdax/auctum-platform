@@ -30,6 +30,13 @@ import {
   LocalOnlyNote,
 } from "@/components/primitives/biztools";
 
+import { EudrSupplierCheckTool } from "@/components/biz/EudrSupplierCheck";
+import { EudrDdsImportTool } from "@/components/biz/EudrDdsImport";
+import { BlendEudrValidatorTool } from "@/components/biz/BlendEudrValidator";
+import { ProcurementAdvisorTool } from "@/components/biz/ProcurementAdvisor";
+import { RoastCostCalculatorTool } from "@/components/biz/RoastCostCalculator";
+import { MarketIntelligenceTool } from "@/components/biz/MarketIntelligence";
+
 const ACCENT = "var(--c-roaster)";
 
 type ToolProps = { accent?: string };
@@ -667,8 +674,17 @@ function daysLeft(deadline: string | null): number | null {
   return Math.ceil(ms / 86400000);
 }
 
-const CooperativePurchaseTool: FC<ToolProps> = (props) => {
+/** Tier copy for the shared co-op purchase tool: roasters pool green by the kilo; shops see the same
+ * cycle price per kilo and per pound (the unit retail bags are costed in). Same listings, same commits. */
+const COOP_COPY = {
+  roaster: { caption: "COOPERATIVE PURCHASE", sub: "POOL GREEN WITH OTHER ROASTERS — ORDER-CYCLE PRICING", organize: "ORGANIZE A GROUP BUY", placeholder: "Robusta pool — three roasters" },
+  shop: { caption: "CO-OP PURCHASE", sub: "JOIN ROASTERS AND SHOPS IN ONE ORDER CYCLE — THE CYCLE PRICE, NO MARKUP", organize: "ORGANIZE A SHOP POOL", placeholder: "House espresso pool — four shops" },
+} as const;
+const KG_PER_LB = 0.45359237;
+
+export const CooperativePurchaseTool: FC<ToolProps & { tier?: "roaster" | "shop" }> = (props) => {
   const accent = accentOf(props);
+  const copy = COOP_COPY[props.tier ?? "roaster"];
   const { lots, badges, profiles, listings, ready } = useBundle();
   const roaster = useRoasterProfile(profiles);
   const [commits, setCommits] = useState<LiveCommit[]>([]);
@@ -724,7 +740,7 @@ const CooperativePurchaseTool: FC<ToolProps> = (props) => {
       lot_id: orgForm.lotId,
       listing_type: "group_buy",
       title: orgForm.title.trim(),
-      description: `Cooperative purchase organized via Auctum. Min commit ${minCommit} kg.`,
+      description: `Cooperative purchase organized via AUCTUM. Min commit ${minCommit} kg.`,
       price_per_kg: price,
       quantity_kg: null,
       min_commit_kg: minCommit,
@@ -779,7 +795,7 @@ const CooperativePurchaseTool: FC<ToolProps> = (props) => {
       setError(`OVERSHOOT — ONLY ${Math.max(remaining, 0)} KG REMAIN IN THIS POOL.`);
       return;
     }
-    const hash = demoHash(JSON.stringify({ l: gb.listing.id, q, at: Date.now() }));
+    const hash = demoHash(JSON.stringify({ l: gb.listing.id, q, at: new Date().toISOString() }));
     const row: LiveCommit = {
       id: `local-${hash.slice(0, 12)}`,
       listing_id: gb.listing.id,
@@ -808,8 +824,9 @@ const CooperativePurchaseTool: FC<ToolProps> = (props) => {
   return (
     <div>
       <p className="caption">
-        COOPERATIVE PURCHASE — {ready ? `${groupBuys.length} OPEN ORDER CYCLES` : "READING EXCHANGE…"}
+        {copy.caption} — {ready ? `${groupBuys.length} OPEN ORDER CYCLES` : "READING EXCHANGE…"}
       </p>
+      <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">{copy.sub}</p>
 
       <ul className="mt-4 space-y-4">
         {groupBuys.map((gb) => {
@@ -838,7 +855,10 @@ const CooperativePurchaseTool: FC<ToolProps> = (props) => {
                     <span>
                       {gb.committed.toFixed(0)} / {target > 0 ? target.toFixed(0) : "—"} KG COMMITTED · {gb.buyers} BUYER{gb.buyers === 1 ? "" : "S"}
                     </span>
-                    <span className="font-semibold text-ink">${(gb.listing.price_per_kg ?? 0).toFixed(2)}/KG</span>
+                    <span className="font-semibold text-ink">
+                      ${(gb.listing.price_per_kg ?? 0).toFixed(2)}/KG
+                      {props.tier === "shop" && ` · $${((gb.listing.price_per_kg ?? 0) * KG_PER_LB).toFixed(2)}/LB`}
+                    </span>
                   </div>
                   <div className="mt-1 h-2 w-full bg-[var(--parchment-deep)]">
                     <div
@@ -915,7 +935,7 @@ const CooperativePurchaseTool: FC<ToolProps> = (props) => {
 
       <form onSubmit={onOrganize} className="mt-4 grid grid-cols-2 gap-3 border border-[var(--hairline)] p-4">
         <p className="col-span-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ color: accent }}>
-          ORGANIZE A GROUP BUY
+          {copy.organize}
         </p>
         <Field label={`SOURCE LOT — VERIFIED ONLY (${verifiedLots.length})`}>
           <SelectInput value={orgForm.lotId} onChange={(e) => setOrgForm((f) => ({ ...f, lotId: e.target.value }))}>
@@ -929,7 +949,7 @@ const CooperativePurchaseTool: FC<ToolProps> = (props) => {
         </Field>
         <Field label="CYCLE TITLE">
           <TextInput
-            placeholder="Robusta pool — three roasters"
+            placeholder={copy.placeholder}
             value={orgForm.title}
             onChange={(e) => setOrgForm((f) => ({ ...f, title: e.target.value }))}
           />
@@ -1178,4 +1198,10 @@ export const ROASTER_TOOLS: Record<string, FC> = {
   "counterparty-score": CounterpartyScoreTool,
   "cooperative-purchase": CooperativePurchaseTool,
   "marketing-composer": MarketingComposerTool,
+  "eudr-supplier-check": EudrSupplierCheckTool,
+  "eudr-dds-import": EudrDdsImportTool,
+  "blend-eudr-validator": BlendEudrValidatorTool,
+  "procurement-advisor": ProcurementAdvisorTool,
+  "roast-cost-calculator": RoastCostCalculatorTool,
+  "market-intelligence": MarketIntelligenceTool,
 };

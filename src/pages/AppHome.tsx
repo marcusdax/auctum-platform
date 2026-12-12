@@ -1,6 +1,6 @@
 /**
  * /app — App shell + persona "Today" dashboards (app.md).
- * Four variants driven by the demo persona state (?tier=): Farmer
+ * Four variants driven by the account persona (usePersona; admins may "View as"): Farmer
  * (mobile-first, offline-first), Roaster (pipeline), Shop (margin desk),
  * Consumer (Trust-home). One platform, four lenses — only accent + content
  * swap on persona change; layout stays identical in structure.
@@ -21,7 +21,11 @@ import {
 import AppScaffold from "@/components/app/AppScaffold";
 import KpiStrip from "@/components/app/KpiStrip";
 import type { Kpi } from "@/components/app/KpiStrip";
-import { usePersona, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
+import { useAuth } from "@/lib/auth";
+import { studioFor } from "@/lib/personaStudio";
+import GettingStarted from "@/components/onboarding/GettingStarted";
+import { usePersona, usePersonaSwitch, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
+import { NewForYou } from "@/components/NewFeatures";
 import { useLots, useTrustBadges, useTools } from "@/components/app/useAuctumData";
 import ReceiptLotCard from "@/components/ReceiptLotCard";
 import TrustStrip from "@/components/TrustStrip";
@@ -30,6 +34,15 @@ import HashChainBlock from "@/components/HashChainBlock";
 import { ECONOMICS } from "@/lib/fallback-data";
 import type { Lot, PersonaTier, TrustBadge } from "@/lib/fallback-data";
 import { LocationLink } from "@/components/map/Location";
+import InstallPrompt from "@/components/InstallPrompt";
+import { MilestoneStrip } from "@/components/patron/Dossier";
+import { WhoPays } from "@/components/patron/Commissions";
+import { COMMISSION_STATUS_LABEL } from "@/lib/patron";
+import { usePatronWorkspace } from "@/lib/patronData";
+import { useIdentity } from "@/lib/identity";
+import { openThemeStudio } from "@/lib/fabricTheme";
+import { useActiveDesk } from "@/lib/personaDesks";
+import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 
 const MotionLink = motion.create(Link);
 
@@ -47,10 +60,12 @@ function TodayHeader({
   kpis: Kpi[];
 }) {
   const accent = TIER_COLORS[tier];
+  const identity = useIdentity();
+  const { canSwitch } = usePersonaSwitch();
   return (
     <header>
       <p className="kicker" style={{ color: accent }}>
-        TODAY — {TIER_LABELS[tier]}
+        TODAY — {identity && !canSwitch ? identity : TIER_LABELS[tier]}
       </p>
       <hr className="rule mt-3 mb-6" />
       <h1 className="statement text-4xl md:text-[44px] text-ink">{greeting}</h1>
@@ -100,10 +115,10 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
   ];
 
   const actions = [
-    { label: "LOG HARVEST", icon: Sprout, to: "/app/biz?tier=farmer&tool=harvest-log" },
-    { label: "PLOT MAP", icon: Map, to: "/app/biz?tier=farmer&tool=plot-map" },
-    { label: "PRICE CHECK", icon: CloudUpload, to: "/app/biz?tier=farmer&tool=price-benchmark" },
-    { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST LOGIN", to: "/app/learn?tier=farmer&first=1" },
+    { label: "LOG HARVEST", icon: Sprout, to: "/app/biz?tool=harvest-log" },
+    { label: "PLOT MAP", icon: Map, to: "/app/biz?tool=plot-map" },
+    { label: "PRICE CHECK", icon: CloudUpload, to: "/app/biz?tool=price-benchmark" },
+    { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST SIGN-IN", to: "/app/learn?first=1" },
   ];
 
   /* floor tracker geometry — scale $2.50 … $4.50 */
@@ -132,13 +147,21 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
         </p>
         {!synced && (
           <Link
-            to={queued.harvest ? "/app/biz?tier=farmer&tool=harvest-log&tab=odk-form" : "/app/learn?tier=farmer"}
+            to={queued.harvest ? "/app/biz?tool=harvest-log&tab=odk-form" : "/app/learn"}
             className="shrink-0 border border-[var(--parchment)] px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment"
           >
             SYNC NOW →
           </Link>
         )}
       </motion.div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-end">
+        <FieldPairingDrawer
+          deskPersona="farmer"
+          triggerLabel="PAIR FIELD HANDSET (QR)"
+          triggerClassName="inline-flex items-center gap-2 border border-[var(--c-farmer)] bg-burlap-card px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink hover:bg-fabric-deep"
+        />
+      </div>
 
       <TodayHeader tier="farmer" greeting="Grow more, sell higher, learn free." kpis={kpis} />
 
@@ -150,7 +173,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
               key={a.label}
               to={a.to}
               whileTap={{ scale: 0.96 }}
-              className="relative flex h-16 flex-col items-center justify-center gap-1.5 border-[1.5px] bg-transparent"
+              className="bg-burlap-card relative flex h-16 flex-col items-center justify-center gap-1.5 border-[1.5px]"
               style={{ borderColor: accent, color: accent }}
             >
               <a.icon size={18} strokeWidth={1.6} />
@@ -159,7 +182,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
               </span>
               {a.tag && (
                 <span
-                  className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[var(--parchment)] px-1.5 font-mono text-[8px] font-medium uppercase tracking-[0.12em]"
+                  className="bg-fabric-parchment absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 font-mono text-[8px] font-medium uppercase tracking-[0.12em]"
                   style={{ color: accent }}
                 >
                   {a.tag}
@@ -168,15 +191,18 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
             </MotionLink>
           ))}
         </div>
-        <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-          LEARN IS WHERE NEW ACCOUNTS START — TRACK D RUNS OFFLINE, FREE.
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+          <span>LEARN IS WHERE NEW ACCOUNTS START — TRACK D RUNS OFFLINE, FREE.</span>
+          <Link to="/cloud" className="font-semibold underline underline-offset-2" style={{ color: accent }}>
+            K-DENSE LAB &amp; NDVI ALERTS →
+          </Link>
+        </div>
       </Block>
 
       {/* income-guarantee tracker */}
       <Block title="INCOME-GUARANTEE TRACKER" className="mt-10" delay={0.18}>
-        <div className="border border-[var(--hairline)] p-4">
-          <div className="relative h-10 border border-[var(--hairline)]">
+        <div className="bg-burlap-card border border-[var(--hairline)] p-4">
+          <div className="bg-fabric-deep relative h-10 border border-[var(--hairline)]">
             {/* realized block */}
             <motion.div
               className="absolute inset-y-0 left-0 origin-left"
@@ -219,7 +245,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
 
       {/* cross-tier upgrade path */}
       <Block className="mt-12" delay={0.34}>
-        <div className="border border-[var(--hairline)] p-6">
+        <div className="bg-burlap-card border border-[var(--hairline)] p-6">
           <p className="statement text-2xl text-ink">Processing your own cherry?</p>
           <Link
             to="/app/biz"
@@ -323,8 +349,8 @@ function RoasterToday({
       <div className="mt-10 grid gap-10 lg:grid-cols-12">
         {/* main column — order pipeline */}
         <Block title="ORDER PIPELINE" className="lg:col-span-8" delay={0.14}>
-          <div className="border border-[var(--hairline)]">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--hairline)] px-4 py-3">
+          <div className="bg-burlap-card border border-[var(--hairline)]">
+            <div className="bg-fabric-deep flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--hairline)] px-4 py-3">
               {PIPELINE_STAGES.map((s, i) => (
                 <span key={s} className="flex items-center gap-2">
                   <span
@@ -355,7 +381,7 @@ function RoasterToday({
                     type="button"
                     onClick={() => setSelected(o)}
                     aria-label={`Open order ${o.id} — ${o.party}, ${o.stage}`}
-                    className="block w-full text-left transition-colors hover:bg-[var(--parchment-deep)]"
+                    className="hover:bg-fabric-deep block w-full text-left transition-colors"
                   >
                     <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3">
                       <span className="font-mono text-xs text-slate">{o.id}</span>
@@ -389,8 +415,8 @@ function RoasterToday({
             </div>
           </Block>
           <Block title="GROUP BUY ENDING SOON" delay={0.26}>
-            <div className="border border-[var(--hairline)] p-4">
-              <div className="h-2 w-full border border-[var(--hairline)]">
+            <div className="bg-burlap-card border border-[var(--hairline)] p-4">
+              <div className="bg-fabric-deep h-2 w-full border border-[var(--hairline)]">
                 <motion.div
                   className="h-full bg-[var(--sage)]"
                   initial={{ width: 0 }}
@@ -409,7 +435,7 @@ function RoasterToday({
             </div>
           </Block>
           <Block delay={0.32}>
-            <div className="border border-[var(--status-review)] p-4">
+            <div className="bg-burlap-card border border-[var(--status-review)] p-4">
               <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--status-review)]">
                 LEARN — CUPPER_TIER_2 RENEWAL DUE IN 21 DAYS
               </p>
@@ -423,15 +449,15 @@ function RoasterToday({
         {selected && (
           <>
             <motion.div
-              className="fixed inset-0 z-[60] bg-[rgb(23_35_29/0.25)]"
+              className="bg-fabric-parchment fixed inset-0 z-[60] backdrop-blur-[2px]"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+              animate={{ opacity: 0.82 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setSelected(null)}
             />
             <motion.aside
-              className="fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--hairline)] bg-[var(--parchment)]"
+              className="bg-fabric-parchment fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--ink)]/20 shadow-[0_14px_40px_rgb(23_35_29/0.16)]"
               initial={{ x: 320 }}
               animate={{ x: 0 }}
               exit={{ x: 320 }}
@@ -571,7 +597,7 @@ function ShopToday({
       {/* inheritance stack — green over teal, collapsed by default (app.md S4) */}
       <Block className="mt-8" delay={0.08}>
         <p className="mb-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-          12 TOOLS INHERITED FROM FARMERS & ROASTERS
+          {farmerTools.length + roasterTools.length} TOOLS INHERITED FROM FARMERS &amp; ROASTERS
         </p>
         <div className="space-y-2">
           <InheritedLayerPill fromTier="farmer" tools={farmerTools} />
@@ -582,7 +608,7 @@ function ShopToday({
       <div className="mt-10 grid gap-10 xl:grid-cols-12">
         {/* left — procurement ledger */}
         <Block title="PROCUREMENT LEDGER" className="xl:col-span-3" delay={0.14}>
-          <ul className="divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
+          <ul className="bg-burlap-card divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
             {PROCUREMENT.map((p, i) => (
               <motion.li
                 key={p.id}
@@ -604,10 +630,10 @@ function ShopToday({
 
         {/* main — margin dashboard */}
         <Block title="MARGIN DASHBOARD" className="xl:col-span-6" delay={0.2}>
-          <div tabIndex={0} className="overflow-x-auto border border-[var(--hairline)]">
+          <div tabIndex={0} className="bg-burlap-card overflow-x-auto border border-[var(--hairline)]">
             <table className="w-full min-w-[560px] border-collapse">
               <thead>
-                <tr className="border-b border-[var(--hairline)]">
+                <tr className="bg-fabric-deep border-b border-[var(--hairline)]">
                   {["SKU", "COGS", "PRICE", "MARGIN%", "QR SCANS", "STORY"].map((h) => (
                     <th
                       key={h}
@@ -663,7 +689,7 @@ function ShopToday({
         {/* right — reviews + QR generator */}
         <div className="space-y-10 xl:col-span-3">
           <Block title="REVIEWS TO ANSWER" delay={0.26}>
-            <ul className="divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
+            <ul className="bg-burlap-card divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
               {REVIEW_QUEUE.map((r) => (
                 <li key={r.id} className="px-3 py-3">
                   <p className="text-sm leading-relaxed text-ink">“{r.body}”</p>
@@ -671,7 +697,7 @@ function ShopToday({
                     @{r.author} · HASH {r.hash}
                   </p>
                   <Link
-                    to="/app/biz?tier=shop&tool=review-aggregation"
+                    to="/app/biz?tool=review-aggregation"
                     className="mt-1 inline-block font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
                     style={{ color: accent }}
                   >
@@ -683,8 +709,8 @@ function ShopToday({
           </Block>
           <Block delay={0.32}>
             <Link
-              to="/app/biz?tier=shop&tool=qr-generator"
-              className="flex w-full items-center justify-center gap-2 border px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
+              to="/app/biz?tool=qr-generator"
+              className="bg-burlap-card flex w-full items-center justify-center gap-2 border px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
               style={{ borderColor: accent, color: accent }}
             >
               <QrCode size={15} strokeWidth={1.6} /> QR GENERATOR
@@ -706,11 +732,25 @@ const BADGE_ROW_LABEL: Record<string, string> = {
   story: "STORY VERIFIED — PUBLISHED NARRATIVE, SIGNED",
 };
 
-const FOLLOWING = [
-  { plate: "/plate-farmer-portrait.png", name: "Toi Nguyen", meta: "NEW LOT · CUP 82.75 PUBLISHED" },
-  { plate: "/plate-vuong-portrait.png", name: "Hieu Vuong & the Vuong family", meta: "NEW SCORE · 86 CQI" },
-  { plate: "/plate-roaster-cellar.png", name: "Hana Choi", meta: "STORY PUBLISHED · LIBERICA 96B" },
-];
+
+/** Home entry to the member's own studio (Table Kit or Patron Atelier). */
+function StudioEntry({ accent, delay }: { accent: string; delay: number }) {
+  const { entitlements } = useAuth();
+  const spec = studioFor(entitlements.persona, entitlements.plans);
+  if (!spec) return null;
+  return (
+    <Block className="mt-10" delay={delay}>
+      <div className="bg-burlap-card border border-[var(--hairline)] p-6 md:p-8" data-testid="studio-entry">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>{spec.nav}</p>
+        <p className="mt-2 font-display text-2xl text-ink">{spec.title}</p>
+        <p className="mt-2 max-w-xl text-sm text-slate">{spec.line}</p>
+        <Link to="/app/studio" className="bg-fabric-deep mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+          OPEN {spec.nav} <ArrowRight size={14} />
+        </Link>
+      </div>
+    </Block>
+  );
+}
 
 function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
   const accent = TIER_COLORS.consumer;
@@ -718,9 +758,10 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
   const scannedBadges = scanned ? badges.filter((b) => b.lot_id === scanned.id) : [];
 
   const kpis: Kpi[] = [
-    { label: "SCANS THIS WEEK", value: 38 },
-    { label: "FARMS FOLLOWED", value: 6 },
-    { label: "VERIFIED LOTS ON YOUR SHELF", value: 3 },
+    // no invented counts (voice guide §3): these fill from the member's own record once it is tracked
+    { label: "SCANS THIS WEEK", value: "—" },
+    { label: "FARMS FOLLOWED", value: "—" },
+    { label: "VERIFIED LOTS ON YOUR SHELF", value: "—" },
   ];
 
   return (
@@ -733,7 +774,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
 
       {/* hero action — scan a bag, breathing border (app.md S5) */}
       <Block className="mt-10" delay={0.1}>
-        <div className="relative border border-[var(--hairline)] p-6 md:p-8">
+        <div className="bg-burlap-card relative border border-[var(--hairline)] p-6 md:p-8">
           <motion.div
             className="pointer-events-none absolute inset-0 border"
             style={{ borderColor: accent }}
@@ -743,7 +784,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
           />
           <Link
             to="/scan/LOT-24-017"
-            className="flex min-h-[96px] w-full flex-col items-center justify-center gap-2 border-[1.5px] px-6 py-6"
+            className="bg-fabric-deep flex min-h-[96px] w-full flex-col items-center justify-center gap-2 border-[1.5px] px-6 py-6"
             style={{ borderColor: accent, color: accent }}
           >
             <span className="flex items-center gap-3 font-mono text-sm font-medium uppercase tracking-[0.18em]">
@@ -751,15 +792,17 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
             </span>
           </Link>
           <p className="mt-4 text-center font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-            AUCTUM AUTOPSY — NO LOGIN NEEDED TO SCAN. ALREADY SCANNED? ENTER A LOT ID.
+            AUCTUM PROVENANCE CHECK — NO SIGN-IN NEEDED TO SCAN. ALREADY SCANNED? ENTER A LOT ID.
           </p>
         </div>
       </Block>
 
+      <StudioEntry accent={accent} delay={0.15} />
+
       {/* why should I trust this coffee? — last scanned lot, badges plainly listed */}
       {scanned && (
         <Block title="WHY SHOULD I TRUST THIS COFFEE?" className="mt-12" delay={0.18}>
-          <div className="border border-[var(--hairline)]">
+          <div className="bg-burlap-card border border-[var(--hairline)]">
             {/* TrustStrip at enlarged scale (app.md S5) — width compensated so the right edge stays visible */}
             <div className="mb-1 origin-top-left md:w-[90.9%] md:scale-110">
               <TrustStrip badges={scannedBadges} subjectId={`LOT ${scanned.lot_code}`} />
@@ -808,27 +851,25 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
 
       {/* following feed — ledger rows with plate thumbs */}
       <Block title="FOLLOWING" className="mt-12" delay={0.26}>
-        <ul className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-          {FOLLOWING.map((f) => (
-            <li key={f.name}>
-              <Link to="/app/feed" className="group flex items-center gap-4 py-3 transition-colors hover:bg-[var(--parchment-deep)]">
-                <img
-                  src={f.plate}
-                  alt=""
-                  className="h-12 w-12 border border-[var(--hairline)] object-cover"
-                  loading="lazy"
-                />
-                <span className="font-display text-lg text-ink">{f.name}</span>
-                <span className="ml-auto hidden font-mono text-[10px] uppercase tracking-[0.14em] text-slate sm:block">
-                  {f.meta}
-                </span>
-                <span className="font-mono text-sm text-ink transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true">
-                  →
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="border-y border-[var(--hairline)] py-4 text-sm text-slate">
+          Farms and roasters you follow appear here with their new lots and scores. <Link to="/app/feed" className="underline">Find someone to follow in the Feed →</Link>
+        </p>
+      </Block>
+
+      {/* cupping circle — members-facing entry into /app/circle */}
+      <Block title="MY CUPPING CIRCLE" className="mt-12" delay={0.3}>
+        <Link
+          to="/app/circle"
+          className="hover:bg-fabric-deep group flex items-center gap-4 border-y border-[var(--hairline)] py-3 transition-colors"
+        >
+          <span className="font-display text-lg text-ink">Your home circle</span>
+          <span className="ml-auto hidden font-mono text-[10px] uppercase tracking-[0.14em] text-slate sm:block">
+            CUPPER PRO · SCORES &amp; TASTER NOTES
+          </span>
+          <span className="font-mono text-sm text-ink transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true">
+            →
+          </span>
+        </Link>
       </Block>
 
       {/* discovery rail — verified receipt cards, 5/5 first */}
@@ -846,21 +887,137 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
   );
 }
 
+/** A Patron's home: real counts from their own commissions (never invented), the latest one with its milestones, and the way to commission. */
+function PatronToday() {
+  const accent = TIER_COLORS.patron;
+  const { mine } = usePatronWorkspace();
+  const list = mine ?? [];
+  const live = list.find((c) => c.status === "in_production") ?? list[0];
+  // Strings, not numbers: the count-up hook starts from the first render, before the commissions have loaded.
+  const kpis: Kpi[] = [
+    { label: "WAITING FOR A ROASTER", value: mine == null ? "…" : String(list.filter((c) => c.status === "open").length) },
+    { label: "IN PRODUCTION", value: mine == null ? "…" : String(list.filter((c) => c.status === "in_production").length) },
+    { label: "RELEASED TO YOU", value: mine == null ? "…" : String(list.filter((c) => c.stage === "delivered" || c.stage === "feedback").length) },
+  ];
+  return (
+    <div className="mx-auto max-w-[880px]" data-testid="patron-today">
+      <TodayHeader tier="patron" greeting="Commission a lot. Follow it from the farm to your cup." kpis={kpis} />
+      <Block className="mt-10" delay={0.1}>
+        <div className="bg-burlap-card border border-[var(--hairline)] p-6 md:p-8">
+          <p className="font-display text-2xl text-ink">Commission a Foundry lot</p>
+          <p className="mt-2 max-w-xl text-sm text-slate">Name a roaster, or post the brief to the board. The roaster requests a farm and a protocol, independent cuppers score the lot, and your dossier fills in as each step is recorded.</p>
+          <Link to="/app/market?tab=commissions" className="bg-fabric-deep mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+            OPEN COMMISSIONS <ArrowRight size={14} />
+          </Link>
+        </div>
+      </Block>
+      {live && (
+        <Block title="LATEST COMMISSION" className="mt-10" delay={0.2}>
+          <div className="bg-burlap-card border border-[var(--hairline)] p-4">
+            <p className="font-display text-xl text-ink">{live.tier} · {live.kg} kg · {live.delivery === "green" ? "green" : "roasted"}</p>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>{COMMISSION_STATUS_LABEL[live.status]}{live.farm ? ` · ${live.farm}` : ""}</p>
+            {live.status === "in_production" && <div className="mt-3"><MilestoneStrip d={live} accent={accent} /></div>}
+            <p className="mt-3"><Link to="/app/market?tab=commissions" className="font-mono text-[11px] uppercase tracking-[0.14em] underline" style={{ color: accent }}>OPEN THE DOSSIER →</Link></p>
+          </div>
+        </Block>
+      )}
+      <StudioEntry accent={accent} delay={0.25} />
+      <Block className="mt-10" delay={0.3}><WhoPays /></Block>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- SPECIALIST STRIP */
+
+function SpecialistDesksStrip() {
+  const [activeDesk, setActiveDesk] = useActiveDesk();
+  return (
+    <section className="mt-12 border-t border-[var(--hairline)] pt-8" aria-label="Specialist Desks and Cloud AI">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="caption">SPECIALIST DESKS · PARTNER &amp; INSTITUTIONAL WORKFLOWS</p>
+        <button
+          type="button"
+          onClick={openThemeStudio}
+          className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink underline hover:text-oxblood"
+        >
+          PALETTE &amp; BURLAP THEME →
+        </button>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link
+          to="/app/collector"
+          onClick={() => setActiveDesk("collector")}
+          className="bg-burlap-card block border border-[var(--hairline)] p-4 transition-colors hover:border-[var(--c-farmer)]"
+        >
+          <p className="font-mono text-[9px] uppercase tracking-[0.14em]" style={{ color: "var(--c-farmer)" }}>
+            PARTNER DESK {activeDesk === "collector" ? "· ACTIVE LENS" : ""}
+          </p>
+          <p className="mt-1 font-display text-lg text-ink">Origin Collector Field Desk</p>
+          <p className="mt-1 text-xs text-slate">80/20 split receipts, Zalo delivery, and RF-DETR cherry &amp; green grading.</p>
+        </Link>
+        <Link
+          to="/app/steward"
+          onClick={() => setActiveDesk("steward")}
+          className="bg-burlap-card block border border-[var(--hairline)] p-4 transition-colors hover:border-[var(--c-steward)]"
+        >
+          <p className="font-mono text-[9px] uppercase tracking-[0.14em]" style={{ color: "var(--c-steward)" }}>
+            DOOR 06 {activeDesk === "steward" ? "· ACTIVE LENS" : ""}
+          </p>
+          <p className="mt-1 font-display text-lg text-ink">The Steward (Importer / Exporter)</p>
+          <p className="mt-1 text-xs text-slate">TRACES-NT EUDR DDS, Ring 2 zero-PII zk_attest proofs, and Sovereign Shield.</p>
+        </Link>
+        <Link
+          to="/app/cloud"
+          className="bg-burlap-card block border border-[var(--hairline)] p-4 transition-colors hover:border-[var(--oxblood)]"
+        >
+          <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-oxblood">
+            SCIENTIFIC &amp; AI SUITE
+          </p>
+          <p className="mt-1 font-display text-lg text-ink">Cloud AI &amp; K-Dense Workbench</p>
+          <p className="mt-1 text-xs text-slate">Fermentation lab, NDVI alerts, Omni-Expert curriculum, and WORM Cloud SQL ledger.</p>
+        </Link>
+        <Link
+          to="/app/settings?section=profile"
+          className="bg-burlap-card block border border-[var(--hairline)] p-4 transition-colors hover:border-[var(--ink)]"
+        >
+          <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+            SEVEN-DESK DIRECTORY
+          </p>
+          <p className="mt-1 font-display text-lg text-ink">Desk Lens &amp; Account</p>
+          <p className="mt-1 text-xs text-slate">Switch specialist lenses, manage billing plans, or tune tactile burlap grains.</p>
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 /* ---------------------------------------------------------------- PAGE */
 
 export default function AppHome() {
   const [tier] = usePersona();
+  const { user, entitlements } = useAuth();
+  // the account persona arrives a moment after the session: wait for it rather than flashing the farmer home
+  const personaPending = !!user && entitlements.mode === "demo";
   const lots = useLots();
   const badges = useTrustBadges();
   const tools = useTools();
 
   /* Today carries the hub watermark for consumers (Trust is home); business
      tiers sit on the small-business pillar. */
-  const primitive = tier === "consumer" ? "trust" : "biz";
+  const primitive = tier === "consumer" ? "trust" : tier === "patron" ? "market" : "biz";
 
   return (
     <AppScaffold primitive={primitive}>
       <main className="mx-auto max-w-[1296px] px-4 pb-16 pt-20 md:px-12 md:pt-16">
+        <InstallPrompt />
+        <p className="-mt-2 mb-4 font-mono text-[11px] uppercase tracking-[0.14em]"><Link to="/download" className="text-ink hover:text-oxblood">Download app →</Link></p>
+        {personaPending ? (
+          <div data-testid="home-loading" aria-busy="true" className="space-y-4">
+            {[0, 1, 2].map((i) => <div key={i} className="bg-fabric-deep h-24 animate-pulse" />)}
+          </div>
+        ) : (
+        <>
+        <GettingStarted persona={tier} />
         <AnimatePresence mode="wait">
           <motion.div
             key={tier}
@@ -873,8 +1030,13 @@ export default function AppHome() {
             {tier === "roaster" && <RoasterToday lots={lots} badges={badges} tools={tools} />}
             {tier === "shop" && <ShopToday lots={lots} badges={badges} tools={tools} />}
             {tier === "consumer" && <ConsumerToday lots={lots} badges={badges} />}
+            {tier === "patron" && <PatronToday />}
+            <SpecialistDesksStrip />
+            <NewForYou tier={tier} />
           </motion.div>
         </AnimatePresence>
+        </>
+        )}
       </main>
     </AppScaffold>
   );

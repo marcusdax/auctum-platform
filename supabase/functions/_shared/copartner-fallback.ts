@@ -20,22 +20,39 @@ type Tool = { name: string; description: string; input_schema: Record<string, un
 
 const PRESETS: Record<string, { baseUrl: string; model: string; label: string; fullKnowledge: boolean }> = {
   // 1M-token context and a generous free quota: carries the full expert knowledge bank
-  gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash", label: "Gemini Flash", fullKnowledge: true },
+  gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", label: "Gemini Flash", fullKnowledge: true },
   // small free daily token budget: platform guide only
   groq: { baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b", label: "Groq", fullKnowledge: false },
   openrouter: { baseUrl: "https://openrouter.ai/api/v1", model: "openai/gpt-oss-120b:free", label: "OpenRouter", fullKnowledge: false },
 };
 
 export function fallbackConfig() {
-  const key = setting("FALLBACK_AI_API_KEY");
-  if (!key) return null;
+  const geminiKey = setting("GEMINI_API_KEY");
+  const fallbackKey = setting("FALLBACK_AI_API_KEY");
+  if (!geminiKey && !fallbackKey) return null;
+
+  // Dedicated GEMINI_API_KEY powers the chatbot directly unless an explicit backup key overrides it
+  if (geminiKey && !fallbackKey) {
+    const preset = PRESETS.gemini;
+    return {
+      key: geminiKey,
+      baseUrl: preset.baseUrl,
+      provider: "gemini",
+      model: setting("GEMINI_MODEL") ?? preset.model,
+      label: preset.label,
+      fullKnowledge: (Deno.env.get("FALLBACK_AI_FULL_KNOWLEDGE") ?? "true") !== "false",
+      maxTokens: Number(Deno.env.get("FALLBACK_AI_MAX_TOKENS") ?? 16000),
+    };
+  }
+
+  const key = fallbackKey!;
   const provider = (setting("FALLBACK_AI_PROVIDER") ?? "gemini").toLowerCase();
   const preset = PRESETS[provider];
   const baseUrl = (Deno.env.get("FALLBACK_AI_BASE_URL") ?? preset?.baseUrl ?? "").replace(/\/$/, "");
   if (!baseUrl) return null;
   return {
     key, baseUrl, provider,
-    model: setting("FALLBACK_AI_MODEL") ?? preset?.model ?? "",
+    model: setting("FALLBACK_AI_MODEL") ?? (provider === "gemini" ? setting("GEMINI_MODEL") : undefined) ?? preset?.model ?? "",
     label: preset?.label ?? provider,
     fullKnowledge: (Deno.env.get("FALLBACK_AI_FULL_KNOWLEDGE") ?? String(preset?.fullKnowledge ?? true)) !== "false",
     maxTokens: Number(Deno.env.get("FALLBACK_AI_MAX_TOKENS") ?? 16000),
@@ -65,6 +82,8 @@ function plainSchema(s: unknown): unknown {
 
 function toChat(system: string, messages: Msg[]) {
   const out: Record<string, unknown>[] = [{ role: "system", content: system }];
+  // tool_use id -> tool name, so a later tool_result can name what it's a result of
+  const toolNames = new Map<string, string>();
   for (const m of messages) {
     if (typeof m.content === "string") {
       out.push({ role: m.role, content: m.content });
@@ -72,13 +91,23 @@ function toChat(system: string, messages: Msg[]) {
     }
     if (m.role === "assistant") {
       const text = m.content.filter((b) => b.type === "text").map((b) => b.text as string).join("");
-      const calls = m.content.filter((b) => b.type === "tool_use").map((b) => ({ id: b.id, type: "function", function: { name: b.name, arguments: JSON.stringify(b.input ?? {}) } }));
-      if (text || calls.length) out.push({ role: "assistant", content: text || null, ...(calls.length ? { tool_calls: calls } : {}) });
+      const calls = m.content.filter((b) => b.type === "tool_use");
+      for (const c of calls) toolNames.set(c.id as string, c.name as string);
+      // Prior tool calls are summarized as plain text rather than replayed as native function
+      // calls: this history is Claude-shaped and carries no Gemini thought_signature, and Gemini's
+      // OpenAI-compatible endpoint 400s ("missing a thought_signature in functionCall parts") on
+      // any replayed function call that lacks one. A fresh call the model makes this turn is
+      // unaffected — only history replay needs a signature.
+      const callNote = calls.map((c) => `[Used tool ${c.name as string}(${JSON.stringify(c.input ?? {})})]`).join("\n");
+      const combined = [text, callNote].filter(Boolean).join("\n");
+      if (combined) out.push({ role: "assistant", content: combined });
       continue;
     }
     for (const b of m.content.filter((x) => x.type === "tool_result")) {
       const c = b.content;
-      out.push({ role: "tool", tool_call_id: b.tool_use_id, content: typeof c === "string" ? c : JSON.stringify(c ?? "") });
+      const body = typeof c === "string" ? c : JSON.stringify(c ?? "");
+      const name = toolNames.get(b.tool_use_id as string) ?? "tool";
+      out.push({ role: "user", content: `[Result of ${name}]: ${body}` });
     }
     const text = m.content.filter((b) => b.type === "text").map((b) => b.text as string).join("\n\n");
     if (text) out.push({ role: "user", content: text });

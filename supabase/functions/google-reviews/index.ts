@@ -1,4 +1,4 @@
-// google-reviews — pulls a shop's Google Business Profile reviews into Auctum.
+// google-reviews — pulls a shop's Google Business Profile reviews into AUCTUM.
 //
 //   POST {action:"connect", code, redirectUri, location}   signed-in shop: exchange the OAuth code
 //        (scope business.manage, access_type=offline) for a refresh token, store it server-side

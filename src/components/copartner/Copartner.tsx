@@ -2,14 +2,14 @@
  * AUCTUM COPARTNER — the floating expert guide on every page.
  *
  * A coffee-industry expert (seed to cup, the origin and trade-hub knowledge bank) that also
- * knows every Auctum page and tool and can operate them for the member: it opens tools, reads
+ * knows every AUCTUM page and tool and can operate them for the member: it opens tools, reads
  * the member's own records and proposes changes as cards the member confirms.
  *
  * Long answers get room: the panel widens on its own once an answer runs long, every long answer
  * can open in a full-page reader (copy / download as Markdown), and the composer takes up to
  * 20,000 characters.
  *
- * Two modes: SIMPLE ("Ask Auctum": free open-source models, voice first, no sign-in — the default
+ * Two modes: SIMPLE ("Ask AUCTUM": free open-source models, voice first, no sign-in — the default
  * for farmers, consumers and visitors) and EXPERT (Claude, signed-in members; DEEP uses Opus for
  * long deliverables). The launcher can be dragged anywhere and snaps to the nearest side; on wide
  * screens the panel can be dragged by its header.
@@ -123,14 +123,14 @@ const STARTERS: Record<PersonaTier | "guest", string[]> = {
   farmer: [
     "Lô Robusta của tôi đang lên men 48 giờ — làm sao để đạt 84 điểm?",
     "What does the True Price Floor mean for my next sale?",
+    "Generate an 80/20 collector pass-through receipt for my station lot",
     "Walk me through EUDR geo-mapping for my plots",
-    "Open my Harvest Log and explain the ODK form",
   ],
   roaster: [
     "Design a fermentation protocol for a lactic Gesha with white peach and jasmine",
     "Build a hedging plan for 20 t of Vietnamese Robusta for Q1",
-    "Set up an order cycle for my group buy with a 5% coordinator fee",
-    "Name and position a double-anaerobic natural as a signature lot",
+    "Verify Door 06 Steward TRACES-NT DDS & Ring 2 zk_attest proof cards",
+    "Set up an order cycle for my group buy, split evenly across members",
   ],
   shop: [
     "Set up a win-back automation for regulars who lapse 30 days",
@@ -144,9 +144,15 @@ const STARTERS: Record<PersonaTier | "guest", string[]> = {
     "Explain natural vs washed vs honey in the cup",
     "How much of my bag's price reaches the farmer?",
   ],
+  patron: [
+    "Walk me through commissioning a De Novo lot, step by step",
+    "What does a provenance dossier contain, and when does it fill in?",
+    "How does AUCTUM keep the cupping independent of the farm and the roaster?",
+    "Who pays for what when I commission a lot?",
+  ],
   guest: [
-    "What is Auctum and who is it for?",
-    "How do Auctum's trust badges and transparency log work?",
+    "What is AUCTUM and who is it for?",
+    "How do Door 06 The Steward & Collector Desk work?",
     "What do roasters get on Roaster Pro?",
     "Explain Vietnam's Robusta market in 2026",
   ],
@@ -156,7 +162,7 @@ const PHASE_TEXT: Record<Phase, string> = {
   idle: "",
   thinking: "Working on it…",
   writing: "Writing…",
-  tool: "Working in Auctum…",
+  tool: "Working in AUCTUM…",
   searching: "Checking current sources…",
   awaiting: "Waiting for your OK on the card above",
 };
@@ -194,8 +200,9 @@ function Reader({ text, onClose, accent }: { text: string; onClose: () => void; 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[90] flex bg-[rgb(23_35_29/0.45)] p-0 md:p-8" role="dialog" aria-modal="true" aria-label="Copartner answer, full view">
-      <div className="mx-auto flex h-full w-full max-w-[920px] flex-col border border-[var(--hairline)] bg-[var(--parchment)]">
+    <div className="fixed inset-0 z-[90] flex p-0 md:p-8" role="dialog" aria-modal="true" aria-label="Copartner answer, full view" onClick={onClose}>
+      <div className="bg-fabric-parchment fixed inset-0 opacity-85 backdrop-blur-[2px]" aria-hidden="true" />
+      <div className="bg-fabric-parchment relative z-10 mx-auto flex h-full w-full max-w-[920px] flex-col border border-[var(--ink)]/25 shadow-[0_14px_40px_rgb(23_35_29/0.16)]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-3">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>COPARTNER — FULL ANSWER</p>
           <div className="flex gap-3 font-mono text-[10px] uppercase tracking-[0.12em]">
@@ -258,15 +265,13 @@ export default function Copartner() {
   const [deep, setDeep] = useState(false);
   const cp = useCopartner(user?.id ?? null, go, { persona: tierParam ?? "roaster", deep });
   // simple (free, voice) is the default for farmers, consumers and visitors; trade members get the expert
-  const [mode, setMode] = useState<"simple" | "expert">(() => readJSON<"simple" | "expert" | null>(MODE_KEY, null) ?? (user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple"));
-  const chooseMode = (m: "simple" | "expert") => { setMode(m); writeJSON(MODE_KEY, m); };
-  // until the member picks a mode, follow who they are (sign-in loads after the first render)
-  useEffect(() => {
-    if (readJSON<string | null>(MODE_KEY, null)) return;
-    setMode(user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple");
-  }, [user, tierParam]);
+  const [modeOverride, setModeOverride] = useState<"simple" | "expert" | null>(() => readJSON<"simple" | "expert" | null>(MODE_KEY, null));
+  const defaultMode: "simple" | "expert" = user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple";
+  const mode = modeOverride ?? defaultMode;
+  const chooseMode = (m: "simple" | "expert") => { setModeOverride(m); writeJSON(MODE_KEY, m); };
   const onAppPage = location.pathname.startsWith("/app");
-  const drag = useDraggable(onAppPage && window.innerWidth < 768 ? 76 : 20, () => setOpen(true));
+  const isOperationalDesk = onAppPage || location.pathname.startsWith("/steward") || location.pathname.startsWith("/collector") || location.pathname.startsWith("/cloud");
+  const drag = useDraggable(onAppPage && window.innerWidth < 768 ? 76 : 16, () => setOpen(true));
   const panel = usePanelDrag();
 
   useEffect(() => {
@@ -277,10 +282,7 @@ export default function Copartner() {
     }
   }, [open]);
 
-  // long answers get a wider panel automatically
-  useEffect(() => {
-    if (cp.draft.length > LONG) setWide(true);
-  }, [cp.draft.length]);
+  const effectiveWide = wide || cp.draft.length > LONG;
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [cp.history.length, cp.draft, cp.phase, open]);
@@ -301,23 +303,29 @@ export default function Copartner() {
         <button
           type="button"
           {...drag.handlers}
-          className={`fixed z-[75] flex cursor-grab select-none items-center gap-2 rounded-full border bg-[var(--parchment)] px-3.5 py-2.5 shadow-[0_8px_30px_rgb(23_35_29/0.18)] active:cursor-grabbing ${drag.dragging ? "scale-105 shadow-[0_14px_40px_rgb(23_35_29/0.28)]" : "transition-all duration-200"}`}
+          className={`bg-burlap-card fixed z-[75] flex cursor-grab select-none items-center gap-2 border-2 px-2.5 py-1.5 shadow-[0_6px_22px_rgb(23_35_29/0.18)] active:cursor-grabbing ${drag.dragging ? "scale-105 shadow-[0_14px_40px_rgb(23_35_29/0.28)]" : "transition-all duration-200"}`}
           style={{ borderColor: accent, ...drag.style }}
-          aria-label="Open the Auctum Copartner (drag to move; arrow keys move it too)"
+          aria-label="Open the AUCTUM Copartner (drag to move; arrow keys move it too)"
         >
-          <Seal color={accent} />
-          <span className="text-left">
-            <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>{mode === "simple" ? "ASK AUCTUM" : "COPARTNER"}</span>
-            <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-slate sm:block">{mode === "simple" ? "FREE · TAP TO TALK" : "EXPERT GUIDE · SEED TO CUP"}</span>
+          <Seal color={accent} size={isOperationalDesk ? 22 : 26} />
+          <span className={`text-left ${isOperationalDesk ? "sr-only" : location.pathname === "/" ? "sr-only md:not-sr-only" : ""}`}>
+            <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: accent }}>
+              {mode === "simple" ? "ASK AUCTUM" : "COPARTNER"}
+            </span>
+            {!isOperationalDesk && (
+              <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-slate sm:block">
+                {mode === "simple" ? "FREE · TAP TO TALK" : "EXPERT GUIDE"}
+              </span>
+            )}
           </span>
         </button>
       )}
 
       {open && (
         <section
-          aria-label="Auctum Copartner"
-          className={`fixed z-[75] flex flex-col border border-[var(--hairline)] bg-[var(--parchment)] shadow-[0_18px_60px_rgb(23_35_29/0.25)] inset-0 md:inset-auto ${
-            panel.at ? "" : `md:bottom-6 ${panelSide}`} ${wide && mode === "expert" ? "md:h-[88vh] md:w-[min(1040px,calc(100vw-120px))]" : "md:h-[min(720px,86vh)] md:w-[440px]"
+          aria-label="AUCTUM Copartner"
+          className={`bg-fabric-parchment fixed z-[75] flex flex-col border border-[var(--ink)]/25 shadow-[0_18px_60px_rgb(23_35_29/0.25)] inset-0 md:inset-auto ${
+            panel.at ? "" : `md:bottom-6 ${panelSide}`} ${effectiveWide && mode === "expert" ? "md:h-[88vh] md:w-[min(1040px,calc(100vw-120px))]" : "md:h-[min(720px,86vh)] md:w-[440px]"
           }`}
           style={panel.at ? { left: panel.at.x, top: panel.at.y } : undefined}
         >
@@ -353,8 +361,8 @@ export default function Copartner() {
             {!user ? (
               <div className="space-y-3 text-[14px] text-ink">
                 <p className="font-display text-xl">A coffee expert in every tool.</p>
-                <p>Agronomy, fermentation and flavor design, green trading and hedging, EUDR and trade rules, roasting, sensory QA, café economics and brand — plus a guide to every Auctum page, who can set things up for you.</p>
-                <p className="text-slate">Free with any Auctum account, including free farmer and consumer accounts.</p>
+                <p>Agronomy, fermentation and flavor design, green trading and hedging, EUDR and trade rules, roasting, sensory QA, café economics and brand — plus a guide to every AUCTUM page, who can set things up for you.</p>
+                <p className="text-slate">Free with any AUCTUM account, including free farmer and consumer accounts.</p>
                 <Link to={`/account?next=${encodeURIComponent(location.pathname + location.search)}`} className="inline-block border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
                   SIGN IN TO START →
                 </Link>
@@ -362,10 +370,10 @@ export default function Copartner() {
             ) : cp.history.length === 0 ? (
               <div className="space-y-3">
                 <p className="font-display text-xl text-ink">What are we working on?</p>
-                <p className="text-[13px] text-slate">Ask anything from soil to shelf, or have me set something up in Auctum — I'll show each change for your OK first. I answer in your language.</p>
+                <p className="text-[13px] text-slate">Ask anything from soil to shelf, or have me set something up in AUCTUM — I'll show each change for your OK first. I answer in your language.</p>
                 <div className="grid gap-2">
                   {STARTERS[persona].map((s) => (
-                    <button key={s} type="button" onClick={() => cp.send(s, ctx)} className="border border-[var(--hairline)] px-3 py-2 text-left text-[13px] text-ink hover:border-current" style={{ color: "var(--ink)" }}>
+                    <button key={s} type="button" onClick={() => cp.send(s, ctx)} className="bg-burlap-card border border-[var(--hairline)] px-3 py-2 text-left text-[13px] text-ink hover:border-current" style={{ color: "var(--ink)" }}>
                       {s}
                     </button>
                   ))}
@@ -379,7 +387,7 @@ export default function Copartner() {
                 if (!t) return null;
                 return (
                   <div key={mi} className="my-3 flex justify-end">
-                    <p className="max-w-[85%] whitespace-pre-wrap border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 text-[14px] text-ink">{t}</p>
+                    <p className="bg-fabric-deep max-w-[85%] whitespace-pre-wrap border border-[var(--hairline)] px-3 py-2 text-[14px] text-ink">{t}</p>
                   </div>
                 );
               }
@@ -446,7 +454,7 @@ export default function Copartner() {
                 maxLength={20000}
                 placeholder="Ask the Copartner, or tell it what to set up…"
                 aria-label="Message the Copartner"
-                className="w-full resize-none border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14px] text-ink focus:outline-none"
+                className="bg-burlap-input w-full resize-none border border-[var(--hairline)] px-3 py-2 text-[14px] text-ink focus:outline-none"
               />
               <div className="mt-2 flex items-center justify-between gap-2">
                 <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">

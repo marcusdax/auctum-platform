@@ -5,7 +5,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        /* Auctum — The Archival Ledger */
+        /* AUCTUM — The Archival Ledger */
         parchment: "var(--parchment)",
         "parchment-deep": "var(--parchment-deep)",
         ink: "var(--ink)",

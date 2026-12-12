@@ -1,14 +1,19 @@
-/** Post composer: text with @mentions and #topics, up to 10 photos, one video, go live, attach a lot. */
-import { useEffect, useRef, useState } from "react";
+/** Post composer: text with @mentions and #topics, up to 10 photos, one video, up to 5 documents, in-app camera (photo or QR scan), go live, attach a lot, convene a cupping table. */
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ImagePlus, Radio, Video, X } from "lucide-react";
+import { Camera, Coffee, FileText, ImagePlus, Radio, Video, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import {
-  createPost, deleteVideo, imageUrl, liveCreate, mediaConfig, searchMembers, uploadImage, uploadVideo, type MemberCard, type StreamRef,
+  createPost, deleteVideo, imageUrl, liveCreate, mediaConfig, searchMembers, uploadImage, uploadVideo, uploadDocument,
+  type CuppingGroup, type MemberCard, type StreamRef, type PostDocument,
 } from "@/lib/social/api";
 import { Avatar } from "@/components/social/ui";
 import { Err } from "@/components/oss/kit";
+import { NewCuppingGroup } from "@/components/social/CuppingGroups";
+import { parseQrPayload, qrPostText } from "@/lib/qr";
+
+const CameraCapture = lazy(() => import("@/components/camera/CameraCapture"));
 
 type Lot = { id: string; name: string; origin: string | null };
 
@@ -19,23 +24,32 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
   const [text, setText] = useState(initialText);
   const [focus, setFocus] = useState(!!initialText);
   const [images, setImages] = useState<string[]>([]);
+  const [documents, setDocuments] = useState<PostDocument[]>([]);
   const [uploading, setUploading] = useState(0);
+  const [docUploading, setDocUploading] = useState(0);
   const [video, setVideo] = useState<{ id: string; name: string } | null>(null);
   const [videoPct, setVideoPct] = useState<number | null>(null);
   const [videoOn, setVideoOn] = useState(false);
   const [stream, setStream] = useState<string | null>(defaultStream);
   const [lots, setLots] = useState<Lot[]>([]);
   const [lot, setLot] = useState<string>("");
+  const [camera, setCamera] = useState(false);
   const [mentions, setMentions] = useState<MemberCard[]>([]);
   const [suggest, setSuggest] = useState<MemberCard[]>([]);
   const [liveTitle, setLiveTitle] = useState<string | null>(null);
+  const [cupping, setCupping] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
+  const docInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => setStream(defaultStream), [defaultStream]);
+  const [prevDefaultStream, setPrevDefaultStream] = useState(defaultStream);
+  if (prevDefaultStream !== defaultStream) {
+    setPrevDefaultStream(defaultStream);
+    setStream(defaultStream);
+  }
   useEffect(() => { void mediaConfig().then((c) => setVideoOn(c.enabled)); }, []);
   useEffect(() => {
     if (!focus || lots.length) return;
@@ -80,6 +94,16 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
     );
   }
 
+  // a scanned AUCTUM lot QR attaches the lot; circle/profile/links are added to the text; pickup codes are private
+  const onScanned = (raw: string) => {
+    const p = parseQrPayload(raw, window.location.origin);
+    if (!p) return;
+    if (p.kind === "box") return setErr("That is a private circle pickup code — it is not added to posts.");
+    if (p.kind === "lot" && lots.some((l) => l.id === p.lot)) { setLot(p.lot); setErr(null); return; }
+    const t = qrPostText(p, window.location.origin);
+    if (t) setText((x) => (x.trim() ? `${x.trimEnd()} ${t}` : t));
+  };
+
   const addPhotos = async (files: FileList | null) => {
     if (!files) return;
     setErr(null);
@@ -114,8 +138,25 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
     if (video) void deleteVideo(video.id).catch(() => undefined);
     setVideo(null);
   };
+  const addDocuments = async (files: FileList | null) => {
+    if (!files) return;
+    setErr(null);
+    const list = Array.from(files).slice(0, 5 - documents.length);
+    setDocUploading((n) => n + list.length);
+    for (const f of list) {
+      try {
+        const doc = await uploadDocument(f, user.id);
+        setDocuments((xs) => [...xs, doc].slice(0, 5));
+      } catch (e) {
+        setErr((e as Error).message);
+      } finally {
+        setDocUploading((n) => n - 1);
+      }
+    }
+  };
+  const removeDocument = (path: string) => setDocuments((xs) => xs.filter((d) => d.path !== path));
   const reset = () => {
-    setText(""); setImages([]); setVideo(null); setLot(""); setMentions([]); setFocus(false); setLiveTitle(null);
+    setText(""); setImages([]); setDocuments([]); setVideo(null); setLot(""); setMentions([]); setFocus(false); setLiveTitle(null); setCupping(false);
   };
 
   const submit = async () => {
@@ -123,7 +164,7 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
     setBusy(true);
     try {
       const used = mentions.filter((m) => text.includes(`@${m.name}`)).map((m) => m.id!).filter(Boolean);
-      const id = await createPost({ spaceId, streamId: stream, body: text.trim(), images, videoId: video?.id ?? null, lotId: lot || null, mentions: used });
+      const id = await createPost({ spaceId, streamId: stream, body: text.trim(), images, documents, videoId: video?.id ?? null, lotId: lot || null, mentions: used });
       reset();
       onPosted(id);
     } catch (e) {
@@ -140,6 +181,21 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
       const r = await liveCreate(spaceId, liveTitle.trim(), stream);
       reset();
       onPosted(r.postId);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  // the table is convened with the attached lot (if any); the announcement post carries the lot —
+  // true "cupping"-kind posts stay system-published when the table closes (space_post_check trigger)
+  const cupped = async (g: CuppingGroup) => {
+    setErr(null);
+    setBusy(true);
+    try {
+      const id = await createPost({ spaceId, streamId: stream, body: `Convened a cupping table for ${g.lot.name}: ${g.name} — certified cuppers, take a seat.`, lotId: g.lot.id });
+      reset();
+      onPosted(id);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -189,6 +245,19 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
           <button type="button" onClick={removeVideo} className="text-slate underline">REMOVE</button>
         </p>
       )}
+      {(documents.length > 0 || docUploading > 0) && (
+        <div className="mt-2 space-y-1">
+          {documents.map((d) => (
+            <p key={d.path} className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
+              <FileText size={14} /> {d.name} ({Math.round(d.size / 1024)} KB)
+              <button type="button" onClick={() => removeDocument(d.path)} className="text-slate underline">REMOVE</button>
+            </p>
+          ))}
+          {Array.from({ length: docUploading }).map((_, i) => (
+            <p key={i} className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">UPLOADING…</p>
+          ))}
+        </div>
+      )}
       {liveTitle !== null && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input value={liveTitle} onChange={(e) => setLiveTitle(e.target.value)} maxLength={120} placeholder="What's the broadcast about?" autoFocus
@@ -197,6 +266,13 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
             {busy ? "SETTING UP…" : "CREATE BROADCAST"}
           </button>
           <button type="button" onClick={() => setLiveTitle(null)} className="font-mono text-[10px] uppercase text-slate underline">CANCEL</button>
+        </div>
+      )}
+      {cupping && (
+        <div className="mt-2 space-y-2">
+          {/* the existing cupping flow — convene form, certified-cupper gate and lot picker included */}
+          <NewCuppingGroup accent={accent} presetLot={lot || null} startOpen onCreated={(g) => void cupped(g)} />
+          <button type="button" onClick={() => setCupping(false)} className="font-mono text-[10px] uppercase text-slate underline">CANCEL</button>
         </div>
       )}
 
@@ -219,12 +295,29 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
         </div>
       )}
 
+      {camera && (
+        <Suspense fallback={<p className="mt-2 text-sm text-slate">Opening camera…</p>}>
+          <CameraCapture title="CAMERA · TAKE A PHOTO OR SCAN A QR" onClose={() => setCamera(false)}
+            onPhoto={(b) => { setCamera(false); const dt = new DataTransfer(); dt.items.add(new File([b], `camera-${Date.now()}.jpg`, { type: "image/jpeg" })); void addPhotos(dt.files); }}
+            onCode={(raw) => { setCamera(false); onScanned(raw); }} />
+        </Suspense>
+      )}
+
       <div className="mt-3 flex items-center gap-1 border-t border-[var(--hairline)] pt-2">
         <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} />
         <input ref={videoInput} type="file" accept="video/*" hidden onChange={(e) => { void addVideo(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={docInput} type="file" accept=".pdf,.txt,.csv,.doc,.docx,.xls,.xlsx" multiple hidden onChange={(e) => { void addDocuments(e.target.files); e.target.value = ""; }} />
         <button type="button" onClick={() => { setFocus(true); photoInput.current?.click(); }} disabled={images.length >= 10}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate hover:bg-[var(--hairline)] hover:text-ink disabled:opacity-40">
           <ImagePlus size={16} style={{ color: "#3f7d4e" }} /> PHOTO
+        </button>
+        <button type="button" onClick={() => { setFocus(true); docInput.current?.click(); }} disabled={documents.length >= 5}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate hover:bg-[var(--hairline)] hover:text-ink disabled:opacity-40">
+          <FileText size={16} style={{ color: "#8a6d1e" }} /> DOCUMENT
+        </button>
+        <button type="button" onClick={() => { setFocus(true); setCamera((v) => !v); }} disabled={images.length >= 10}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate hover:bg-[var(--hairline)] hover:text-ink disabled:opacity-40">
+          <Camera size={16} style={{ color: "#3f7d4e" }} /> CAMERA
         </button>
         <button type="button" onClick={() => { setFocus(true); if (videoOn) videoInput.current?.click(); else setErr("video is not switched on yet — a platform admin adds the Cloudflare Stream keys in Settings"); }}
           disabled={!!video || videoPct !== null}
@@ -234,6 +327,10 @@ export default function Composer({ spaceId, streams = [], defaultStream = null, 
         <button type="button" onClick={() => { setFocus(true); if (videoOn) setLiveTitle(""); else setErr("live video is not switched on yet — a platform admin adds the Cloudflare Stream keys in Settings"); }}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate hover:bg-[var(--hairline)] hover:text-ink">
           <Radio size={16} style={{ color: "#c0392b" }} /> LIVE
+        </button>
+        <button type="button" onClick={() => { setFocus(true); setCupping((v) => !v); }}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-slate hover:bg-[var(--hairline)] hover:text-ink">
+          <Coffee size={16} style={{ color: "#8a5a2b" }} /> CUPPING
         </button>
         <button type="button" onClick={() => void submit()} disabled={!canPost}
           className="ml-auto rounded-full px-5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--parchment)] transition-opacity disabled:opacity-40" style={{ background: accent }}>

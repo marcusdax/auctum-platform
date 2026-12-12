@@ -1,13 +1,19 @@
 import { useState } from "react";
+import { studioFor } from "@/lib/personaStudio";
+import { useAuth } from "@/lib/auth";
 import { Link, NavLink } from "react-router-dom";
-import { Settings, ChevronUp } from "lucide-react";
+import { Settings, ChevronUp, Users } from "lucide-react";
 import type { PersonaTier } from "@/lib/fallback-data";
+import { usePersona, usePersonaSwitch } from "@/components/app/persona";
+import ViewAsPlanSelect from "@/components/app/ViewAsPlanSelect";
+import { useIdentity } from "@/lib/identity";
 
 const TIER_COLORS: Record<PersonaTier, string> = {
   farmer: "var(--c-farmer)",
   roaster: "var(--c-roaster)",
   shop: "var(--c-shop)",
   consumer: "var(--c-consumer)",
+  patron: "var(--c-patron)",
 };
 
 const TIER_LABELS: Record<PersonaTier, string> = {
@@ -15,6 +21,7 @@ const TIER_LABELS: Record<PersonaTier, string> = {
   roaster: "ROASTER",
   shop: "SHOP",
   consumer: "CONSUMER",
+  patron: "PATRON",
 };
 
 const PRIMITIVES = [
@@ -23,38 +30,33 @@ const PRIMITIVES = [
   { key: "biz", label: "BIZ", to: "/app/biz", icon: "/icon-biz.svg" },
   { key: "market", label: "MARKET", to: "/app/market", icon: "/icon-market.svg" },
   { key: "learn", label: "LEARN", to: "/app/learn", icon: "/icon-learn.svg" },
+  { key: "funnel", label: "FUNNEL", to: "/app/funnel", icon: "/icon-funnel.svg" },
 ] as const;
 
-const PILLAR_BY_PRIMITIVE: Record<string, string> = {
-  feed: "PILLAR — SOCIAL & PROFESSIONAL COMMUNITY",
-  learn: "PILLAR — SOCIAL & PROFESSIONAL COMMUNITY",
-  biz: "PILLAR — SMALL BUSINESS MANAGEMENT",
-  market: "PILLAR — SMALL BUSINESS MANAGEMENT",
-  trust: "PILLAR — BOTH / THE HUB",
-};
 
-export function PillarWatermark({ primitive }: { primitive: keyof typeof PILLAR_BY_PRIMITIVE }) {
-  return (
-    <span className="pointer-events-none fixed bottom-4 right-4 z-40 font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--slate)]">
-      {PILLAR_BY_PRIMITIVE[primitive]}
-    </span>
-  );
-}
 
 /**
- * §5.2 AppNav — the five primitives, locked at five icons.
- * Desktop: left rail. Mobile: bottom bar, 56px touch targets.
- * Includes the demo persona switcher (design.md §6).
+ * §5.2 AppNav — the five primitives plus SALES FUNNEL (approved 2026-10-24), locked at six icons.
+ * Desktop: left rail. Mobile: bottom bar, 56px tall; six equal columns keep each target ≥ 60px wide
+ * at 360px, and labels shrink to 7px tracking so FUNNEL fits. Do not add a seventh — nest instead.
+ * The persona chip shows the signed-in account's persona; only platform admins
+ * can open it as a "View as" switcher (src/lib/persona.ts).
  */
 export default function AppNav() {
-  const [tier, setTier] = useState<PersonaTier>("farmer");
+  const [tier, setTier] = usePersona();
+  const { canSwitch } = usePersonaSwitch();
   const [personaMenu, setPersonaMenu] = useState(false);
+  const identity = useIdentity();
+  const { entitlements } = useAuth();
   const accent = TIER_COLORS[tier];
 
-  const items = PRIMITIVES.map((p) => ({
-    ...p,
-    disabled: p.key === "biz" && tier === "consumer",
-  }));
+  // Cuppers and Patrons have no business tools: their BIZ slot opens their own studio (Table Kit or Atelier)
+  const studio = studioFor(tier, entitlements.plans);
+  const items = PRIMITIVES.map((p) =>
+    p.key === "biz" && studio
+      ? { key: "studio", label: studio.nav, to: "/app/studio", icon: p.icon, disabled: false }
+      : { ...p, disabled: false },
+  );
 
   const icon = (src: string, active: boolean, disabled: boolean) => (
     <span
@@ -85,7 +87,7 @@ export default function AppNav() {
         to={p.to}
         className={({ isActive }) =>
           `relative flex flex-col items-center gap-1.5 border-t-2 px-2 py-3 transition-colors ${
-            isActive ? "bg-[var(--parchment-deep)]" : "border-transparent hover:bg-[var(--parchment-deep)]"
+            isActive ? "bg-fabric-deep" : "border-transparent hover:bg-fabric-deep"
           }`
         }
         style={({ isActive }) => ({ borderTopColor: isActive ? accent : "transparent" })}
@@ -107,23 +109,24 @@ export default function AppNav() {
   return (
     <>
       {/* desktop left rail */}
-      <nav className="fixed bottom-0 left-0 top-0 z-50 hidden w-[72px] flex-col border-r border-[var(--hairline)] bg-[var(--parchment)] md:flex">
-        {/* persona chip + demo switcher */}
+      <nav className="bg-fabric-parchment fixed bottom-0 left-0 top-0 z-50 hidden w-[72px] flex-col pt-safe border-r border-[var(--hairline)] md:flex">
+        {/* persona chip (account persona); admins can open "View as" */}
         <div className="relative border-b border-[var(--hairline)] p-2">
           <button
             type="button"
-            onClick={() => setPersonaMenu((v) => !v)}
-            className="flex w-full flex-col items-center gap-1 px-1 py-2"
-            aria-label="Persona — open switcher"
+            onClick={() => canSwitch && setPersonaMenu((v) => !v)}
+            disabled={!canSwitch}
+            className="flex w-full flex-col items-center gap-1 px-1 py-2 disabled:cursor-default"
+            aria-label={canSwitch ? "Persona — admin view as" : `Persona: ${TIER_LABELS[tier]}`}
           >
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: accent }} />
             <span className="font-mono text-[8px] font-medium uppercase tracking-[0.14em] text-ink">
-              {TIER_LABELS[tier]}
+              {canSwitch ? TIER_LABELS[tier] : identity ?? TIER_LABELS[tier]}
             </span>
           </button>
-          {personaMenu && (
-            <div className="absolute left-full top-0 z-50 ml-2 w-44 border border-[var(--hairline)] bg-[var(--parchment)] p-2">
-              <p className="caption mb-2">DEMO PERSONA</p>
+          {canSwitch && personaMenu && (
+            <div className="bg-fabric-parchment absolute left-full top-0 z-50 ml-2 w-44 border border-[var(--hairline)] p-2 shadow-md">
+              <p className="caption mb-2">VIEW AS (ADMIN)</p>
               {(Object.keys(TIER_LABELS) as PersonaTier[]).map((t) => (
                 <button
                   key={t}
@@ -132,22 +135,23 @@ export default function AppNav() {
                     setTier(t);
                     setPersonaMenu(false);
                   }}
-                  className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-[var(--parchment-deep)]"
+                  className="hover:bg-fabric-deep flex w-full items-center gap-2 px-2 py-1.5 text-left"
                 >
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: TIER_COLORS[t] }} />
                   <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink">{TIER_LABELS[t]}</span>
                 </button>
               ))}
+              <ViewAsPlanSelect className="mt-1 w-full border border-[var(--hairline)]" />
             </div>
           )}
         </div>
 
-        {/* five primitives */}
+        {/* six primitives */}
         <div className="flex flex-1 flex-col justify-center gap-1 px-1">{items.map(railItem)}</div>
 
         {/* bottom: settings + expand tier */}
         <div className="border-t border-[var(--hairline)] p-2">
-          {tier !== "consumer" && tier !== "shop" && (
+          {(tier === "farmer" || tier === "roaster") && (
             <span
               className="mb-1 flex flex-col items-center gap-1 px-1 py-2 font-mono text-[8px] uppercase tracking-[0.12em] text-slate"
               title="Expand tier — keeps your data, your tools, your Trust profile. One account."
@@ -156,6 +160,16 @@ export default function AppNav() {
               EXPAND
             </span>
           )}
+          <NavLink
+            to="/app/circle"
+            className="flex w-full flex-col items-center gap-1 py-2 font-mono text-[8px] uppercase tracking-[0.12em] text-slate hover:text-ink"
+            style={({ isActive }) => ({ color: isActive ? accent : undefined })}
+            aria-label="My circle"
+            title="My circle"
+          >
+            <Users size={16} />
+            MY CIRCLE
+          </NavLink>
           <Link to="/account" className="flex w-full justify-center py-2 text-slate hover:text-ink" aria-label="Account and billing" title="Account and billing">
             <Settings size={16} />
           </Link>
@@ -163,29 +177,29 @@ export default function AppNav() {
       </nav>
 
       {/* mobile bottom bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 flex border-t border-[var(--hairline)] bg-[var(--parchment)] md:hidden">
+      <nav className="bg-fabric-parchment fixed bottom-0 left-0 right-0 z-50 flex pb-safe border-t border-[var(--hairline)] md:hidden">
         {items.map((p) =>
           p.disabled ? (
             <span
               key={p.key}
               title="Consumers inherit transparency, not tools."
-              className="flex h-14 flex-1 cursor-not-allowed flex-col items-center justify-center gap-0.5 opacity-50"
+              className="flex h-14 min-w-0 flex-1 cursor-not-allowed flex-col items-center justify-center gap-0.5 opacity-50"
             >
               {icon(p.icon, false, true)}
-              <span className="font-mono text-[8px] font-medium uppercase tracking-[0.14em] text-slate">{p.label}</span>
+              <span className="font-mono text-[8px] font-medium uppercase tracking-[0.08em] text-slate">{p.label}</span>
             </span>
           ) : (
             <NavLink
               key={p.key}
               to={p.to}
-              className="flex h-14 flex-1 flex-col items-center justify-center gap-0.5 border-t-2"
+              className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-t-2"
               style={({ isActive }) => ({ borderTopColor: isActive ? accent : "transparent" })}
             >
               {({ isActive }) => (
                 <>
                   {icon(p.icon, isActive, false)}
                   <span
-                    className="font-mono text-[8px] font-medium uppercase tracking-[0.14em]"
+                    className="whitespace-nowrap font-mono text-[8px] font-medium uppercase tracking-[0.08em]"
                     style={{ color: isActive ? accent : "var(--slate)" }}
                   >
                     {p.label}
@@ -196,6 +210,45 @@ export default function AppNav() {
           )
         )}
       </nav>
+      <MobileMore accent={accent} />
     </>
+  );
+}
+
+/** Phones: the bottom bar stays at six; everything else (My circle first) sits in a small More sheet. */
+const MORE_LINKS: [string, string][] = [
+  ["MY CIRCLE", "/app/circle"],
+  ["COLLECTOR DESK", "/app/collector"],
+  ["DOOR 06 STEWARD", "/app/steward"],
+  ["CLOUD WORKBENCH", "/app/cloud"],
+  ["MAP", "/app/map"],
+  ["ACCOUNT & BILLING", "/account"],
+  ["SETTINGS", "/app/settings"],
+  ["PRICING", "/pricing"],
+  ["GET THE APP", "/download"],
+];
+function MobileMore({ accent }: { accent: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="md:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls="mobile-more"
+        className="bg-fabric-parchment fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+8px)] left-3 z-50 border border-[var(--hairline)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink shadow-sm"
+      >
+        {open ? "CLOSE" : "MORE"}
+      </button>
+      {open && (
+        <nav id="mobile-more" aria-label="More" className="bg-fabric-parchment fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+44px)] left-3 z-50 flex flex-col border border-[var(--hairline)] shadow-md">
+          {MORE_LINKS.map(([label, to]) => (
+            <Link key={to} to={to} onClick={() => setOpen(false)} className="border-b border-[var(--hairline)] px-4 py-3 font-mono text-[11px] uppercase tracking-[0.14em] last:border-b-0" style={{ color: label === "MY CIRCLE" ? accent : "var(--ink)" }}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </div>
   );
 }

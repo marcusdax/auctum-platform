@@ -9,8 +9,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BILLING_ERRORS, billingRedirect, useAuth } from "@/lib/auth";
-import { PLANS, fmtPrice, paidPlansFor, planByCode } from "@/lib/plans";
+import { FOUNDING, PLANS, fmtPlanPrice, fmtPrice, paidPlansFor, planByCode } from "@/lib/plans";
+import { supabase } from "@/lib/supabase";
 import type { PersonaTier } from "@/lib/fallback-data";
+import PartnerPanel from "@/components/billing/PartnerPanel";
+import { landingAfterAuth } from "@/lib/gate";
+import { PERSONA_DESKS, deskById, setActiveDesk, useActiveDesk, type PersonaDeskId } from "@/lib/personaDesks";
+
+const SIGNUP_DESK_IDS: PersonaDeskId[] = ["farmer", "collector", "roaster", "shop", "consumer", "steward"];
 
 const TIERS: { key: PersonaTier; label: string; color: string; promise: string }[] = [
   { key: "farmer", label: "Farmer", color: "var(--c-farmer)", promise: "Grow more, sell higher, learn free" },
@@ -19,24 +25,52 @@ const TIERS: { key: PersonaTier; label: string; color: string; promise: string }
   { key: "consumer", label: "Coffee drinker", color: "var(--c-consumer)", promise: "Know where it came from" },
 ];
 
-const input = "w-full border border-[var(--hairline)] bg-transparent px-3 py-2 text-sm text-ink focus:border-[var(--ink)] focus:outline-none";
+// Stripe isn't connected yet (see Settings → Platform Keys → STRIPE). Flip this once a plan's
+// first live checkout has been rehearsed — nothing else about the plan cards needs to change.
+const PAID_PLANS_LIVE = false;
+
+const input = "bg-burlap-input w-full border border-[var(--hairline)] px-3 py-2 text-sm text-ink focus:border-[var(--ink)] focus:outline-none";
 const label = "font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate";
-const btn = "border px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+const btn = "bg-burlap-card border px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-40";
 
 function isTier(v: string | null): v is PersonaTier {
   return v === "farmer" || v === "roaster" || v === "shop" || v === "consumer";
 }
 
+function initialDesk(params: URLSearchParams, planPersona?: PersonaTier): PersonaDeskId {
+  const desk = params.get("desk");
+  if (desk === "collector" || desk === "steward") return desk;
+  const p = params.get("persona");
+  if (isTier(p)) return p;
+  if (planPersona && isTier(planPersona)) return planPersona;
+  return "farmer";
+}
+
 function AuthForms() {
-  const { signIn, signUp, resetPassword } = useAuth();
+  const { signIn, signUp, resetPassword, signInWithGoogle } = useAuth();
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup" | "reset">(params.get("mode") === "signup" ? "signup" : "signin");
   const plan = planByCode(params.get("plan") ?? "");
-  const [persona, setPersona] = useState<PersonaTier>(isTier(params.get("persona")) ? (params.get("persona") as PersonaTier) : plan?.persona_tier ?? "farmer");
+  const [selectedDeskId, setSelectedDeskId] = useState<PersonaDeskId>(() => initialDesk(params, plan?.persona_tier));
+  const selectedDesk = deskById(selectedDeskId);
+  const persona: PersonaTier = selectedDesk.baseTier;
   const [f, setF] = useState({ email: "", password: "", name: "", business: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+
+  const handleGoogleSignIn = async () => {
+    setErr(null);
+    setMsg(null);
+    setBusy(true);
+    if (mode === "signup") setActiveDesk(selectedDesk.specialistDesk);
+    const r = await signInWithGoogle();
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    const landing = landingAfterAuth(params);
+    if (landing) navigate(landing, { replace: true });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +91,7 @@ function AuthForms() {
         setBusy(false);
         return setErr("Tell us your name (or your business's).");
       }
+      setActiveDesk(selectedDesk.specialistDesk);
       const r = await signUp({ email, password: f.password, persona, displayName: f.name.trim(), businessName: f.business.trim() || undefined });
       setBusy(false);
       if (r.error) return setErr(r.error);
@@ -65,11 +100,30 @@ function AuthForms() {
     }
     const r = await signIn(email, f.password);
     setBusy(false);
-    if (r.error) setErr(r.error === "Invalid login credentials" ? "Email or password is incorrect." : r.error);
+    if (r.error) return setErr(r.error === "Invalid login credentials" ? "Email or password is incorrect." : r.error);
+    const landing = landingAfterAuth(params);
+    if (landing) navigate(landing, { replace: true });
   };
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="mx-auto max-w-2xl">
+      <div className="bg-fabric-deep mb-6 border border-[var(--hairline)] p-5">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
+          GOOGLE CLOUD &amp; FIREBASE SINGLE SIGN-ON
+        </p>
+        <p className="mt-1 text-xs text-slate">
+          Sign in with Google to synchronize your offline Outbox, 6-Domain Custody Ledger, and WGS84 plots to Firestore &amp; Cloud SQL.
+        </p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void handleGoogleSignIn()}
+          className="mt-4 w-full border border-[var(--oxblood)] bg-[var(--oxblood)] px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] transition-opacity hover:opacity-90 disabled:opacity-50"
+        >
+          {busy ? "CONNECTING TO GOOGLE…" : "CONTINUE WITH GOOGLE →"}
+        </button>
+      </div>
+
       <div className="flex gap-1 border-b border-[var(--hairline)]" role="tablist">
         {(["signin", "signup"] as const).map((m) => (
           <button
@@ -85,7 +139,7 @@ function AuthForms() {
             className="-mb-px border-b-2 px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
             style={mode === m ? { borderColor: "var(--oxblood)", color: "var(--oxblood)" } : { borderColor: "transparent", color: "var(--slate)" }}
           >
-            {m === "signin" ? "Sign in" : "Create account"}
+            {m === "signin" ? "Sign in" : "Sign up"}
           </button>
         ))}
       </div>
@@ -97,20 +151,64 @@ function AuthForms() {
       <form onSubmit={submit} className="mt-6 grid gap-4" noValidate>
         {mode === "signup" && (
           <fieldset>
-            <legend className={label}>I am a…</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {TIERS.map((t) => (
-                <label key={t.key} className="flex cursor-pointer flex-col gap-1 border p-3" style={{ borderColor: persona === t.key ? t.color : "var(--hairline)" }}>
-                  <span className="flex items-center gap-2">
-                    <input type="radio" name="persona" value={t.key} checked={persona === t.key} onChange={() => setPersona(t.key)} />
-                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: t.color }}>
-                      {t.label}
+            <legend className={label}>Select your primary ledger desk…</legend>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {SIGNUP_DESK_IDS.map((deskId) => {
+                const d = deskById(deskId);
+                const checked = selectedDeskId === d.id;
+                return (
+                  <label
+                    key={d.id}
+                    className="bg-burlap-card flex cursor-pointer flex-col gap-1 border p-3.5 transition-colors"
+                    style={{
+                      borderColor: checked ? d.accent : "var(--hairline)",
+                      boxShadow: checked ? `inset 0 2px 0 ${d.accent}` : undefined,
+                    }}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="persona_desk"
+                          value={d.id}
+                          checked={checked}
+                          onChange={() => setSelectedDeskId(d.id)}
+                        />
+                        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: d.accent }}>
+                          {d.name}
+                        </span>
+                      </span>
+                      <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-slate">
+                        {d.doorCode}
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-xs text-slate">{t.promise}</span>
-                </label>
-              ))}
+                    <span className="text-xs font-medium text-ink">{d.tagline}</span>
+                    <span className="text-[11px] leading-snug text-slate">{d.audience} · {d.pricingLine}</span>
+                  </label>
+                );
+              })}
             </div>
+            <div className="bg-fabric-deep mt-3 border border-[var(--hairline)] p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: selectedDesk.accent }}>
+                  {selectedDesk.doorCode} · {selectedDesk.name.toUpperCase()} OVERVIEW
+                </p>
+                <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+                  {selectedDesk.inheritsFrom}
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink">{selectedDesk.description}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {selectedDesk.keyTools.map((tool) => (
+                  <span key={tool} className="bg-fabric-parchment border border-[var(--hairline)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-slate">
+                    {tool}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+              Commissioning single Foundry lots as a Patron buyer? <Link to="/patron" className="text-oxblood underline underline-offset-2">Apply for Door 05 Patron access →</Link>
+            </p>
           </fieldset>
         )}
         {mode === "signup" && (
@@ -120,7 +218,7 @@ function AuthForms() {
               <input className={`${input} mt-1`} autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             </label>
             <label className="block">
-              <span className={label}>Farm / business (optional)</span>
+              <span className={label}>Farm / mill / company (optional)</span>
               <input className={`${input} mt-1`} autoComplete="organization" value={f.business} onChange={(e) => setF({ ...f, business: e.target.value })} />
             </label>
           </div>
@@ -137,7 +235,7 @@ function AuthForms() {
         )}
         <div className="flex flex-wrap items-center gap-4">
           <button type="submit" disabled={busy} className={btn} style={{ borderColor: "var(--oxblood)", color: "var(--oxblood)" }}>
-            {busy ? "WORKING…" : mode === "signup" ? "CREATE ACCOUNT →" : mode === "signin" ? "SIGN IN →" : "SEND RESET LINK →"}
+            {busy ? "WORKING…" : mode === "signup" ? `SIGN UP AS ${selectedDesk.shortLabel.toUpperCase()} →` : mode === "signin" ? "SIGN IN →" : "SEND RESET LINK →"}
           </button>
           {mode === "signin" && (
             <button type="button" onClick={() => setMode("reset")} className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate underline underline-offset-2">
@@ -161,13 +259,31 @@ function MemberPanel() {
   const { user, entitlements, signOut, refreshEntitlements } = useAuth();
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState<string | null>(null);
+  const [reserved, setReserved] = useState<Record<string, boolean>>({});
   const [err, setErr] = useState<string | null>(null);
+  const [activeDesk, setDeskPref] = useActiveDesk();
   const autoStarted = useRef(false);
   const persona: PersonaTier = entitlements.persona ?? ((user?.user_metadata as { persona_tier?: PersonaTier })?.persona_tier ?? "consumer");
   const tier = TIERS.find((t) => t.key === persona) ?? TIERS[3];
   const offers = useMemo(() => paidPlansFor(persona), [persona]);
   const current = entitlements.subscription;
   const checkout = params.get("checkout");
+
+  const reservePlan = async (planCode: string, planName: string) => {
+    setErr(null);
+    setBusy(`reserve:${planCode}`);
+    const { error } = await supabase.rpc("join_brand_waitlist", {
+      p_email: user?.email ?? "",
+      p_organization: `${planName} (${persona})`,
+      p_role: planCode,
+    });
+    setBusy(null);
+    if (error) {
+      setErr(error.message.toUpperCase());
+      return;
+    }
+    setReserved((prev) => ({ ...prev, [planCode]: true }));
+  };
 
   const go = async (fn: "create-checkout-session" | "customer-portal", body: Record<string, unknown> = {}, key: string = fn) => {
     setErr(null);
@@ -188,7 +304,12 @@ function MemberPanel() {
     next.delete("mode");
     next.delete("persona");
     setParams(next, { replace: true });
-    if (plan.persona_tier === persona && !entitlements.plans.includes(plan.code)) void go("create-checkout-session", { plan_code: plan.code }, plan.code);
+    if (PAID_PLANS_LIVE && plan.persona_tier === persona && !entitlements.plans.includes(plan.code)) {
+      const t = setTimeout(() => {
+        void go("create-checkout-session", { plan_code: plan.code }, plan.code);
+      }, 0);
+      return () => clearTimeout(t);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entitlements.mode, persona]);
 
@@ -206,7 +327,7 @@ function MemberPanel() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr]">
-      <section className="border border-[var(--hairline)] p-6" aria-label="Your account">
+      <section className="bg-fabric-parchment border border-[var(--hairline)] p-6" aria-label="Your account">
         <p className="kicker" style={{ color: tier.color }}>
           {tier.label.toUpperCase()}
         </p>
@@ -214,7 +335,15 @@ function MemberPanel() {
         <p className="mt-1 font-mono text-xs text-slate">{user?.email}</p>
         <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-[0.1em]">
           <dt className="text-slate">Plan</dt>
-          <dd className="text-ink">{current?.plan_code ? `${planByCode(current.plan_code)?.name ?? current.plan_code} · ${current.status}` : persona === "farmer" || persona === "consumer" ? "Free forever" : "No plan yet"}</dd>
+          <dd className="text-ink">{current?.plan_code ? `${planByCode(current.plan_code)?.name ?? current.plan_code} · ${current.status}` : persona === "farmer" || persona === "consumer" ? "Free forever" : persona === "patron" ? "By approval, no plan" : "No plan yet"}</dd>
+          <dt className="text-slate">Active desk</dt>
+          <dd className="text-ink">
+            {activeDesk === "collector"
+              ? "Origin Collector Partner Desk"
+              : activeDesk === "steward"
+                ? "Door 06: The Steward"
+                : `${tier.label} Standard`}
+          </dd>
           {current?.current_period_end && (
             <>
               <dt className="text-slate">{current.cancel_at_period_end ? "Ends" : "Renews"}</dt>
@@ -223,13 +352,13 @@ function MemberPanel() {
           )}
         </dl>
         {entitlements.mode === "unavailable" && (
-          <p className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-oxblood">Billing tables aren't on this project yet — apply supabase/migrations/20261021000000_auth_billing.sql.</p>
+          <p className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-oxblood">Billing is not available yet. Please try again shortly.</p>
         )}
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link to={`/app/biz?tier=${persona}`} className={btn} style={{ borderColor: tier.color, color: tier.color }}>
+          <Link to={activeDesk === "collector" ? "/app/collector" : activeDesk === "steward" ? "/app/steward" : "/app/biz"} className={btn} style={{ borderColor: tier.color, color: tier.color }}>
             OPEN MY DESK →
           </Link>
-          <Link to={`/app/settings?tier=${persona}`} className={btn} style={{ borderColor: "var(--ink)", color: "var(--ink)" }}>
+          <Link to="/app/settings" className={btn} style={{ borderColor: "var(--ink)", color: "var(--ink)" }}>
             SETTINGS
           </Link>
           {current && (
@@ -241,6 +370,61 @@ function MemberPanel() {
             SIGN OUT
           </button>
         </div>
+
+        <div className="bg-fabric-deep mt-6 border border-[var(--hairline)] p-4">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+            SPECIALIST DESK LENS &amp; WORKBENCHES
+          </p>
+          <p className="mt-1 text-xs text-slate">
+            Switch your local workspace lens or open specialist field, import/export, and AI workbenches directly.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {(
+              [
+                ["standard", "Standard Persona"],
+                ["collector", "Collector Desk"],
+                ["steward", "Door 06 Steward"],
+              ] as const
+            ).map(([id, text]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setDeskPref(id)}
+                className="cursor-pointer border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em]"
+                style={{
+                  borderColor: activeDesk === id ? "var(--oxblood)" : "var(--hairline)",
+                  backgroundColor: activeDesk === id ? "var(--oxblood)" : "transparent",
+                  color: activeDesk === id ? "var(--parchment)" : "var(--ink)",
+                }}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {PERSONA_DESKS.filter((d) => d.id === "collector" || d.id === "steward" || d.id === "patron").map((d) => (
+              <Link
+                key={d.id}
+                to={d.route}
+                className="bg-burlap-card border border-[var(--hairline)] px-3 py-2 text-left transition-colors hover:border-[var(--ink)]"
+              >
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em]" style={{ color: d.accent }}>
+                  {d.doorCode} · {d.shortLabel} →
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate">{d.tagline}</p>
+              </Link>
+            ))}
+            <Link
+              to="/app/cloud"
+              className="bg-burlap-card border border-[var(--hairline)] px-3 py-2 text-left transition-colors hover:border-[var(--ink)]"
+            >
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood">
+                CLOUD AI WORKBENCH →
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate">Sentinel Map, K-Dense Lab &amp; 56-Tool Registry</p>
+            </Link>
+          </div>
+        </div>
       </section>
 
       <section aria-label="Plans">
@@ -249,9 +433,9 @@ function MemberPanel() {
             Payment received — your plan activates as soon as Stripe confirms it (usually seconds).
           </p>
         )}
-        {checkout === "cancelled" && <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">Checkout cancelled — nothing was charged.</p>}
+        {checkout === "cancelled" && <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">Checkout canceled — nothing was charged.</p>}
         {offers.length === 0 ? (
-          <div className="border border-[var(--hairline)] p-6">
+          <div className="bg-fabric-parchment border border-[var(--hairline)] p-6">
             <h3 className="font-display text-2xl text-ink">Nothing to pay.</h3>
             <p className="mt-2 text-sm text-slate">
               {persona === "farmer" ? "Every farmer tool, Learn, Feed and Trust are free forever — and floor payments are never gated." : "Trust, scan-to-story, following and Learn are free."}
@@ -262,14 +446,37 @@ function MemberPanel() {
             {offers.map((p) => {
               const mine = entitlements.plans.includes(p.code);
               return (
-                <div key={p.code} className="flex flex-col gap-2 border p-5" style={{ borderColor: mine ? tier.color : "var(--hairline)" }}>
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">{p.name}</p>
-                  <p className="font-mono text-3xl text-ink">{fmtPrice(p.amount_cents)}</p>
+                <div key={p.code} className="bg-fabric-parchment flex flex-col gap-2 border p-5" style={{ borderColor: mine ? tier.color : "var(--hairline)" }}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">{p.name}</p>
+                    {p.founding && (
+                      <span className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-oxblood">
+                        FIRST {FOUNDING.seats} · {FOUNDING.lockMonths} MO LOCK
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-mono text-3xl text-ink tabular-nums">{fmtPlanPrice(p)}</p>
                   <p className="text-sm leading-relaxed text-slate">{p.blurb}</p>
                   {mine ? (
                     <p className="mt-auto font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: tier.color }}>
                       YOUR PLAN ✓
                     </p>
+                  ) : !PAID_PLANS_LIVE ? (
+                    reserved[p.code] ? (
+                      <p className="mt-auto border border-[var(--status-verified)] px-3 py-2 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--status-verified)]">
+                        SEAT RESERVED ✓ — NOTIFIED BEFORE BILLING OPENS
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void reservePlan(p.code, p.name)}
+                        disabled={busy !== null}
+                        className={`${btn} mt-auto`}
+                        style={{ borderColor: tier.color, color: tier.color }}
+                      >
+                        {busy === `reserve:${p.code}` ? "RESERVING…" : "RESERVE PLAN / LAUNCH QUEUE →"}
+                      </button>
+                    )
                   ) : current ? (
                     <button type="button" onClick={() => void go("customer-portal")} disabled={busy !== null} className={`${btn} mt-auto`} style={{ borderColor: tier.color, color: tier.color }}>
                       SWITCH TO {p.name.toUpperCase()} →
@@ -297,18 +504,24 @@ export default function Account() {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const next = params.get("next");
-  // only same-site app paths — never an absolute URL from the query string
-  const safeNext = next && /^\/app(\/|\?|$)/.test(next) ? next : null;
+  // only same-site app paths — never an absolute URL from the query string.
+  // Fresh sign-in / email confirmation (?welcome=1) → persona home with the checklist (Phase 3).
+  const fresh = params.has("next") || params.get("welcome") === "1";
+  const landing = fresh ? landingAfterAuth(params) : null;
   useEffect(() => {
-    if (user && safeNext) navigate(safeNext, { replace: true });
-  }, [user, safeNext, navigate]);
+    if (user && landing) navigate(landing, { replace: true });
+  }, [user, landing, navigate]);
   return (
     <main className="mx-auto max-w-[1296px] px-4 pb-24 pt-28 md:px-8">
       <p className="kicker">YOUR ACCOUNT</p>
       <hr className="rule mt-4 mb-8" />
       <h1 className="statement mb-10 text-4xl text-ink md:text-6xl">{user ? "Your desk, your plan." : "One account. Every tier."}</h1>
-      {loading ? <p className="font-mono text-xs uppercase tracking-[0.18em] text-slate">OPENING…</p> : user ? <MemberPanel /> : <AuthForms />}
+      {loading ? <p className="font-mono text-xs uppercase tracking-[0.18em] text-slate">OPENING…</p> : user ? (
+        <>
+          <MemberPanel />
+          <PartnerPanel />
+        </>
+      ) : <AuthForms />}
     </main>
   );
 }

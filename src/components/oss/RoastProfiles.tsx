@@ -9,6 +9,10 @@
  *  - RecipeDiff     (Brewtarget recipe comparison): field-by-field diff of
  *    any two versions plus a curve overlay with ΔBT at matched time points.
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
+import SampleData from "@/components/app/SampleData";
+import { hasSample } from "@/lib/sampleData";
+import GuideLink from "@/components/app/GuideLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { readAlog, sampleCurve, type RoastProfile } from "@/lib/alog";
@@ -19,50 +23,8 @@ import { DEMO_SPEED, bluetoothAvailable, buildProfile, connectBluetooth, logCsv,
 
 const ROASTER = "var(--c-roaster)";
 
-interface Recipe {
-  id: string;
-  name: string;
-}
-interface Version {
-  id: string;
-  recipe_id: string;
-  version: number;
-  charge_temp_c: number | null;
-  drop_temp_c: number | null;
-  duration_s: number | null;
-  curve: { t: number; temp: number }[] | null;
-  notes: string | null;
-  hash: string | null;
-  prev_hash: string | null;
-  localOnly?: boolean;
-}
-
-const FALLBACK_RECIPES: Recipe[] = [{ id: "f9842538-bf69-4f96-92b2-e0f60c1b59ad", name: "R-23 Cold-Front Honey — Roast Profile" }];
-
-function useRecipeData() {
-  const [recipes, setRecipes] = useState<Recipe[]>(FALLBACK_RECIPES);
-  const [versions, setVersions] = useState<Version[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const [r, v] = await Promise.all([
-          supabase.from("recipes").select("id,name"),
-          supabase.from("recipe_versions").select("*").order("version", { ascending: true }),
-        ]);
-        if (cancelled) return;
-        if (!r.error && r.data?.length) setRecipes(r.data as Recipe[]);
-        if (!v.error && v.data) setVersions(v.data as Version[]);
-      } catch {
-        /* fallback recipe stands */
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return { recipes, versions, setVersions };
-}
+import { useRecipeData, type Recipe, type Version } from "@/components/oss/recipeData";
+export type { Recipe, Version };
 
 /* ------------------------------------------------------------------ */
 /* Artisan .alog import                                                */
@@ -78,6 +40,9 @@ export async function chainRoast(recipeId: string, prof: RoastProfile, latest: V
   const curve = sampleCurve(prof.bt, 48);
   const notes = [
     `${source} — ${prof.title}`,
+    prof.beans ? `beans ${prof.beans}` : null,
+    prof.roastDate ? `roasted ${prof.roastDate}` : null,
+    prof.roasterType ? `on ${prof.roasterType}` : null,
     m.turningPoint ? `TP ${mmss(m.turningPoint.t)} @ ${m.turningPoint.temp}°C` : null,
     m.dryEnd ? `DRY ${mmss(m.dryEnd.t)}` : null,
     m.fcStart ? `FCs ${mmss(m.fcStart.t)} @ ${m.fcStart.temp}°C` : null,
@@ -108,7 +73,8 @@ export async function chainRoast(recipeId: string, prof: RoastProfile, latest: V
 }
 
 export function ArtisanImport() {
-  const { recipes, versions, setVersions } = useRecipeData();
+  const { recipes, versions, setVersions, loaded, createRecipe, reload } = useRecipeData();
+  const [newName, setNewName] = useState("");
   const [pickedRecipe, setRecipeId] = useState("");
   const [profile, setProfile] = useState<RoastProfile | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -214,6 +180,16 @@ export function ArtisanImport() {
   return (
     <div>
       <Cap>IMPORT ARTISAN ROAST PROFILES (.ALOG) — MEASURED CURVES BECOME CHAINED, LOGGED VERSIONS</Cap>
+      {(!loaded || recipes.length === 0) && (
+        <ToolEmpty
+          loading={!loaded}
+          what="Roast profiles turn your Artisan curves into versioned, chained recipes. Name your first recipe, then import a .alog (or load the sample profile to see how it works — nothing is saved until you chain it)."
+          action="Add your first recipe"
+          onAction={() => void createRecipe(newName || "My first roast")}
+          extra={<><In aria-label="Recipe name" placeholder="Recipe name, e.g. House espresso" value={newName} onChange={(e) => setNewName(e.target.value)} className="mt-3 max-w-[300px]" /><GuideLink guide="roaster" /></>}
+        />
+      )}
+      {loaded && (recipes.length === 0 || hasSample(recipes)) && <SampleData set="roast" present={hasSample(recipes)} onChange={reload} />}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -238,10 +214,10 @@ export function ArtisanImport() {
             </option>
           ))}
         </Sel>
-        <input ref={fileRef} type="file" accept=".alog,.json,text/plain" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
-        <input ref={batchRef} type="file" multiple accept=".alog,.json,text/plain" className="hidden" onChange={(e) => void importBatch(Array.from(e.target.files ?? []))} />
+        <input ref={fileRef} type="file" accept=".alog,.json" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
+        <input ref={batchRef} type="file" multiple accept=".alog,.json" className="hidden" onChange={(e) => void importBatch(Array.from(e.target.files ?? []))} />
         <Btn accent={ROASTER} onClick={() => fileRef.current?.click()}>
-          CHOOSE .ALOG FILE
+          CHOOSE .ALOG / .JSON FILE
         </Btn>
         <Btn accent={ROASTER} onClick={() => batchRef.current?.click()}>
           IMPORT A FOLDER OF ROASTS
@@ -256,6 +232,22 @@ export function ArtisanImport() {
         <div className="mt-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
             {fileName} · {profile.title} {profile.beans ? `· ${profile.beans}` : ""} · {profile.mode === "F" ? "°F → °C CONVERTED" : "°C"}
+          </p>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            {[
+              profile.roastDate && `ROASTED ${profile.roastDate}`,
+              profile.roasterType && `ROASTER ${profile.roasterType}`,
+              profile.operator && `OPERATOR ${profile.operator}`,
+              profile.weightIn != null && `IN ${profile.weightIn}${profile.weightUnit ?? ""}`,
+              profile.weightOut != null && `OUT ${profile.weightOut}${profile.weightUnit ?? ""}`,
+              profile.artisanVersion && `ARTISAN ${profile.artisanVersion}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {profile.notes && <p className="mt-1 whitespace-pre-line text-xs text-ink">{profile.notes}</p>}
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            PREVIEW — CHAINS INTO RECIPE VERSIONING AS: CHARGE → CHARGE TEMP · DROP BT → DROP TEMP · CHARGE→DROP → DURATION · BT CURVE (≤48 PTS) · EVENTS + DTR + LOSS → NOTES
           </p>
           <div className="mt-2">
             <LineChart

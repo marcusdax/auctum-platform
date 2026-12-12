@@ -4,15 +4,13 @@
  * Reads live rows from the Supabase project (via the shared client) and
  * degrades gracefully to locked fallback constants. The scaffold's bundled
  * fallback registry predates the locked biz.md tool registry, so the locked
- * 6/8/12 registry lives here and live rows are merged onto it by slug.
+ * 16/10/14 registry (41 tools; 11 roaster on Business) lives here and live rows are merged onto it by slug.
  */
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import {
   FALLBACK_LOTS,
   FALLBACK_TRUST_BADGES,
-  FALLBACK_LISTINGS,
 } from "@/lib/fallback-data";
 import type {
   PersonaTier,
@@ -28,6 +26,7 @@ export const TIER_COLOR: Record<PersonaTier, string> = {
   roaster: "var(--c-roaster)",
   shop: "var(--c-shop)",
   consumer: "var(--c-consumer)",
+  patron: "var(--c-patron)",
 };
 
 export const TIER_LABEL: Record<PersonaTier, string> = {
@@ -35,24 +34,11 @@ export const TIER_LABEL: Record<PersonaTier, string> = {
   roaster: "ROASTER",
   shop: "SHOP",
   consumer: "CONSUMER",
+  patron: "PATRON",
 };
 
-/* ------------------------------------------------------------------ */
-/* Persona — driven by ?tier= (the AppNav switcher is nav-local state) */
-/* ------------------------------------------------------------------ */
-
-export function usePersona(): [PersonaTier, (t: PersonaTier) => void] {
-  const [params, setParams] = useSearchParams();
-  const raw = params.get("tier");
-  const tier: PersonaTier =
-    raw === "roaster" || raw === "shop" || raw === "consumer" || raw === "farmer" ? raw : "roaster";
-  const setTier = (t: PersonaTier) => {
-    const next = new URLSearchParams(params);
-    next.set("tier", t);
-    setParams(next, { replace: true });
-  };
-  return [tier, setTier];
-}
+/* Persona — one hook for the whole app (account-derived; admin-only "View as"). */
+export { usePersona } from "@/components/app/persona";
 
 /* ------------------------------------------------------------------ */
 /* Tools — locked registry (biz.md S3), merged with live `tools` rows  */
@@ -77,10 +63,18 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "farm-products", name: "Products & Listings", desc: "Sell your cherry, parchment and green lots.", ownerTier: "farmer", tag: "NEW" },
     { slug: "farm-orders", name: "Orders & Invoices", desc: "Buyer orders, invoices, payments.", ownerTier: "farmer", tag: "NEW" },
     { slug: "buyers-crm", name: "Buyers CRM", desc: "Your buyers, follow-ups, harvest updates.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "fermentation-lab", name: "Fermentation Lab", desc: "Field Manual processes, step by step — readings, photos, QC to the ledger.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "crop-health", name: "Crop Health", desc: "Photograph a leaf — AI flags rust, leaf miner and other disease, with severity.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "field-intelligence", name: "Field Intelligence", desc: "Live 7-day weather, growing-degree days, soil profile and a satellite vegetation reading, by plot.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "farm-management", name: "Farm Activities", desc: "Plan field work; an organic-certification readiness checklist.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "sensor-monitor", name: "Sensor Readings", desc: "Soil and weather readings from the field, with simple low/high flags.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "eudr-compliance", name: "Export Readiness", desc: "Your plots' export-record status — a downloadable record, no jargon.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "marketing-studio", name: "Marketing Studio", desc: "Farm-gate signs and posters with your logo, colors and a scannable link.", ownerTier: "farmer", tag: "NEW" },
+    { slug: "lot-provenance-share", name: "Lot Journey Record", desc: "Share your lot's story — every step from harvest to buyer, with a proof link.", ownerTier: "farmer", tag: "NEW" },
   ],
   roaster: [
     { slug: "lot-verify", name: "Lot Verify", desc: "Badge evidence viewer.", ownerTier: "roaster" },
-    { slug: "recipe-versioning", name: "Recipe Versioning", desc: "Roast & fermentation recipes, diffed versions.", ownerTier: "roaster" },
+    { slug: "recipe-versioning", name: "Recipe Versioning", desc: "Roast & fermentation recipes, diffed versions — plus the Flavor Foundry: nine dials that design a lot and send it to RFQ.", ownerTier: "roaster" },
     { slug: "menu-builder", name: "Menu Builder", desc: "Catalog & menu diversification.", ownerTier: "roaster" },
     { slug: "counterparty-score", name: "Counterparty Score", desc: "Scammer-resistant counterparty checks.", ownerTier: "roaster" },
     { slug: "order-pipeline", name: "Order Pipeline", desc: "Offer → settled stages.", ownerTier: "roaster" },
@@ -90,6 +84,14 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "roaster-customer-feed", name: "Customer Feed", desc: "Customers, campaigns, automated updates.", ownerTier: "roaster", tag: "NEW" },
     { slug: "sales-orders", name: "Sales Orders & Invoices", desc: "Wholesale and retail orders, invoices.", ownerTier: "roaster", tag: "NEW" },
     { slug: "roaster-products", name: "Products & Storefront", desc: "Your coffees and merch, for sale.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "roaster-circle", name: "Cupper Pro Circle", desc: "Your roastery's cupping circle — share link, members, staff, referral credit.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "marketing-studio", name: "Marketing Studio", desc: "Lot cards and posters with your logo, colors and a scannable link.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "eudr-supplier-check", name: "Supplier Attestation", desc: "Per-supplier EUDR attestation status — pending check until a reviewer confirms ≥2 datasets.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "eudr-dds-import", name: "DDS Wizard", desc: "5-step Due Diligence Statement + TRACES-NT submission for EU imports.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "blend-eudr-validator", name: "Blend Attestation Check", desc: "Check each component lot's attestation status before export — blocks unchecked blends.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "procurement-advisor", name: "Procurement Advisor", desc: "K-Dense green coffee sourcing intelligence paired with live lot lookup.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "roast-cost-calculator", name: "Roast Cost Calculator", desc: "Full COGS per kg & lb: green cost, roast loss, energy, labor and margins.", ownerTier: "roaster", tag: "NEW" },
+    { slug: "market-intelligence", name: "Market Intelligence", desc: "Weekly origin outlook, harvest risk and differential analysis via K-Dense.", ownerTier: "roaster", tag: "NEW" },
   ],
   shop: [
     { slug: "menu-engineering", name: "Menu Engineering", desc: "Margin per SKU, engineered.", ownerTier: "shop" },
@@ -106,6 +108,12 @@ const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
     { slug: "procurement-ledger", name: "Procurement Ledger", desc: "Every sack in, written down.", ownerTier: "shop" },
     { slug: "online-store", name: "Online Store", desc: "Retail bags and merch, online orders.", ownerTier: "shop", tag: "NEW" },
     { slug: "vendors", name: "Vendors", desc: "Your roasters and suppliers, reorders.", ownerTier: "shop", tag: "NEW" },
+    { slug: "shop-circle", name: "Cupper Pro Circle", desc: "Your shop's cupping circle — share link, members, staff, referral credit.", ownerTier: "shop", tag: "NEW" },
+    { slug: "marketing-studio", name: "Marketing Studio", desc: "Counter signs and posters with your logo, colors and a scannable link.", ownerTier: "shop", tag: "NEW" },
+    { slug: "eudr-transparency-badge", name: "Transparency Badge", desc: "Branded QR & NFC badge linking to the consumer /scan/:lot origin page.", ownerTier: "shop", tag: "NEW" },
+    { slug: "procurement-eudr-status", name: "Procurement EUDR Status", desc: "Green/amber/red supplier attestation status with 30-day expiration alerts.", ownerTier: "shop", tag: "NEW" },
+    { slug: "ai-menu-copy", name: "AI Menu Copy", desc: "K-Dense tasting notes, menu cards and origin stories from lot records.", ownerTier: "shop", tag: "NEW" },
+    { slug: "customer-insights", name: "Customer Insights", desc: "Review theme analytics and weekly retention briefs logged under Art. 12.", ownerTier: "shop", tag: "NEW" },
   ],
 };
 
@@ -333,7 +341,7 @@ function adaptLive(
 }
 
 /** Fallback: realized proof lots from the scaffold + one unverified lot to exercise the Gate. */
-function fallbackLots(): MarketLot[] {
+export function fallbackLots(): MarketLot[] {
   const base: MarketLot[] = FALLBACK_LOTS.map((l) => ({
     id: l.id,
     code: l.lot_code,
@@ -379,7 +387,7 @@ function fallbackLots(): MarketLot[] {
   return base;
 }
 
-const FALLBACK_GROUP_BUYS: GroupBuy[] = [
+export const FALLBACK_GROUP_BUYS: GroupBuy[] = [
   {
     id: "gb-fallback-1",
     title: "Washed Robusta pool — five shops",
@@ -399,19 +407,17 @@ const FALLBACK_GROUP_BUYS: GroupBuy[] = [
   },
 ];
 
-const FALLBACK_CHERRY: CherryRow[] = [
+export const FALLBACK_CHERRY: CherryRow[] = [
   { id: "ch-1", name: "Đắk Lắk Harvest Pool", brixMin: 21, pricePerKg: 3.2, window: "COLLECTION FRI–SUN", lotId: null, cutoffSoon: true },
   { id: "ch-2", name: "Lạc Dương Cherry Intake", brixMin: 20, pricePerKg: 3.6, window: "COLLECTION SAT–MON", lotId: null, cutoffSoon: false },
 ];
 
+// Phase 2: the market shows REAL rows only (demo rows are hidden by RLS); no bundled
+// sample lots/group buys/cherry. Empty → the page's empty state invites sign-up.
+const EMPTY_MARKET: MarketData = { lots: [], groupBuys: [], cherry: [], listingCount: 0, loading: true };
+
 export function useMarketData(): MarketData {
-  const [data, setData] = useState<MarketData>({
-    lots: fallbackLots(),
-    groupBuys: FALLBACK_GROUP_BUYS,
-    cherry: FALLBACK_CHERRY,
-    listingCount: FALLBACK_LISTINGS.length,
-    loading: true,
-  });
+  const [data, setData] = useState<MarketData>(EMPTY_MARKET);
 
   useEffect(() => {
     let cancelled = false;
@@ -500,9 +506,9 @@ export function useMarketData(): MarketData {
 
         setData({
           lots: adapted,
-          groupBuys: groupBuys.length ? groupBuys : FALLBACK_GROUP_BUYS,
-          cherry: cherry.length ? [...cherry, ...FALLBACK_CHERRY.slice(1)] : FALLBACK_CHERRY,
-          listingCount: listings.length || FALLBACK_LISTINGS.length,
+          groupBuys,
+          cherry,
+          listingCount: listings.length,
           loading: false,
         });
       } catch {

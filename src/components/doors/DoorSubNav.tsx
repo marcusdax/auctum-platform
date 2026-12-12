@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 
 const ANCHORS = [
   { id: "farmer", label: "01 FARMER", color: "var(--c-farmer)" },
+  { id: "collector", label: "COLLECTOR DESK", color: "var(--c-farmer)" },
   { id: "roaster", label: "02 ROASTER", color: "var(--c-roaster)" },
   { id: "shop", label: "03 SHOP", color: "var(--c-shop)" },
   { id: "consumer", label: "04 CONSUMER", color: "var(--c-consumer)" },
+  { id: "steward", label: "06 STEWARD", color: "var(--c-steward)" },
   { id: "upgrade", label: "UPGRADE", color: "var(--oxblood)" },
 ] as const;
 
@@ -36,9 +38,9 @@ export default function DoorSubNav() {
   };
 
   return (
-    <div className="sticky top-16 z-40 border-b border-[var(--hairline)] bg-[var(--parchment)]">
+    <div className="bg-fabric-parchment sticky top-16 z-40 border-b border-[var(--hairline)]">
       <nav
-        aria-label="The four doors — sections"
+        aria-label="The doors and partner desks — sections"
         className="mx-auto flex max-w-[1296px] items-center gap-6 overflow-x-auto px-4 py-2.5 md:px-8"
       >
         {ANCHORS.map((a) => (
@@ -46,7 +48,7 @@ export default function DoorSubNav() {
             key={a.id}
             type="button"
             onClick={() => jump(a.id)}
-            className="whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-[0.18em] transition-colors"
+            className="shrink-0 whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-[0.18em] transition-colors"
             style={{ color: active === a.id ? a.color : "var(--slate)" }}
           >
             {a.label}

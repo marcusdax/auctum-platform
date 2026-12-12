@@ -1,3 +1,4 @@
+import DemoPill from "@/components/app/DemoPill";
 /**
  * Location, everywhere it appears: a place name becomes a tappable link that pops out a map
  * drawer centred on that member, lot or place, with "Open the full map" for the rest. The pin card
@@ -13,17 +14,17 @@ import { PERSONA_PIN, PROVENANCE, fetchPins, focusParam, pinHandle, resolveFocus
 const MapView = lazy(() => import("@/components/map/MapView"));
 
 export function MapFallback({ height = 320 }: { height?: number | string }) {
-  return <div className="flex w-full items-center justify-center border border-[var(--hairline)] bg-[#e8ebe0] font-mono text-[10px] uppercase tracking-[0.14em] text-slate" style={{ height }}>LOADING THE MAP…</div>;
+  return <div className="flex w-full items-center justify-center border border-[var(--hairline)] bg-fabric-deep font-mono text-[10px] uppercase tracking-[0.14em] text-slate" style={{ height }}>LOADING THE MAP…</div>;
 }
 
 export function PinCard({ pin, onClose }: { pin: MapPin; onClose?: () => void }) {
   const persona = PERSONA_PIN[pin.persona];
   return (
-    <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+    <div className="border border-[var(--hairline)] bg-burlap-card p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-mono text-[9px] uppercase tracking-[0.14em]" style={{ color: persona?.color }}>{pin.persona.toUpperCase()}</p>
-          <p className="text-[16px] font-semibold text-ink">{pin.name}</p>
+          <p className="text-[16px] font-semibold text-ink">{pin.name}{pin.demo && <DemoPill />}</p>
           <p className="text-sm text-slate">{pin.place || "—"}</p>
         </div>
         {onClose && <button type="button" onClick={onClose} className="font-mono text-[10px] uppercase text-slate underline" aria-label="Close">×</button>}
