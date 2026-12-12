@@ -14,13 +14,13 @@ import { PERSONA_PIN, PROVENANCE, fetchPins, focusParam, pinHandle, resolveFocus
 const MapView = lazy(() => import("@/components/map/MapView"));
 
 export function MapFallback({ height = 320 }: { height?: number | string }) {
-  return <div className="flex w-full items-center justify-center border border-[var(--hairline)] bg-[#e8ebe0] font-mono text-[10px] uppercase tracking-[0.14em] text-slate" style={{ height }}>LOADING THE MAP…</div>;
+  return <div className="flex w-full items-center justify-center border border-[var(--hairline)] bg-fabric-deep font-mono text-[10px] uppercase tracking-[0.14em] text-slate" style={{ height }}>LOADING THE MAP…</div>;
 }
 
 export function PinCard({ pin, onClose }: { pin: MapPin; onClose?: () => void }) {
   const persona = PERSONA_PIN[pin.persona];
   return (
-    <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+    <div className="border border-[var(--hairline)] bg-burlap-card p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-mono text-[9px] uppercase tracking-[0.14em]" style={{ color: persona?.color }}>{pin.persona.toUpperCase()}</p>

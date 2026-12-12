@@ -28,6 +28,13 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
   }
 
   handleReset = () => {
+    const isDynamicImportError = /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
+      this.state.message
+    );
+    if (isDynamicImportError) {
+      window.location.reload();
+      return;
+    }
     this.setState({ hasError: false, message: "" });
   };
 
@@ -38,7 +45,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
     return (
       <div className="bg-fabric-parchment flex min-h-[100dvh] items-center justify-center p-6 text-ink">
-        <div className="w-full max-w-lg border border-[var(--hairline)] bg-[var(--parchment)] p-6">
+        <div className="w-full max-w-lg border border-[var(--hairline)] bg-burlap-card p-6">
           <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-oxblood">
             <AlertTriangle size={14} />
             <span>RECOVERY CONSOLE</span>
@@ -51,7 +58,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
             this view or reload the page.
           </p>
           {this.state.message && (
-            <pre className="mt-3 max-h-32 overflow-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-2.5 font-mono text-[11px] text-ink whitespace-pre-wrap">
+            <pre className="mt-3 max-h-32 overflow-auto border border-[var(--hairline)] bg-fabric-deep p-2.5 font-mono text-[11px] text-ink whitespace-pre-wrap">
               {this.state.message}
             </pre>
           )}
@@ -59,7 +66,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
             <button
               type="button"
               onClick={this.handleReset}
-              className="inline-flex items-center gap-1.5 border border-[var(--ink)] bg-[var(--ink)] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--parchment)]"
+              className="inline-flex items-center gap-1.5 border border-[var(--ink)] bg-fabric-ink px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--parchment)]"
             >
               <RefreshCw size={12} />
               RETRY VIEW

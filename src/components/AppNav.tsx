@@ -87,7 +87,7 @@ export default function AppNav() {
         to={p.to}
         className={({ isActive }) =>
           `relative flex flex-col items-center gap-1.5 border-t-2 px-2 py-3 transition-colors ${
-            isActive ? "bg-[var(--parchment-deep)]" : "border-transparent hover:bg-[var(--parchment-deep)]"
+            isActive ? "bg-fabric-deep" : "border-transparent hover:bg-fabric-deep"
           }`
         }
         style={({ isActive }) => ({ borderTopColor: isActive ? accent : "transparent" })}
@@ -135,7 +135,7 @@ export default function AppNav() {
                     setTier(t);
                     setPersonaMenu(false);
                   }}
-                  className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-[var(--parchment-deep)]"
+                  className="hover:bg-fabric-deep flex w-full items-center gap-2 px-2 py-1.5 text-left"
                 >
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: TIER_COLORS[t] }} />
                   <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink">{TIER_LABELS[t]}</span>
@@ -218,6 +218,9 @@ export default function AppNav() {
 /** Phones: the bottom bar stays at six; everything else (My circle first) sits in a small More sheet. */
 const MORE_LINKS: [string, string][] = [
   ["MY CIRCLE", "/app/circle"],
+  ["COLLECTOR DESK", "/app/collector"],
+  ["DOOR 06 STEWARD", "/app/steward"],
+  ["CLOUD WORKBENCH", "/app/cloud"],
   ["MAP", "/app/map"],
   ["ACCOUNT & BILLING", "/account"],
   ["SETTINGS", "/app/settings"],

@@ -300,7 +300,7 @@ export default function OfflineSyncBar() {
               </div>
 
               {showKotlinWorker ? (
-                <pre className="mt-2 max-h-56 overflow-auto border border-[var(--hairline)] bg-[#17231D] p-3 font-mono text-[10px] leading-relaxed text-[#F1F2EA]">
+                <pre className="mt-2 max-h-56 overflow-auto border border-[var(--hairline)] bg-fabric-ink p-3 font-mono text-[10px] leading-relaxed text-[#F1F2EA]">
                   {liveKotlinWorker || KOTLIN_AUDIT_RECONCILIATION_WORKER}
                 </pre>
               ) : auditSnap.entries.length === 0 ? (

@@ -267,7 +267,7 @@ export default function LiveAudioStudio() {
       </div>
 
       {/* Live WebSocket Studio */}
-      <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+      <div className="border border-[var(--hairline)] bg-burlap-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
@@ -301,7 +301,7 @@ export default function LiveAudioStudio() {
               <button
                 type="button"
                 onClick={stopSession}
-                className="inline-flex items-center gap-2 border border-[var(--ink)] bg-[var(--ink)] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)]"
+                className="inline-flex items-center gap-2 border border-[var(--ink)] bg-fabric-ink px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)]"
               >
                 <MicOff size={13} /> STOP SESSION
               </button>
@@ -318,7 +318,7 @@ export default function LiveAudioStudio() {
                 value={voiceName}
                 onChange={(e) => setVoiceName(e.target.value)}
                 disabled={connected}
-                className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-3 py-1.5 text-xs text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-3 py-1.5 text-xs text-ink"
               >
                 {VOICES.map((v) => (
                   <option key={v} value={v}>
@@ -333,7 +333,7 @@ export default function LiveAudioStudio() {
                 value={persona}
                 onChange={(e) => setPersona(e.target.value)}
                 disabled={connected}
-                className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-3 py-1.5 text-xs text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-3 py-1.5 text-xs text-ink"
               />
             </label>
           </div>
@@ -349,7 +349,7 @@ export default function LiveAudioStudio() {
                 value={targetLang}
                 onChange={(e) => setTargetLang(e.target.value)}
                 disabled={connected}
-                className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-3 py-1.5 text-xs text-ink"
+                className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-3 py-1.5 text-xs text-ink"
               >
                 {TARGET_LANGUAGES.map((l) => (
                   <option key={l.code} value={l.code}>
@@ -369,7 +369,7 @@ export default function LiveAudioStudio() {
               onChange={(e) => setTextTurn(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendVoiceTextTurn()}
               placeholder="Or type a message into the active voice session…"
-              className="flex-1 border border-[var(--hairline)] bg-transparent px-3 py-1.5 text-xs text-ink focus:border-[var(--ink)] focus:outline-none"
+              className="flex-1 border border-[var(--hairline)] bg-burlap-input px-3 py-1.5 text-xs text-ink focus:border-[var(--ink)] focus:outline-none"
             />
             <button
               type="button"
@@ -384,7 +384,7 @@ export default function LiveAudioStudio() {
         {error && <p className="mt-3 font-mono text-[11px] text-oxblood">{error}</p>}
 
         {/* Live Transcript Box */}
-        <div className="mt-4 min-h-[150px] max-h-64 overflow-y-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3">
+        <div className="mt-4 min-h-[150px] max-h-64 overflow-y-auto border border-[var(--hairline)] bg-fabric-deep p-3">
           <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
             {connected ? "● LIVE STREAM ACTIVE — SPEAK INTO YOUR MICROPHONE" : "LIVE TRANSCRIPT FEED"}
           </p>
@@ -409,7 +409,7 @@ export default function LiveAudioStudio() {
 
       {/* Pre-Recorded Audio Upload Transcriber (gemini-3.5-transcribe) */}
       {subTab === "transcribe" && (
-        <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+        <div className="border border-[var(--hairline)] bg-burlap-card p-5">
           <div className="flex items-center gap-2">
             <Upload size={14} className="text-oxblood" />
             <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
@@ -463,7 +463,7 @@ export default function LiveAudioStudio() {
           )}
 
           {batchTranscript && (
-            <div className="mt-3 max-h-64 overflow-y-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3">
+            <div className="mt-3 max-h-64 overflow-y-auto border border-[var(--hairline)] bg-fabric-deep p-3">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate">
                 FULL TRANSCRIPT ({audioFile?.name})
               </p>
