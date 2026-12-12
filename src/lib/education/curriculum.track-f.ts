@@ -35,6 +35,7 @@ export function buildTrackF(): CourseSeed {
     ]),
     module('F3 · Documentation', 'buyer-education', [
       lesson('EUDR documentation and what AUCTUM supplies', 8, 'buyer-education', EXPANDED_F['EUDR documentation and what AUCTUM supplies']),
+      lesson('EUDR documentation and what Auctum supplies', 8, 'buyer-education', EXPANDED_F['EUDR documentation and what Auctum supplies']),
     ]),
   ],
 };

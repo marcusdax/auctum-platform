@@ -191,6 +191,12 @@ export function NewCuppingGroup({ accent, presetLot = null, startOpen = false, o
     setF((x) => ({ ...x, lot: presetLot }));
   }, [presetLot]);
   useEffect(() => {
+  useEffect(() => {
+    if (!presetLot) return;
+    setOpen(true);
+    setF((x) => ({ ...x, lot: presetLot }));
+  }, [presetLot]);
+  useEffect(() => {
     if (!open) return;
     void (async () => {
       const { data } = await supabase.from("lots").select("id,name,origin").order("created_at", { ascending: false }).limit(100);
@@ -207,6 +213,7 @@ export function NewCuppingGroup({ accent, presetLot = null, startOpen = false, o
       }
     })();
   }, [open, presetLot]);  
+  }, [open, presetLot]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const t = setTimeout(() => roasterSearch(roasterQ).then(setRoasters).catch(() => setRoasters([])), 200);

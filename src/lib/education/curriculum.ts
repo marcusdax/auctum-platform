@@ -44,6 +44,8 @@ const trackG = buildTrackG();
 
 export const CURRICULUM: CourseSeed[] = [trackA, trackB, trackC, trackD, trackE, trackF, trackG];
 
+export const CURRICULUM: CourseSeed[] = [trackA, trackB, trackC, trackD, trackE, trackF];
+
 /** Flattened views used by seeds, fixtures and routes. */
 export interface FlatAssessment extends AssessmentSeed {
   moduleId: string;
