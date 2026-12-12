@@ -40,7 +40,7 @@ Lesson bodies exist in English for every lesson, and in Vietnamese for Track D: 
 | D3 | What a cup score is | (addendum D2 row) | Supplied from the addendum's D2 row |
 | D5 | Moisture and drying | (addendum D3 row; D5 "field arithmetic" duplicate) | Supplied from the addendum's D3 row |
 | E1–E7 | Queue discipline · Accept-all-green · Critical fields · Matching · Rejection without penalty · Issuer class · Exceptions | Intake Desk · Naming & Filing · Photo Standards · Timestamp Doctrine · (no E5) · Calibration Set · Monthly Calibration Exam | The addendum translates a different draft of Track E. It also flags E5 as a source gap, but spec §3 has E5 ("Rejection without penalty"). No renumbering; all E titles → machine. |
-| F1 | Reading a verification record | Reading an Autopsy | Different → machine. The addendum's ZH "autopsy" note (解读失败分析) is moot because "autopsy" is not in the F1 title. It still appears on the consumer scan page ("Auctum Autopsy"), where the brand-term question remains open for the founder. |
+| F1 | Reading a verification record | Reading an Autopsy | Different → machine. The addendum's ZH "autopsy" note (解读失败分析) is moot because "autopsy" is not in the F1 title. It still appears on the consumer scan page ("AUCTUM Autopsy"), where the brand-term question remains open for the founder. |
 | F2 | Samples and custody | The Five Badges | Different → machine |
 | F3 | Documentation | Floor, Share & the 80/20 Rule | Different → machine |
 | States | active · expiring · stale · lapsed | same four | Spec §5.3 adds a probationary state for drift. It is shipped as `probation`, machine-translated in every locale. |
@@ -63,3 +63,7 @@ No number appears in lesson content. Lessons cite `{{policy.<key>}}` tokens, whi
 - Human audio for A/B/C/E (addendum §9.4). Device TTS is used everywhere today, which is the primary modality for Track D.
 - Assessor headcount (§12.2): Track A practicals need a current `CUPPER_TIER_1` holder. If there is only one Q-Grader, Track A cannot certify anyone else.
 - Surfaces not yet built for these gates: sample pull, cabinet log, destruction witness, Tier 2 disposition, OCR acceptance and collector partner status. The Learn page lists each as "gate defined · surface not built yet".
+
+## Data model notes
+
+- **Aroma vs fragrance (recorded 2026-10-24, cupping-surfaces track).** The legacy `cupping_scores` scorecard captures `fragrance` and `aroma` as **separate** columns, while the social cupping-group form (`cupping_group_scores`, submitted through `cupping_submit`) scores `fragrance` only — no `aroma` field. When a table closes, `cupping_group_close` writes one panel row into `cupping_scores` with `aroma := fragrance` (a copy, not a measurement), so the two fields are silently conflated in the public record. Neither schema was changed in that track; a future track should reconcile — e.g. capture aroma separately on the group form, or drop the unused `aroma` column from the base card — and backfill or flag the copied rows. Note also the two authorities differ by design and stay separate: Intake QC (`quality_inspections.cup_score`, CUPPER_TIER_2-gated) is the money-adjacent path; social cupping scores are public and never feed the QC verdict.

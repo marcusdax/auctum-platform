@@ -46,9 +46,9 @@ export function ModeNote({ mode, table }: { mode: StoreMode; table: string }) {
   ) : (
     <span
       className="font-mono text-[9px] uppercase tracking-[0.14em] text-oxblood"
-      title="Table not yet on this Supabase project. Apply supabase/migrations/20261020_oss_patterns.sql — local rows sync on the next load."
+      title="These rows are saved on this device and will sync when your account can store them."
     >
-      LOCAL STORE — public.{table} PENDING MIGRATION · ROWS SYNC WHEN APPLIED
+      SAVED ON THIS DEVICE · SYNCS WHEN YOUR ACCOUNT CAN STORE IT
     </span>
   );
 }

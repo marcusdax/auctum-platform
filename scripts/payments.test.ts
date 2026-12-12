@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// Direct charges (SPRINT-PLAN AMENDMENT 1): Auctum's application fee = take + margin; processing is the
+// Direct charges (SPRINT-PLAN AMENDMENT 1): AUCTUM's application fee = take + margin; processing is the
 // seller's cost at Stripe, quoted for disclosure only.
 function split(amountCents: number, p: { pct: number; flat: number; marginBps: number; takePct: number }) {
   const feeCents = Math.round((amountCents * p.pct) / 100) + p.flat;

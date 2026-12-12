@@ -51,6 +51,7 @@ The discipline is the job. An operator who works the queue out of order is not b
       lesson('What the bulk action covers — and what it does not', 12, 'scanner-plan§app-a.2', `
 The accept-all-green bulk action accepts documents where every field is confidently extracted and nothing is flagged. It does not cover documents with any low-confidence field, any flag, or any unresolved match — those are reviewed one by one.
 
+Bulk acceptance is a throughput tool, not a judgment. The judgment happens on the documents the bulk action leaves behind.
 Bulk acceptance is a throughput tool, not a judgement. The judgement happens on the documents the bulk action leaves behind.
       `),
     ], assessment('knowledge_check', 'E2 bulk action check', 'knowledgeCheckPass', [
@@ -91,6 +92,7 @@ The moment you trust the green badge over the image, you have become the bug the
       lesson('Confirm or override; flag rather than force', 15, 'scanner-plan§app-a.4', `
 Documents match to lots, shipments and counterparties. Confirm a match when the evidence supports it; override when it does not; and when neither is clean, flag rather than force. A wrongly linked document is worse than an unlinked one — the unlinked one is visible, the mislinked one poisons a lot record silently.
 
+Force-matching to clear the queue is the one optimization that costs more than it saves.
 Force-matching to clear the queue is the one optimisation that costs more than it saves.
       `),
     ], assessment('knowledge_check', 'E4 matching check', 'knowledgeCheckPass', [
@@ -163,6 +165,7 @@ Calibration closes the track: every operator reviews the same {{policy.calibrati
       choice('A material contradiction between a document and lot data is…', [
         ['a', 'Ignored if the document is government-issued'],
         ['b', 'An exception with a defined handling path'],
+        ['c', 'Resolved in favor of the document always'],
         ['c', 'Resolved in favour of the document always'],
         ['d', 'A Trust penalty'],
       ], 'b'),

@@ -4,40 +4,12 @@
 // written here with the service role; members' permissions are checked as the member.
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { admin, corsHeaders, json, userFromRequest } from "../_shared/billing.ts";
-import { loadSettings, setting } from "../_shared/settings.ts";
+import { loadSettings } from "../_shared/settings.ts";
+import { originOf, stream } from "../_shared/stream.ts";
 
 const MAX_VIDEO_SECONDS = 1800;
+const PROFILE_LOOP_SECONDS = 15; // profile / storefront loop videos: short, silent, muted
 const LIVE_RECHECK_MS = 10_000;
-
-function stream() {
-  const account = setting("CLOUDFLARE_ACCOUNT_ID");
-  const token = setting("CLOUDFLARE_STREAM_TOKEN");
-  if (!account || !token) return null;
-  // CLOUDFLARE_API_BASE exists only for the local mock; never set it on a hosted project
-  const base = (Deno.env.get("CLOUDFLARE_API_BASE") ?? "https://api.cloudflare.com/client/v4").replace(/\/$/, "");
-  const call = async (method: string, path: string, body?: unknown) => {
-    const r = await fetch(`${base}/accounts/${account}/stream${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok || data?.success === false) {
-      const msg = data?.errors?.[0]?.message ?? `Cloudflare Stream answered ${r.status}`;
-      throw Object.assign(new Error(msg), { status: r.status });
-    }
-    return data?.result ?? data;
-  };
-  return { call, token };
-}
-
-const originOf = (url: string | undefined | null) => {
-  try {
-    return url ? new URL(url).origin : null;
-  } catch {
-    return null;
-  }
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -71,7 +43,7 @@ Deno.serve(async (req) => {
         const r = await cf.call("POST", "/direct_upload", {
           maxDurationSeconds: seconds,
           creator: user.id,
-          meta: { name: String(body.name ?? "Auctum video").slice(0, 120), space: spaceId },
+          meta: { name: String(body.name ?? "AUCTUM video").slice(0, 120), space: spaceId },
         });
         const { data: row, error } = await db.from("space_media")
           .insert({ uid: r.uid, owner_id: user.id, space_id: spaceId, status: "uploading" }).select("id").single();
@@ -102,6 +74,48 @@ Deno.serve(async (req) => {
         if (!m || m.owner_id !== user.id) return json({ error: "not your video" }, 404);
         await cf.call("DELETE", `/${m.uid}`).catch(() => null);
         await db.from("space_media").delete().eq("id", m.id);
+        return json({ deleted: true });
+      }
+
+      // a short loop video for the member's own profile hero (uploads work on every plan)
+      case "profile_video_upload": {
+        const r = await cf.call("POST", "/direct_upload", {
+          maxDurationSeconds: PROFILE_LOOP_SECONDS,
+          creator: user.id,
+          meta: { name: "AUCTUM profile loop", kind: "profile_loop", user: user.id },
+        });
+        return json({ uid: r.uid, uploadURL: r.uploadURL, maxSeconds: PROFILE_LOOP_SECONDS });
+      }
+
+      case "profile_video_save": {
+        const uid = String(body.uid ?? "");
+        if (!/^[a-f0-9]{32}$/.test(uid)) return json({ error: "unknown video" }, 400);
+        const v = await cf.call("GET", `/${uid}`);
+        if (v?.creator !== user.id) return json({ error: "not your video" }, 403);
+        if (!v?.readyToStream) return json({ status: "processing" });
+        if (typeof v?.duration === "number" && v.duration > PROFILE_LOOP_SECONDS + 0.5) {
+          await cf.call("DELETE", `/${uid}`).catch(() => null);
+          return json({ error: `loop videos are up to ${PROFILE_LOOP_SECONDS} seconds` }, 400);
+        }
+        const { data: prof } = await db.from("profiles").select("id,appearance").eq("user_id", user.id).order("created_at").limit(1).maybeSingle();
+        if (!prof) return json({ error: "no profile yet" }, 404);
+        const hidden: string[] = Array.isArray(prof.appearance?.hidden) ? prof.appearance.hidden : [];
+        if (hidden.includes(uid)) return json({ error: "that video was removed after a report" }, 403);
+        const old = prof.appearance?.video?.uid;
+        const video = { uid, ai: false, host: originOf(v?.preview ?? v?.playback?.hls), thumbnail: v?.thumbnail ?? null, at: new Date().toISOString() };
+        await db.from("profiles").update({ appearance: { ...(prof.appearance ?? {}), video } }).eq("id", prof.id);
+        if (old && old !== uid && !prof.appearance?.video?.ai) await cf.call("DELETE", `/${old}`).catch(() => null);
+        return json({ status: "ready", video });
+      }
+
+      case "profile_video_delete": {
+        const { data: prof } = await db.from("profiles").select("id,appearance").eq("user_id", user.id).order("created_at").limit(1).maybeSingle();
+        const old = prof?.appearance?.video;
+        if (!prof || !old) return json({ deleted: true });
+        const next = { ...(prof.appearance ?? {}) };
+        delete next.video;
+        await db.from("profiles").update({ appearance: next }).eq("id", prof.id);
+        await cf.call("DELETE", `/${old.uid}`).catch(() => null);
         return json({ deleted: true });
       }
 

@@ -154,5 +154,5 @@ export default function MapView({ pins, focus = [], height = 520, onSelect, sele
       </div>
     );
   }
-  return <div ref={el} role="region" aria-label="Map of Auctum members" className="w-full overflow-hidden border border-[var(--hairline)] bg-[#e8ebe0]" style={{ height }} />;
+  return <div ref={el} role="region" aria-label="Map of AUCTUM members" className="w-full overflow-hidden border border-[var(--hairline)] bg-[#e8ebe0]" style={{ height }} />;
 }

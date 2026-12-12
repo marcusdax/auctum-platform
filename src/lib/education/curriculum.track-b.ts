@@ -56,6 +56,7 @@ The guided simulation walks a real container manifest and grades the selection a
       choice('A compliant sample pull requires…', [
         ['a', 'Top-position bags — easiest to reach'],
         ['b', 'Middle-position selection, full bags only, photographed before removal'],
+        ['c', 'Any bag, as long as it is labeled later'],
         ['c', 'Any bag, as long as it is labelled later'],
         ['d', 'Partial samples from several bags blended'],
       ], 'b'),
@@ -70,6 +71,7 @@ The guided simulation walks a real container manifest and grades the selection a
       lesson('Tamper-evident sealing and the twelve label fields', 30, 'sample-sop§5', `
 Sealing happens on the floor, before movement, with tamper-evident materials. The label carries twelve required fields; the photographs are multi-angle, timestamped and GPS-tagged. A sample sealed later in the office is not sealed — the gap is exactly where disputes live.
 
+Assessment is practical: produce one compliant sealed sample under dual verification. The app records the result, the photos and the verifier — the bag itself is the artifact.
 Assessment is practical: produce one compliant sealed sample under dual verification. The app records the result, the photos and the verifier — the bag itself is the artefact.
       `),
     ], assessment('practical', 'B3 compliant sealed sample', null, [])),
@@ -77,6 +79,9 @@ Assessment is practical: produce one compliant sealed sample under dual verifica
       lesson('Supervisor and manager sign-off; what "intact" means', 20, 'sample-sop§4.3', `
 No single person vouches for a sample. Supervisor and manager both sign, and "intact" has a precise meaning: seals unbroken, label fields complete and legible, no visual or olfactory anomaly. "Looks fine" is not intact.
 
+The photo-judgment drill presents real seal photographs — some compliant, some not — graded against a key. It is cheap to run, genuinely hard, and directly transferable to the floor.
+      `),
+    ], assessment('knowledge_check', 'B4 photo-judgment drill', 'knowledgeCheckPass', [
 The photo-judgement drill presents real seal photographs — some compliant, some not — graded against a key. It is cheap to run, genuinely hard, and directly transferable to the floor.
       `),
     ], assessment('knowledge_check', 'B4 photo-judgement drill', 'knowledgeCheckPass', [

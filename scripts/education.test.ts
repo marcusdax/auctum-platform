@@ -90,8 +90,8 @@ test("auto-graded assessments are complete and keyed correctly", () => {
   }
 });
 
-test("module codes follow spec §3 — A1–A8, B1–B8, C1–C8, D1–D8, E1–E7, F1–F3", () => {
-  const expected = { A: 8, B: 8, C: 8, D: 8, E: 7, F: 3 };
+test("module codes follow spec §3 — A1–A8, B1–B8, C1–C8, D1–D8, E1–E7, F1–F3, G1–G5", () => {
+  const expected = { A: 8, B: 8, C: 8, D: 8, E: 7, F: 3, G: 5 };
   for (const c of CURRICULUM) {
     const codes = c.modules.map((m) => code(m.title));
     assert.deepEqual(codes, Array.from({ length: expected[c.track] }, (_, i) => `${c.track}${i + 1}`));
@@ -114,7 +114,7 @@ test("browser code never imports the keyed curriculum or the grader", () => {
     for (const f of readdirSync(dir)) {
       const p = join(dir, f);
       if (statSync(p).isDirectory()) walk(p);
-      else if (/\.(ts|tsx)$/.test(f) && !/education[\\/](curriculum|grading|audit)\.ts$/.test(p)) {
+      else if (/\.(ts|tsx)$/.test(f) && !/education[\\/](curriculum(\.(shared|track-[a-g]))?|grading|audit)\.ts$/.test(p)) {
         if (/from\s+['"][^'"]*education\/(curriculum|grading)(\.ts)?['"]|from\s+['"]\.\/(curriculum|grading)(\.ts)?['"]/.test(readFileSync(p, "utf8"))) offenders.push(p);
       }
     }

@@ -27,9 +27,9 @@ const NAME_KEY = "auctum:learner-name";
 
 export function learnerName(): string {
   try {
-    return localStorage.getItem(NAME_KEY) || "Auctum learner";
+    return localStorage.getItem(NAME_KEY) || "AUCTUM learner";
   } catch {
-    return "Auctum learner";
+    return "AUCTUM learner";
   }
 }
 
@@ -220,13 +220,13 @@ export function Channels({ tracks, accent }: { tracks: ViewCourse[]; accent: str
 
 function certificateHtml(c: Certificate): string {
   const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch] ?? ch);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Auctum certificate — ${esc(c.course_title)}</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AUCTUM.COFFEE certificate — ${esc(c.course_title)}</title>
 <style>body{margin:0;background:#F1F2EA;color:#17231D;font-family:Georgia,serif}main{max-width:720px;margin:48px auto;border:1px solid rgba(23,35,29,.3);padding:48px}
 .k{font:600 11px/1.4 "IBM Plex Mono",monospace;letter-spacing:.16em;color:#8C2F22;text-transform:uppercase}h1{font-size:40px;margin:16px 0 8px}p{font-size:18px}
 .m{font:11px/1.6 "IBM Plex Mono",monospace;word-break:break-all;color:#5B6A5F}</style></head><body><main>
-<p class="k">AUCTUM LEARN — CERTIFICATE OF COMPLETION</p><h1>${esc(c.holder_label)}</h1>
-<p>completed <strong>${esc(c.course_title)}</strong>; final graded score <strong>${c.score_pct}%</strong>, graded by the Auctum server against the policy pass mark.</p>
-<p class="m">ISSUED ${esc(c.issued_at)}<br>CERTIFICATE HASH (SHA-256) ${esc(c.cert_hash)}<br>VERIFY: recompute SHA-256 over the canonical JSON of holder, course_id, course, score_pct, issued_at, issuer — or paste the hash into Auctum Learn → Certificates → Verify.</p>
+<p class="k">AUCTUM.COFFEE · LEARN — CERTIFICATE OF COMPLETION</p><h1>${esc(c.holder_label)}</h1>
+<p>completed <strong>${esc(c.course_title)}</strong>; final graded score <strong>${c.score_pct}%</strong>, graded by the AUCTUM server against the policy pass mark.</p>
+<p class="m">ISSUED ${esc(c.issued_at)}<br>CERTIFICATE HASH (SHA-256) ${esc(c.cert_hash)}<br>VERIFY: recompute SHA-256 over the canonical JSON of holder, course_id, course, score_pct, issued_at, issuer — or paste the hash into AUCTUM Learn → Certificates → Verify.</p>
 </main></body></html>`;
 }
 
@@ -248,7 +248,7 @@ export function Certificates({ accent }: { accent: string }) {
   const saveName = (v: string) => {
     setName(v);
     try {
-      localStorage.setItem(NAME_KEY, v.trim() || "Auctum learner");
+      localStorage.setItem(NAME_KEY, v.trim() || "AUCTUM learner");
     } catch {
       /* ignore */
     }

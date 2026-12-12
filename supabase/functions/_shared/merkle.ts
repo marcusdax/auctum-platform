@@ -10,7 +10,7 @@
  * Provides tree heads, inclusion (audit) proofs, consistency proofs, and the
  * verifiers for both (RFC 9162 §2.1.3.2 / §2.1.4.2 algorithms), so anyone can
  * check that a badge is in the log and that the log only ever grew —
- * without trusting Auctum's database.
+ * without trusting AUCTUM's database.
  */
 
 const enc = new TextEncoder();

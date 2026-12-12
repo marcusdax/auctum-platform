@@ -35,6 +35,7 @@ export function buildTrackA(): CourseSeed {
     module('A1 · Why cupping is not an art', 'cupping-sop-governance', [
       lesson('Governance: cup scores as financial instruments', 25, 'cupping-sop-governance', EXPANDED_A['Governance: cup scores as financial instruments']),
     ], assessment('knowledge_check', 'A1 knowledge check', 'knowledgeCheckPass', [
+      choice('A cup score at AUCTUM is best described as…', [
       choice('A cup score at Auctum is best described as…', [
         ['a', 'A sensory opinion recorded for marketing copy'],
         ['b', 'A financial instrument that sets tier and revenue share'],
@@ -66,6 +67,7 @@ export function buildTrackA(): CourseSeed {
     module('A5 · The scorecard', 'cupping-sop§4.2-4.3', [
       lesson('Ten attributes, three-cup average, half-point precision', 40, 'cupping-sop§5.3', EXPANDED_A['Ten attributes, three-cup average, half-point precision']),
     ], assessment('knowledge_check', 'A5 scorecard check', 'knowledgeCheckPass', [
+      choice('The lot score on an AUCTUM scorecard is…', [
       choice('The lot score on an Auctum scorecard is…', [
         ['a', 'The highest of three cups'],
         ['b', 'The median of five cups'],
@@ -92,6 +94,7 @@ export function buildTrackA(): CourseSeed {
       choice('You detect a phenolic note on a routine verification cup. You must…', [
         ['a', 'Score it down 2 points and continue'],
         ['b', 'Note it in comments only'],
+        ['c', 'Escalate automatically — red-flag defects are not scoring judgments'],
         ['c', 'Escalate automatically — red-flag defects are not scoring judgements'],
         ['d', 'Ask the supplier to confirm the note'],
       ], 'c'),
@@ -116,6 +119,7 @@ export function buildTrackA(): CourseSeed {
     module('A8 · Room, water, roast', 'cupping-sop§2-3', [
       lesson('Environmental checklist and equipment calibration', 30, 'cupping-sop§app-b', EXPANDED_A['Environmental checklist and equipment calibration']),
     ], assessment('knowledge_check', 'A8 environment checklist', 'knowledgeCheckPass', [
+      choice('The sample roast color target for cupping is…', [
       choice('The sample roast colour target for cupping is…', [
         ['a', 'Agtron 35–40'],
         ['b', 'Agtron 55–60'],

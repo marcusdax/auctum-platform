@@ -4,7 +4,7 @@
 export interface CatalogLesson { id: string; title: string; bodyMd: string; estMinutes: number; sourceRef: string; contentVersion: number; legalReviewRequired: boolean; vi?: { title: string; bodyMd: string } }
 export interface CatalogAssessment { id: string; kind: 'knowledge_check' | 'scenario' | 'practical' | 'calibration'; title: string; policyRef: string | null; itemCount: number; recurring: boolean }
 export interface CatalogModule { id: string; code: string; titleKey: string; title: string; sourceRef: string; lessons: CatalogLesson[]; assessments: CatalogAssessment[] }
-export interface CatalogCourse { id: string; slug: string; track: 'A' | 'B' | 'C' | 'D' | 'E' | 'F'; titleKey: string; title: string; credentialType: string | null; isGating: boolean; optional: boolean; contentVersion: number; modules: CatalogModule[] }
+export interface CatalogCourse { id: string; slug: string; track: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G'; titleKey: string; title: string; credentialType: string | null; isGating: boolean; optional: boolean; contentVersion: number; modules: CatalogModule[] }
 
 export const CATALOG: CatalogCourse[] = [
  {
@@ -28,7 +28,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-000000000001",
       "title": "Governance: cup scores as financial instruments",
-      "bodyMd": "Cupping at Auctum is governance, not craft theatre. A cup score is a financial instrument: it sets the tier, the tier sets the revenue-share percentage, and the percentage moves real money between the company and the farmer. A score that cannot be defended is not an opinion — it is a liability.\n\nInconsistency is fraud liability. If two sittings of the same coffee produce materially different scores, one of them is wrong, and whichever one was attached to a payment decision is now evidence. This module establishes why the platform treats cupping authority as a credentialed grant, not a job description.",
+      "bodyMd": "Cupping at AUCTUM is governance, not craft theater. A cup score is a financial instrument: it sets the tier, the tier sets the revenue-share percentage, and the percentage moves real money between the company and the farmer. A score that cannot be defended is not an opinion — it is a liability.\n\nFollow one lot through the machine. The coffee arrives, is weighed, and is verified at receiving. Verification triggers the floor payment: the farmer is paid before anyone knows what the lot will finally earn. Later the lot is cupped, the average lands on a tier or clear of a boundary, and that tier fixes the share the farmer receives when the lot sells. Every figure lands on the True Price Receipt, line by line. Nothing in that chain is decorative. Change the score and you change the payment — which is why the score must be produced by a process you can put in front of an arbitrator without flinching.\n\nThat is why the platform treats cupping authority as a credentialed grant, not a job description. The credential is issued when the track, the knowledge checks and the witnessed practicals are complete; it renews on a fixed term; and it answers to measurement for as long as you hold it. Every scored cup writes a calibration point, and the trend matters more than any single sitting. Mean variance beyond {{policy.driftThreshold}} against the references is a breach; sustained breaches lapse the credential. The system stops trusting the instrument before the instrument can move more money.\n\nInconsistency is fraud liability. If two sittings of the same coffee produce materially different scores, one of them is wrong, and whichever one was attached to a payment decision is now evidence. This is what the SCA cupping protocol is for: a defined roast color, a defined grind, a defined water, a defined vessel and a defined timetable — not because the industry loves paperwork, but because two competent people cupping the same coffee under the same protocol should land within a narrow band, not a chasm. The World Coffee Research Sensory Lexicon exists for the same reason: shared physical references make a word like \"musty\" mean one thing in Buôn Ma Thuột and the same thing in Hamburg.\n\nWrite it down. The room log, the roast log, the calibration log, the scorecard, the sample seal — each is boring on the day it is made and decisive on the day a score is questioned. The creed of this track is simple: numbers before adjectives, records before recollections. You are not here to learn how to taste coffee; you already know how to taste coffee. You are here to learn how to produce a measurement that a farmer, a buyer and an arbitrator can all stand on — and to understand exactly whose money moves when you write a number down.\n\nEveryone downstream reads your number. The farmer reads it on the receipt. The buyer reads it on the verification record. The adjudicator reads it when a lot is disputed. The drift monitor reads it even when nobody else does. Write every score as if all four are watching, because all four are.\n\nThe modules that follow take this apart piece by piece: first the instrument itself — your nose and tongue, calibrated against references; then the shared vocabulary; then consistency over weeks; then the scorecard, the bands, the exception room, and the environment. Each module ends in an assessment that mirrors a real gate in the credential, because the credential is the point: when you hold it, your numbers move money, and the platform stands behind every one of them. Earn that by measuring, and the rest of this track is only practice.",
       "estMinutes": 25,
       "sourceRef": "cupping-sop-governance",
       "contentVersion": 1,
@@ -56,7 +56,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-000000000002",
       "title": "Twenty reference aromas and five basic tastes",
-      "bodyMd": "Week 1 of the certification sequence is acuity: {{policy.aromaKitSize}} reference aroma compounds and the five basic tastes at varying concentrations. The work is physical — a real aroma kit, real dilution series — and the application's role is to record results, not to administer them.\n\nThe pass bar is {{policy.aromaRequired}} of {{policy.aromaKitSize}} aroma identifications, logged in-app against the session. Below that, the rest of the track is premature: lexicon and consistency work assume a nose that can reliably detect the references.",
+      "bodyMd": "Week 1 of the certification sequence is acuity: {{policy.aromaKitSize}} reference aroma compounds and the five basic tastes at varying concentrations. The work is physical — a real aroma kit, real dilution series, real water, real cups — and the application's role is to record results, not to administer them.\n\nThe aroma work is a naming drill against chemistry. Each vial in the kit is a single reference compound or a faithful preparation of one. You smell blind, you name it, you check, you record the hit or the miss. The classic confusions are the curriculum: medicinal against phenolic, pipe tobacco against smoky, lemon against citric acidity remembered from a cup. Vietnamese cuppers meet an extra twist — the kit's references were built around washed arabica, while the coffee in front of you most days is Central Highlands robusta: bolder, more bitter, heavier in body, with its own fault signatures. Learn the references as references, then learn how they show up in the coffees you will actually score.\n\nThe taste work is a concentration ladder. Sweet, sour, salty, bitter and umami are prepared as aqueous dilutions at several strengths, and you rank and identify them blind. The point is not that coffee tastes salty; the point is calibration of intensity — learning what \"slight\" and \"pronounced\" feel like on the tongue so that when the scorecard asks for an intensity judgment, yours is anchored to something physical rather than to mood.\n\nThe pass bar is {{policy.aromaRequired}} of {{policy.aromaKitSize}} aroma identifications, logged in-app against the session, with the measured values recorded by a credentialed assessor. One short of the bar is a fail even if everyone in the room liked you — policy decides, not the room. Below the bar, the rest of the track is premature: lexicon placement and consistency work assume a nose and a tongue that detect the references reliably.\n\nPractical guidance from the people who run these sessions: smell in short sniffs, rest between vials, never chase a vial you have already fatigued on, and write your first impression before checking — the honest miss you record today is the calibration data that makes you pass next month.\n\nThe session discipline is boring and decisive: the kit at room temperature, vials opened one at a time, no perfumed anything in the room, results logged before the next vial opens. When you miss, record what you called it — the confusion pairs (medicinal against phenolic, lemon against citric) are the map of what to re-drill.\n\nWhy so much weight on a week of smelling bottles? Because everything after this week is vocabulary built on detection. A cupper who cannot reliably detect the reference cannot be trusted to find it at low intensity in a scored cup, where it changes money. Acuity first; judgment later; recording always.\n\nExpect the work to feel repetitive; that is the design. Detection thresholds drop with exposure — the compound you could not find on the first morning announces itself by the end of the week, and the difference is practice, not talent. Cuppers who have run this sequence before certification describe the same arc: confusion, then pattern, then the quiet confidence of knowing what you know. Trust the sequence, log every session, and let the numbers show the improvement your pride will want to claim early.",
       "estMinutes": 45,
       "sourceRef": "cupping-sop§phase1-wk1",
       "contentVersion": 1,
@@ -84,7 +84,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-000000000003",
       "title": "Fifty descriptors against physical references",
-      "bodyMd": "Weeks 2–3 build the shared vocabulary: fifty-plus WCR Sensory Lexicon descriptors, each learned against a physical reference standard, then drilled comparatively until placement is consistent. The lexicon exists so that \"musty\" means the same thing in Buôn Ma Thuột and in Hamburg.\n\nAssessment is practical: {{policy.lexiconDescriptors}} or more descriptors placed consistently across drills, recorded by a credentialed assessor. The app stores the measured values and the assessor identity; the smelling happens in the room.",
+      "bodyMd": "Weeks 2–3 build the shared vocabulary: fifty-plus World Coffee Research Sensory Lexicon descriptors, each learned against a physical reference standard, then drilled comparatively until placement is consistent. The lexicon exists so that \"musty\" means the same thing in Buôn Ma Thuột and in Hamburg.\n\nThe lexicon is descriptive, not poetic. Every entry pairs a name with a reference — a real preparation you can smell or taste — and an intensity note. \"Blackberry\" is not a mood; it is a specific reference at a specific strength. This is what separates the WCR system from marketing copy: two trained cuppers using the lexicon should independently write down overlapping descriptors for the same coffee, because both are matching the cup against the same physical anchors rather than against private memory.\n\nLearn the families before the members. Fruity splits into berry, dried fruit, citrus and other fruit; the wheel runs from general to specific, and a placement drill asks first for the family, then for the exact term. The defects matter as much as the virtues. Over-fermentation is a chemistry story before it is a flavor: leave mucilage sugars with acetic acid bacteria too long and the cup tips toward vinegar; let mold into a slow drying bed and the cup turns musty; phenolic character reads as medicinal and antiseptic and never belongs in a clean lot. You will meet these words again in A6, where they stop being descriptors and start being escalation triggers.\n\nAssessment is practical: {{policy.lexiconDescriptors}} or more descriptors placed consistently across drills, recorded by a credentialed assessor. \"Consistently\" is the operative word — placing a descriptor once is luck, placing it across repeated blind presentations is skill. The app stores the measured values and the assessor identity; the smelling happens in the room.\n\nDrill honestly. When you miss, write the miss and the confusion pair — which two descriptors you mixed — because that pair is exactly what to re-drill. The lexicon is a shared instrument; every cupper who uses it loosely makes every score written with it less defensible.\n\nThe drills are comparative on purpose. You are not asked whether a coffee is \"fruity\" in the abstract; you are given references side by side and asked which family, then which member, and the drill repeats until your placements stop wandering. Vocabulary without anchors drifts within a month; vocabulary anchored to references survives.\n\nKeep a personal reference map for the coffees this platform actually moves: the washed arabicas of the Central Highlands, the robustas that carry most Vietnamese volume, the pulped naturals and honeys from Brazil, the washed lots from Huila and Nariño. The lexicon term is the same everywhere; learning where each term shows up in these origins is the craft layer on top of it.\n\nTwo disciplines keep the lexicon honest in daily use. First, default to the driest true term: the lexicon rewards precision, and \"ferment\" written calmly and correctly protects a farmer better than \"winey\" written generously. Second, never borrow a descriptor you could not anchor — if you have not smelled the reference, you are guessing with someone else's word. The practical at the end of this module is graded by a credentialed assessor watching exactly these habits: placement against references, consistency across repetitions, and an honest record of the misses.",
       "estMinutes": 60,
       "sourceRef": "cupping-sop§phase2-wk2-3",
       "contentVersion": 1,
@@ -112,7 +112,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-000000000004",
       "title": "Same coffee, three sittings — variance is the signal",
-      "bodyMd": "Weeks 4–6 are the heart of certification: the same coffee cupped in three sittings, ten panel cups against Q-Graders, and daily reference-coffee calibration for six weeks. The measured quantities are self-variance, distance from the panel average, and reference drift over time.\n\nEvery scored cup writes a calibration data point. The credential responds to the trend, not to a single sitting — this is the cupper performance dashboard generalised, and it is what later drives drift flagging.",
+      "bodyMd": "Weeks 4–6 are the heart of certification: the same coffee cupped in three sittings, ten panel cups against Q-Graders, and daily reference-coffee calibration across the phase. The measured quantities are self-variance, distance from the panel average, and reference drift over time.\n\nSelf-variance is the honest measure of an instrument: cup the identical coffee on separate occasions and ask how far your scores spread. The platform expects your sittings to hold inside {{policy.selfVarianceLimit}} of each other. Nobody is perfectly repeatable; everybody is measurable. What the certification asks is not that you never move, but that you move inside a band the business can price around.\n\nPanel distance is the social half of the same measurement. You cup alongside Q-Graders and your score is compared with the panel average, which must stay inside {{policy.panelConsistency}}. A cupper who is self-consistent but consistently far above the panel is not a fine palate — they are a miscalibrated instrument, and their scores would systematically overpay or underpay farmers against the market's reference frame.\n\nReference drift is the slow failure. You cup the same reference coffee daily, and the reference keeps you honest because it cannot change much; if your score on it wanders beyond {{policy.referenceDriftLimit}}, the instrument is drifting — fatigue, illness, a changed grinder, a changed water. Drift is not a moral failing; ignoring it is.\n\nEvery scored cup writes a calibration data point, and the credential responds to the trend, not to a single sitting. Mean variance beyond {{policy.driftThreshold}} against the references is a breach: the credential goes to probation and the gates warn. Sustained breaches — {{policy.driftSustainedBreaches}} in a row — lapse it entirely, and only an in-band calibration reinstates it. A quiz never reinstates a drifted cupper, because the problem was never knowledge.\n\nPractical discipline: cup at the same time of day, never cup hungry or straight after a meal or a cigarette, retire from the table when your palate is fatigued, and record the sitting even when it went badly. The dashboard generalises the cupper-performance record the industry has always kept on paper; it is what later drives drift flagging, and it is only as honest as the points you feed it.\n\nWhen a sitting goes wrong — illness, a missed calibration, a room that was off — say so in the record rather than averaging the bad day into silence. A labeled bad sitting is data; a hidden one is contamination. And when you disagree with the panel, the right response is curiosity, not defense: re-cup the reference, check the room, then argue if the numbers still say you are right.\n\nIt helps to name what the three measurements catch. Self-variance catches an unstable instrument. Panel distance catches a biased one. Reference drift catches an instrument that was fine last month and is quietly leaving. A cupper can pass any single day and fail the trend; the certification is built on the trend because the money moves on the trend. When you eventually cup a lot whose score sets a farmer's tier, the number will carry your name and your calibration history at once — this phase is where that history is made.",
       "estMinutes": 60,
       "sourceRef": "cupping-sop§phase3-wk4-6",
       "contentVersion": 1,
@@ -140,7 +140,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-000000000005",
       "title": "Ten attributes, three-cup average, half-point precision",
-      "bodyMd": "The scorecard has ten attributes; the lot score is the average of three cups, scored to half-point precision. Rounding destroys money: the difference between 84.0 and 85.0 is a tier boundary, and a tier boundary is a revenue-share percentage.\n\nThis module drills the mechanics — attribute scoring, averaging, and what rounding silently does to a farmer's payment — before letting you touch a production scorecard.",
+      "bodyMd": "The scorecard has ten attributes; the lot score is the average of three cups, scored to half-point precision. Learn the form cold before you touch a production scorecard, because every number you write moves money.\n\nThe ten attributes: fragrance and aroma, flavor, aftertaste, acidity, body, balance, sweetness, uniformity, clean cup, and overall. The first seven are scaled judgments of quality and intensity. Uniformity, clean cup and sweetness behave differently — each is assessed across the cups of the set as a presence-or-absence judgment, so a single defective cup drags the attribute down for the whole set. Overall is the cupper's holistic call, and it is where a coffee whose parts read ordinary but whose ensemble sings earns its due — and where a technically clean but hollow coffee is marked down.\n\nThe arithmetic is fixed. Each attribute is scored, the attributes sum to the cup score, and the lot score is the average of the three cups at half-point precision. Work the example the assessment uses: cups at 84.00, 85.00 and 84.50 average to 84.50. That is the number that attaches to the lot, and it is kept to its decimal because the decimal is where the tiers live. A lot at {{policy.shareTier1Min}} and above shares at {{policy.shareTier1Pct}} %; from {{policy.shareTier2Min}} the share is {{policy.shareTier2Pct}} %. Rounding an 85.9 up to 86 would move the lot across a tier boundary and quietly hand the farmer money the coffee did not earn; rounding down takes money away. Both are falsification, not courtesy.\n\nDiscipline at the table: score each attribute before moving to the next, never revise an earlier attribute to make the total land somewhere, and never compute the sum in your head before the form is complete — anchoring on the total is how scores stop being measurements. If a cup in the set behaves oddly, the form has a place to say so; use it rather than smoothing the oddity into the numbers.\n\nThis module's check drills exactly these mechanics — attribute scoring, averaging, and what rounding silently does to a farmer's payment — before you are allowed to score a lot that pays someone.\n\nLearn what each attribute is asking. Fragrance and aroma: the dry grounds, then the wet crust — the promise the cup makes. Flavor and aftertaste: the delivery and how long it stays. Acidity: quality, not quantity — lively and structured against sour and sharp; a fine robusta and a fine arabica both earn their acidity scores on their own terms. Body: the weight and texture of the liquor. Balance: whether the attributes cooperate. Sweetness, uniformity, clean cup: the hygiene attributes, judged across the whole set of cups. Overall: the cupper's synthesis, where a coffee is rewarded or marked down for how its parts come together.\n\nA word on why the average is of three cups rather than five or one: one cup can hide a defective bean or exaggerate a lucky pour; a larger set multiplies cost and fatigue without buying much more truth. The set is sized so that a single off cup moves the average enough to notice but not enough to convict, and the uniformity attribute is where a genuinely inconsistent lot is caught instead. Respect the form's design before you wish it different — every field on it is a scar from a past dispute.",
       "estMinutes": 40,
       "sourceRef": "cupping-sop§5.3",
       "contentVersion": 1,
@@ -168,7 +168,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-000000000006",
       "title": "Tier bands and automatic escalation defects",
-      "bodyMd": "Verification is scored against tolerance bands that tighten as consequence rises: the same variance that is noise on a routine check is a dispute on a chain-of-custody question. The bands are policy values, read from the platform policy module — this lesson teaches the concept, the policy module owns the numbers.\n\nMusty, phenolic, or over-fermented character is not a scoring judgement; it is an automatic escalation. A cupper who tastes a red-flag defect and scores around it instead of escalating has failed the procedure regardless of the number written down.",
+      "bodyMd": "Verification is scored against tolerance bands that tighten as consequence rises: the same variance that is noise on a routine check is a dispute on a chain-of-custody question. The bands are policy values — {{policy.tolerance.tier1}}, {{policy.tolerance.tier2}} and {{policy.tolerance.tier3}} for the three tiers — read from the platform policy module. This lesson teaches the concept; the policy module owns the numbers.\n\nThe logic of tightening is the logic of evidence. A routine intake check exists to catch gross error, so its band is the widest. A verification that decides money gets a tighter band, because the cost of a wrong answer is a wrong payment. A cupping that will be quoted in a dispute gets the tightest band, because it must survive hostile scrutiny. When you record a verification, the system knows which band applies; your job is to know which band you are working under before you write the number, and to treat anything outside the band as a finding, not as a rounding opportunity.\n\nThen there are the defects that bypass scoring entirely. Musty character — mold, earth, damp cellar — points at water where water should never have been: slow drying, a wet storage floor, a re-wetted bag. Phenolic character — medicinal, antiseptic, bandage — is a taint, not a style. Over-fermented character — vinegar, bruised fruit gone to rot — is the signature of fermentation left to acetic acid bacteria past the point of return. On the green-grading side, the SCA defect tables carry the same doctrine: full blacks, full sours and fungus damage are category defects that define the grade rather than dent it.\n\nThese are automatic escalations. A cupper who tastes a red-flag defect and scores around it has failed the procedure regardless of the number written down, because the score implies the lot is sound and the lot is not sound. Escalate, and let the exception process — tiers, panels, counter-evidence — do its work.\n\nThe scenario check for this module adjudicates exactly these calls: a variance inside the band that should be recorded and released, and a phenolic note that must escalate no matter how good the rest of the cup tastes.\n\nEscalation is not an accusation; it is routing. The escalated lot enters the exception process, where the hold, the panel cupping and the counter-evidence window take over — Track C territory. Your contribution ends with a clean record: what you tasted, at what intensity, in which cup of the set. Write it while the cup is in front of you.\n\nThe red-flag list is deliberately short. If you find yourself wanting to extend it — \"this is merely earthy, not musty\" — that is exactly the moment to escalate and let the panel decide. The band tolerates disagreement about numbers; it never tolerates silence about defects.\n\nWhere do the bands come from? They are the same tolerance constants the platform uses everywhere a measurement is checked against a reference — intake arithmetic, verification cupping, re-pricing exactness — owned by the policy module so that a contract change updates content, assessments and grading in one move. That is why this lesson contains tokens instead of numbers: the concept you are learning is stable, and the policy values it references are one edit away from changing. Learn to read the band you are under, every time, from the system — never from memory.",
       "estMinutes": 35,
       "sourceRef": "cupping-sop§5.1-5.2",
       "contentVersion": 1,
@@ -196,7 +196,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-000000000007",
       "title": "Single vs. panel, blind against the retained sample",
-      "bodyMd": "Inside an exception, cupping is evidence production. Tier 1 exceptions may be resolved by a single credentialed cupper; Tier 2 and Tier 3 require a panel and a blind presentation against the retained sample. Your score is binding only when the procedure that produced it was binding.\n\nThe retained sample is the reference of truth. A cupping that does not present blind against it is a tasting, not a verification, and its score carries no weight in a disposition.",
+      "bodyMd": "Inside an exception, cupping is evidence production. Tier 1 exceptions may be resolved by a single credentialed cupper; Tier 2 and Tier 3 require a panel and a blind presentation against the retained sample. Your score is binding only when the procedure that produced it was binding.\n\nWhy blind? Because the strongest contaminant in sensory work is expectation. If you know which cup is the retained sample and which is the disputed coffee, you are no longer measuring — you are confirming. Blind presentation strips the label off both cups so the comparison answers the only question that matters: do these two coffees taste like the same lot? The triangle-test tradition in sensory science exists for the same reason — force the difference to announce itself rather than be assigned.\n\nWhy the retained sample? Because it is the only physical record of what the lot was when it arrived: pulled from the middle of a full bag, sealed on the floor, dual-signed, and logged every time the cabinet opens since. A cupping that does not present blind against it is a tasting, not a verification, and its score carries no weight in a disposition. If the retained sample's own custody is in question, that is a separate, more serious exception — you do not cup around it.\n\nWhy a panel for the higher tiers? Because a Tier 2 or Tier 3 finding moves large money or alleges a broken chain, and no single palate — however credentialed — should carry that alone. The panel averages out individual bias; the blind presentation removes shared bias; the retained sample anchors the comparison to fact.\n\nYour duties inside the room: confirm the presentation is blind before you lift a spoon, score exactly as the scorecard teaches, record any red-flag defect as an escalation rather than a number, and write the session up the same day. Memory is not evidence; the written record is.\n\nThe scenarios in this module's assessment put you at both decisions — what a Tier 2 cupping requires, and when your score binds — because in an exception the procedure is the finding.\n\nDocument the session as if it will be read in arbitration, because it may be: who sat on the panel, how the cups were coded, what the retained sample's custody record showed, what each cupper scored before any discussion, and what was agreed after. The supplier's counter-evidence window runs on this record; a thin record weakens a correct finding, and a thick one survives an appeal.\n\nOne practical rule separates professionals from tasters here: no score talk until every scorecard is closed. The first spoken number anchors the room, and an anchored panel is a single cupper with extra mouths.\n\nA note on your own state of mind inside an exception: someone in the building already wants an outcome — release, downgrade, reject — and you will feel which before anyone says it. The blind presentation protects you from the room as much as it protects the finding. Score what is in the cup, write what you scored, and let the disposition belong to the adjudicators. The moment a cupper starts steering toward a disposition, the evidence is contaminated and the exception has acquired a second problem.",
       "estMinutes": 35,
       "sourceRef": "cupping-sop§6",
       "contentVersion": 1,
@@ -224,7 +224,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-000000000008",
       "title": "Environmental checklist and equipment calibration",
-      "bodyMd": "The cupping room is part of the instrument. Sample roast targets Agtron {{policy.agtronMin}}–{{policy.agtronMax}} with {{policy.restMinHours}}–{{policy.restMaxHours}} hours of rest; the room, water and grinder are checked against a daily checklist, and the equipment calibration log is itself evidence when a score is later questioned.\n\nThis module is a daily-checklist competency: you demonstrate that you can run the environment checks, not that you can recite them.",
+      "bodyMd": "The cupping room is part of the instrument. Sample roast targets Agtron {{policy.agtronMin}}–{{policy.agtronMax}} with {{policy.restMinHours}}–{{policy.restMaxHours}} hours of rest; the room, water and grinder are checked against a daily checklist, and the equipment calibration log is itself evidence when a score is later questioned.\n\nRoast first, because the roast is the loudest variable you control. The sample roast is deliberately light and deliberately uniform: light enough that origin character is not roasted away, uniform enough that two samples of the same coffee cannot differ because the roaster had a morning. The rest window after roasting lets the coffee de-gas and settle; cupped too fresh it reads sharp and hollow, cupped too late it reads tired. The window is a policy value because consistency, not preference, is the goal.\n\nWater is the solvent and therefore half the extraction. It must be clean, odor-free and consistent in mineral content — the same water every day, because a water change is a calibration change. It is heated to just off the boil and poured at a fixed point in the timetable. The grind is set slightly coarser than filter and checked: too fine and every cup over-extracts, too coarse and every cup thins out. The grinder is purged between samples so yesterday's coffee is not in today's cup.\n\nThe room itself is specified because perception is fragile: quiet, free of odors — no perfume, no lunch, no cleaning agents — with neutral light and enough space that cuppers do not hear each other's verdicts. Vessels are identical in size and material, because cup shape changes cooling and aroma delivery.\n\nNone of this is fussiness. Each check exists because a past dispute was lost or nearly lost on it. The daily checklist is the discipline, and the calibration log is the proof: when a farmer or a supplier questions a score months later, the log is what lets you say the instrument was in specification on the day, with the entry to show it.\n\nThe check for this module is a checklist competency — the roast color window, the rest window, and why the log matters — the things you must run, not recite.\n\nThe timetable is fixed for the same reason: pour, break the crust, skim, and taste as the cups cool, at the same marks every session, because extraction does not pause while conversation happens. A cup judged hot and a cup judged cool are two different measurements; the timetable makes them one.\n\nRun the checklist before the first pour, not after the first surprise: roast color in the window, rest inside the window, water from the logged source, grinder purged and set, vessels matched, room quiet and odor-free, log open. Ten checks, every day, in writing. The day the log is missing is the day every score that touched the room gets weaker.\n\nOrigin reality belongs in this lesson too, because much of this platform's cupping happens in Đắk Lắk, not in a purpose-built lab: a borrowed room above a dry mill, a grinder shared with production, water that changes with the season. The checklist is what travels. Where a condition cannot be met — a generator humming next door, a water source that smells — the honest move is to record the deviation and postpone, not to cup through it. A score produced in a compromised room is compromised evidence, and nobody's tier should rest on it.",
       "estMinutes": 30,
       "sourceRef": "cupping-sop§app-b",
       "contentVersion": 1,
@@ -321,7 +321,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-00000000000b",
       "title": "Tamper-evident sealing and the twelve label fields",
-      "bodyMd": "Sealing happens on the floor, before movement, with tamper-evident materials. The label carries twelve required fields; the photographs are multi-angle, timestamped and GPS-tagged. A sample sealed later in the office is not sealed — the gap is exactly where disputes live.\n\nAssessment is practical: produce one compliant sealed sample under dual verification. The app records the result, the photos and the verifier — the bag itself is the artefact.",
+      "bodyMd": "Sealing happens on the floor, before movement, with tamper-evident materials. The label carries twelve required fields; the photographs are multi-angle, timestamped and GPS-tagged. A sample sealed later in the office is not sealed — the gap is exactly where disputes live.\n\nAssessment is practical: produce one compliant sealed sample under dual verification. The app records the result, the photos and the verifier — the bag itself is the artifact.",
       "estMinutes": 30,
       "sourceRef": "sample-sop§5",
       "contentVersion": 1,
@@ -349,7 +349,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-00000000000c",
       "title": "Supervisor and manager sign-off; what \"intact\" means",
-      "bodyMd": "No single person vouches for a sample. Supervisor and manager both sign, and \"intact\" has a precise meaning: seals unbroken, label fields complete and legible, no visual or olfactory anomaly. \"Looks fine\" is not intact.\n\nThe photo-judgement drill presents real seal photographs — some compliant, some not — graded against a key. It is cheap to run, genuinely hard, and directly transferable to the floor.",
+      "bodyMd": "No single person vouches for a sample. Supervisor and manager both sign, and \"intact\" has a precise meaning: seals unbroken, label fields complete and legible, no visual or olfactory anomaly. \"Looks fine\" is not intact.\n\nThe photo-judgment drill presents real seal photographs — some compliant, some not — graded against a key. It is cheap to run, genuinely hard, and directly transferable to the floor.",
       "estMinutes": 20,
       "sourceRef": "sample-sop§4.3",
       "contentVersion": 1,
@@ -360,7 +360,7 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed300000-0000-4000-8000-00000000000c",
       "kind": "knowledge_check",
-      "title": "B4 photo-judgement drill",
+      "title": "B4 photo-judgment drill",
       "policyRef": "knowledgeCheckPass",
       "itemCount": 3,
       "recurring": false
@@ -739,11 +739,702 @@ export const CATALOG: CatalogCourse[] = [
      {
       "id": "ed200000-0000-4000-8000-000000000019",
       "title": "Floor payment and revenue share are separate",
-      "bodyMd": "You are paid twice. The floor payment — ${{policy.floorPerLb}} per lb — arrives when your lot is verified at receiving. The revenue share arrives later, when the lot sells. Neither replaces the other, and a delay in the second never cancels the first.\n\nIf anyone — a collector, an agent, anyone — tells you the floor payment depends on the final sale, that is wrong. The floor is yours on verification.",
+      "bodyMd": "Two different payments reach you, and they answer two different questions. Mixing them up is the oldest confusion in coffee trading, so this lesson separates them before anything else.\n\nThe floor payment answers: what is my coffee worth today, before anyone knows its final quality? When your lot is delivered, weighed and verified at receiving, the floor is paid at ${{policy.floorPerLb}} per lb of verified weight. It is not an advance against a guess and it is not a loan. It is a guaranteed base price for sound, honestly delivered coffee, paid fast — within {{policy.floorRemitBusinessDays}} business days of verification — so that your household does not wait months to see money from coffee that has already left your farm.\n\nThe revenue share answers a different question: what did my coffee finally earn? Later, your lot is cupped and scored, the score places it in a tier, and when the lot sells, a percentage of the sale comes back to you according to that tier. The share tiers are public policy: from {{policy.shareTier4Min}} the share is {{policy.shareTier4Pct}} %, from {{policy.shareTier3Min}} it is {{policy.shareTier3Pct}} %, from {{policy.shareTier2Min}} it is {{policy.shareTier2Pct}} %, and from {{policy.shareTier1Min}} it is {{policy.shareTier1Pct}} %. The floor is never subtracted from the share; the share comes on top of money you already received.\n\nKeep the two timelines separate in your head. Floor: delivery, verification, payment — days. Share: cupping, tier, sale, settlement — longer, because it depends on the sale. Both lines appear on your True Price Receipt, so you never have to take anyone's word for either.\n\nWhy structure payments this way at all? Because the old way forces you to choose between selling early and blind, or waiting months for a quality price while school fees do not wait. The floor removes the desperation from your decision. The share keeps the upside of quality with the person who produced it. If you remember nothing else from this lesson, remember the order: deliver, verify, floor — then later, sale, share. Every other lesson in this track hangs on that order.\n\nOne practical consequence: because the floor is guaranteed at verification, the condition of the lot at delivery matters immediately — weight, moisture, soundness. That is why the drying and moisture lessons in this track are not theory. A lot that arrives well dried and clean is verified without findings and paid without delay. A lot with problems is still handled — but through findings and, if needed, the exception process you will meet in lesson D6. Bring sound coffee, and the machine in this lesson simply runs.\n\nThink about the harvest year the way the platform does. You carry the cost of seedlings, fertiliser, pruning and picking for months before anyone pays you anything. The floor payment is where that carrying ends: the day your lot is verified, money moves to you, and the market's swings from that day onward are shared instead of yours alone. The revenue share is where your patience is rewarded: if the lot cups well and sells well, more arrives later. Two promises, two dates, two lines on the receipt — keep them separate in your head and no one can blur them together.",
       "estMinutes": 10,
       "sourceRef": "revenue-share§1",
       "contentVersion": 1,
       "legalReviewRequired": true,
       "vi": {
        "title": "Tiền giá sàn và phần chia doanh thu là hai khoản riêng",
+       "bodyMd": "Bạn được trả hai lần. Khoản giá sàn — {{policy.floorPerLb}} đô la một pao — đến khi lô cà phê của bạn được xác minh lúc nhận hàng. Phần chia doanh thu đến sau, khi lô được bán. Khoản này không thay thế khoản kia, và việc khoản thứ hai chậm không bao giờ huỷ khoản thứ nhất.\n\nXác minh nghĩa là gì? Khi nhận hàng, cà phê của bạn được cân, đo độ ẩm theo dải trong hợp đồng, lấy mẫu và niêm phong, rồi đăng ký lô. Xong bước đó là tiền giá sàn thuộc về bạn. Nó không chờ người mua, không chờ điểm cup, không chờ giá tốt.\n\nPhần chia doanh thu là khoản thứ hai, riêng biệt. Lô của bạn được nếm và chấm điểm, điểm quyết định bậc, và bậc quyết định tỷ lệ phần trăm của giá bán cuối cùng trả lại cho bạn khi lô bán cho nhà rang. Việc này có thể mất nhiều tháng. Phần chia có thể nhiều, ít, hoặc bằng không nếu điểm dưới bậc thấp nhất — nhưng nó luôn là khoản thêm, không bao giờ ăn vào tiền giá sàn đã trả.\n\nNếu có ai — người thu gom, đại lý, bất kỳ ai — nói rằng tiền giá sàn phụ thuộc vào lần bán cuối cùng, điều đó là sai. Người thu gom nhận tiền sàn từ công ty phải chuyển cho bạn trong vòng {{policy.floorRemitBusinessDays}} ngày làm việc.\n\nHãy giữ biên nhận của mọi lần giao hàng. Biên nhận ghi tiền sàn một dòng riêng và phần chia một dòng riêng, để bạn luôn biết mình đang nhìn khoản nào.\n\nVì sao có giá sàn? Vì trồng cà phê là gánh rủi ro cả một năm — thời tiết, sâu bệnh, giá cả — trước khi ai trả bạn đồng nào. Giá sàn chấm dứt điều đó ngay ngày cà phê được xác minh: từ lúc đó, rủi ro thị trường được chia với chúng tôi. Phần chia doanh thu là nửa còn lại của lời hứa: khi cà phê bán được giá, phần thêm cũng được chia, thay vì dừng lại ở cổng trại.\n\nHãy nhớ hình dạng này: hai khoản tiền, hai ngày, hai lý do. Ngày xác minh trả giá sàn. Ngày bán trả phần chia. Ai trộn hai khoản thành một lời hứa mập mờ là đang lấy của bạn.\n\nMột câu để nhớ: giá sàn là quyền bạn đã có khi giao hàng; phần chia là quyền lớn theo điểm số. Giữ chắc khoản thứ nhất, nuôi lớn khoản thứ hai, và đừng để ai gộp chúng thành một lời hứa.\n\nNếu bạn chỉ nhớ một điều từ bài này, hãy nhớ thứ tự: giao hàng, xác minh, giá sàn — rồi sau đó, bán được, phần chia. Mọi bài khác trong khoá học này đều bám vào thứ tự đó."
+      }
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000019",
+      "kind": "knowledge_check",
+      "title": "D1 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000001a",
+    "code": "D2",
+    "titleKey": "module.D2",
+    "title": "Reading your True Price Receipt",
+    "sourceRef": "revenue-share§5.2",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000001a",
+      "title": "Every line on the receipt, explained",
+      "bodyMd": "The True Price Receipt is the document this platform is named for. It is not an invoice summary; it is every figure that touched your lot, in the order it happened, with nothing netted away. This lesson walks the receipt line by line so that you can check it yourself — because a receipt you cannot check is just a promise.\n\nThe receipt opens with the lot: its reference, the delivery date, and the verified weight. Weight is measured at receiving on a calibrated scale, and the verified weight is what every later calculation uses. If the scale reading ever surprises you, say so at the door, while the coffee is still on it — re-weighing a week later is re-weighing a story.\n\nNext comes the floor section: the verified weight multiplied by the floor rate of ${{policy.floorPerLb}} per lb, the date the floor was paid, and how. That product is money owed to you within {{policy.floorRemitBusinessDays}} business days of verification; the receipt shows the payment itself once made.\n\nThen the quality section: the cup score your lot earned, exactly as measured — never rounded — and the tier that score falls into. The tiers and their shares are printed on the receipt because they are public policy: {{policy.shareTier1Pct}} % from {{policy.shareTier1Min}}, {{policy.shareTier2Pct}} % from {{policy.shareTier2Min}}, {{policy.shareTier3Pct}} % from {{policy.shareTier3Min}}, {{policy.shareTier4Pct}} % from {{policy.shareTier4Min}}. The score, the tier, and the percentage sit side by side so the arithmetic is checkable by anyone with a pencil.\n\nThen the sale section: what the lot sold for, the percentage applied, and the share in money. Last, the total: floor plus share, and nothing else — no handling deduction, no administration fee, no storage charge appearing for the first time at settlement. When any party in the chain is paid out of your lot's money, that payment is a line on the receipt too.\n\nKeep your receipts. They are your record of weight, of score, of price and of payment, and they are what you would bring if you ever dispute any of those numbers — lesson D7 teaches that process. A trader's word fades; a filed receipt does not.\n\nIf a line is missing or a figure looks wrong, raise it in writing and keep a copy. The receipt is designed so that every number on it can be traced: weight to the scale log, score to the scorecard, sale to the contract, payment to the transfer. Tracing is your right, not a favor, and the platform's own audits run the same traces you can. Read the receipt the way an auditor would, and you will never be confused about where your coffee's money went.\n\nHere is a habit worth building: once a season, sit down with your oldest receipt and your newest one side by side. Same lines, same order, same arithmetic — only the numbers should move, and they should move for reasons you can name: riper picking, steadier drying, a better score. If a line ever changes shape without a reason, that is a question to ask, and asking it early costs nothing. The receipt is not a favor handed to you; it is the platform's working, shown so that you can check it.",
+      "estMinutes": 15,
+      "sourceRef": "revenue-share§5.2",
+      "contentVersion": 1,
+      "legalReviewRequired": true,
+      "vi": {
+       "title": "Giải thích từng dòng trên biên nhận",
+       "bodyMd": "Biên nhận của bạn ghi mọi con số dùng để trả tiền cho bạn: khối lượng tịnh, điểm cup, bậc, giá sàn, giá bán cuối cùng, từng khoản khấu trừ được liệt kê riêng, tỷ lệ phần chia của bạn, và số tiền cuối cùng. Không có gì bị giấu trong một con số tổng.\n\n**Khối lượng tịnh.** Khối lượng bạn được trả tiền, sau khi trừ tạp chất. Hãy cân lô trước khi giao để con số lúc nhận không làm bạn bất ngờ.\n\n**Độ ẩm.** Đo lúc nhận hàng theo dải trong hợp đồng — bài D5 nói kỹ hơn.\n\n**Điểm cup và bậc.** Điểm là trung bình của ba bát, giữ một chữ số thập phân; bậc theo đúng bảng đã công bố. Nếu điểm và bậc trên biên nhận không khớp bảng, hãy hỏi.\n\n**Giá sàn và tiền sàn.** Giá sàn nhân với khối lượng tịnh. Dòng này được chốt lúc xác minh và không đổi về sau.\n\n**Giá bán cuối cùng.** Giá lô thực sự bán cho nhà rang, khi nào bán được. Có thể đến rất lâu sau tiền sàn, và việc chậm đó không thay đổi khoản bạn đã nhận.\n\n**Các khoản khấu trừ.** Từng chi phí hợp đồng cho phép, liệt kê riêng từng dòng, không gộp chung. Một dòng \"phí\" không rõ ràng là điều cần hỏi.\n\n**Tỷ lệ chia và số tiền của bạn.** Tỷ lệ của bậc áp vào giá bán sau các khoản khấu trừ đã liệt kê.\n\nỨng dụng cũng hiển thị phép tính mẫu tính từ đúng các giá trị của hợp đồng, để biên nhận trong tay và trên màn hình không bao giờ lệch nhau. Đọc từng dòng, giữ mọi biên nhận, và cứ hỏi — kiểm tra lại chúng tôi chính là mục đích của biên nhận.\n\nHai thói quen làm biên nhận có sức mạnh. Thứ nhất, giữ mọi biên nhận — giấy hoặc trong ứng dụng — để so vụ này với vụ trước: hái chín hơn, phơi tốt hơn phải thể hiện bằng điểm cao hơn, bậc cao hơn, phần chia lớn hơn. Thứ hai, kiểm tra biên nhận ngay trong ngày nhận, khi con số còn mới.\n\nNếu một dòng bị thiếu, không rõ, hoặc khác với điều bạn nghe lúc giao hàng, hãy hỏi người thu gom trước, và hỏi trực tiếp công ty nếu câu trả lời không thỏa đáng. Biên nhận là lời hứa bằng văn bản; lời hứa bằng văn bản thì kiểm tra được.\n\nKhông việc nào ở đây đòi bạn phải tin lời ai — kể cả chúng tôi, kể cả người thu gom. Biên nhận được xây để từng dòng truy về nguồn: khối lượng về cân lúc nhận, điểm về phiếu chấm, tỷ lệ về bảng bậc trong hợp đồng, số tiền về phép nhân bạn tự làm lại bằng bất kỳ chiếc điện thoại nào. Khi ai đó nói một con số về cà phê của bạn, câu trả lời đúng luôn là: cho tôi xem dòng đó."
+      }
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-00000000001a",
+      "kind": "knowledge_check",
+      "title": "D2 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000001b",
+    "code": "D3",
+    "titleKey": "module.D3",
+    "title": "What a cup score is",
+    "sourceRef": "revenue-share§4",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000001b",
+      "title": "Ten attributes, three bowls, and why one decimal matters",
+      "bodyMd": "Your lot's score comes from a cupping — a standardized tasting — and this lesson explains just enough of that craft for you to read your own score with understanding. You do not need to become a cupper; you need to know what the number on your receipt is made of.\n\nA scorecard has ten attributes: fragrance and aroma, flavor, aftertaste, acidity, body, balance, sweetness, uniformity, clean cup, and overall. Some judge quality directly; uniformity, clean cup and sweetness judge consistency across the bowls of the set, so one defective bowl pulls the attribute down for the whole lot. The attributes sum to a cup score, and the lot score is the average of three bowls — not one, because a single bowl can hide a defective bean or exaggerate a lucky pour, and not more, because the set is sized so one odd bowl is noticed without convicting the lot.\n\nScores are kept to the decimal, and the decimal is where your money lives. The tier boundaries are exact policy values: {{policy.shareTier1Min}}, {{policy.shareTier2Min}}, {{policy.shareTier3Min}} and {{policy.shareTier4Min}}. A tenth of a point at a boundary is the difference between two tiers — between {{policy.shareTier2Pct}} % and {{policy.shareTier1Pct}} % of the sale, for example. That is why nobody on this platform rounds your score up or down, and why you should be suspicious of anyone anywhere who reports your coffee's quality as a round number.\n\nThe cupping itself follows a fixed protocol — the same roast, the same grind, the same water, the same timetable — because two competent cuppers tasting the same coffee under the same conditions should land close together, and your score must mean the same thing in Buôn Ma Thuột as in Hamburg. The cuppers are credentialed, and their consistency is measured over time, so a drifting cupper is caught by the system before your lot is.\n\nWhat is in your control? More than the folklore says. Clean cherry selection, controlled fermentation, patient drying to the target band, clean storage — each shows up on the scorecard as flavor, clean cup and uniformity. The lessons on drying and process discipline in this track are, quite literally, lessons in raising this number.\n\nWhen your score arrives, read it with the tier table beside it, and read the decimal. Then compare it with your own sense of the lot — you know your coffee. If the gap ever feels wrong, the dispute path in lesson D7 exists, and it includes an independent re-grade. The score is a measurement, and measurements can be challenged with better measurements.\n\nYou do not need to memorise the scorecard to use it. Read it as a description of your own work: aroma and flavor carry what happened on the drying bed; uniformity and clean cup carry how the picking and sorting went; sweetness carries ripeness. When a score disappoints you, the attribute lines tell you where the loss entered — that is why you may always ask for the attribute sheet and not only the total. A single number can judge you; the ten lines can teach you, and teaching is what they are for.",
+      "estMinutes": 12,
+      "sourceRef": "revenue-share§4",
+      "contentVersion": 1,
+      "legalReviewRequired": true,
+      "vi": {
+       "title": "Mười thuộc tính, ba bát, và vì sao một chữ số thập phân quan trọng",
+       "bodyMd": "Người thử nếm được đào tạo chấm cà phê của bạn theo mười thuộc tính — hương khô, hương vị, hậu vị, độ chua, thể chất, độ cân bằng, độ ngọt, độ đồng đều, độ sạch, và đánh giá tổng thể. Ba bát được nếm và lấy điểm trung bình. Kết quả là một con số có một chữ số thập phân.\n\nViệc chấm điểm diễn ra theo một quy trình cố định. Một mẫu nhỏ của lô được rang nhạt — nhạt hơn rang để uống, để rang không che hay tạo ra hương vị — xay, rồi ngâm nước nóng trong các bát giống nhau. Người thử phá lớp váng, vớt bọt, và nếm từng bát bằng thìa, chấm theo từng thuộc tính. Quy trình cố định để cà phê của bạn được so với mọi cà phê khác trong cùng điều kiện.\n\nBa bát được nếm vì một bát có thể nói dối — một hạt hỏng có thể trốn trong một bát — và điểm là trung bình của ba bát.\n\nChữ số thập phân đó là tiền. Một lô đạt {{policy.shareTier1Min}}.0 điểm được chia {{policy.shareTier1Pct}} %; cùng lô đó thấp hơn một phần mười điểm chỉ được chia {{policy.shareTier2Pct}} %. Bậc khác nhau trả phần chia khác nhau, vì vậy điểm không bao giờ được làm tròn lên hay xuống — làm tròn ở ranh giới bậc là chuyển tiền trong túi ai đó mà không có hạt cà phê nào đổi chủ.\n\nBạn luôn có quyền xin xem phiếu chấm từng thuộc tính, không chỉ tổng điểm, và có quyền khiếu nại điểm để được chấm lại độc lập. Bài D4 và D7 nói rõ hai quyền đó.\n\nMột điều nữa điểm số không phải: nó không phải lời phán xét con người bạn. Nó là một phép đo của một lô, trong điều kiện cố định, tại một thời điểm. Điểm thấp vụ này là thông tin — về độ chín lúc hái, về phơi, về sàng lọc — và thông tin chính là thứ đổi con số vụ sau.\n\nVà nếu con số có vẻ sai, bạn không phải chấp nhận trong im lặng: phiếu chấm là của bạn để xem, điểm là của bạn để khiếu nại, và cà phê được lưu mẫu để có thể nếm lại. Một phép đo bạn được phép thách thức là một phép đo bạn có thể tin.\n\nNếu có ngày bạn được xem một buổi chấm cup, bạn sẽ thấy nó yên tĩnh và có thứ tự đến lạ — không ai nói chuyện, động tác thìa giống nhau, ghi chép xong trước khi ai nêu ý kiến. Sự yên tĩnh đó là lòng tôn trọng cà phê của bạn: quy trình tồn tại để con số cuối cùng do hạt cà phê tự kiếm ra, không phải do người nếm diễn ra."
+      }
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-00000000001b",
+      "kind": "knowledge_check",
+      "title": "D3 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000001c",
+    "code": "D4",
+    "titleKey": "module.D4",
+    "title": "The five tiers",
+    "sourceRef": "revenue-share§5",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000001c",
+      "title": "Score bands to share percentages, with worked arithmetic",
+      "bodyMd": "This lesson does the arithmetic of the tier table slowly, with worked numbers, so that when your lot sells you can check the settlement yourself. No formulas to memorise — just the habit of checking.\n\nThe table, from public policy: a lot scoring {{policy.shareTier1Min}} or above shares at {{policy.shareTier1Pct}} % of the sale; from {{policy.shareTier2Min}} the share is {{policy.shareTier2Pct}} %; from {{policy.shareTier3Min}} it is {{policy.shareTier3Pct}} %; from {{policy.shareTier4Min}} it is {{policy.shareTier4Pct}} %. Below the lowest boundary there is no share — the floor you already received is the payment. The boundaries are exact, so the score's decimal decides the tier: a lot just below a boundary and a lot just above it are nearly the same coffee with different settlements. That is not unfairness; it is what any tiered system does at its edges, and it is why scoring is kept to the decimal and never rounded.\n\nWork through an example the way the receipt does. Take your verified weight from the receipt's first section and the price the lot later fetched. First the floor was already paid at delivery: the verified weight times ${{policy.floorPerLb}} per lb. That money is yours regardless of what follows. Then the lot is cupped, lands in a tier, and when it sells, the tier's percentage of the sale total is calculated — that share comes to you on top. Floor plus share is your total, and each part has its own line on the receipt so you never have to untangle them.\n\nNotice what the arithmetic implies for your decisions. Moving a lot from below a boundary to above it is worth the difference between one band and the next on the same sale — real money, earned on the drying bed and in the fermentation tank, not at the negotiating table. The share percentage is fixed by policy; nobody negotiates it down. What you negotiate with is your score.\n\nTwo safeguards keep the arithmetic honest. First, the score input is produced under the protocol you met in D3, by cuppers whose consistency is measured. Second, the settlement calculation is generated from policy values, not typed by a clerk — the same numbers you read on the public table are the numbers the system multiplies.\n\nPractise once with your own figures: last season's weight, last season's score, the tier it landed in, the share you received. If any line does not reproduce, ask — in writing. A settlement you can reproduce is a settlement you can trust, and teaching you to reproduce it is the entire point of this lesson.\n\nYou can also run the check backwards, and it is worth learning how. Take the share amount printed on your receipt and divide it by your band's percentage — a calculator on any phone does this in seconds. What comes out should be the sale figure after the listed deductions, the same number printed a few lines above. If the two figures do not meet, something is wrong, and it is your right to ask which line moved. Arithmetic that you can redo yourself is arithmetic nobody can use against you.",
+      "estMinutes": 15,
+      "sourceRef": "revenue-share§5",
+      "contentVersion": 1,
+      "legalReviewRequired": true,
+      "vi": {
+       "title": "Từ khoảng điểm đến tỷ lệ chia, kèm phép tính mẫu",
+       "bodyMd": "Năm bậc nối điểm cup với tỷ lệ chia doanh thu. Điểm càng cao, phần chia càng lớn: từ {{policy.shareTier1Min}} điểm trở lên được {{policy.shareTier1Pct}} %; từ {{policy.shareTier2Min}} điểm được {{policy.shareTier2Pct}} %; từ {{policy.shareTier3Min}} điểm được {{policy.shareTier3Pct}} %; từ {{policy.shareTier4Min}} điểm được {{policy.shareTier4Pct}} %; thấp hơn thì không có phần chia.\n\nHình dạng của bảng: một bên là điểm, một bên là tỷ lệ, và tỷ lệ chỉ đổi ở ranh giới bậc. Trong cùng một bậc, một phần mười điểm không đổi gì. Ở ranh giới, một phần mười điểm đổi toàn bộ khoản trả.\n\nThử tính với số tròn. Giả sử giá bán cuối cùng của lô, sau các khoản khấu trừ đã liệt kê, là 100 đơn vị tiền. Ở bậc cao nhất, bạn nhận {{policy.shareTier1Pct}} % tức {{policy.shareTier1Pct}} đơn vị. Bậc dưới: {{policy.shareTier2Pct}} đơn vị; rồi {{policy.shareTier3Pct}}; rồi {{policy.shareTier4Pct}}; dưới mức thấp nhất thì không có. Giá bán giữ nguyên ở mọi hàng — chỉ có bậc đổi, và chỉ có điểm làm bậc đổi. Với giá bán thật của bạn, nhân với tỷ lệ của bậc là ra dòng phần chia trước khi chúng tôi in.\n\nRanh giới là chính xác: cùng một lô ngay dưới {{policy.shareTier2Min}} điểm và đúng {{policy.shareTier2Min}} điểm nhận số tiền khác nhau ({{policy.shareTier3Pct}} % so với {{policy.shareTier2Pct}} %). Đó là lý do điểm giữ chữ số thập phân và bạn có quyền yêu cầu chấm lại khi điểm nằm sát ranh giới.\n\nBậc của bạn được in trên biên nhận cạnh điểm số. Hãy đối chiếu với bảng này mỗi lần. Nếu không khớp, hãy hỏi — biên nhận có để làm việc đó.\n\nĐiều đưa một lô lên bảng không phải may mắn. Điểm phản ánh những việc trong tay bạn: hái chín, sàng lọc kỹ, lên men sạch, phơi đúng dải độ ẩm, và khai báo trung thực khi có sai lệch. Một lô lên một bậc trả bạn nhiều hơn trên mỗi đơn vị giá bán — đó là bảng này làm việc cho bạn.\n\nVà nhớ bảng này không phải thang phạt: dưới bậc thấp nhất thì phần chia bằng không, nhưng tiền giá sàn đã là của bạn từ lúc xác minh. Các bậc chỉ quyết định khoản thứ hai — khoản thêm — không bao giờ động vào khoản thứ nhất.\n\nHãy giữ bảng này ở nơi dễ tìm — nó được in kèm hợp đồng và có trong ứng dụng — và mang ra mỗi khi có biên nhận mới. Năm phút với bảng mỗi vụ là khác biệt giữa việc được người khác báo cà phê của bạn được bao nhiêu, và việc tự mình biết.\n\nĐó là toàn bộ cỗ máy: điểm chọn hàng, hàng chọn tỷ lệ, tỷ lệ chọn phần chia của bạn. Ba bước, đều được in ra, đều kiểm tra được — và bài D5 tiếp theo bắt đầu từ phần công việc làm cho điểm số tăng lên."
+      }
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-00000000001c",
+      "kind": "knowledge_check",
+      "title": "D4 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000001d",
+    "code": "D5",
+    "titleKey": "module.D5",
+    "title": "Moisture and drying",
+    "sourceRef": "revenue-share§exhibit-a",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000001d",
+      "title": "The target band and what both over- and under-drying cost",
+      "bodyMd": "Of everything you control, drying controls the most money. The platform verifies moisture at receiving, and the target band is {{policy.moistureMinPct}}–{{policy.moistureMaxPct}} %. This lesson explains what the band protects, and what each side of it costs.\n\nWater is the enemy and the tool. Fresh cherry carries most of its weight as water, and drying removes it slowly enough to keep the seed alive and stable. Inside the band, the bean is stable: mold cannot grow, and the internal chemistry that carries flavor is preserved. Below the band — over-dried — the bean turns brittle, the cup thins and flattens, and you have literally dried away weight you would have been paid for. Above the band — under-dried — the lot keeps paying water's price: mold risk in storage and transit, musty flavor in the cup, and findings at verification.\n\nUnder-drying is the more dangerous failure. A lot that arrives too wet does not just score lower; it can fail verification entirely, because no buyer's warehouse will hold a molding lot, and a musty note in the cup is one of the defects that escalates automatically on this platform. The fix costs more than the drying would have: re-drying at the station under supervision, delay, and a finding on the lot's record.\n\nOver-drying is quieter but real. The scale pays verified weight, and every point of moisture below the band is weight you grew, picked and carried that the scale no longer sees. The cup suffers too — scorched, flat, lifeless — which reaches you again through the tier and the share.\n\nMeasure as you dry. A hand feel is not a measurement; use the meter, and dry toward the middle of the band, not the edge — the edge leaves no room for a humid night in storage. Raised beds or clean tarpaulins, turned regularly, thin layers, covered against rain and night dew: the method is unglamorous and it is exactly what the target band rewards.\n\nVietnam's harvest rains make this lesson personal in the Central Highlands — the weeks your coffee dries are the weeks the weather is most likely to interrupt it. Plan for the interruption: cover early, turn often, and do not let a deadline talk you into delivering wet coffee. The band is not a hurdle set by the platform; it is the same band the science of stable coffee points to. Hit it, and verification is a formality. Miss it, and everything downstream — score, tier, share — starts uphill.\n\nOne more habit separates careful farms from lucky ones: measure before you deliver, not after. Borrow or share a meter with neighbours if buying one is too much for a single farm, and test the lot on the morning you plan to take it in. If the reading sits above the band, the lot needs more time, not more hope. If it sits below, you have already paid for dryness in weight. The reading at receiving should never surprise you — it should confirm what you already knew when you loaded the coffee. The band is printed in the contract and on the receipt, so nobody at the receiving table can invent a stricter number on a bad day.",
+      "estMinutes": 12,
+      "sourceRef": "revenue-share§exhibit-a",
+      "contentVersion": 1,
+      "legalReviewRequired": true,
+      "vi": {
+       "title": "Dải độ ẩm mục tiêu và cái giá của phơi quá khô hay chưa đủ khô",
+       "bodyMd": "Độ ẩm được đo khi nhận hàng, so với dải mục tiêu trong hợp đồng: {{policy.moistureMinPct}}–{{policy.moistureMaxPct}} %. Cà phê chưa đủ khô dễ bị mốc và bị từ chối; cà phê phơi quá khô mất khối lượng mà bạn được trả tiền và có thể giảm chất lượng cup. Cả hai hướng đều làm bạn mất tiền.\n\nVì sao có dải này? Cà phê rời quả chứa rất nhiều nước, và phơi là việc tách nước từ từ. Dừng quá sớm thì nước còn lại nuôi nấm mốc — trong bao, trên tàu, trong kho — và mốc là lỗi không cách nào sửa về sau; lô hôi mốc bị từ chối hoặc xuống bậc. Phơi quá khô thì hai điều xấu xảy ra: hạt mất khối lượng lẽ ra bạn được trả tiền, và chất lượng cup có thể giảm. Dải mục tiêu là vùng hẹp để cà phê bảo quản được, vận chuyển được, và giữ đúng hương vị.\n\nCách phơi đúng dải: phơi trên sào lưới hoặc bạt sạch, không phơi trên đất; trải mỏng; đảo thường xuyên; che khi mưa và cả khi sương đêm, vì sàn cứ bị ướt lại mỗi tối thì không bao giờ khô xong. Ở Tây Nguyên mưa không chờ ai, nên hãy tính ngày phơi theo dự báo — và nếu thời tiết phá hỏng kế hoạch, hãy khai báo; bài D6 giải thích vì sao khai báo được bảo vệ.\n\nKiểm tra trong khi phơi: máy đo là tốt nhất; cắn thử và lắc nghe chỉ là ước lượng, không phải phép đo. Và nhớ hướng của tiền: thêm một ngày phơi là bảo hiểm rẻ chống mốc, còn phơi quá dải \"cho chắc\" là bán đi khối lượng bạn đã trồng ra.\n\nSố đo lúc nhận hàng được cho bạn xem và in trên biên nhận — bạn có thể và nên tự kiểm tra.\n\nSau khi phơi, cất giữ cà phê như thể phép đo vẫn còn quan trọng, vì nó vẫn quan trọng: kho sạch, khô; bao kê cách mặt đất và cách tường; không để chung với phân bón, nhiên liệu hay hoá chất — cà phê hút mùi từ xung quanh, và mùi hút vào sẽ thành lỗi trong tách. Nếu chờ thu gom lâu, hãy kiểm tra kho sau mỗi trận mưa.\n\nVà lời cuối về sự trung thực: đừng bao giờ làm ẩm lại lô để tăng cân, và đừng trộn lô ướt vào lô khô. Máy đo lúc nhận hàng đọc cả lô, biên nhận in số đo, và lô không đạt dải có thể phơi lại rồi giao lại. Lô bị làm sai thì mất thứ lớn hơn số đo.\n\nNếu nghe như thêm một yêu cầu nữa, hãy hiểu nó là thêm một lớp bảo vệ: dải được ghi vào hợp đồng để không ai ở bàn nhận hàng có thể tự nghĩ ra một con số khắt khe hơn vào một ngày xấu. Mục tiêu là mục tiêu, in trong hợp đồng và trên biên nhận — chứ không phải điều ai đó nói."
+      }
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-00000000001d",
+      "kind": "knowledge_check",
+      "title": "D5 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000001e",
+    "code": "D6",
+    "titleKey": "module.D6",
+    "title": "Disclosing a protocol deviation",
+    "sourceRef": "revenue-share§7",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000001e",
+      "title": "Disclosed deviation is not penalised; undisclosed is an exception",
+      "bodyMd": "Coffee is agriculture, and agriculture deviates. Rain interrupts drying; a fermentation runs long; a bag is torn and re-sewn. The platform does not punish deviation — it punishes concealment. This lesson teaches the difference, because the difference decides whether a problem is paperwork or an exception.\n\nA disclosed deviation is one you report when it happens or when you deliver. The lot record carries your note: what happened, when, what you did about it. Verification then checks the lot with your note in hand, and the finding process handles most disclosed deviations quietly — a remark on the record, perhaps a re-check, and the lot moves on. Your honesty is part of the lot's file, and a file that shows a farmer who reports problems is a file buyers and cuppers trust.\n\nAn undisclosed deviation is the same event without the note — and it is discovered, because verification exists to discover it: moisture outside the band, a musty or phenolic note in the cup, a weight that does not reconcile, a seal that tells a different story than the paperwork. Discovery converts a quality issue into a trust issue, and trust issues go to the exception process: the lot is held, evidence is gathered, and the disposition can reach partition or rejection. The coffee may be identical in both cases; the outcome is not, because a platform that moves money on measurements cannot tolerate hidden ones.\n\nUnderstand the asymmetry and you understand the system. Disclosing costs you a note and sometimes a re-check. Concealing risks the lot, the payment timeline, and your standing — and standing is an asset: a history of clean, well-disclosed lots is what makes your next delivery fast.\n\nSome deviations are serious even when disclosed — a lot that arrives musty is musty, note or no note, and red-flag defects escalate regardless. Disclosure does not launder bad coffee. What it does is keep a quality problem a quality problem instead of letting it become an integrity finding.\n\nThe habit to build: write it down when it happens, on paper if the app is not at hand, and hand it over at delivery. Date, lot, what happened, what you did. Farmers who keep this small notebook find that the platform's paperwork starts working for them instead of against them — every record they kept is evidence that their word is good, and a good word, on this platform, has a price.\n\nWhat does a declaration sound like? Short and plain: the rain came and drying took longer than planned; we changed how long the fermentation ran this season; a new worker sorted differently and we caught it late. Say it at the receiving table, let it be written down, and you are done. That written line then travels with the lot — to the cupping table, to the sale, to any dispute that ever touches it — as proof that nothing was hidden. A lot with an honest note is a lot that can still be trusted; a lot with a discovered secret cannot. If you are ever unsure whether something counts as a deviation, declare it anyway — a note that was never needed costs nothing at all.",
+      "estMinutes": 12,
+      "sourceRef": "revenue-share§7",
+      "contentVersion": 1,
+      "legalReviewRequired": true,
+      "vi": {
+       "title": "Sai lệch được khai báo không bị phạt; giấu đi là một ngoại lệ",
+       "bodyMd": "Nếu có điều gì khác đi trong quá trình chế biến — phơi bị chậm, gặp mưa, thay đổi cách lên men — hãy báo cho chúng tôi. Sai lệch được khai báo sẽ được ghi lại và không bị phạt. Sai lệch không khai báo mà bị phát hiện sau đó được xử lý như một ngoại lệ nghiêm trọng.\n\nSai lệch là bất cứ điều gì khác so với quy trình thường ngày của lô. Trận mưa làm sân phơi chậm thêm vài ngày. Lần lên men kéo dài vì không xả bồn đúng lúc. Lô trộn thêm giống khác lúc thu hái. Không điều nào tự động là lỗi: cà phê là nông nghiệp, và nhiều sai lệch trung thực vẫn cho cà phê ngon — nhưng phải khai để lô được mô tả đúng như nó là.\n\nVì sao khai báo được bảo vệ? Vì nền tảng trả tiền cho cái nó xác minh được. Khi bạn khai, sai lệch được ghi vào hồ sơ lô, việc chấm điểm và bán diễn ra với đầy đủ thông tin, và bạn được trả cho đúng cà phê thực tế.\n\nVì sao giấu đi là ngoại lệ? Vì sai lệch không khai mà bị phát hiện sau — lúc chấm cup, ở phía người mua, trong khiếu nại — khiến lô hàng không còn đúng với giấy tờ của nó. Lúc đó câu hỏi không còn là về cà phê mà là về sự tin cậy, và lô bị tạm giữ trong khi làm rõ.\n\nCách làm rất đơn giản: lúc giao hàng, nói thẳng điều đã xảy ra, và để nó được ghi lại. Một câu ở bàn nhận hàng không tốn gì. Cũng câu đó bị phát hiện sau nhiều tháng thì tốn kém cho tất cả, bắt đầu từ bạn.\n\nĐiều gì không phải sai lệch? Thời tiết bình thường của những ngày bình thường, công việc làm đúng cách đã thống nhất, cà phê đơn giản là bình thường. Khai báo dành cho những lần khác kế hoạch, không phải để khai mọi thứ. Khi phân vân, cứ nói và để hồ sơ quyết định — một câu nói không tốn gì.\n\nHãy nhớ sự bất đối xứng này và để nó làm việc cho bạn: khai báo thì miễn phí, giấu giếm thì đắt. Người nói thật lúc giao hàng giữ được giá sàn, giữ hồ sơ sạch, và giữ niềm tin khiến lô sau dễ bán hơn. Đó là toàn bộ bài học.\n\nVà nếu người thu gom hay đại lý nào gợi ý giấu một sai lệch \"cho dễ làm\", thì chính gợi ý đó là sai lệch đáng báo nhất. Hãy báo trực tiếp cho công ty. Kênh luôn mở, và việc dùng nó được bảo vệ.\n\nNói sớm, nói thẳng, và để hồ sơ gánh phần còn lại. Mỗi người khai báo làm cho lần khai báo của người tiếp theo dễ hơn — hồ sơ đầy những lô trung thực, và lô trung thực là thứ các bậc thưởng cho. Đó là toàn bộ kỹ năng bài này dạy, và nó sẽ giúp bạn qua từng mùa vụ."
+      }
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-00000000001e",
+      "kind": "knowledge_check",
+      "title": "D6 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000001f",
+    "code": "D7",
+    "titleKey": "module.D7",
+    "title": "Your rights",
+    "sourceRef": "revenue-share§9",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000001f",
+      "title": "Scorecards, disputes, independent re-grade, exit, non-retaliation",
+      "bodyMd": "Your lot is scored by people, and people can be wrong. This lesson is about your remedies — what you can challenge, how, and what the platform guarantees while you do.\n\nStart with transparency: the scorecard behind your lot's score is visible to you — the ten attributes, the three bowls, the average — not just the final number. Read it the way lesson D3 taught you. Many disagreements die at this step: a uniformity hit you can trace to one wet bag, a clean-cup deduction you recognize from a fermentation that ran long. The scorecard is an explanation, not just a verdict.\n\nIf you still believe the measurement is wrong, you can dispute it. The notice window is {{policy.claimNoticeBusinessDays}} business days from the receipt of the figure you challenge; the platform responds within {{policy.claimResponseDays}} days; and where the dispute turns on the coffee itself, an independent re-grade is ordered — cupped blind against the retained sample your lot left behind at receiving, by cuppers who did not score the original. If you bring counter-evidence, it must arrive within {{policy.counterEvidenceHours}} hours to count in the disposition. These windows are policy, and they bind the platform as much as they bind you.\n\nTwo guarantees make this usable rather than theoretical. First, non-retaliation: disputing a score cannot be held against you — not in the lot's handling, not in your standing, not in your next delivery. A system that punishes questions gets silence, and silence hides error, so retaliation is treated as a violation itself. Second, exit: you may leave the platform between settlements, taking your records with you. A remedy you cannot afford to use is not a remedy, so the right to walk away is part of the remedy.\n\nUse the process calmly and in writing. State the figure you challenge, the receipt line it sits on, and what you believe it should be and why. \"I disagree\" starts a conversation; \"the uniformity attribute was hit, but all bags were verified in band at delivery, and here is my drying log\" starts an investigation. The records you keep — drying notes, delivery notes, receipts — are what turn a dispute from your word against theirs into evidence against evidence.\n\nThe deeper point of this lesson is that the dispute path is load-bearing for the whole platform: farmers who can challenge scores keep the scoring honest, and honest scoring is what your share is paid on. Using it well is not conflict; it is maintenance.\n\nUsing a right is simpler than it sounds. You name the lot, you name the receipt, and you say what you are asking for — the score sheet, a re-grade, an explanation of a line. The answer comes back in writing, and if the answer is a re-grade, it is done blind against the retained sample by someone with no stake in the outcome. While any of this runs, your floor payment stays paid and your next lot is still welcome. A question asked in good order is never held against you — that is not a courtesy, it is a term of the contract.",
+      "estMinutes": 15,
+      "sourceRef": "revenue-share§9",
+      "contentVersion": 1,
+      "legalReviewRequired": true,
+      "vi": {
+       "title": "Phiếu chấm điểm, tranh chấp, chấm lại độc lập, quyền rút lui, không bị trả đũa",
+       "bodyMd": "Bạn có các quyền theo hợp đồng, và bài này liệt kê rõ để bạn dùng. Đây là quyền theo hợp đồng, không phải ân huệ: việc dùng quyền không thay đổi cách lô tiếp theo của bạn được đối xử.\n\n**Phiếu chấm điểm.** Bạn có quyền yêu cầu bản sao mọi phiếu chấm điểm cà phê của bạn — tờ chấm từng thuộc tính đứng sau con số trên biên nhận, không chỉ tổng điểm.\n\n**Khiếu nại.** Bạn có quyền khiếu nại một điểm số. Nêu rõ lô nào và vì sao; khiếu nại được ghi lại và được trả lời.\n\n**Chấm lại độc lập.** Bạn có quyền yêu cầu một Q-Grader độc lập chấm lại, do công ty chịu chi phí. Mẫu lưu của lô bạn tồn tại một phần vì việc này: còn cà phê thật để nếm lại, nên việc chấm lại là một phép đo, không phải cuộc tranh cãi.\n\n**Quyền rút lui.** Nếu khoản giá sàn bị chậm quá {{policy.floorSlaMissDays}} ngày so với cam kết, bạn có quyền bán cho nơi khác. Giá sàn là lời hứa có ngày; lời hứa bị trễ quá ngày đó thì bạn được tự do.\n\n**Không trả đũa.** Không ai được trả đũa bạn vì đã dùng các quyền này — không bằng cách hạ điểm sau này, trì hoãn trả tiền, từ chối lô sau, hay bất kỳ cách kín đáo nào. Nếu nghi bị trả đũa, hãy báo; việc báo cũng được bảo vệ.\n\nHai thói quen làm các quyền thành thật: giữ mọi biên nhận, vì biên nhận ghi rõ lô, điểm, bậc và ngày; và dùng quyền sớm, vì câu hỏi hỏi ngay khi nhận biên nhận là một cuộc trao đổi, còn hỏi sau cả mùa vụ là một cuộc điều tra.\n\nCách dùng một quyền, thực tế: hỏi ở bàn nhận hàng, qua ứng dụng, hoặc qua liên hệ trực tiếp của công ty — không chỉ qua người thu gom, vì quyền liên hệ trực tiếp với công ty tự nó cũng là một trong các quyền. Nêu rõ lô và biên nhận, nói rõ bạn đang yêu cầu gì, và giữ lại câu trả lời bạn nhận được.\n\nKhiếu nại hay chấm lại cần thời gian, vì cà phê được nếm lại đúng cách, mù so với mẫu lưu. Trong lúc đó, tiền giá sàn đã là của bạn — một câu hỏi về điểm không bao giờ đe doạ giá sàn. Sự tách biệt đó là cố ý: bạn không bao giờ phải chọn giữa được trả tiền và được lắng nghe.\n\nHãy giữ bài này cùng nơi với biên nhận. Đa số các vụ bạn sẽ không cần đến nó — đa số lô được xác minh suôn sẻ, chấm điểm công bằng và trả tiền đúng hẹn. Các quyền dành cho vụ gặp trục trặc, và chúng mạnh nhất trong tay người đã biết chúng từ trước khi vụ đó đến.\n\nKhông quyền nào là ân huệ, và không quyền nào là lời đe doạ. Đó là các điều khoản chúng tôi tự yêu cầu bị giữ — hãy ghi chúng lại cùng biên nhận của bạn, và bắt chúng tôi giữ đúng."
+      }
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-00000000001f",
+      "kind": "knowledge_check",
+      "title": "D7 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-000000000020",
+    "code": "D8",
+    "titleKey": "module.D8",
+    "title": "Collector obligations",
+    "sourceRef": "revenue-share§exhibit-c",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000020",
+      "title": "Pass-through, remittance deadlines, and the audit right",
+      "bodyMd": "Between your farm and the buyer, money and coffee move through collectors and stations. This lesson is about the rules that keep that middle honest — and your right to check.\n\nThe pass-through rule is simple: money owed to you passes through; it is not held, traded with, or trimmed. A collector who handles your lot's payment must pass through {{policy.collectorPassThroughPct}} % of it — all of it — and may retain at most {{policy.collectorRetainMaxPct}} % as the disclosed service margin. The margin is on the receipt, not hidden in the price. If anyone in the chain earns from your lot, that earning is a line you can read.\n\nDeadlines make pass-through real. The floor reaches you within {{policy.floorRemitBusinessDays}} business days of verification, and each remittance step in the chain has its own clock. A collector who sits on a payment is not \"holding it safely\"; after {{policy.floorSlaMissDays}} days of missed service level the delay escalates, because a platform that measures everything can measure lateness too. You do not have to chase money that the system is already chasing.\n\nThe audit right is the part most farmers have never had before: you may ask to see the records behind your lot's money — the weights, the scores, the sale, each payment, each margin — and the platform must show them. Not a summary; the records. The same receipts and logs you learned to read in D2 are the auditor's raw material, and they are kept precisely so that your question has an answer in documents, not in assurances.\n\nUse these rights the way you use the drying meter: calmly, and before there is a crisis. Read the margin line on your receipt. Note the payment dates against the deadlines. Ask for the records once, when nothing is wrong, so you know the path before you need it. An audit right exercised in peacetime is worth ten exercised in anger.\n\nWhy does the platform bind its own collectors this tightly? Because the entire design — floor, share, receipt — collapses if the middle leaks. Your coffee's value is created at the farm and proven by the score; the chain's only job is to carry it without loss. Pass-through, deadlines and audit are how \"without loss\" is enforced rather than promised. Know these numbers, keep your receipts, and the chain works for you the way it was designed to.\n\nFor the farmer, the check takes a minute: your receipt shows the share percentage of your band and the amount that reached you, and the contract publishes what the collector may retain. If the amount in your hand falls short of what the percentage promises, you do not need anyone's permission to ask the company directly — the audit right exists for exactly that moment. For the collector, the discipline is equally simple: move the money inside the deadline, pass the percentage through in full, keep the proof of both. Do those things and an audit is a short, boring afternoon — which is exactly what an audit should be. Keep your copy of every receipt and every transfer note, because the records you keep are the records an auditor will ask to see first.",
+      "estMinutes": 15,
+      "sourceRef": "revenue-share§exhibit-c",
+      "contentVersion": 1,
+      "legalReviewRequired": true,
+      "vi": {
+       "title": "Chuyển tiếp, hạn chuyển tiền, và quyền kiểm tra",
+       "bodyMd": "Người thu gom có nghĩa vụ, không chỉ có lợi nhuận. Bài này dành cho người thu gom — và cho nông dân, những người cần biết chính xác người thu gom nợ mình điều gì. Lịch này nằm trong Phụ lục C của hợp đồng.\n\n**Chuyển tiếp.** Ít nhất {{policy.collectorPassThroughPct}} % phần chia doanh thu phải chuyển tới nông dân đã làm ra lô đó; người thu gom giữ lại không quá {{policy.collectorRetainMaxPct}} %. Phần chia là tiền của nông dân đi qua tay bạn, không phải doanh thu của bạn chờ khấu trừ.\n\n**Chuyển tiền đúng hạn.** Tiền giá sàn của nông dân phải được chuyển trong vòng {{policy.floorRemitBusinessDays}} ngày làm việc kể từ khi người thu gom nhận từ công ty. Giữ tiền quá hạn không phải là chậm — đó là vi phạm, và biên nhận của nông dân ghi rõ các ngày để chứng minh.\n\n**Kiểm tra và liên hệ.** Nông dân có quyền kiểm tra việc chuyển tiếp trên chính lô của mình và quyền liên hệ trực tiếp với công ty — không qua kênh do người thu gom kiểm soát.\n\nTư cách người thu gom cần một bản cam kết chuyển tiếp có chữ ký — một lời xác nhận các điều khoản này, được lưu làm bằng chứng, không phải bài kiểm tra. Khi ký, bạn xác nhận đã hiểu các tỷ lệ, hạn chuyển tiền và quyền kiểm tra, và sẽ hoạt động trong các giới hạn đó. Chữ ký được lưu cùng các giá trị của hợp đồng tại thời điểm ký.\n\nBài này không có câu hỏi kiểm tra: bản cam kết chính là sự đánh giá. Đọc kỹ nghĩa vụ, ký khi bạn thực sự đồng ý, và giữ sổ sách sao cho một cuộc kiểm tra chỉ là một buổi chiều bình thường.\n\nVới nông dân đọc bài này: phần của bạn là kiểm tra. Biên nhận ghi ngày tiền sàn được chuyển và phần chia đã chuyển tiếp; hợp đồng ghi các tỷ lệ và hạn chót. Nếu tiền hoặc ngày không khớp, bạn có thể hỏi trực tiếp công ty — bạn không bao giờ cần sự cho phép của người thu gom để hỏi về chính cà phê của mình.\n\nVới người thu gom: người thu gom tồn tại lâu là người có sổ sách sạch nhất. Chuyển tiền đúng hạn, chuyển tiếp đúng tỷ lệ, giữ bằng chứng. Quyền kiểm tra không phải lời đe doạ treo trên người làm tốt; nó là thứ phân biệt họ với người làm sai.\n\nChữ ký khép lại vòng tròn mà cả khoá học mở ra: tiền chuyển hai lần, mọi dòng đều được ghi lại, và mọi dòng đều có thể kiểm tra — bởi nông dân, bởi công ty, bởi kiểm toán mà không ai trong hai bên chọn. Ký, giữ bản của bạn, và sẵn sàng chào đón một cuộc kiểm tra.\n\nTiền chuyển hai lần; mọi dòng đều được ghi lại; mọi dòng đều có thể kiểm tra. Chừng nào ba câu đó còn đúng, cả khoá học này đã làm đúng việc của nó — và biên nhận trong tay nông dân chính là bằng chứng, vụ này sang vụ khác."
+      }
+     }
+    ],
+    "assessments": []
+   }
+  ]
+ },
+ {
+  "id": "ed000000-0000-4000-8000-000000000005",
+  "slug": "track-e-doc-intake-operator",
+  "track": "E",
+  "titleKey": "track.E",
+  "title": "Document Intake & Operator Calibration",
+  "credentialType": "DOC_OPERATOR",
+  "isGating": true,
+  "optional": false,
+  "contentVersion": 1,
+  "modules": [
+   {
+    "id": "ed100000-0000-4000-8000-000000000021",
+    "code": "E1",
+    "titleKey": "module.E1",
+    "title": "The queue discipline",
+    "sourceRef": "scanner-plan§app-a.1",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000021",
+      "title": "Confidence-sorted, worked top-down",
+      "bodyMd": "The review queue is sorted by OCR confidence and worked strictly top-down. Cherry-picking the easy documents makes the correction-rate metric lie — the metric exists to measure the model honestly, and it only measures honestly if operators do not select their own sample.\n\nThe discipline is the job. An operator who works the queue out of order is not being productive; they are corrupting the instrument.",
+      "estMinutes": 15,
+      "sourceRef": "scanner-plan§app-a.1",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000020",
+      "kind": "knowledge_check",
+      "title": "E1 queue discipline check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-000000000022",
+    "code": "E2",
+    "titleKey": "module.E2",
+    "title": "Accept-all-green, then the rest",
+    "sourceRef": "scanner-plan§app-a.2",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000022",
+      "title": "What the bulk action covers — and what it does not",
+      "bodyMd": "The accept-all-green bulk action accepts documents where every field is confidently extracted and nothing is flagged. It does not cover documents with any low-confidence field, any flag, or any unresolved match — those are reviewed one by one.\n\nBulk acceptance is a throughput tool, not a judgment. The judgment happens on the documents the bulk action leaves behind.",
+      "estMinutes": 12,
+      "sourceRef": "scanner-plan§app-a.2",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000021",
+      "kind": "knowledge_check",
+      "title": "E2 bulk action check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-000000000023",
+    "code": "E3",
+    "titleKey": "module.E3",
+    "title": "Critical fields are read off the image, every time",
+    "sourceRef": "scanner-plan§app-a.3",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000023",
+      "title": "A confident wrong number is the failure this process exists to catch",
+      "bodyMd": "Critical fields — weights, dates, lot references, certificate numbers — are read off the document image with your eyes, every time, not glanced from the extraction panel. High OCR confidence is not correctness; a confident wrong number is precisely the failure this process exists to catch.\n\nThe moment you trust the green badge over the image, you have become the bug the queue was built to find.",
+      "estMinutes": 15,
+      "sourceRef": "scanner-plan§app-a.3",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000022",
+      "kind": "knowledge_check",
+      "title": "E3 critical fields check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-000000000024",
+    "code": "E4",
+    "titleKey": "module.E4",
+    "title": "Matching",
+    "sourceRef": "scanner-plan§app-a.4",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000024",
+      "title": "Confirm or override; flag rather than force",
+      "bodyMd": "Documents match to lots, shipments and counterparties. Confirm a match when the evidence supports it; override when it does not; and when neither is clean, flag rather than force. A wrongly linked document is worse than an unlinked one — the unlinked one is visible, the mislinked one poisons a lot record silently.\n\nForce-matching to clear the queue is the one optimization that costs more than it saves.",
+      "estMinutes": 15,
+      "sourceRef": "scanner-plan§app-a.4",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000023",
+      "kind": "knowledge_check",
+      "title": "E4 matching check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-000000000025",
+    "code": "E5",
+    "titleKey": "module.E5",
+    "title": "Rejection without penalty",
+    "sourceRef": "scanner-plan§app-a.5",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000025",
+      "title": "Rejection carries no Trust penalty, deliberately",
+      "bodyMd": "Rejecting a document carries no Trust penalty for the uploader. This is deliberate: if rejection punished the uploader, operators would hesitate to reject and uploaders would argue instead of fixing. Rejection is a request for a better document, nothing more.\n\nKnowing this changes how you reject: promptly, with a clear reason, and without negotiation.",
+      "estMinutes": 10,
+      "sourceRef": "scanner-plan§app-a.5",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000024",
+      "kind": "knowledge_check",
+      "title": "E5 rejection check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-000000000026",
+    "code": "E6",
+    "titleKey": "module.E6",
+    "title": "Issuer class",
+    "sourceRef": "scanner-plan§app-a.6",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000026",
+      "title": "Self-issued, counterparty, third-party, government",
+      "bodyMd": "A document’s weight depends on who issued it: self-issued documents carry the least evidential weight, counterparty-issued more, independent third-party more again, and government-issued the most. The weighting is not snobbery — it is incentive analysis.\n\nWhen a self-issued document contradicts a government one, the contradiction is an exception, not a tie.",
+      "estMinutes": 12,
+      "sourceRef": "scanner-plan§app-a.6",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000025",
+      "kind": "knowledge_check",
+      "title": "E6 issuer class check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-000000000027",
+    "code": "E7",
+    "titleKey": "module.E7",
+    "title": "Exceptions",
+    "sourceRef": "scanner-plan§app-a.7",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000027",
+      "title": "Bundled PDFs, unsupported language, partial failure, contradictions",
+      "bodyMd": "The four recurring exception shapes: bundled PDFs that must be split, unsupported languages that route to manual handling, partial page failures where only some pages extracted, and material contradictions between the document and lot data. Each has a defined handling path.\n\nCalibration closes the track: every operator reviews the same {{policy.calibrationSetSize}} documents monthly, and inter-operator agreement is measured against the policy target — a recurring statistical assessment, not a one-time exam.",
+      "estMinutes": 15,
+      "sourceRef": "scanner-plan§app-a.7",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000026",
+      "kind": "knowledge_check",
+      "title": "E7 exceptions check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     },
+     {
+      "id": "ed300000-0000-4000-8000-000000000027",
+      "kind": "calibration",
+      "title": "E monthly calibration set (recurring)",
+      "policyRef": "calibrationAgreementTarget",
+      "itemCount": 0,
+      "recurring": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ed000000-0000-4000-8000-000000000006",
+  "slug": "track-f-buyer-literacy",
+  "track": "F",
+  "titleKey": "track.F",
+  "title": "Buyer Literacy",
+  "credentialType": null,
+  "isGating": false,
+  "optional": true,
+  "contentVersion": 1,
+  "modules": [
+   {
+    "id": "ed100000-0000-4000-8000-000000000028",
+    "code": "F1",
+    "titleKey": "module.F1",
+    "title": "Reading a verification record",
+    "sourceRef": "buyer-education",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000028",
+      "title": "What the verification record tells you",
+      "bodyMd": "Every lot carries a verification record, and every bag's QR code opens it. This lesson teaches you to read it the way a buyer should: as a chain of evidence, not a brochure.\n\nRead it top to bottom:\n\n- **The five badges** — origin verified, process documented, quality attested, logistics sealed, story published. A badge is green only when its evidence is on file; amber means in review; red means flagged. Tap one to read the evidence behind it. The badge is a summary; the evidence is the thing itself. A green origin badge means the lot ties back to identified plots and harvest records, not that someone wrote a province name on a label.\n- **The cup score as measured** — the three-cup average, with who cupped it and the tolerance band it was checked against. \"Who cupped it\" matters: scores on this platform are recorded by credentialed cuppers whose calibration is tracked, and a verification cupping is checked against a reference score within a band that tightens as the stakes rise. You are looking at a measurement with a named author, not a tasting note.\n- **Exceptions** — whether the lot ever sat inside an exception, and how it was disposed. An exception is not automatically a reason to walk away; it is a record that something unusual happened and was adjudicated in the open. Read the disposition: a lot that was re-verified and partitioned tells you more than a lot with no history at all.\n- **The receipt** — the floor the farmer was paid at verification and the revenue share paid on top when the lot sold, line by line. This is the line other platforms cannot show you, because most of them do not pay it.\n\nYou do not have to trust the page. The Trust tab recomputes the proof in your browser — the hashes, the signatures, the timestamps — and shows you a forged record failing, so you can see what failure would look like before you ever meet one.\n\nUse the record at the two moments it earns its keep: before you commit, to confirm the lot is what the offer says it is; and when something tastes wrong, to see whether the record already knew.\n\nOne more habit separates fluent readers from browsers: compare records, not lots in the abstract. Two lots at the same score can carry very different evidence — one with a clean record, one released from a re-verified exception — and the record is where that difference lives. Price the evidence, not just the number.\n\nThere is also a quiet skill in reading what is absent. A lot with no exception history is not automatically better than one with a well-documented, well-disposed exception — the second lot proved its process under stress. What should slow you down is absence of evidence behind a badge, a score without a cupper, a receipt that will not open. On this platform those gaps are rare and they are bugs; anywhere else you buy, they are the normal texture of the trade. Once you are fluent here, you will read every supplier's paperwork with the same questions, which is rather the point of this track.",
+      "estMinutes": 8,
+      "sourceRef": "buyer-education",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     },
+     {
+      "id": "ed200000-0000-4000-8000-000000000029",
+      "title": "Why nobody rounds a cup score up",
+      "bodyMd": "Cup scores are published unrounded because the decimal is where the truth lives. This is a short lesson about why a tenth of a point is real money, and why you should be suspicious of any score that arrives pre-rounded.\n\nThe score sets the farmer's revenue-share tier. At {{policy.shareTier1Min}} and above the farmer's share is {{policy.shareTier1Pct}} %; from {{policy.shareTier2Min}} it is {{policy.shareTier2Pct}} %; from {{policy.shareTier3Min}} it is {{policy.shareTier3Pct}} %; and from {{policy.shareTier4Min}} it is {{policy.shareTier4Pct}} %. Below that, no share. The boundaries are exact, so a tenth of a point at a boundary is the difference between two tiers — two different payments to the farm that grew what you are brewing.\n\nNow consider what rounding does. Round an 85.9 up and the lot crosses into the top tier: the farmer is paid a share the coffee did not earn, and every other farmer's tier is cheapened by the inflation. Round an 86.0 down and the farmer loses money the coffee did earn. Neither is a kindness; both are small falsifications, and small falsifications compound across a buying season into a price signal nobody can trust — including you, when you compare two lots on this marketplace.\n\nPublishing the decimal lets you see exactly which tier you paid into. When you cup the lot yourself and land a tenth below the published score, you are looking at a difference inside normal cupping variance, not a scandal — the verification tolerance bands exist precisely because two honest cuppings of the same coffee can sit slightly apart. When you land far below it, that is what the dispute process and the retained sample are for.\n\nThe habit to take away: read scores to the decimal, compare decimals with decimals, and treat an integer-only score anywhere in the trade the way you would treat a receipt with no line items — as a summary someone chose to give you instead of the facts.\n\nFor your own buying, the tiers are also a pricing lens: the share percentages are what the platform pays back to the farm on top of the floor, so the tier you buy into is part of what your money does. Some buyers use the decimal the other way — hunting lots just below a boundary, where the cup is nearly identical and the price steps down. That is a legitimate read of the table; the table is published precisely so both sides can read it.\n\nThe same discipline runs in the other direction, into your own operation. When you write a tasting note or a buying memo, keep the measured score and your impression as separate lines — the platform's habit of numbers before adjectives is contagious, and it is a good infection. A note that says what was measured, by whom, and against what reference is a note you can act on a season later; a note that says \"lovely, floral, great acidity\" is a memory you will over-trust. The decimal is not pedantry. It is the difference between data and weather.\n\nThe same discipline runs through every number on the record: weights are weighed, dates are logged, and scores are published as measured. You can recompute each of them from the evidence behind the badges — the decimal is simply where that honesty is easiest to see.",
+      "estMinutes": 6,
+      "sourceRef": "buyer-education",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": []
+   },
+   {
+    "id": "ed100000-0000-4000-8000-000000000029",
+    "code": "F2",
+    "titleKey": "module.F2",
+    "title": "Samples and custody",
+    "sourceRef": "buyer-education",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000002a",
+      "title": "What a retained sample is — and why it still exists months later",
+      "bodyMd": "AUCTUM keeps a physical sample of your lot sealed in an evidence cabinet long after you bought the coffee. Buyers are often surprised by this; it is one of the most buyer-protective things the platform does.\n\nThe sample is pulled at receiving from the middle of a full bag — middle position, because the top of a container breathes and the bottom sweats — sealed on the floor with tamper-evident tape before it moves, labeled, signed by two people, and logged every time the cabinet opens. It is stored apart from active inventory, under controlled conditions, and it is retained for as long as the lot's status requires — indefinitely, if there is a live dispute.\n\nIts purpose is to give any future disagreement a fact to stand on. Coffee is an agricultural product; memory of how a lot tasted is not evidence, and two memories of the same lot can diverge honestly within a week. The retained sample is the reference of truth. If quality is ever questioned — by you or by us — that sample is what both sides cup against, presented blind, so the comparison answers the only question that matters: does the coffee in dispute taste like the coffee that arrived?\n\nThat is why the custody rules around it are so rigid, and why they matter to you even though you will never see the cabinet. A broken seal is reported, and a compromised sample is never cupped — a reading from a compromised sample would be quoted as evidence anyway, so the rules forbid producing it. Retention runs long precisely because disputes arrive late: months after delivery, when you finally roast through the lot and something is off, the sample is still there.\n\nFor you the practical content is simple: the sample exists, it is yours to invoke, and a platform that keeps it is a platform whose records you can test rather than trust.\n\nIf you ever need it, the path is short: raise the question from the lot page, and the custody record — every pull, seal and opening since receiving — comes with the answer. Retention also runs longer whenever a dispute is open, so the sample cannot be destroyed on schedule while a question about it is still being argued. The cabinet is patient so that your dispute does not have to be fast.\n\nThere is a buying-side benefit that is easy to miss: the sample disciplines your own memory. When you come back to a lot after a season and your notes say one thing while the record says another, the retained sample is how the disagreement gets settled — by coffee, not by confidence. Platforms and suppliers that keep no physical reference ask you to argue from recollection; recollection loses to paperwork every time. Here, the paperwork and the coffee agree, because the same custody chain produced both.\n\nSo when you read a verification record and see that the custody chain is intact, read it as an open invitation: this lot can still be questioned, months from now, against its own coffee. Very little you buy anywhere else comes with that invitation.",
+      "estMinutes": 8,
+      "sourceRef": "buyer-education",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     },
+     {
+      "id": "ed200000-0000-4000-8000-00000000002b",
+      "title": "Sample-kit protocol",
+      "bodyMd": "Evaluation samples you receive follow the same custody discipline as evidence samples: sealed, labeled with the lot reference, and tracked from origin to your door. The kit is small; the discipline around it is what makes your judgment of it worth anything.\n\nWhen the kit arrives, stop before you open anything. Check the seal: tamper-evident, unbroken, seated the way a fresh seal sits. Check the label against the lot's verification record — the lot reference on the bag must be the lot reference on the record, character for character. Then open, and cup promptly: a sample is a perishable measurement of a perishable product, and the verification record describes the coffee as received, so the longer the sample sits, the further your cup drifts from the record you are checking against.\n\nCup it properly. If you have a cupping protocol in-house, use it; if not, keep the variables you can control constant — same water, same grind, same vessels across the samples you are comparing — because a comparison run under shifting conditions compares your kitchen, not the coffees. Score to the decimal and write it down the same day. When your score lands near the published one, you have confirmed the record; when it lands far away, you have found something the platform wants to know about.\n\nIf the seal is broken or the label does not match, do not cup it — report it from the lot page. This is not bureaucracy. A sample that cannot be traced is not evidence, and a verdict reached on an untraceable sample contaminates every decision downstream of it. The platform would rather send another kit than let you judge a lot on the wrong coffee, and the report itself feeds the custody log that protects the next buyer.\n\nThe kit, in short, is the platform handing you the instrument instead of the conclusion. Use it like an instrument.\n\nIf you roast the sample yourself, keep the roast light and consistent across the samples you compare, give the roasted coffee its rest, and note the roast date next to the score — a fresh-roast cup and a rested cup of the same sample can read differently, and the note is what lets you interpret the difference later. Cup the kit blind against your own reference coffee if you can; the habit scales to every sample you will ever be sent.\n\nTreat the kit's paperwork as part of the sample. The label is not packaging; it is the claim that this coffee is that lot, and the verification record is where the claim is checked. Buyers who build this habit early find that it reorganises how they receive everything else in the trade — a green-coffee sample without a traceable reference is just anonymous coffee with good manners. Cup it, enjoy it, but never let it sign a contract.\n\nAnd when the cupping is done, keep the notes with the lot record on your side too. The platform's write-it-down habit works for buyers as well as operators: a dated score, a roast note and a seal photo are worth more at renewal time than any memory of a good cup.",
+      "estMinutes": 6,
+      "sourceRef": "buyer-education",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": []
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000002a",
+    "code": "F3",
+    "titleKey": "module.F3",
+    "title": "Documentation",
+    "sourceRef": "buyer-education",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000002c",
+      "title": "EUDR documentation and what AUCTUM supplies",
+      "bodyMd": "For EU-bound coffee, the EU Deforestation Regulation (EUDR) requires the geolocation of every plot the coffee came from and evidence that the land was not deforested after the regulation's cut-off date. AUCTUM supplies a documentation bundle with each lot: the plot polygons as GeoJSON, the harvest records that tie the lot to those plots, and the chain-of-custody log from farm gate to export.\n\nUnderstand the division of labor, because getting it wrong is expensive. What AUCTUM supplies is the evidence; the due-diligence statement is filed by the operator placing the coffee on the EU market — which is you, or your importer of record. The obligation is lawful and non-optional: the statement declares, on the strength of the evidence, that the coffee is deforestation-free and legally produced. Filing it without reading the bundle is not compliance; it is a guess with your company name on it.\n\nRead the bundle before you file. The polygons should cover the plots the harvest records name; the harvest records should cover the weight the lot documents claim; the custody log should show no unexplained gap between the farm gate and the port. Origin context helps you judge plausibility. Vietnam is classified low-risk under the regulation's benchmarking, which simplifies the inspection regime but does not remove the documentation duty — the geo-mapping of each plot is what AUCTUM's collector network exists to capture. Brazil starts from a structural advantage: almost every coffee farm is already georeferenced under the national rural environmental registry, and the bundle bridges that registration to the regulation's format. Colombia's smallholder structure means more, smaller polygons per lot — normal, not suspicious.\n\nAsk for anything missing before the coffee ships, not after. A gap found at origin is a document request; the same gap found at a European port is a blocked consignment and a compliance file with your name in it. The bundle is also reusable intelligence: complete, well-formed lot documentation shortens every future customs interaction for that supply chain, which is the lawful way to buy speed at the border — with paperwork that survives audit, not with ingenuity that does not.\n\nKeep the bundle with your import records, versioned with the lot. If an authority ever asks, the answer should be a folder, not a search. And when a supplier's documentation arrives complete and well-formed, say so — the market for compliant coffee is built by buyers who reward the paperwork as well as the cup. Compliance done properly is not a tax on trade; it is the license for it.\n\nA final practical note on timing. The regulation's duties attach when the coffee is placed on the market, but the evidence is born at the farm, and evidence requested late arrives late. Build the bundle review into your buying routine — polygons, harvest records, custody log, all present, all consistent — before the contract is signed, and the filing afterwards is clerical. Skip it, and the filing is a scramble with a deadline. Buyers who make documentation part of quality, rather than paperwork after quality, are the ones the regulation barely inconveniences. That is the posture this platform is built to support: compliant by default, fast because compliant.",
+      "estMinutes": 8,
+      "sourceRef": "buyer-education",
+      "contentVersion": 1,
+      "legalReviewRequired": true
+     }
+    ],
+    "assessments": []
+   }
+  ]
+ },
+ {
+  "id": "ed000000-0000-4000-8000-000000000007",
+  "slug": "track-g-fermentation-processing",
+  "track": "G",
+  "titleKey": "track.G",
+  "title": "Fermentation Processing",
+  "credentialType": null,
+  "isGating": false,
+  "optional": true,
+  "contentVersion": 1,
+  "modules": [
+   {
+    "id": "ed100000-0000-4000-8000-00000000002b",
+    "code": "G1",
+    "titleKey": "module.G1",
+    "title": "Reading a Field Manual process",
+    "sourceRef": "flavor-foundry-menu§field-manual",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000002d",
+      "title": "How a Field Manual recipe card is built",
+      "bodyMd": "Every process in the Fermentation Lab is one of the Field Manual recipe cards from the Flavor Foundry Menu, Edition II. Each card has the same parts, and learning to read them in order is the first skill of controlled fermentation.\n\n- **Ingredients and equipment** — what must be on hand before the first cherry is picked. If something on the list is missing, the process is not the one on the card.\n- **Steps** — numbered, in the order you work them. The Lab walks you through them one at a time and tags each step as harvest, fermentation or drying and milling, read from the step's own words.\n- **Targets** — a table of parameters and target ranges. This table is the reference every QC check is measured against. The Lab copies the target straight from the card into the check form, so you never retype it.\n- **Critical note** — the one failure the card most wants you to avoid. Read it before you start, not after something goes wrong.\n\nThe card is the plan. Your readings are the evidence that you followed it. Keep the two separate: never adjust a target to match what you measured; record what you measured and let the check pass or fail.\n\n_Example (for illustration only): the Classic Washed card's critical note tells you what to suspect when pH has not dropped as expected — and to check temperature before simply waiting longer._",
+      "estMinutes": 8,
+      "sourceRef": "flavor-foundry-menu§field-manual",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000028",
+      "kind": "knowledge_check",
+      "title": "G1 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000002c",
+    "code": "G2",
+    "titleKey": "module.G2",
+    "title": "Readings: pH, Brix, temperature, time",
+    "sourceRef": "flavor-foundry-menu§field-manual",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000002e",
+      "title": "Taking a reading the ledger can trust",
+      "bodyMd": "A reading is only useful if someone else could have taken the same one. The Fermentation Lab records four readings at each step — pH, Brix, temperature and elapsed time — plus a photo and a short note.\n\nGood practice for every reading:\n\n- **Read the instrument, then type.** Enter the number exactly as the instrument shows it. Do not round toward the target.\n- **Record the time with the reading.** Elapsed time from the start of the step tells a buyer more than the clock time alone.\n- **Photograph what you measured.** The step photo shows the tank, the cherry or the parchment as it was. You can use the camera button or the live camera.\n- **Write what you saw, smelled and felt.** The Field Manual uses touch and smell as endpoints too — for example, parchment that feels gritty rather than slimy in the Classic Washed card.\n- **One entry per reading.** If you check again later, log a new entry. Entries are never edited; a correction is a new reading.\n\nEach entry is written to the transparency log as its own leaf and, unless you untick the box, posted to the Feed as an update so your buyers can follow the lot as it ferments.",
+      "estMinutes": 8,
+      "sourceRef": "flavor-foundry-menu§field-manual",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-000000000029",
+      "kind": "knowledge_check",
+      "title": "G2 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000002d",
+    "code": "G3",
+    "titleKey": "module.G3",
+    "title": "Endpoints",
+    "sourceRef": "flavor-foundry-menu§field-manual",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-00000000002f",
+      "title": "Endpoints and what ends a lot early",
+      "bodyMd": "Fermentation is the stage where the most value is made and the most is lost. The Field Manual describes an endpoint for each process — a combination of readings, time and sensory signs — and tells you what happens when you miss it.\n\nHow to work toward an endpoint:\n\n- **Know the endpoint before you start.** It is in the steps and the target table of the card you chose.\n- **Check on the card's schedule.** The cards say how often to take a reading; follow that, and log every check.\n- **Act when the endpoint is hit.** Several cards are explicit that waiting past the endpoint is what spoils the lot. The Classic Washed card names over-fermenting past the window as the most common cause of vinegar or onion off-notes.\n- **When readings stall, investigate.** Do not simply wait longer. The cards point to temperature first.\n\nThe Fermentation Lab does not decide your endpoint for you. It shows the step text, the critical note and the targets side by side with your readings, so the decision is yours and the evidence for it is on the record.",
+      "estMinutes": 8,
+      "sourceRef": "flavor-foundry-menu§field-manual",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-00000000002a",
+      "kind": "knowledge_check",
+      "title": "G3 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000002e",
+    "code": "G4",
+    "titleKey": "module.G4",
+    "title": "QC SOP check forms",
+    "sourceRef": "fermentation-lab§qc",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000030",
+      "title": "Filling in a QC SOP check",
+      "bodyMd": "Every stage of a custom lot carries QC SOP checks. A check is a short signed form, and each field has a job:\n\n- **Check** — which parameter you are checking, chosen from the recipe card's target table, or another check you name.\n- **Target** — copied from the card. You cannot edit it.\n- **Measured** — what you actually read, as read.\n- **Pass or fail** — your judgment against the target. A fail is not a mistake on your part; it is an honest record.\n- **Signer** — the full name of the person who took the measurement and stands behind it.\n- **Photo** — required. A check without a photo cannot be submitted.\n\nA failed check is never deleted or overwritten. If you correct the cause and measure again, you sign a new check. The record keeps both, so anyone reading it can see what went wrong and how it was put right.",
+      "estMinutes": 6,
+      "sourceRef": "fermentation-lab§qc",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-00000000002b",
+      "kind": "knowledge_check",
+      "title": "G4 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   },
+   {
+    "id": "ed100000-0000-4000-8000-00000000002f",
+    "code": "G5",
+    "titleKey": "module.G5",
+    "title": "Ledger QC verification",
+    "sourceRef": "fermentation-lab§ledger",
+    "lessons": [
+     {
+      "id": "ed200000-0000-4000-8000-000000000031",
+      "title": "How QC checks verify on the ledger",
+      "bodyMd": "QC checks are not paperwork that sits in a folder. Each signed check is appended to the transparency log as its own leaf — the check, the target, the measured value, pass or fail, the signer and the photo — and the log is append-only: nobody, including the platform, can edit or remove a leaf once it is written.\n\nWhat the ledger does with your checks:\n\n- **It gates the pipeline.** A custom lot moves one stage at a time: ordered or committed, harvest, fermentation, drying and milling, shipped, received by the roaster, and finally linked to a roast version. The lot cannot leave fermentation for drying until at least one fermentation check is on file and every check for the lot passes.\n- **It shows the result to every party.** Roasters and shops who committed to the lot see the QC state on the pipeline strip — pass or fail — with the number of checks on file.\n- **It can be recomputed.** The Trust tab recomputes the log's proof in the browser, so a buyer does not have to take the record on trust.\n\nRead a lot's QC record the way a buyer will: count the checks, read any fail and the check that followed it, and confirm the signer and the photo are there for each one.",
+      "estMinutes": 8,
+      "sourceRef": "fermentation-lab§ledger",
+      "contentVersion": 1,
+      "legalReviewRequired": false
+     }
+    ],
+    "assessments": [
+     {
+      "id": "ed300000-0000-4000-8000-00000000002c",
+      "kind": "knowledge_check",
+      "title": "G5 comprehension check",
+      "policyRef": "knowledgeCheckPass",
+      "itemCount": 2,
+      "recurring": false
+     }
+    ]
+   }
+  ]
+ }
+];
        "bodyMd": "Bạn được trả hai lần. Khoản giá sàn — {{policy.floorPerLb}} đô la một pao — đến khi lô cà phê của bạn được xác minh lúc nhận hàng. Phần chia doanh thu đến sau, khi lô được bán. Khoản này không thay thế khoản kia, và việc khoản thứ hai chậm không bao giờ huỷ khoản thứ nhất.\n\nNếu có ai — ngườ

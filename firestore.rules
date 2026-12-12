@@ -1,0 +1,207 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == "wtpcollectivenexus@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasOnly(['uid', 'email', 'displayName', 'personaTier', 'currency', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidString(data.email, 3, 255)
+        && isValidString(data.displayName, 1, 160)
+        && data.personaTier in ['farmer', 'roaster', 'shop', 'consumer']
+        && data.currency in ['USD', 'VND', 'BRL', 'COP', 'EUR', 'CHF', 'CNY']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOutboxMutation(data, userId, mutationId) {
+      return data.keys().hasOnly(['id', 'uid', 'entityType', 'lotCode', 'summary', 'payloadJson', 'status', 'createdAt'])
+        && data.id == mutationId
+        && data.uid == userId
+        && data.entityType in ['harvest_log', 'farm_plot', 'custody_event', 'cupping_note', 'fermentation_run']
+        && isValidString(data.lotCode, 1, 64)
+        && isValidString(data.summary, 1, 500)
+        && isValidString(data.payloadJson, 2, 4096)
+        && data.status in ['synced', 'pending']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data, userId, logId) {
+      return data.keys().hasOnly(['id', 'uid', 'toolSlug', 'actionType', 'localHash', 'verifiedHash', 'status', 'summary', 'reconciledAt'])
+        && data.id == logId
+        && data.uid == userId
+        && isValidString(data.toolSlug, 1, 64)
+        && isValidString(data.actionType, 1, 64)
+        && isValidString(data.localHash, 8, 128)
+        && isValidString(data.verifiedHash, 8, 128)
+        && data.status in ['verified', 'pending']
+        && isValidString(data.summary, 1, 600)
+        && data.reconciledAt is timestamp;
+    }
+
+    function isValidNdviAlert(data, userId, alertId) {
+      return data.keys().hasOnly(['id', 'uid', 'plotCode', 'farmName', 'baselineNdvi', 'currentNdvi', 'ndviDelta', 'severity', 'diagnosis', 'acknowledged', 'createdAt'])
+        && data.id == alertId
+        && data.uid == userId
+        && isValidString(data.plotCode, 1, 64)
+        && isValidString(data.farmName, 1, 160)
+        && data.baselineNdvi is number && data.baselineNdvi >= -1.0 && data.baselineNdvi <= 1.0
+        && data.currentNdvi is number && data.currentNdvi >= -1.0 && data.currentNdvi <= 1.0
+        && data.ndviDelta is number && data.ndviDelta >= -2.0 && data.ndviDelta <= 2.0
+        && data.severity in ['CRITICAL', 'WARNING', 'WATCH']
+        && isValidString(data.diagnosis, 1, 2000)
+        && data.acknowledged is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustodyEntry(data, userId, entryId) {
+      return data.keys().hasOnly(['id', 'uid', 'lotCode', 'domain', 'eventType', 'severityTier', 'corridor', 'notes', 'leafHash', 'createdAt'])
+        && data.id == entryId
+        && data.uid == userId
+        && isValidString(data.lotCode, 1, 64)
+        && isValidString(data.domain, 2, 64)
+        && isValidString(data.eventType, 2, 64)
+        && data.severityTier is int && data.severityTier >= 0 && data.severityTier <= 3
+        && isValidString(data.corridor, 2, 64)
+        && isValidString(data.notes, 1, 2000)
+        && isValidString(data.leafHash, 16, 128)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSharedLot(data, lotId) {
+      return data.keys().hasOnly(['lotCode', 'ownerUid', 'originRegion', 'farmName', 'cultivar', 'pricePerLbUsd', 'eudrCleared', 'leafHash', 'createdAt'])
+        && data.lotCode == lotId
+        && isValidString(data.ownerUid, 1, 128)
+        && isValidString(data.originRegion, 2, 160)
+        && isValidString(data.farmName, 2, 160)
+        && isValidString(data.cultivar, 2, 120)
+        && data.pricePerLbUsd is number && data.pricePerLbUsd >= 3.0 && data.pricePerLbUsd <= 500.0
+        && data.eudrCleared is bool
+        && isValidString(data.leafHash, 16, 128)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'personaTier', 'currency', 'updatedAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      match /outbox/{mutationId} {
+        allow get: if isValidId(userId) && isValidId(mutationId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && request.query.limit <= 100;
+        allow create: if isValidId(userId)
+          && isValidId(mutationId)
+          && isOwner(userId)
+          && isValidOutboxMutation(request.resource.data, userId, mutationId)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(mutationId)
+          && isOwner(userId)
+          && isValidOutboxMutation(request.resource.data, userId, mutationId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.id == resource.data.id
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isValidId(userId) && isValidId(mutationId) && isOwner(userId);
+      }
+
+      match /auditLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isOwner(userId) && request.query.limit <= 100;
+        allow create: if isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && isValidAuditLog(request.resource.data, userId, logId)
+          && request.resource.data.reconciledAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /ndviAlerts/{alertId} {
+        allow get: if isValidId(userId) && isValidId(alertId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isOwner(userId) && request.query.limit <= 100;
+        allow create: if isValidId(userId)
+          && isValidId(alertId)
+          && isOwner(userId)
+          && isValidNdviAlert(request.resource.data, userId, alertId)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(alertId)
+          && isOwner(userId)
+          && isValidNdviAlert(request.resource.data, userId, alertId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acknowledged'])
+          && request.resource.data.id == resource.data.id
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if false;
+      }
+
+      match /custody/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isOwner(userId) && request.query.limit <= 100;
+        allow create: if isValidId(userId)
+          && isValidId(entryId)
+          && isOwner(userId)
+          && isValidCustodyEntry(request.resource.data, userId, entryId)
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /sharedLots/{lotId} {
+      allow get: if isValidId(lotId);
+      allow list: if request.query.limit <= 50;
+      allow create: if isValidId(lotId)
+        && isAuthenticated()
+        && isValidSharedLot(request.resource.data, lotId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if isValidId(lotId)
+        && isAuthenticated()
+        && resource.data.ownerUid == request.auth.uid
+        && isValidSharedLot(request.resource.data, lotId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['originRegion', 'farmName', 'cultivar', 'pricePerLbUsd', 'eudrCleared', 'leafHash'])
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.lotCode == resource.data.lotCode
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

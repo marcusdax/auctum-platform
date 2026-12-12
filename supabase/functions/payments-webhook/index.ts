@@ -3,7 +3,7 @@
 // charge.refunded, charge.dispute.created, charge.dispute.closed, account.updated, payout.paid, payout.failed.
 // Deployed with verify_jwt = false; the Stripe signature (STRIPE_CONNECT_WEBHOOK_SECRET) is verified instead.
 // Idempotency follows stripe-webhook's billing_events pattern verbatim, on payment_events.
-// Sellers' own (non-Auctum) payments on their accounts arrive here too and are acknowledged and ignored:
+// Sellers' own (non-AUCTUM) payments on their accounts arrive here too and are acknowledged and ignored:
 // only PaymentIntents carrying our metadata are handled.
 import Stripe from "npm:stripe@17.7.0";
 import { accountStatus, admin, json, paymentsStripe } from "../_shared/payments.ts";
@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
       case "payment_intent.processing":
       case "payment_intent.payment_failed": {
         const pi = event.data.object as Stripe.PaymentIntent;
-        if (!pi.metadata?.supabase_payment_kind) break; // not an Auctum payment
+        if (!pi.metadata?.supabase_payment_kind) break; // not an AUCTUM payment
         if (event.type === "payment_intent.succeeded") await rpc("settle_payment", { p_payment_id: pi.id });
         else if (event.type === "payment_intent.processing")
           await db.from("payments").update({ status: "processing" }).eq("id", pi.id).eq("status", "requires_payment");
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
         const id = piId(ch.payment_intent as string | Stripe.PaymentIntent | null);
         if (!id) break;
         const r = (await rpc("refund_payment", { p_payment_id: id, p_amount_refunded_cents: ch.amount_refunded })) as { reversalCents: number };
-        // hand Auctum's take back with the refund, so the fee ledger and the money agree
+        // hand AUCTUM's take back with the refund, so the fee ledger and the money agree
         const fee = typeof ch.application_fee === "string" ? ch.application_fee : ch.application_fee?.id;
         if (r?.reversalCents > 0 && fee) {
           const stripe = paymentsStripe();

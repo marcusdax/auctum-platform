@@ -20,7 +20,7 @@ function Disclosure({ quote }: { quote: PaymentQuote }) {
   return (
     <p className="mt-3 text-xs leading-relaxed text-slate">
       You pay {fmtCents(quote.amountCents)} — nothing more. Card processing (about {quote.processingPct}% + {fmtCents(quote.processingFlatCents)}, charged by Stripe) and
-      Auctum's marketplace fee ({quote.takePct}%) are deducted from {quote.sellerName}'s payout. Buyers never pay Auctum fees. {quote.sellerName} is the merchant of
+      AUCTUM's marketplace fee ({quote.takePct}%) are deducted from {quote.sellerName}'s payout. Buyers never pay AUCTUM fees on marketplace purchases. {quote.sellerName} is the merchant of
       record; refunds are handled by them.
     </p>
   );
@@ -94,8 +94,9 @@ export default function PaymentSheet({ kind, refId, quote, accent, onClose, onPa
   const stripePromise = useMemo(() => (session ? stripeFor(session.publishableKey, session.stripeAccount) : null), [session]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Pay online" className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6" onClick={onClose}>
-      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto border border-[var(--hairline)] bg-[var(--parchment)] p-5" onClick={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" aria-label="Pay online" className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-6" onClick={onClose}>
+      <div className="bg-fabric-parchment fixed inset-0 opacity-85 backdrop-blur-[2px]" aria-hidden="true" />
+      <div className="bg-fabric-parchment relative z-10 max-h-[92dvh] w-full max-w-md overflow-y-auto border border-[var(--ink)]/25 p-5 shadow-[0_14px_40px_rgb(23_35_29/0.16)]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-baseline justify-between gap-3">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: accent }}>PAY ONLINE — {quote.sellerName.toUpperCase()}</p>
           <button type="button" onClick={onClose} className="font-mono text-[10px] uppercase underline text-slate">CLOSE</button>

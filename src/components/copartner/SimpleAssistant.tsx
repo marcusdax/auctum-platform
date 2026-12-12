@@ -1,5 +1,5 @@
 /**
- * "Ask Auctum" — the simple, voice-first assistant (free, open-source models, no sign-in).
+ * "Ask AUCTUM" — the simple, voice-first assistant (free, open-source models, no sign-in).
  * Built for members who read little: one big microphone, picture buttons, large text, answers
  * read aloud, and one big button to open the right page. Works offline on phones that can run
  * a small on-device model.
@@ -19,35 +19,35 @@ const TILES: Record<string, Record<"vi" | "en", Tile[]>> = {
       { icon: "🍒", label: "Thu hoạch", q: "Làm sao biết quả cà phê đã chín để hái?" },
       { icon: "☀️", label: "Phơi khô", q: "Phơi cà phê thế nào cho khô đều và không bị mốc?" },
       { icon: "🫙", label: "Lên men", q: "Lên men cà phê đơn giản tại nhà thế nào để ngon hơn?" },
-      { icon: "💰", label: "Bán giá tốt", q: "Làm sao để bán cà phê được giá tốt hơn trên Auctum?" },
+      { icon: "💰", label: "Bán giá tốt", q: "Làm sao để bán cà phê được giá tốt hơn trên AUCTUM?" },
       { icon: "📒", label: "Ghi sổ", q: "Làm sao ghi lại vụ thu hoạch của tôi trong ứng dụng?" },
     ],
     en: [
       { icon: "🌱", label: "Care for trees", q: "How should I care for my coffee trees this season?" },
       { icon: "🍒", label: "Harvest", q: "How do I know the coffee cherries are ripe to pick?" },
-      { icon: "☀️", label: "Drying", q: "How do I dry coffee evenly without mould?" },
+      { icon: "☀️", label: "Drying", q: "How do I dry coffee evenly without mold?" },
       { icon: "🫙", label: "Fermenting", q: "How can I ferment coffee simply at home for better taste?" },
-      { icon: "💰", label: "Better price", q: "How can I get a better price for my coffee on Auctum?" },
+      { icon: "💰", label: "Better price", q: "How can I get a better price for my coffee on AUCTUM?" },
       { icon: "📒", label: "Record harvest", q: "How do I record my harvest in the app?" },
     ],
   },
   roaster: {
-    vi: [{ icon: "🔥", label: "Rang", q: "Mẹo rang cà phê Robusta cho vị ngọt hơn?" }, { icon: "🧾", label: "Mua nhân", q: "Làm sao mua cà phê nhân đã xác minh trên Auctum?" }, { icon: "☕", label: "Thử nếm", q: "Thử nếm (cupping) cơ bản gồm những bước nào?" }, { icon: "📈", label: "Bán hàng", q: "Làm sao tìm thêm khách sỉ cho cà phê rang?" }],
-    en: [{ icon: "🔥", label: "Roasting", q: "Tips to roast Robusta for more sweetness?" }, { icon: "🧾", label: "Buy green", q: "How do I buy verified green coffee on Auctum?" }, { icon: "☕", label: "Cupping", q: "What are the basic steps of cupping?" }, { icon: "📈", label: "Sell more", q: "How do I find more wholesale customers?" }],
+    vi: [{ icon: "🔥", label: "Rang", q: "Mẹo rang cà phê Robusta cho vị ngọt hơn?" }, { icon: "🧾", label: "Mua nhân", q: "Làm sao mua cà phê nhân đã xác minh trên AUCTUM?" }, { icon: "☕", label: "Thử nếm", q: "Thử nếm (cupping) cơ bản gồm những bước nào?" }, { icon: "📈", label: "Bán hàng", q: "Làm sao tìm thêm khách sỉ cho cà phê rang?" }],
+    en: [{ icon: "🔥", label: "Roasting", q: "Tips to roast Robusta for more sweetness?" }, { icon: "🧾", label: "Buy green", q: "How do I buy verified green coffee on AUCTUM?" }, { icon: "☕", label: "Cupping", q: "What are the basic steps of cupping?" }, { icon: "📈", label: "Sell more", q: "How do I find more wholesale customers?" }],
   },
   shop: {
     vi: [{ icon: "☕", label: "Pha chế", q: "Công thức cà phê sữa đá ngon và ổn định?" }, { icon: "💵", label: "Giá menu", q: "Đặt giá món trong menu thế nào để có lãi?" }, { icon: "🙋", label: "Khách quen", q: "Làm sao giữ chân khách quen?" }, { icon: "📦", label: "Nhập hàng", q: "Nên nhập bao nhiêu cà phê mỗi tuần?" }],
     en: [{ icon: "☕", label: "Recipes", q: "A reliable iced coffee recipe?" }, { icon: "💵", label: "Menu prices", q: "How should I price my menu to make a profit?" }, { icon: "🙋", label: "Regulars", q: "How do I keep regular customers coming back?" }, { icon: "📦", label: "Ordering", q: "How much coffee should I order each week?" }],
   },
   consumer: {
-    vi: [{ icon: "🔍", label: "Nguồn gốc", q: "Làm sao biết cà phê của tôi đến từ đâu?" }, { icon: "🏅", label: "Huy hiệu", q: "Các huy hiệu tin cậy trên Auctum nghĩa là gì?" }, { icon: "☕", label: "Pha ngon", q: "Pha cà phê phin ngon tại nhà thế nào?" }, { icon: "🤝", label: "Giá công bằng", q: "Bao nhiêu tiền đến được tay người nông dân?" }],
-    en: [{ icon: "🔍", label: "Origin", q: "How can I see where my coffee came from?" }, { icon: "🏅", label: "Badges", q: "What do Auctum's trust badges mean?" }, { icon: "☕", label: "Brew better", q: "How do I brew great coffee at home?" }, { icon: "🤝", label: "Fair price", q: "How much of my coffee's price reaches the farmer?" }],
+    vi: [{ icon: "🔍", label: "Nguồn gốc", q: "Làm sao biết cà phê của tôi đến từ đâu?" }, { icon: "🏅", label: "Huy hiệu", q: "Các huy hiệu tin cậy trên AUCTUM nghĩa là gì?" }, { icon: "☕", label: "Pha ngon", q: "Pha cà phê phin ngon tại nhà thế nào?" }, { icon: "🤝", label: "Giá công bằng", q: "Bao nhiêu tiền đến được tay người nông dân?" }],
+    en: [{ icon: "🔍", label: "Origin", q: "How can I see where my coffee came from?" }, { icon: "🏅", label: "Badges", q: "What do AUCTUM's trust badges mean?" }, { icon: "☕", label: "Brew better", q: "How do I brew great coffee at home?" }, { icon: "🤝", label: "Fair price", q: "How much of my coffee's price reaches the farmer?" }],
   },
 };
 
 const UI = {
-  vi: { title: "Hỏi Auctum", sub: "Miễn phí · nói hoặc chạm vào hình", tap: "Chạm để nói", listening: "Đang nghe… chạm để gửi", hearing: "Đang nghe bạn nói…", thinking: "Đang nghĩ…", type: "Hoặc gõ câu hỏi…", listen: "Nghe lại", stop: "Dừng", open: "Mở", offline: "Dùng không cần mạng", offlineOn: "Đang dùng không cần mạng", expert: "Chuyên gia (đăng nhập)", noMic: "Điện thoại không cho dùng micro — hãy gõ câu hỏi.", again: "Hỏi câu khác" },
-  en: { title: "Ask Auctum", sub: "Free · speak or tap a picture", tap: "Tap to talk", listening: "Listening… tap to send", hearing: "Hearing you…", thinking: "Thinking…", type: "Or type a question…", listen: "Listen again", stop: "Stop", open: "Open", offline: "Use without internet", offlineOn: "Working offline", expert: "Expert (sign in)", noMic: "This phone won't share the microphone — type your question instead.", again: "Ask something else" },
+  vi: { title: "Hỏi AUCTUM", sub: "Miễn phí · nói hoặc chạm vào hình", tap: "Chạm để nói", listening: "Đang nghe… chạm để gửi", hearing: "Đang nghe bạn nói…", thinking: "Đang nghĩ…", type: "Hoặc gõ câu hỏi…", listen: "Nghe lại", stop: "Dừng", open: "Mở", offline: "Dùng không cần mạng", offlineOn: "Đang dùng không cần mạng", expert: "Chuyên gia (đăng nhập)", noMic: "Điện thoại không cho dùng micro — hãy gõ câu hỏi.", again: "Hỏi câu khác" },
+  en: { title: "Ask AUCTUM", sub: "Free · speak or tap a picture", tap: "Tap to talk", listening: "Listening… tap to send", hearing: "Hearing you…", thinking: "Thinking…", type: "Or type a question…", listen: "Listen again", stop: "Stop", open: "Open", offline: "Use without internet", offlineOn: "Working offline", expert: "Expert (sign in)", noMic: "This phone won't share the microphone — type your question instead.", again: "Ask something else" },
 } as const;
 
 export default function SimpleAssistant({ persona, accent, onOpen, onExpert }: { persona: string; accent: string; onOpen: (path: string) => void; onExpert: () => void }) {
@@ -93,7 +93,7 @@ export default function SimpleAssistant({ persona, accent, onOpen, onExpert }: {
     window.addEventListener("offline", off);
     if (!navigator.onLine) off();
     return () => window.removeEventListener("offline", off);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);  
 
   const ask = async (q: string) => {
     const text = q.trim();

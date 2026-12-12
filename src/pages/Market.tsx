@@ -5,7 +5,8 @@
  * "Every listing needs a verified badge — the moat."
  */
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { PUBLIC_MARKET_TABS, signupHref } from "@/lib/gate";
 import AppSurface, { Drawer, Modal } from "@/components/primitives/chrome";
 import {
   BRAVE_FEW,
@@ -26,10 +27,19 @@ import { BuyerOrders, NetworkCatalog } from "@/components/business/BusinessSuite
 import { MemberMap } from "@/pages/MapPage";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { hasStoredSession } from "@/lib/openBox";
+import { TIERS } from "@/lib/foundry";
 import { LocationLink } from "@/components/map/Location";
 import PayButton from "@/components/payments/PayButton";
+import { CommunityCompositions } from "@/components/foundry/CommunityCompositions";
+import { CustomLotPipeline, GroupSellBoard } from "@/components/foundry/CustomLots";
+import CommissionsTab from "@/components/patron/Commissions";
+import LotRequestBoard from "@/components/foundry/LotRequests";
+import RelationshipsBoard from "@/components/foundry/Relationships";
+import OpportunityBoard from "@/components/foundry/Opportunities";
+import PayeeSetup from "@/components/foundry/PayeeSetup";
 
-type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "brave" | "rfq" | "orders" | "map";
+type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "community" | "groupsell" | "requests" | "commissions" | "opportunities" | "partners" | "payouts" | "brave" | "rfq" | "orders" | "map";
 
 const TABS: [TabKey, string][] = [
   ["lots", "LOTS"],
@@ -37,6 +47,13 @@ const TABS: [TabKey, string][] = [
   ["group", "GROUP BUYS"],
   ["cherry", "CHERRY BULK"],
   ["foundry", "FLAVOR FOUNDRY"],
+  ["community", "COMMUNITY COMPOSITIONS"],
+  ["groupsell", "CUSTOM LOT SALES"],
+  ["commissions", "COMMISSIONS"],
+  ["requests", "LOT REQUESTS"],
+  ["opportunities", "OPPORTUNITIES"],
+  ["partners", "RELATIONSHIPS"],
+  ["payouts", "GET PAID"],
   ["brave", "BRAVE FEW"],
   ["rfq", "BUYER REQUESTS"],
   ["orders", "MY ORDERS"],
@@ -91,7 +108,7 @@ function Countdown({ deadline }: { deadline: string | null }) {
   const d = Math.floor(diff / 86400_000);
   const h = Math.floor((diff % 86400_000) / 3600_000);
   const m = Math.floor((diff % 3600_000) / 60_000);
-  const s = Math.floor((diff % 60_000) / 1000);
+  const s = Math.floor((diff % 3600_000) / 1000);
   const pad = (n: number) => String(n).padStart(2, "0");
   return (
     <span className="font-mono text-2xl font-semibold tabular-nums text-ink md:text-3xl">
@@ -189,6 +206,9 @@ function LotDrawerBody({ lot, accent, onOffer }: { lot: MarketLot; accent: strin
         </button>
         <GhostButton>ADD TO GROUP BUY</GhostButton>
         <GhostButton>FOLLOW SELLER</GhostButton>
+        {/* social cupping — the deep link convenes a public table pre-tagged with this lot
+            (certified-cupper gate applies at the destination); never a paid placement */}
+        <GhostButton to={`/app/feed?tab=spaces&cup=${lot.id}`}>CUP THIS LOT</GhostButton>
       </div>
 
       <p className="caption mt-6">ORDER PIPELINE · PLACED → PAID → SEALED → SHIPPED → DELIVERED</p>
@@ -828,8 +848,8 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
   };
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--parchment)]">
-      <header className="sticky top-0 z-10 border-b border-[var(--hairline)] bg-[var(--parchment)]">
+    <div className="bg-fabric-parchment fixed inset-0 z-[70] overflow-y-auto">
+      <header className="bg-fabric-parchment sticky top-0 z-10 border-b border-[var(--hairline)]">
         <div className="flex h-12 items-center justify-between px-4 md:px-8">
           <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: accent }}>
             FLAVOR FOUNDRY — CUSTOM LOT
@@ -952,7 +972,7 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
                       onChange={(e) =>
                         setSt((s) => ({
                           ...s,
-                          mix: { ...s.mix, [l.id]: Math.max(0, Math.min(100, parseInt(e.target.value || "0", 10))) },
+                          mix: { ...s, [l.id]: Math.max(0, Math.min(100, parseInt(e.target.value || "0", 10))) },
                         }))
                       }
                       className="w-20 border border-[var(--hairline)] bg-transparent px-2 py-1 text-right font-mono text-sm text-ink focus:outline-none"
@@ -1040,10 +1060,12 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
             <table className="mt-8 w-full border-y border-[var(--hairline)]">
               <tbody>
                 {[
-                  ["DESIGN FEE", "$250 — CREDITED ON EXECUTION"],
-                  ["MOQ — ACCENT", "300 LB"],
-                  ["MOQ — SIGNATURE", "600 LB"],
-                  ["MOQ — FLAGSHIP", "900 LB"],
+                  ["DESIGN & PROTOCOL FEE", "$900 PER LOT — 50% CREDITABLE TO A LATER LOT"],
+                  ["LEDGER & ESCROW FEE", "1.5% OF THE FARMER OSP, ON TOP"],
+                  ["FARMER OSP", "SET BY THE ROASTER, PAID TO THE FARM IN FULL · FLOOR $6.62/KG"],
+                  ["MOQ — HOUSE", `${TIERS.HOUSE.moqKg} KG`],
+                  ["MOQ — SEMI", `${TIERS.SEMI.moqKg} KG`],
+                  ["MOQ — DE NOVO", `${TIERS["DE NOVO"].moqKg} KG`],
                   ["TAKE RATE", "SELLER-PAID, ON SETTLED CARD TRADE · NEVER ADVERTISING"],
                 ].map(([k, v]) => (
                   <tr key={k} className="border-b border-dotted border-[var(--hairline)] last:border-b-0">
@@ -1166,21 +1188,25 @@ function FoundryEntry({ accent, onOpen }: { accent: string; onOpen: () => void }
   return (
     <div className="grid gap-6 md:grid-cols-2 md:items-center">
       <div>
-        <p className="kicker">CUSTOM LOTS</p>
+        <p className="kicker">FLAVOR FOUNDRY · PRIVATE COMMISSIONS</p>
         <h3 className="statement mt-4 text-[32px] text-ink">Commission a fermentation.</h3>
-        <p className="mt-4 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
-          MOQ 300 / 600 / 900 LB · DESIGN FEE CREDITED ON EXECUTION
+        <p className="mt-4 max-w-md text-slate">
+          Design the cup, name the farm and the process, and have the lot fermented to your protocol, judged by an independent cupper and written to the ledger from first reading to last. Farmers pay nothing.
         </p>
-        <div className="mt-6">
+        <p className="mt-4 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+          {`MINIMUMS · HOUSE ${TIERS.HOUSE.moqKg} · SEMI ${TIERS.SEMI.moqKg} · DE NOVO ${TIERS["DE NOVO"].moqKg} KG`} · $900 DESIGN &amp; PROTOCOL FEE · 1.5% LEDGER &amp; ESCROW FEE
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
           <GhostButton accent={accent} onClick={onOpen}>
-            ENTER THE FOUNDRY
+            BEGIN A COMMISSION
           </GhostButton>
+          <Link to="/foundry" className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate underline">READ THE OVERVIEW</Link>
         </div>
       </div>
       <figure className="border border-[var(--ink)] bg-[var(--parchment)] p-3">
         <img src="/plate-drying-beds.png" alt="Raised drying beds of washed parchment coffee" className="aspect-[3/2] w-full object-cover" />
         <figcaption className="caption mt-2 border-t border-[var(--hairline)] pt-2">
-          PLATE — RAISED BEDS, SHADE CLOTH · THE FOUNDRY STARTS HERE
+          PLATE — RAISED BEDS, SHADE CLOTH · EVERY COMMISSION STARTS AT THE FARM
         </figcaption>
       </figure>
     </div>
@@ -1201,14 +1227,18 @@ export default function Market() {
       ? "brave"
       : typeof window !== "undefined" && TABS.some(([k]) => k === new URLSearchParams(window.location.search).get("tab"))
         ? (new URLSearchParams(window.location.search).get("tab") as TabKey)
-        : tier === "farmer"
-        ? "cherry"
+        : tier === "farmer" && typeof window !== "undefined" && hasStoredSession(window.localStorage)
+        ? "cherry" // a signed-in farmer's default; a first-time visitor starts on LOTS
+        : tier === "patron" && typeof window !== "undefined" && hasStoredSession(window.localStorage)
+        ? "commissions" // a Patron's workspace
         : "lots",
   );
   const [prevTier, setPrevTier] = useState(tier);
   if (prevTier !== tier) {
     setPrevTier(tier);
-    if (tier === "farmer") setTab("cherry");
+    // a deep link (?tab=…) is never overridden by the persona resolving after sign-in
+    if (tier === "farmer" && hasStoredSession(window.localStorage) && !new URLSearchParams(window.location.search).get("tab")) setTab("cherry");
+    if (tier === "patron" && hasStoredSession(window.localStorage) && !new URLSearchParams(window.location.search).get("tab")) setTab("commissions");
   }
   const [openLot, setOpenLot] = useState<MarketLot | null>(null);
   const [orderLot, setOrderLot] = useState<MarketLot | null>(null);
@@ -1218,6 +1248,14 @@ export default function Market() {
   const [extraCommits, setExtraCommits] = useState<Record<string, number>>({});
 
   const allBadged = market.lots.every((l) => !isGated(l));
+  const { user, loading: authLoading } = useAuth();
+  const anon = !authLoading && !user;
+  const navigate = useNavigate();
+  // COMMISSIONS is the Patron workspace and the roaster's inbox for it; no one else needs the tab
+  const commissionsTab = tier === "patron" || tier === "roaster";
+  const visibleTabs = anon ? TABS.filter(([k]) => (PUBLIC_MARKET_TABS as readonly string[]).includes(k)) : TABS.filter(([k]) => k !== "commissions" || commissionsTab);
+  if (anon && !visibleTabs.some(([k]) => k === tab)) setTab("lots");
+  const onCommit = anon ? () => navigate(signupHref("/market")) : setCommitGb;
 
   return (
     <AppSurface folio="08" section="THE EXCHANGE" pillar="market" tier={tier} onTier={setTier}>
@@ -1248,7 +1286,7 @@ export default function Market() {
 
         {/* mode tabs — sticky */}
         <nav role="tablist" aria-label="Market sections" className="sticky top-0 z-30 mt-8 flex overflow-x-auto border-b border-[var(--hairline)] bg-[var(--parchment)]">
-          {TABS.map(([key, label]) => (
+          {visibleTabs.map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -1269,6 +1307,32 @@ export default function Market() {
 
       {/* tab panels */}
       <main className="mt-8">
+        {anon && !market.loading && market.lots.length === 0 && market.groupBuys.length === 0 && (
+          <div data-testid="market-empty" className="mb-8 flex items-center gap-5 border border-dashed border-[var(--hairline)] p-6 text-ink">
+            <svg
+              viewBox="0 0 96 64"
+              className="h-16 w-24 shrink-0 text-slate"
+              role="img"
+              aria-label="Line illustration of a verified lot receipt with a wax seal"
+            >
+              {/* receipt card */}
+              <rect x="8" y="8" width="56" height="48" fill="none" stroke="currentColor" strokeWidth="2" />
+              {/* receipt header rule */}
+              <line x1="16" y1="18" x2="56" y2="18" stroke="currentColor" strokeWidth="2" />
+              {/* ledger lines */}
+              <line x1="16" y1="27" x2="48" y2="27" stroke="currentColor" strokeWidth="2" />
+              <line x1="16" y1="35" x2="48" y2="35" stroke="currentColor" strokeWidth="2" />
+              <line x1="16" y1="43" x2="36" y2="43" stroke="currentColor" strokeWidth="2" />
+              {/* wax seal with check */}
+              <circle cx="74" cy="40" r="12" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M69 40 L73 44 L80 35" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+            <p>
+              No public listings yet. Farmers, roasters and shops list verified lots here —{" "}
+              <Link to={signupHref("/market")} className="underline">sign up free</Link> to list yours or get notified.
+            </p>
+          </div>
+        )}
         {tab === "lots" && <LotsTab lots={market.lots} accent={accent} onOpenLot={setOpenLot} />}
         {tab === "group" && (
           <GroupBuysTab
@@ -1276,10 +1340,10 @@ export default function Market() {
             lots={market.lots}
             accent={accent}
             extra={extraCommits}
-            onCommit={setCommitGb}
+            onCommit={onCommit}
           />
         )}
-        {tab === "group" && (
+        {tab === "group" && !anon && (
           <section className="mt-12" aria-label="Order cycles">
             <OrderCycles accent={accent} />
           </section>
@@ -1287,10 +1351,22 @@ export default function Market() {
         {tab === "map" && <MemberMap />}
         {tab === "cherry" && <CherryBulkTab rows={market.cherry} lots={market.lots} tier={tier} />}
         {tab === "foundry" && <FoundryEntry accent={accent} onOpen={() => setFoundryOpen(true)} />}
+        {tab === "community" && <CommunityCompositions accent={accent} />}
         {tab === "brave" && <BraveFewTab lots={market.lots} onOpenLot={setOpenLot} />}
         {tab === "rfq" && <SupplierRfqs accent={accent} />}
         {tab === "products" && <NetworkCatalog accent={accent} />}
+        {tab === "groupsell" && <GroupSellBoard accent={accent} />}
+        {tab === "requests" && <LotRequestBoard accent={accent} />}
+        {tab === "commissions" && <CommissionsTab accent={accent} tier={tier} />}
+        {tab === "opportunities" && <OpportunityBoard accent={accent} />}
+        {tab === "partners" && <RelationshipsBoard accent={accent} />}
+        {tab === "payouts" && <PayeeSetup accent={accent} />}
         {tab === "orders" && <BuyerOrders accent={accent} />}
+        {tab === "orders" && (
+          <section className="mt-12" aria-label="Custom lot pipeline">
+            <CustomLotPipeline accent={accent} scope="mine" />
+          </section>
+        )}
       </main>
 
       {/* S7 — take-rate footer */}

@@ -1,7 +1,7 @@
 // POST { kind, ref, idempotencyKey } -> { paymentId, clientSecret, amountCents, applicationFeeCents, currency,
 //   sellerName, stripeAccount, publishableKey } — a card payment from buyer to seller.
 // Amounts and fees come verbatim from SQL payment_quote (run as the buyer); this function never computes money.
-// The PaymentIntent is a DIRECT charge on the seller's connected account with Auctum's application fee.
+// The PaymentIntent is a DIRECT charge on the seller's connected account with AUCTUM's application fee.
 // Retry-safe: the same (buyer, idempotencyKey) returns the same payment; an open payment for the same
 // invoice/order/cycle is reused, so a buyer can never hold two live charges for one bill.
 // Pattern: stripe-samples/accept-a-payment (MIT) — PaymentIntent + Payment Element.
@@ -9,7 +9,7 @@ import type Stripe from "npm:stripe@17.7.0";
 import { PAYMENT_KINDS, QUOTE_STATUS, admin, asCaller, corsHeaders, isUuid, json, paymentsStripe, userFromRequest, type Quote } from "../_shared/payments.ts";
 import { loadSettings, setting } from "../_shared/settings.ts";
 
-const refColumn = { order: "order_id", invoice: "invoice_id", cycle: "cycle_id" } as const;
+const refColumn = { order: "order_id", invoice: "invoice_id", cycle: "cycle_id", shipment: "shipment_id" } as const;
 
 Deno.serve(async (req) => {
   await loadSettings();
@@ -70,9 +70,9 @@ Deno.serve(async (req) => {
       {
         amount: quote.amountCents,
         currency: "usd",
-        application_fee_amount: quote.applicationFeeCents,
+        ...(quote.applicationFeeCents > 0 ? { application_fee_amount: quote.applicationFeeCents } : {}), // circle shipping is pass-through (fee 0)
         automatic_payment_methods: { enabled: true },
-        description: `Auctum ${kind} ${body.ref}`,
+        description: `AUCTUM ${kind} ${body.ref}`,
         metadata: { supabase_payment_kind: kind, ref_id: body.ref!, payer: user.id, seller: quote.sellerAccountId },
       },
       { stripeAccount: acct, idempotencyKey: `pi-${user.id}-${key}` },

@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUCTUM.cacao/ag — Sovereign EUDR Traceability & TRACES-NT Verifier</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#16a34a" />
+  <style>
+    :root {
+      --bg: #0b0f0e;
+      --surface: #121917;
+      --elevated: #1a2420;
+      --border: #25342e;
+      --ink: #ecf4f0;
+      --muted: #8ea69c;
+      --accent: #22c55e;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 1rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.02em; }
+    .brand p { margin: 0.15rem 0 0; font-size: 0.78rem; color: var(--muted); font-family: ui-monospace, monospace; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.72rem; font-family: ui-monospace, monospace;
+      padding: 0.3rem 0.65rem; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--elevated); color: var(--accent);
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 1.5rem; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 1.5rem; }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.25rem;
+    }
+    .card h2 { margin: 0 0 0.75rem; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    button {
+      cursor: pointer; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--elevated); color: var(--ink); padding: 0.45rem 0.8rem;
+      font-size: 0.8rem; font-weight: 600;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent); color: #05130a; border-color: var(--accent);
+      width: 100%; padding: 0.7rem; font-size: 0.9rem; margin-top: 0.75rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 0.25rem; }
+    input, select, textarea {
+      width: 100%; padding: 0.55rem 0.7rem; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+      font-family: ui-monospace, monospace; font-size: 0.82rem;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    .field { margin-bottom: 0.75rem; }
+    .status-banner {
+      padding: 0.85rem 1rem; border-radius: 10px; font-weight: 700;
+      font-family: ui-monospace, monospace; font-size: 0.88rem; margin-bottom: 1rem;
+      border: 1px solid var(--border);
+    }
+    .status-ok { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .status-fail { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1rem; }
+    .kv-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.75rem; }
+    .kv-box .k { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
+    .kv-box .v { font-size: 0.86rem; font-family: ui-monospace, monospace; margin-top: 0.15rem; word-break: break-all; }
+    pre {
+      margin: 0; padding: 0.85rem; border-radius: 8px; background: var(--bg);
+      border: 1px solid var(--border); font-size: 0.74rem; overflow-x: auto; max-height: 220px;
+    }
+    .actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>AUCTUM.cacao/ag · Sovereign EUDR Field &amp; Lot Verifier</h1>
+      <p>EU Regulation 2023/1115 · TRACES-NT DDS · MASTERNEX.os SHA-256 · &lt;5 KB Spaces Proof Card</p>
+    </div>
+    <span class="pill" id="offline-pill">OFFLINE-READY PWA · ZERO-PII</span>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. Lot &amp; Plot Geolocation Input</h2>
+      <div class="presets">
+        <button type="button" data-preset="ci_cacao_estate">Preset: Côte d'Ivoire Cacao (6.5 ha)</button>
+        <button type="button" data-preset="gh_smallholder">Preset: Ghana Smallholder (2.3 ha)</button>
+        <button type="button" data-preset="deforested_reject">Preset: Post-2020 Forest Loss (Reject)</button>
+      </div>
+
+      <form id="eudr-form">
+        <div class="grid-2">
+          <div class="field">
+            <label for="lotId">Lot Identifier</label>
+            <input id="lotId" type="text" required />
+          </div>
+          <div class="field">
+            <label for="commodity">EUDR Annex I Commodity</label>
+            <select id="commodity"></select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="countryIso2">Origin Country (ISO-2)</label>
+            <input id="countryIso2" type="text" maxlength="2" required />
+          </div>
+          <div class="field">
+            <label for="areaHa">Plot Area (Hectares; &ge;4 ha requires closed polygon)</label>
+            <input id="areaHa" type="number" step="0.01" min="0.01" required />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="forestLossPost2020Ha">Post-Dec 31, 2020 Forest Loss (ha)</label>
+            <input id="forestLossPost2020Ha" type="number" step="0.01" min="0" required />
+          </div>
+          <div class="field">
+            <label for="farmerPriceUsdKg">Farmer Farmgate Price (USD/kg)</label>
+            <input id="farmerPriceUsdKg" type="number" step="0.01" min="0" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="coordinates">GeoJSON Coordinates (JSON array of [lon, lat] pairs)</label>
+          <textarea id="coordinates" required></textarea>
+        </div>
+
+        <button class="primary" type="submit">Verify EUDR Lot &amp; Mint Spaces Proof Card</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>2. Cryptographic Verdict &amp; TRACES-NT Output</h2>
+      <div id="verdict-banner" class="status-banner status-ok">Ready to verify lot...</div>
+
+      <div class="kv">
+        <div class="kv-box"><div class="k">HS Code &amp; Geometry</div><div class="v" id="out-hs">—</div></div>
+        <div class="kv-box"><div class="k">Farmer Income Floor</div><div class="v" id="out-income">—</div></div>
+        <div class="kv-box"><div class="k">Spaces Proof Card Size</div><div class="v" id="out-bytes">—</div></div>
+        <div class="kv-box"><div class="k">Attestation SHA-256</div><div class="v" id="out-hash">—</div></div>
+      </div>
+
+      <h2>Spaces Proof Card (Zero-PII, &lt;5 KB)</h2>
+      <pre id="out-card">{}</pre>
+
+      <h2 style="margin-top: 1rem;">TRACES-NT Due Diligence Statement (DDS)</h2>
+      <pre id="out-dds">{}</pre>
+
+      <div class="actions">
+        <button type="button" id="btn-download-dds">Download TRACES-NT DDS (.json)</button>
+        <button type="button" id="btn-copy-card">Copy Spaces Proof Card</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { EUDR_COMMODITIES, PRESET_LOTS, verifyEudrLot } from './app.js';
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const select = document.getElementById('commodity');
+    for (const [key, meta] of Object.entries(EUDR_COMMODITIES)) {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = `${meta.label} (HS ${meta.hsCode})`;
+      select.appendChild(opt);
+    }
+
+    let lastResult = null;
+
+    function loadPreset(name) {
+      const p = PRESET_LOTS[name];
+      if (!p) return;
+      document.getElementById('lotId').value = p.lotId;
+      document.getElementById('commodity').value = p.commodity;
+      document.getElementById('countryIso2').value = p.countryIso2;
+      document.getElementById('areaHa').value = p.areaHa;
+      document.getElementById('forestLossPost2020Ha').value = p.forestLossPost2020Ha;
+      document.getElementById('farmerPriceUsdKg').value = p.farmerPriceUsdKg;
+      document.getElementById('coordinates').value = JSON.stringify(p.coordinates);
+      runVerification();
+    }
+
+    async function runVerification() {
+      const banner = document.getElementById('verdict-banner');
+      try {
+        const coords = JSON.parse(document.getElementById('coordinates').value);
+        const commodity = document.getElementById('commodity').value;
+        const result = await verifyEudrLot({
+          lotId: document.getElementById('lotId').value,
+          commodity,
+          countryIso2: document.getElementById('countryIso2').value,
+          areaHa: Number(document.getElementById('areaHa').value),
+          forestLossPost2020Ha: Number(document.getElementById('forestLossPost2020Ha').value),
+          farmerPriceUsdKg: Number(document.getElementById('farmerPriceUsdKg').value),
+          referenceFloorUsdKg: EUDR_COMMODITIES[commodity].defaultFloorUsdKg,
+          coordinates: coords,
+        });
+        lastResult = result;
+        const dds = result.traces_nt_dds;
+        const card = result.spaces_proof_card;
+        banner.className = 'status-banner ' + (result.compliant ? 'status-ok' : 'status-fail');
+        banner.textContent = result.compliant
+          ? `COMPLIANT · EU-2023-1115 PASSED (${dds.lot_id})`
+          : `REJECTED · ${dds.rejection_reasons.join(', ')}`;
+        document.getElementById('out-hs').textContent = `HS ${dds.hs_code} · ${dds.geometry_type} (${dds.vertex_count} pts)`;
+        document.getElementById('out-income').textContent = dds.income_floor_met ? 'GUARANTEE MET' : 'BELOW FLOOR';
+        document.getElementById('out-bytes').textContent = `${card.byte_size} bytes (<5120B)`;
+        document.getElementById('out-hash').textContent = result.attestation_sha256.slice(0, 24) + '…';
+        document.getElementById('out-card').textContent = JSON.stringify(card, null, 2);
+        document.getElementById('out-dds').textContent = JSON.stringify(dds, null, 2);
+      } catch (err) {
+        banner.className = 'status-banner status-fail';
+        banner.textContent = `INPUT ERROR · ${err.message}`;
+      }
+    }
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+    });
+    document.getElementById('eudr-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runVerification();
+    });
+    document.getElementById('btn-download-dds').addEventListener('click', () => {
+      if (!lastResult) return;
+      const blob = new Blob([JSON.stringify(lastResult.traces_nt_dds, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${lastResult.traces_nt_dds.lot_id}-TRACES-DDS.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById('btn-copy-card').addEventListener('click', () => {
+      if (!lastResult) return;
+      navigator.clipboard?.writeText(JSON.stringify(lastResult.spaces_proof_card));
+    });
+
+    loadPreset('ci_cacao_estate');
+  </script>
+</body>
+</html>

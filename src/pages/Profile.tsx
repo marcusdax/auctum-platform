@@ -15,7 +15,15 @@ import type { CuppingScore, Lot, Profile, Review, TrustBadge } from "@/lib/fallb
 import { ProducerShopfront } from "@/components/oss/CycleOps";
 import { SellerProducts } from "@/components/business/BusinessSuite";
 import ProfileLinks from "@/components/ProfileLinks";
+import { ProfileVerifiedPartners } from "@/components/foundry/Relationships";
+import { ProfileLadderBadge } from "@/components/foundry/Ladder";
+import AffiliateLinksBlock from "@/components/AffiliateLinksBlock";
 import { LocationLink } from "@/components/map/Location";
+import DemoPill from "@/components/app/DemoPill";
+import ProfileHero, { StorefrontBackdrop } from "@/components/profile/ProfileHero";
+import { readAppearance, readPersonaExtras } from "@/lib/appearance";
+import type { Appearance, PersonaExtras } from "@/lib/appearance";
+import { supabase } from "@/lib/supabase";
 
 /* ---------------- featured plate / narrative config per handle ---------------- */
 
@@ -83,7 +91,7 @@ function TruePriceReceipt({ lot, badges, index }: { lot: Lot; badges: TrustBadge
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
           LOT — {lot.name} — <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.region}</LocationLink>
         </span>
-        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM</span>
+        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM.COFFEE</span>
       </header>
 
       <TrustStrip badges={lotBadges} subjectId={`LOT ${lot.lot_code}`} />
@@ -185,6 +193,23 @@ export default function ProfilePage() {
       alive = false;
     };
   }, [handle]);
+
+  /* member customization: backgrounds (profiles.appearance) and Persona brand / Brand kit (profiles.metadata) */
+  const [look, setLook] = useState<{ appearance: Appearance; extras: PersonaExtras } | null>(null);
+  useEffect(() => {
+    setLook(null);
+    if (!profile?.id) return;
+    let alive = true;
+    void supabase.from("profiles").select("appearance,metadata").eq("id", profile.id).maybeSingle().then(({ data }) => {
+      if (alive && data) setLook({ appearance: readAppearance(data.appearance), extras: readPersonaExtras(data.metadata) });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [profile?.id]);
+  const extras = look?.extras;
+  const appearance = look?.appearance;
+  const hasCover = !!(appearance?.hero || appearance?.video);
 
   const featured = FEATURED[profile?.handle ?? ""] ?? DEFAULT_FEATURED;
   const tier = TIER_CHIP[profile?.persona_tier ?? "farmer"];
@@ -302,6 +327,12 @@ export default function ProfilePage() {
 
   return (
     <>
+      {hasCover && appearance && (
+        <ProfileHero appearance={appearance} persona={profile.persona_tier} profileId={profile.id} name={profile.display_name}>
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[var(--parchment)]">{tier.label}</p>
+          <p className="statement mt-1 text-3xl text-[var(--parchment)] md:text-5xl">{extras?.business ?? profile.display_name}</p>
+        </ProfileHero>
+      )}
       {/* S1 — profile header */}
       <section className="relative border-b border-[var(--hairline)]" aria-label={`${profile.display_name} — on the record`}>
         <FolioMark folio="10" section="ON THE RECORD" />
@@ -312,7 +343,14 @@ export default function ProfilePage() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, ease: EASE }}
           >
-            <PlateFigure src={featured.plate} caption={featured.caption} ratio="4/5" />
+            {extras?.avatar && !FEATURED[profile.handle] ? (
+              <figure>
+                <img src={extras.avatar} alt={profile.display_name} className="aspect-[4/5] w-full border border-[var(--hairline)] object-cover" />
+                <figcaption className="caption mt-2">{(extras.displayName ?? profile.display_name).toUpperCase()}</figcaption>
+              </figure>
+            ) : (
+              <PlateFigure src={featured.plate} caption={featured.caption} ratio="4/5" />
+            )}
           </motion.div>
 
           <div className="lg:col-span-8">
@@ -322,17 +360,28 @@ export default function ProfilePage() {
             >
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tier.color }} aria-hidden="true" />
               {tier.label}
+              {extras?.logo && <img src={extras.logo} alt="" className="ml-1 h-5 w-auto max-w-[80px] object-contain" />}
+              {profile.is_demo && <DemoPill />}
             </p>
             <h1 className="statement mt-4 text-4xl text-ink md:text-6xl lg:text-[64px]">
               <WordReveal text={`${profile.display_name}.`} />
             </h1>
-            <p className="deck mt-4 max-w-2xl text-xl md:text-2xl">{featured.deck || profile.bio}</p>
+            <p className="deck mt-4 max-w-2xl text-xl md:text-2xl">{featured.deck || extras?.bio || profile.bio}</p>
+            {(extras?.favoriteOrigin || extras?.cuppingNotes) && (
+              <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate">
+                {extras.favoriteOrigin && <div><dt className="inline">FAVORITE ORIGIN — </dt><dd className="inline text-ink">{extras.favoriteOrigin}</dd></div>}
+                {extras.cuppingNotes && <div><dt className="inline">CUPPING NOTES — </dt><dd className="inline normal-case tracking-normal text-ink">{extras.cuppingNotes}</dd></div>}
+              </dl>
+            )}
             {profile.region && (
               <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate">
                 <LocationLink focus={{ kind: "profile", value: profile.id }}>{profile.region}</LocationLink>
               </p>
             )}
             <ProfileLinks profileId={profile.id} />
+            <ProfileLadderBadge profileId={profile.id} />
+            <ProfileVerifiedPartners profileId={profile.id} persona={profile.persona_tier} />
+            <AffiliateLinksBlock profileId={profile.id} />
 
             {/* TrustStrip directly beneath the name block */}
             <div className="mt-8 border border-[var(--hairline)]">
@@ -366,7 +415,7 @@ export default function ProfilePage() {
 
             {/* actions */}
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <GhostButton accent={tier.color} onClick={toggleFollow}>
+              <GhostButton accent={extras?.primary ?? extras?.accent ?? tier.color} onClick={toggleFollow}>
                 {following ? "FOLLOWING ✓" : "FOLLOW"}
               </GhostButton>
               {/* no private messaging yet — the honest equivalent is a public mention in the feed */}
@@ -452,8 +501,10 @@ export default function ProfilePage() {
       </section>
 
       {/* S3b — shopfront: listings + open buying cycles (Open Food Network enterprise page) */}
-      <ProducerShopfront sellerId={profile.id} />
-      <SellerProducts profileId={profile.id} accent="var(--c-roaster)" />
+      <StorefrontBackdrop look={appearance?.storefront} profileId={profile.id}>
+        <ProducerShopfront sellerId={profile.id} />
+        <SellerProducts profileId={profile.id} accent={extras?.brandAccent ?? "var(--c-roaster)"} />
+      </StorefrontBackdrop>
 
       {/* S4 — reviews & cupping scores */}
       <section className="border-b border-[var(--hairline)]" aria-label="Reviews and cupping scores">

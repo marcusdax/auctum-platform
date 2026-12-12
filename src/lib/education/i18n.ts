@@ -80,6 +80,7 @@ export const EN: Record<string, string> = {
   'track.D': 'Producer & Collector',
   'track.E': 'Document Intake & Operator Calibration',
   'track.F': 'Buyer Literacy',
+  'track.G': 'Fermentation Processing',
 
   'module.A1': 'Why cupping is not an art',
   'module.A2': 'Sensory acuity',
@@ -123,6 +124,11 @@ export const EN: Record<string, string> = {
   'module.F1': 'Reading a verification record',
   'module.F2': 'Samples and custody',
   'module.F3': 'Documentation',
+  'module.G1': 'Reading a Field Manual process',
+  'module.G2': 'Readings: pH, Brix, temperature, time',
+  'module.G3': 'Endpoints',
+  'module.G4': 'QC SOP check forms',
+  'module.G5': 'Ledger QC verification',
 
   'cred.CUPPER_TIER_1': 'Cupper Tier 1',
   'cred.CUPPER_TIER_2': 'Cupper Tier 2',
@@ -183,7 +189,7 @@ export const EN: Record<string, string> = {
   'ui.retry': 'Re-sit',
   'ui.graded_on_server': 'Graded on the server — the answer key never reaches this device.',
   'ui.sign_in_to_sit': 'Sign in to sit assessments and earn credentials.',
-  'ui.pending_migration': 'Assessments open once the education database update is applied.',
+  'ui.pending_migration': 'Assessments open soon.',
   'ui.practical_note': 'Practical — assessed in person by a credentialed assessor; the platform records the result.',
   'ui.calibration_note': 'Calibration — a recurring measure against the reference set, not a one-time exam.',
   'ui.attestation': 'Sign the pass-through attestation',

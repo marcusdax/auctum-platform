@@ -48,7 +48,7 @@ export const QUOTE_STATUS: Record<string, number> = {
 
 export interface Quote {
   ok: boolean;
-  kind: "order" | "invoice" | "cycle";
+  kind: "order" | "invoice" | "cycle" | "shipment";
   refId: string;
   amountCents: number;
   feeCents: number;
@@ -63,7 +63,7 @@ export interface Quote {
   reason: string | null;
 }
 
-export const PAYMENT_KINDS = ["order", "invoice", "cycle"] as const;
+export const PAYMENT_KINDS = ["order", "invoice", "cycle", "shipment"] as const;
 export const isUuid = (s: unknown): s is string => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
 /** connected_accounts.status from a Stripe account. */

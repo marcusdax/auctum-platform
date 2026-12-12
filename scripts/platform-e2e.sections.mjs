@@ -1386,9 +1386,9 @@ ${new Date(s1.head.signed_at).toISOString()}`;
           ok(bad.status === 400, "an unsigned/forged event is refused");
           const ghostEvt = `evt_e2e_${randomUUID().slice(0, 12)}`;
           const ghost = await hook({ id: ghostEvt, type: "payment_intent.succeeded", data: { object: { id: "pi_e2e_unknown", object: "payment_intent", metadata: { supabase_payment_kind: "invoice" } } } });
-          ok(ghost.status === 500 && sql(`select count(*) from payment_events where id = '${ghostEvt}'`) === "0", "an unknown Auctum payment → 500 and the event row is deleted, so Stripe retries");
+          ok(ghost.status === 500 && sql(`select count(*) from payment_events where id = '${ghostEvt}'`) === "0", "an unknown AUCTUM payment → 500 and the event row is deleted, so Stripe retries");
           const foreign = await hook({ id: `evt_e2e_${randomUUID().slice(0, 12)}`, type: "payment_intent.succeeded", data: { object: { id: "pi_sellers_own_sale", object: "payment_intent", metadata: {} } } });
-          ok(foreign.status === 200, "a seller's own (non-Auctum) sale on their account is acknowledged and ignored");
+          ok(foreign.status === 200, "a seller's own (non-AUCTUM) sale on their account is acknowledged and ignored");
         }
         sql(`select settle_payment('${pi}')`);
         const settled = sql(`select p.status || '|' || i.status || '|' || i.payment_method || '|' || o.payment_status from payments p join invoices i on i.id = p.invoice_id join sales_orders o on o.id = i.order_id where p.id = '${pi}'`);
@@ -1481,7 +1481,7 @@ ${new Date(s1.head.signed_at).toISOString()}`;
 
         // plan catalog reached the database
         const cat = sql("select string_agg(code || ':' || amount_cents, ',' order by code) from billing_plans where amount_cents > 0");
-        ok(cat === "roaster_business:19900,roaster_founding:9950,roaster_pro:7900,roaster_scale:39900,shop_business:17900,shop_founding:8950,shop_pro:6900,shop_scale:34900", "the corrected catalog is in billing_plans", cat);
+        ok(cat === "cupper_pro:1900,roaster_business:19900,roaster_founding:9950,roaster_pro:7900,roaster_scale:39900,shop_business:17900,shop_founding:8950,shop_pro:6900,shop_scale:34900", "the corrected catalog is in billing_plans", cat);
         ok(sql("select string_agg(code, ',' order by code) from billing_plans where seat_limit = 50") === "roaster_founding,shop_founding", "founding plans carry the 50-seat limit");
         const joined = await rpc("join_brand_waitlist", { p_email: `brand-${run}@importer.test`, p_organization: "Importer" });
         const anonRead = await rest("brand_waitlist");

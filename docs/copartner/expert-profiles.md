@@ -1,4 +1,4 @@
-# Auctum Copartner — expert knowledge bank
+# AUCTUM Copartner — expert knowledge bank
 
 Source: AUCTUM EXPERT AI AGENT profiles (owner-supplied). Figures are as stated in the source (2025–2026 crop and trade years); the Copartner labels them as of the knowledge bank and checks current prices and rules with web search before relying on them.
 

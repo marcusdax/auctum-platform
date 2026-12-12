@@ -19,6 +19,7 @@ import { buildTrackC } from './curriculum.track-c.ts';
 import { buildTrackD } from './curriculum.track-d.ts';
 import { buildTrackE, buildTrackECalibration } from './curriculum.track-e.ts';
 import { buildTrackF } from './curriculum.track-f.ts';
+import { buildTrackG } from './curriculum.track-g.ts';
 import type { AssessmentSeed, CourseSeed } from './curriculum.shared.ts';
 
 export { eduUuid } from './curriculum.shared.ts';
@@ -39,6 +40,9 @@ const trackD = buildTrackD();
 const trackE = buildTrackE();
 export const TRACK_E_CALIBRATION: AssessmentSeed = buildTrackECalibration();
 const trackF = buildTrackF();
+const trackG = buildTrackG();
+
+export const CURRICULUM: CourseSeed[] = [trackA, trackB, trackC, trackD, trackE, trackF, trackG];
 
 export const CURRICULUM: CourseSeed[] = [trackA, trackB, trackC, trackD, trackE, trackF];
 

@@ -5,6 +5,8 @@
  *                   new content version (other locales carried forward and
  *                   marked outdated). A material change also bumps the course
  *                   version, which re-certifies holders at the nightly scan.
+ *                   Media attachments upload to the lesson-media bucket and
+ *                   register via edu_add_lesson_media — no version bump.
  *  Cohorts          a mentor opens a cohort on one track and shares a code;
  *                   learners join; the mentor sees progress and credential
  *                   state — never drift data.
@@ -19,7 +21,7 @@ import { Btn, Cap, Err, In, Receipt, Sel, Table, fmtDate } from "@/components/os
 const errText = (e: { message?: string } | null) => e?.message?.replace(/^.*?:\s*/, "") ?? "unreachable";
 
 export function LessonAuthoring({ catalog, accent }: { catalog: ViewCourse[]; accent: string }) {
-  const lessons = catalog.flatMap((c) => c.modules.flatMap((m) => m.lessons.map((l) => ({ id: l.id, label: `${c.track} · ${m.code} · ${l.title}` }))));
+  const lessons = catalog.flatMap((c) => c.modules.flatMap((m) => m.lessons.map((l) => ({ id: l.id, label: `${c.track} · ${m.code} · ${l.title}`, track: c.track, media: l.media ?? [] }))));
   const [lesson, setLesson] = useState("");
   const [locale, setLocale] = useState<LocaleCode>("en");
   const [title, setTitle] = useState("");
@@ -28,6 +30,8 @@ export function LessonAuthoring({ catalog, accent }: { catalog: ViewCourse[]; ac
   const [material, setMaterial] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [added, setAdded] = useState<{ kind: string; url: string; bytes: number; locale: string }[]>([]);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setErr(null);
@@ -43,6 +47,9 @@ export function LessonAuthoring({ catalog, accent }: { catalog: ViewCourse[]; ac
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => {
+    setAdded([]);
+  }, [lesson]);
 
   const save = async () => {
     setErr(null);
@@ -52,6 +59,33 @@ export function LessonAuthoring({ catalog, accent }: { catalog: ViewCourse[]; ac
     setMsg(`SAVED AS LESSON v${d.contentVersion}${d.material ? ` · COURSE NOW v${d.courseVersion} — HOLDERS RE-CERTIFY AT THE NIGHTLY SCAN` : ""}`);
     setMaterial(false);
     void load();
+  };
+
+  const selected = lessons.find((l) => l.id === lesson);
+  const media = [...(selected?.media ?? []), ...added];
+
+  const attach = async (f: File | undefined) => {
+    if (!f || !lesson) return;
+    setErr(null);
+    const kind = f.type.startsWith("audio/") ? "audio" : f.type.startsWith("image/") ? "image" : null;
+    if (!kind) return setErr("AUDIO OR IMAGE ONLY — MP3/OGG/WEBM, JPEG/PNG/WEBP (NO VIDEO)");
+    if (f.size > 2 * 1024 * 1024) return setErr("UP TO 2 MB PER FILE (LESSON-MEDIA BUCKET LIMIT)");
+    const total = media.reduce((s, m) => s + m.bytes, 0);
+    if (selected?.track === "D" && total + f.size > 1572864) return setErr(`TRACK D LESSONS STAY UNDER 1.5 MB OF MEDIA (NOW ${total} BYTES) — FIELD PHONES, MOBILE DATA`);
+    setBusy(true);
+    const path = `${lesson}/${crypto.randomUUID()}.${(f.name.split(".").pop() ?? "bin").toLowerCase()}`;
+    const up = await supabase.storage.from("lesson-media").upload(path, f, { contentType: f.type });
+    if (up.error) {
+      setBusy(false);
+      return setErr(`UPLOAD FAILED — ${up.error.message.toUpperCase()}`);
+    }
+    const url = supabase.storage.from("lesson-media").getPublicUrl(path).data.publicUrl;
+    const { data, error } = await supabase.rpc("edu_add_lesson_media", { p_lesson: lesson, p_kind: kind, p_url: url, p_bytes: f.size, p_locale: locale });
+    setBusy(false);
+    if (error) return setErr(errText(error));
+    const d = data as { lesson: string; bytes: number };
+    setAdded((a) => [...a, { kind, url, bytes: f.size, locale }]);
+    setMsg(`MEDIA ATTACHED — LESSON NOW CARRIES ${Math.round(d.bytes / 1024)} KB OF MEDIA`);
   };
 
   return (
@@ -83,6 +117,30 @@ export function LessonAuthoring({ catalog, accent }: { catalog: ViewCourse[]; ac
           </label>
           <div className="mt-2">
             <Btn accent={accent} solid disabled={title.trim().length < 3 || body.trim().length < 20} onClick={() => void save()}>SAVE NEW VERSION</Btn>
+          </div>
+          <div className="mt-3 border-t border-[var(--hairline)] pt-3">
+            <Cap>LESSON MEDIA — AUDIO / IMAGES ON THE PUBLIC LESSON-MEDIA BUCKET</Cap>
+            {media.length > 0 && (
+              <ul className="mt-1 space-y-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+                {media.map((m, i) => (
+                  <li key={m.url ?? i}>
+                    {m.kind.toUpperCase()} · {(m.locale ?? "—").toUpperCase()} · {Math.max(1, Math.round(m.bytes / 1024))} KB{m.url ? <> · <a href={m.url} target="_blank" rel="noreferrer" className="underline" style={{ color: accent }}>OPEN</a></> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <input
+              type="file"
+              accept="audio/mpeg,audio/ogg,audio/webm,image/jpeg,image/png,image/webp"
+              aria-label="Attach lesson media"
+              disabled={busy}
+              onChange={(e) => {
+                void attach(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+              className="mt-2 block w-full font-mono text-[10px] uppercase tracking-[0.12em] text-slate file:mr-2 file:border file:border-[var(--hairline)] file:bg-transparent file:px-2 file:py-1 file:font-mono file:text-[10px] file:uppercase file:tracking-[0.12em] file:text-ink"
+            />
+            <Cap className="mt-1">ATTACHING MEDIA DOES NOT BUMP THE LESSON VERSION. TRACK D: AT MOST 1.5 MB OF MEDIA PER LESSON.</Cap>
           </div>
         </>
       )}

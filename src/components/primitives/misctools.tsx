@@ -9,12 +9,16 @@
  * Every tool reads its real Supabase table(s), degrades to the bundled
  * fallback constants, and every write is optimistic with a mono
  * "LOCAL ONLY — WILL SYNC" note on failure. All numbers in IBM Plex Mono,
- * 2px corners, hairline borders, no emoji, no outbound links.
+ * 2px corners, hairline borders, no emoji, no outbound links (in-app links only).
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import { insertRow } from "@/lib/store";
+import { MarketingStudio } from "@/components/oss/MarketingStudio";
 import type { InventoryMove, PosSale } from "@/lib/oss-seeds";
 import {
   FALLBACK_LOTS,
@@ -114,6 +118,7 @@ interface LotView {
   altitude: string | null;
   harvest: string | null;
   story: string | null;
+  ownerId: string | null;
 }
 
 function toLotView(l: LiveLot): LotView {
@@ -127,6 +132,7 @@ function toLotView(l: LiveLot): LotView {
     altitude: l.altitude_m != null ? `${l.altitude_m} MASL` : null,
     harvest: l.harvest_date,
     story: l.story,
+    ownerId: l.owner_id,
   };
 }
 
@@ -140,6 +146,7 @@ const FALLBACK_LOT_VIEWS: LotView[] = FALLBACK_LOTS.map((l) => ({
   altitude: l.altitude,
   harvest: l.harvest_window,
   story: null,
+  ownerId: null,
 }));
 
 interface LiveBadgeRow {
@@ -214,7 +221,7 @@ function toCupView(c: LiveCupping): CupView | null {
   };
 }
 
-const FALLBACK_CUP_VIEWS: CupView[] = FALLBACK_CUPPING_SCORES.map((c) => ({
+export const FALLBACK_CUP_VIEWS: CupView[] = FALLBACK_CUPPING_SCORES.map((c) => ({
   id: c.id,
   lotId: c.lot_id,
   panelist: c.panelist,
@@ -236,13 +243,15 @@ const VERDICT_COLOR: Record<VerdictKind, string> = {
 };
 
 const LotVerifyTool: FC = () => {
-  const [lots, setLots] = useState<LotView[]>(FALLBACK_LOT_VIEWS);
+  const [lots, setLots] = useState<LotView[]>([]);
   const [badgeRows, setBadgeRows] = useState<ChainRow[]>([]);
   const [badgesLive, setBadgesLive] = useState(false);
-  const [cups, setCups] = useState<CupView[]>(FALLBACK_CUP_VIEWS);
-  const [selId, setSelId] = useState<string>(FALLBACK_LOT_VIEWS[0]?.id ?? "");
+  const [cups, setCups] = useState<CupView[]>([]);
+  const [selId, setSelId] = useState<string>("");
   const [code, setCode] = useState("");
   const [codeMsg, setCodeMsg] = useState<string | null>(null);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportErr, setReportErr] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -346,6 +355,74 @@ const LotVerifyTool: FC = () => {
       setCode("");
     } else {
       setCodeMsg(`NO LOT ON THE LEDGER MATCHES "${q}".`);
+    }
+  };
+
+  // ForestGuard-pattern due-diligence summary: the lot's badge chain and cupping record, plus the
+  // deforestation-risk status of its farmer's checked plots (plot_risk_checks, RISK_REVIEWER-only
+  // writes — see 20261231000000_deforestation_risk_check.sql). Lots aren't tied to one specific
+  // plot yet (harvest_volume_ledger is still deferred per docs/eudr-compliance-concept.md §5.3), so
+  // this is reported honestly as the farmer's plot record, not a single matched plot.
+  const downloadDueDiligence = async (l: LotView) => {
+    setReportBusy(true);
+    setReportErr(null);
+    try {
+      let farmerName: string | null = null;
+      let plotSummaries: { name: string; areaHa: number | null; captureMethod: string | null; risk: string }[] = [];
+      if (l.ownerId) {
+        const { data: farmer } = await supabase.from("profiles").select("display_name, business_name").eq("id", l.ownerId).maybeSingle();
+        farmerName = (farmer as { display_name: string; business_name: string | null } | null)?.business_name
+          ?? (farmer as { display_name: string } | null)?.display_name
+          ?? null;
+        const { data: plots } = await supabase
+          .from("plots")
+          .select("id, name, area_ha, boundary, capture_method")
+          .eq("owner_id", l.ownerId);
+        const rows = (plots ?? []) as { id: string; name: string; area_ha: number | null; boundary: unknown; capture_method: string | null }[];
+        const plotIds = rows.map((p) => p.id);
+        const { data: checks } = plotIds.length
+          ? await supabase.from("plot_risk_checks").select("plot_id, deforestation_flagged, checked_at").in("plot_id", plotIds).order("checked_at", { ascending: false })
+          : { data: [] as { plot_id: string; deforestation_flagged: boolean; checked_at: string }[] };
+        const latestByPlot = new Map<string, { deforestation_flagged: boolean; checked_at: string }>();
+        for (const c of (checks ?? []) as { plot_id: string; deforestation_flagged: boolean; checked_at: string }[]) {
+          if (!latestByPlot.has(c.plot_id)) latestByPlot.set(c.plot_id, c);
+        }
+        plotSummaries = rows.map((p) => {
+          const check = latestByPlot.get(p.id);
+          const risk = !p.boundary
+            ? "no boundary marked"
+            : check
+              ? `checked ${check.checked_at.slice(0, 10)} — ${check.deforestation_flagged ? "flagged for review" : "no concern noted"}`
+              : "boundary marked, not yet checked";
+          return { name: p.name, areaHa: p.area_ha, captureMethod: p.capture_method, risk };
+        });
+      }
+      const report = {
+        title: "Transparency-record summary (ForestGuard pattern) — not a legal due-diligence determination",
+        generated_at: new Date().toISOString(),
+        lot: { code: l.code, name: l.name, origin: l.origin, variety: l.variety, harvest_date: l.harvest, farmer: farmerName },
+        trust_badges: {
+          verdict: kind,
+          chain_intact: verdict ? !verdict.broken : null,
+          badges: chainRows.map((r) => ({ type: r.badge_type, status: r.status })),
+        },
+        cupping: { count: lotCups.length, panel_average: avgCup },
+        farmer_plot_record: plotSummaries.length
+          ? plotSummaries
+          : "No plots on file for this lot's farmer.",
+        note: "Plot risk checks are read against at least two independent forest-monitoring datasets by a credentialed AUCTUM reviewer — see docs/eudr-compliance-concept.md. A lot is not yet matched to one specific plot (volume reconciliation is still in design), so this lists the farmer's full plot record.",
+      };
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `due-diligence-${l.code.toLowerCase()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setReportErr("Could not build the report — try again.");
+    } finally {
+      setReportBusy(false);
     }
   };
 
@@ -467,6 +544,23 @@ const LotVerifyTool: FC = () => {
               </p>
             )}
           </div>
+
+          {/* due-diligence summary for a buyer/importer — badges + cupping + the farmer's plot risk-check record */}
+          <div className="mt-5 flex flex-wrap items-center gap-3 border border-[var(--hairline)] p-3">
+            <button
+              type="button"
+              onClick={() => void downloadDueDiligence(lot)}
+              disabled={reportBusy}
+              className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40"
+              style={{ borderColor: ROASTER, color: ROASTER }}
+            >
+              {reportBusy ? "BUILDING…" : "DOWNLOAD DUE-DILIGENCE SUMMARY"}
+            </button>
+            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+              BADGES + CUPPING + THE FARMER'S PLOT RISK-CHECK RECORD, FOR A BUYER OR IMPORTER
+            </p>
+          </div>
+          {reportErr && <p className="mt-2 font-mono text-[10px] uppercase text-oxblood">{reportErr}</p>}
         </div>
       )}
       <MiscCaption label="FIVE-BADGE VERIFICATION LEDGER · MD5 CHAIN RECOMPUTED CLIENT-SIDE" />
@@ -501,7 +595,7 @@ interface PosMenuItem {
   active: boolean;
 }
 
-const FALLBACK_POS_MENU: PosMenuItem[] = [
+export const FALLBACK_POS_MENU: PosMenuItem[] = [
   { id: "fb-esp-014", shop_id: FALLBACK_SHOP.id, sku: "ESP-014", name: "Cold-Front Robusta Espresso", category: "espresso", listing_id: null, price: 4.5, active: true },
   { id: "fb-flt-014", shop_id: FALLBACK_SHOP.id, sku: "FLT-014", name: "Cold-Front Flat White", category: "milk", listing_id: null, price: 5.5, active: true },
   { id: "fb-pou-007", shop_id: FALLBACK_SHOP.id, sku: "POU-007", name: "Lạc Dương Pour-Over", category: "filter", listing_id: null, price: 7.0, active: true },
@@ -525,8 +619,9 @@ interface SaleRecord {
 const money = (n: number) => `$${n.toFixed(2)}`;
 
 const PosIntegrationTool: FC = () => {
+  const { user, profileId } = useAuth();
   const [shop, setShop] = useState<ShopProfile>(FALLBACK_SHOP);
-  const [items, setItems] = useState<PosMenuItem[]>(FALLBACK_POS_MENU);
+  const [items, setItems] = useState<PosMenuItem[]>([]);
   const [ticket, setTicket] = useState<Record<string, number>>({});
   const [sales, setSales] = useState<SaleRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -535,13 +630,13 @@ const PosIntegrationTool: FC = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      let shopRow: ShopProfile = FALLBACK_SHOP;
+      // members ring up on their own shop (never the sample café); signed out, the sample (preview)
+      if (user && !profileId) return;
+      let shopRow: ShopProfile = user && profileId ? { ...FALLBACK_SHOP, id: profileId, display_name: "Your shop", business_name: null } : FALLBACK_SHOP;
+      if (user) setItems([]);
       try {
-        const { data, error: err } = await supabase
-          .from("profiles")
-          .select("id,display_name,business_name")
-          .eq("business_name", "The Ledger Café")
-          .maybeSingle();
+        const q = supabase.from("profiles").select("id,display_name,business_name");
+        const { data, error: err } = await (user && profileId ? q.eq("id", profileId) : q.eq("business_name", "The Ledger Café")).maybeSingle();
         if (!err && data) shopRow = data as ShopProfile;
       } catch {
         /* fallback shop stands */
@@ -554,7 +649,7 @@ const PosIntegrationTool: FC = () => {
           .select("*")
           .eq("shop_id", shopRow.id)
           .eq("active", true);
-        if (!cancelled && !err && data && data.length) setItems(data as PosMenuItem[]);
+        if (!cancelled && !err && data && (data.length || user)) setItems(data as PosMenuItem[]);
       } catch {
         /* fallback menu stands */
       }
@@ -562,7 +657,7 @@ const PosIntegrationTool: FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user, profileId]);
 
   const lines = useMemo(
     () =>
@@ -628,6 +723,7 @@ const PosIntegrationTool: FC = () => {
 
   return (
     <div>
+      {items.length === 0 && <ToolEmpty what="The register: ring up menu items and every sale lands in your ledger." action="Add your first menu item" />}
       <p className="caption">
         REGISTER — {shop.business_name ?? shop.display_name} · {items.length} ACTIVE ITEMS · TAX 8.75%
       </p>
@@ -764,8 +860,8 @@ function clamp160(s: string): string {
 
 const SeoPagesTool: FC = () => {
   const [listings, setListings] = useState<LiveListingRow[]>([]);
-  const [lots, setLots] = useState<LotView[]>(FALLBACK_LOT_VIEWS);
-  const [cups, setCups] = useState<CupView[]>(FALLBACK_CUP_VIEWS);
+  const [lots, setLots] = useState<LotView[]>([]);
+  const [cups, setCups] = useState<CupView[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -815,8 +911,8 @@ const SeoPagesTool: FC = () => {
       const avg = lotCups.length ? lotCups.reduce((a, c) => a + c.total, 0) / lotCups.length : null;
 
       const pageTitle = lot
-        ? `${li.title} — ${lot.origin} | Auctum`
-        : `${li.title} | Auctum`;
+        ? `${li.title} — ${lot.origin} | AUCTUM.COFFEE`
+        : `${li.title} | AUCTUM.COFFEE`;
       const descParts = [
         lot?.process ?? null,
         lot?.altitude ? `Grown at ${lot.altitude.toLowerCase()}` : null,
@@ -944,8 +1040,35 @@ const SeoPagesTool: FC = () => {
 /* Registry — keyed by tool slug; wired into Biz.tsx at merge          */
 /* ================================================================== */
 
+/** Cupper Pro Circle — entry card into /app/circle (the owner console lives there). */
+function CircleEntry({ accent }: { accent: string }) {
+  return (
+    <div className="border border-[var(--hairline)] p-5">
+      <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ color: accent }}>
+        CUPPER PRO CIRCLES
+      </p>
+      <p className="mt-2 text-sm text-ink">
+        Run a cupping circle for your regulars and staff: one shareable link, certified cuppers score, everyone else tastes.
+        Members who join through your link and go Cupper Pro earn you bill credit.
+      </p>
+      <Link
+        to="/app/circle"
+        className="mt-4 inline-block font-mono text-[11px] font-medium uppercase tracking-[0.14em] underline"
+        style={{ color: accent }}
+      >
+        OPEN MY CIRCLE →
+      </Link>
+    </div>
+  );
+}
+const RoasterCircleTool: FC = () => <CircleEntry accent={ROASTER} />;
+const ShopCircleTool: FC = () => <CircleEntry accent={SHOP} />;
+
 export const MISC_TOOLS: Record<string, FC> = {
+  "roaster-circle": RoasterCircleTool,
+  "shop-circle": ShopCircleTool,
   "lot-verify": LotVerifyTool,
   "pos-integration": PosIntegrationTool,
   "seo-pages": SeoPagesTool,
+  "marketing-studio": MarketingStudio,
 };

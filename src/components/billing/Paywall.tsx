@@ -35,7 +35,7 @@ export default function Paywall({ feature, tier, title, accent = "var(--oxblood)
   };
 
   return (
-    <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-6" role="region" aria-label="Upgrade required">
+    <div className="bg-fabric-parchment border border-[var(--hairline)] p-6" role="region" aria-label="Upgrade required">
       <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>
         LOCKED — {title.toUpperCase()}
       </p>
@@ -45,14 +45,14 @@ export default function Paywall({ feature, tier, title, accent = "var(--oxblood)
       <p className="mt-2 text-sm text-slate">Farmer tools, Learn, Feed and Trust stay free forever. Floor payments are never gated.</p>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         {offers.map((p) => (
-          <div key={p.code} className="flex flex-col gap-2 border border-[var(--hairline)] p-4">
+          <div key={p.code} className="bg-fabric-parchment flex flex-col gap-2 border border-[var(--hairline)] p-4">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">{p.name}</p>
             {p.founding && <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em]" style={{ color: accent }}>FIRST {FOUNDING.seats} MEMBERS · LOCKED {FOUNDING.lockMonths} MONTHS</p>}
-            <p className="font-mono text-2xl text-ink">{fmtPlanPrice(p)}</p>
+            <p className="font-mono text-2xl text-ink tabular-nums">{fmtPlanPrice(p)}</p>
             <p className="text-xs leading-relaxed text-slate">{p.blurb}</p>
             {!user ? (
               <Link to={`/account?mode=signup&persona=${tier}&plan=${p.code}`} className="mt-auto border px-3 py-2 text-center font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
-                CREATE ACCOUNT & SUBSCRIBE →
+                SIGN UP &amp; SUBSCRIBE →
               </Link>
             ) : hasTierPlan ? (
               <button type="button" onClick={() => void manage()} disabled={busy !== null} className="mt-auto border px-3 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] disabled:opacity-40" style={{ borderColor: accent, color: accent }}>
@@ -66,7 +66,14 @@ export default function Paywall({ feature, tier, title, accent = "var(--oxblood)
           </div>
         ))}
       </div>
-      {err && <p className="mt-3 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-oxblood">{err}</p>}
+      {err && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-[var(--hairline)] bg-[var(--parchment-deep)]/50 px-3 py-2">
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-oxblood">{err}</p>
+          <Link to="/account" className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] underline" style={{ color: accent }}>
+            RESERVE FOUNDING SEAT ON ACCOUNT →
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

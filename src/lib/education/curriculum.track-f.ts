@@ -34,6 +34,7 @@ export function buildTrackF(): CourseSeed {
       lesson('Sample-kit protocol', 6, 'buyer-education', EXPANDED_F['Sample-kit protocol']),
     ]),
     module('F3 · Documentation', 'buyer-education', [
+      lesson('EUDR documentation and what AUCTUM supplies', 8, 'buyer-education', EXPANDED_F['EUDR documentation and what AUCTUM supplies']),
       lesson('EUDR documentation and what Auctum supplies', 8, 'buyer-education', EXPANDED_F['EUDR documentation and what Auctum supplies']),
     ]),
   ],

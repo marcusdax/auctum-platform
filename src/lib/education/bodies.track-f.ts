@@ -42,6 +42,9 @@ The same discipline runs in the other direction, into your own operation. When y
 The same discipline runs through every number on the record: weights are weighed, dates are logged, and scores are published as measured. You can recompute each of them from the evidence behind the badges — the decimal is simply where that honesty is easiest to see.
   `,
   'What a retained sample is — and why it still exists months later': `
+AUCTUM keeps a physical sample of your lot sealed in an evidence cabinet long after you bought the coffee. Buyers are often surprised by this; it is one of the most buyer-protective things the platform does.
+
+The sample is pulled at receiving from the middle of a full bag — middle position, because the top of a container breathes and the bottom sweats — sealed on the floor with tamper-evident tape before it moves, labeled, signed by two people, and logged every time the cabinet opens. It is stored apart from active inventory, under controlled conditions, and it is retained for as long as the lot's status requires — indefinitely, if there is a live dispute.
 Auctum keeps a physical sample of your lot sealed in an evidence cabinet long after you bought the coffee. Buyers are often surprised by this; it is one of the most buyer-protective things the platform does.
 
 The sample is pulled at receiving from the middle of a full bag — middle position, because the top of a container breathes and the bottom sweats — sealed on the floor with tamper-evident tape before it moves, labelled, signed by two people, and logged every time the cabinet opens. It is stored apart from active inventory, under controlled conditions, and it is retained for as long as the lot's status requires — indefinitely, if there is a live dispute.
@@ -59,6 +62,7 @@ There is a buying-side benefit that is easy to miss: the sample disciplines your
 So when you read a verification record and see that the custody chain is intact, read it as an open invitation: this lot can still be questioned, months from now, against its own coffee. Very little you buy anywhere else comes with that invitation.
   `,
   'Sample-kit protocol': `
+Evaluation samples you receive follow the same custody discipline as evidence samples: sealed, labeled with the lot reference, and tracked from origin to your door. The kit is small; the discipline around it is what makes your judgment of it worth anything.
 Evaluation samples you receive follow the same custody discipline as evidence samples: sealed, labelled with the lot reference, and tracked from origin to your door. The kit is small; the discipline around it is what makes your judgement of it worth anything.
 
 When the kit arrives, stop before you open anything. Check the seal: tamper-evident, unbroken, seated the way a fresh seal sits. Check the label against the lot's verification record — the lot reference on the bag must be the lot reference on the record, character for character. Then open, and cup promptly: a sample is a perishable measurement of a perishable product, and the verification record describes the coffee as received, so the longer the sample sits, the further your cup drifts from the record you are checking against.
@@ -75,6 +79,16 @@ Treat the kit's paperwork as part of the sample. The label is not packaging; it 
 
 And when the cupping is done, keep the notes with the lot record on your side too. The platform's write-it-down habit works for buyers as well as operators: a dated score, a roast note and a seal photo are worth more at renewal time than any memory of a good cup.
   `,
+  'EUDR documentation and what AUCTUM supplies': `
+For EU-bound coffee, the EU Deforestation Regulation (EUDR) requires the geolocation of every plot the coffee came from and evidence that the land was not deforested after the regulation's cut-off date. AUCTUM supplies a documentation bundle with each lot: the plot polygons as GeoJSON, the harvest records that tie the lot to those plots, and the chain-of-custody log from farm gate to export.
+
+Understand the division of labor, because getting it wrong is expensive. What AUCTUM supplies is the evidence; the due-diligence statement is filed by the operator placing the coffee on the EU market — which is you, or your importer of record. The obligation is lawful and non-optional: the statement declares, on the strength of the evidence, that the coffee is deforestation-free and legally produced. Filing it without reading the bundle is not compliance; it is a guess with your company name on it.
+
+Read the bundle before you file. The polygons should cover the plots the harvest records name; the harvest records should cover the weight the lot documents claim; the custody log should show no unexplained gap between the farm gate and the port. Origin context helps you judge plausibility. Vietnam is classified low-risk under the regulation's benchmarking, which simplifies the inspection regime but does not remove the documentation duty — the geo-mapping of each plot is what AUCTUM's collector network exists to capture. Brazil starts from a structural advantage: almost every coffee farm is already georeferenced under the national rural environmental registry, and the bundle bridges that registration to the regulation's format. Colombia's smallholder structure means more, smaller polygons per lot — normal, not suspicious.
+
+Ask for anything missing before the coffee ships, not after. A gap found at origin is a document request; the same gap found at a European port is a blocked consignment and a compliance file with your name in it. The bundle is also reusable intelligence: complete, well-formed lot documentation shortens every future customs interaction for that supply chain, which is the lawful way to buy speed at the border — with paperwork that survives audit, not with ingenuity that does not.
+
+Keep the bundle with your import records, versioned with the lot. If an authority ever asks, the answer should be a folder, not a search. And when a supplier's documentation arrives complete and well-formed, say so — the market for compliant coffee is built by buyers who reward the paperwork as well as the cup. Compliance done properly is not a tax on trade; it is the license for it.
   'EUDR documentation and what Auctum supplies': `
 For EU-bound coffee, the EU Deforestation Regulation (EUDR) requires the geolocation of every plot the coffee came from and evidence that the land was not deforested after the regulation's cut-off date. Auctum supplies a documentation bundle with each lot: the plot polygons as GeoJSON, the harvest records that tie the lot to those plots, and the chain-of-custody log from farm gate to export.
 

@@ -22,6 +22,8 @@ export interface MapPin {
   lots: { id: string; name: string; origin: string | null }[];
   products: number;
   reputation: number | null;
+  /** seeded sample profile — map_pins() returns these to admins only */
+  demo?: boolean;
 }
 
 export type MapFocus = { kind: "profile" | "lot" | "q"; value: string };
@@ -31,12 +33,13 @@ export const PERSONA_PIN: Record<PersonaTier, { color: string; label: string }> 
   roaster: { color: "#1a6666", label: "Roasters" },
   shop: { color: "#1a3a6b", label: "Shops & bars" },
   consumer: { color: "#5b3a8b", label: "Coffee drinkers" },
+  patron: { color: "#7a5c14", label: "Patrons" },
 };
 
 export const pinHandle = (p: MapPin) => slugify(p.displayName || p.name);
 
 // bundled demo pins (the hosted demo profiles), so the map works for visitors and offline
-const DEMO: MapPin[] = [
+export const DEMO_PINS: MapPin[] = [
   ["demo-vuong", "Vương Family Farm", "Hiếu Vương", "farmer", 12.0, 108.4, "Lạc Dương, Lâm Đồng, Vietnam", true, [["lot-002", "Java Arabica 24-031"]]],
   ["demo-toi", "Future Farm", "Tôi Nguyễn", "farmer", 12.65, 108.05, "Đắk Lắk, Vietnam", true, [["lot-001", "Fine Robusta 24-017"]]],
   ["demo-hana", "96B Project", "Hana Choi", "farmer", 12.7, 108.05, "Đắk Lắk, Vietnam", true, [["lot-003", "Robusta 25-096B"]]],
@@ -58,14 +61,16 @@ export async function fetchPins(): Promise<{ pins: MapPin[]; live: boolean }> {
   if (cache && Date.now() - cache.at < 60_000) return cache;
   try {
     const { data, error } = await supabase.rpc("map_pins");
-    if (!error && Array.isArray(data) && data.length) {
+    // an empty live map is the truth (demo pins are hidden from members); bundled pins only when the RPC is unreachable
+    if (!error && Array.isArray(data)) {
       cache = { at: Date.now(), pins: data as MapPin[], live: true };
       return cache;
     }
   } catch {
-    /* fall back to the demo pins */
+    /* unreachable: show an empty map rather than demo pins */
   }
-  cache = { at: Date.now(), pins: DEMO, live: false };
+  // Phase 2: public previews show real data only — never the bundled demo pins
+  cache = { at: Date.now(), pins: [], live: false };
   return cache;
 }
 
