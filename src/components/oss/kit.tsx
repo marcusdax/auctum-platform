@@ -22,7 +22,7 @@ export function ToolTabs({ tabs, accent, initial = 0 }: { tabs: [string, ReactNo
       <div role="tablist" className="mb-4 flex flex-wrap gap-1 border-b border-[var(--hairline)]">
         {tabs.map(([label], k) => (
           <button
-            key={label}
+            key={`${k}-${label}`}
             role="tab"
             type="button"
             aria-selected={k === i}
@@ -105,8 +105,8 @@ export function Table({ head, rows, empty = "NO ROWS YET." }: { head: string[]; 
       <table className="w-full min-w-[520px] border-collapse">
         <thead>
           <tr className="bg-fabric-deep border-b border-[var(--hairline)]">
-            {head.map((h) => (
-              <th key={h} className="px-2 py-2 text-left font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate">
+            {head.map((h, i) => (
+              <th key={`${i}-${h}`} className="px-2 py-2 text-left font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate">
                 {h}
               </th>
             ))}
@@ -183,30 +183,30 @@ export function LineChart({ series, height = 180, markers = [] }: { series: Seri
   return (
     <figure>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={series.map((s) => s.label).join(", ")}>
-        {yTicks.map((v) => (
-          <g key={v}>
+        {yTicks.map((v, i) => (
+          <g key={`${i}-${v}`}>
             <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--hairline)" />
             <text x={pad.l - 4} y={y(v) + 3} textAnchor="end" fontSize="9" fontFamily="IBM Plex Mono, monospace" fill="var(--slate)">
               {Math.round(v)}°
             </text>
           </g>
         ))}
-        {xTicks.map((t) => (
-          <text key={t} x={x(t)} y={H - 6} textAnchor="middle" fontSize="9" fontFamily="IBM Plex Mono, monospace" fill="var(--slate)">
+        {xTicks.map((t, i) => (
+          <text key={`${i}-${t}`} x={x(t)} y={H - 6} textAnchor="middle" fontSize="9" fontFamily="IBM Plex Mono, monospace" fill="var(--slate)">
             {Math.floor(t / 60)}:00
           </text>
         ))}
-        {markers.map((m) => (
-          <g key={m.label}>
+        {markers.map((m, i) => (
+          <g key={`${i}-${m.label}`}>
             <line x1={x(m.t)} x2={x(m.t)} y1={pad.t} y2={H - pad.b} stroke="var(--oxblood)" strokeDasharray="2 3" />
             <text x={x(m.t) + 3} y={pad.t + 9} fontSize="8" fontFamily="IBM Plex Mono, monospace" fill="var(--oxblood)">
               {m.label}
             </text>
           </g>
         ))}
-        {series.map((s) => (
+        {series.map((s, i) => (
           <polyline
-            key={s.label}
+            key={`${i}-${s.label}`}
             fill="none"
             stroke={s.color}
             strokeWidth={1.6}
@@ -216,8 +216,8 @@ export function LineChart({ series, height = 180, markers = [] }: { series: Seri
         ))}
       </svg>
       <figcaption className="mt-1 flex flex-wrap gap-4">
-        {series.map((s) => (
-          <span key={s.label} className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+        {series.map((s, i) => (
+          <span key={`${i}-${s.label}`} className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
             <span className="inline-block h-px w-5" style={{ background: s.color, borderTop: s.dashed ? `1px dashed ${s.color}` : undefined }} />
             {s.label}
           </span>
