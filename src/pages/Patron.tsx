@@ -58,7 +58,7 @@ export default function Patron() {
           <h2 id="pa-how" className="statement mt-2 text-4xl md:text-5xl">From a brief to a released lot.</h2>
           <ol className="mt-8 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-4">
             {STEPS.map(([t, d], i) => (
-              <li key={t} className="bg-[var(--parchment)] p-5">
+              <li key={t} className="bg-fabric-parchment p-5">
                 <p className={kicker}>0{i + 1}</p>
                 <p className="mt-1 font-display text-2xl text-ink">{t}</p>
                 <p className="mt-2 text-sm text-slate">{d}</p>

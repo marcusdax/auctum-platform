@@ -1,0 +1,12 @@
+{
+  "name": "AUCTUM.COFFEE",
+  "description": "Direct-trade coffee operating system and verifiable origin ledger powered by Google Cloud SQL, Firebase, Google Maps Platform, and Gemini scientific intelligence.",
+  "requestFramePermissions": [
+    "microphone",
+    "geolocation",
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

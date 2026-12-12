@@ -848,8 +848,8 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
   };
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--parchment)]">
-      <header className="sticky top-0 z-10 border-b border-[var(--hairline)] bg-[var(--parchment)]">
+    <div className="bg-fabric-parchment fixed inset-0 z-[70] overflow-y-auto">
+      <header className="bg-fabric-parchment sticky top-0 z-10 border-b border-[var(--hairline)]">
         <div className="flex h-12 items-center justify-between px-4 md:px-8">
           <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: accent }}>
             FLAVOR FOUNDRY — CUSTOM LOT

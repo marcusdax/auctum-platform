@@ -23,11 +23,17 @@
     --c-consumer: #5b3a8b;
     --c-patron: #7a5c14; /* antique gold, AA on parchment */
     --c-trust: #0f2244;
+    --c-steward: #4A3728; /* Door 06 burnished espresso seal, >7:1 on parchment */
 
     /* Trust status (§1.3) */
     --status-verified: #27693b; /* from #2F7D46 */
     --status-review: #7e5415; /* from #B7791F */
     --status-flagged: #8C2F22;
+
+    /* Tactile woven archival burlap/linen canvas (clean uploaded texture, zero watermarks) */
+    --fabric-weave: url('/assets/aistudio/coffeebackground_29773a2d.jpeg');
+    /* User-adjustable fabric texture intensity (0 = pure flat parchment, 0.22 = default weave, up to 0.45 = rich burlap) */
+    --fabric-intensity: 0.22;
 
     /* Hairlines (§3) */
     --hairline: rgb(23 35 29 / 0.14);
@@ -75,7 +81,17 @@
     overflow-x: clip;
   }
   body {
-    @apply bg-parchment text-ink font-sans antialiased;
+    @apply text-ink font-sans antialiased;
+    background-color: var(--parchment);
+    background-image:
+      linear-gradient(
+        rgb(241 242 234 / calc(1 - var(--fabric-intensity))),
+        rgb(241 242 234 / calc(1 - var(--fabric-intensity) * 0.78))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 280px 280px;
+    background-repeat: repeat, repeat;
+    background-attachment: scroll, fixed;
     font-size: 16px;
     line-height: 1.7;
     overflow-x: clip;
@@ -87,6 +103,75 @@
 }
 
 @layer components {
+  /* Woven archival cloth surfaces — dynamically modulated by --fabric-intensity for readability vs tactile balance */
+  .bg-fabric-parchment {
+    background-color: var(--parchment);
+    background-image:
+      linear-gradient(
+        rgb(241 242 234 / calc(1 - var(--fabric-intensity))),
+        rgb(241 242 234 / calc(1 - var(--fabric-intensity) * 0.78))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 280px 280px;
+    background-repeat: repeat, repeat;
+  }
+  .bg-fabric-deep {
+    background-color: var(--parchment-deep);
+    background-image:
+      linear-gradient(
+        rgb(213 218 198 / calc(1 - var(--fabric-intensity) * 0.85)),
+        rgb(213 218 198 / calc(1 - var(--fabric-intensity) * 0.65))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 280px 280px;
+    background-repeat: repeat, repeat;
+  }
+  .bg-fabric-ink {
+    background-color: var(--ink);
+    background-image:
+      linear-gradient(
+        rgb(23 35 29 / calc(1 - var(--fabric-intensity) * 0.35)),
+        rgb(23 35 29 / calc(1 - var(--fabric-intensity) * 0.22))
+      ),
+      var(--fabric-weave);
+    background-size: auto, 280px 280px;
+    background-repeat: repeat, repeat;
+  }
+
+  /* Cross-browser tactile range control for --fabric-intensity */
+  .fabric-range {
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--parchment-deep);
+    border: 1px solid var(--hairline);
+    border-radius: 2px;
+    height: 6px;
+  }
+  .fabric-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--fabric-accent, var(--ink));
+    border: 1px solid var(--parchment);
+    box-shadow: 0 1px 3px rgb(23 35 29 / 0.25);
+    cursor: pointer;
+  }
+  .fabric-range::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--fabric-accent, var(--ink));
+    border: 1px solid var(--parchment);
+    box-shadow: 0 1px 3px rgb(23 35 29 / 0.25);
+    cursor: pointer;
+  }
+  .fabric-range:focus-visible {
+    outline: 2px solid var(--fabric-accent, var(--ink));
+    outline-offset: 3px;
+  }
+
   /* Kicker / eyebrow — IBM Plex Mono 500, 11–12px, uppercase, 0.18em (§2) */
   .kicker {
     @apply font-mono text-[11px] md:text-xs font-medium uppercase;
@@ -162,11 +247,13 @@
    text keeps WCAG AA contrast on every dark background. */
 [class*="bg-[var(--c-trust)]"],
 [class*="bg-[var(--ink)]"],
-[class*="bg-[var(--navy)]"] {
+[class*="bg-[var(--navy)]"],
+[class*="bg-fabric-ink"] {
   --slate: #88998c;
   --sage: #88988b;
   --c-farmer: #59a646;
   --c-roaster: #2aa5a5;
+  --c-steward: #B88B61;
   --status-verified: #3fa85e;
   --status-review: #cb8622;
   --status-flagged: #db7869;
@@ -175,12 +262,13 @@
 }
 
 /* A light card inside a dark panel goes back to the light-background colours. */
-:is([class*="bg-[var(--c-trust)]"], [class*="bg-[var(--ink)]"], [class*="bg-[var(--navy)]"])
-  :is([class*="bg-[var(--parchment)]"], [class*="bg-[var(--parchment-deep)]"], [class*="bg-white"], [class*="bg-parchment"]) {
+:is([class*="bg-[var(--c-trust)]"], [class*="bg-[var(--ink)]"], [class*="bg-[var(--navy)]"], [class*="bg-fabric-ink"])
+  :is([class*="bg-[var(--parchment)]"], [class*="bg-[var(--parchment-deep)]"], [class*="bg-fabric-parchment"], [class*="bg-fabric-deep"], [class*="bg-white"], [class*="bg-parchment"]) {
   --slate: #536056;
   --sage: #526055;
   --c-farmer: #315c26;
   --c-roaster: #1a6666;
+  --c-steward: #4A3728;
   --status-verified: #27693b;
   --status-review: #7e5415;
   --status-flagged: #8C2F22;

@@ -9,7 +9,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BILLING_ERRORS, billingRedirect, useAuth } from "@/lib/auth";
-import { PLANS, fmtPrice, paidPlansFor, planByCode } from "@/lib/plans";
+import { FOUNDING, PLANS, fmtPlanPrice, fmtPrice, paidPlansFor, planByCode } from "@/lib/plans";
+import { supabase } from "@/lib/supabase";
 import type { PersonaTier } from "@/lib/fallback-data";
 import PartnerPanel from "@/components/billing/PartnerPanel";
 import { landingAfterAuth } from "@/lib/gate";
@@ -34,7 +35,7 @@ function isTier(v: string | null): v is PersonaTier {
 }
 
 function AuthForms() {
-  const { signIn, signUp, resetPassword } = useAuth();
+  const { signIn, signUp, resetPassword, signInWithGoogle } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup" | "reset">(params.get("mode") === "signup" ? "signup" : "signin");
@@ -44,6 +45,17 @@ function AuthForms() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+
+  const handleGoogleSignIn = async () => {
+    setErr(null);
+    setMsg(null);
+    setBusy(true);
+    const r = await signInWithGoogle();
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    const landing = landingAfterAuth(params);
+    if (landing) navigate(landing, { replace: true });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,6 +91,23 @@ function AuthForms() {
 
   return (
     <div className="mx-auto max-w-xl">
+      <div className="mb-6 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-5">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
+          GOOGLE CLOUD &amp; FIREBASE SINGLE SIGN-ON
+        </p>
+        <p className="mt-1 text-xs text-slate">
+          Sign in with Google to synchronize your offline Outbox, 6-Domain Custody Ledger, and WGS84 plots to Firestore &amp; Cloud SQL.
+        </p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void handleGoogleSignIn()}
+          className="mt-4 w-full border border-[var(--oxblood)] bg-[var(--oxblood)] px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] transition-opacity hover:opacity-90 disabled:opacity-50"
+        >
+          {busy ? "CONNECTING TO GOOGLE…" : "CONTINUE WITH GOOGLE →"}
+        </button>
+      </div>
+
       <div className="flex gap-1 border-b border-[var(--hairline)]" role="tablist">
         {(["signin", "signup"] as const).map((m) => (
           <button
@@ -120,6 +149,9 @@ function AuthForms() {
                 </label>
               ))}
             </div>
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+              Commissioning single Foundry lots as a buyer? <Link to="/patron" className="text-oxblood underline underline-offset-2">Apply for Patron access →</Link>
+            </p>
           </fieldset>
         )}
         {mode === "signup" && (
@@ -170,6 +202,7 @@ function MemberPanel() {
   const { user, entitlements, signOut, refreshEntitlements } = useAuth();
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState<string | null>(null);
+  const [reserved, setReserved] = useState<Record<string, boolean>>({});
   const [err, setErr] = useState<string | null>(null);
   const autoStarted = useRef(false);
   const persona: PersonaTier = entitlements.persona ?? ((user?.user_metadata as { persona_tier?: PersonaTier })?.persona_tier ?? "consumer");
@@ -177,6 +210,22 @@ function MemberPanel() {
   const offers = useMemo(() => paidPlansFor(persona), [persona]);
   const current = entitlements.subscription;
   const checkout = params.get("checkout");
+
+  const reservePlan = async (planCode: string, planName: string) => {
+    setErr(null);
+    setBusy(`reserve:${planCode}`);
+    const { error } = await supabase.rpc("join_brand_waitlist", {
+      p_email: user?.email ?? "",
+      p_organization: `${planName} (${persona})`,
+      p_role: planCode,
+    });
+    setBusy(null);
+    if (error) {
+      setErr(error.message.toUpperCase());
+      return;
+    }
+    setReserved((prev) => ({ ...prev, [planCode]: true }));
+  };
 
   const go = async (fn: "create-checkout-session" | "customer-portal", body: Record<string, unknown> = {}, key: string = fn) => {
     setErr(null);
@@ -197,7 +246,12 @@ function MemberPanel() {
     next.delete("mode");
     next.delete("persona");
     setParams(next, { replace: true });
-    if (PAID_PLANS_LIVE && plan.persona_tier === persona && !entitlements.plans.includes(plan.code)) void go("create-checkout-session", { plan_code: plan.code }, plan.code);
+    if (PAID_PLANS_LIVE && plan.persona_tier === persona && !entitlements.plans.includes(plan.code)) {
+      const t = setTimeout(() => {
+        void go("create-checkout-session", { plan_code: plan.code }, plan.code);
+      }, 0);
+      return () => clearTimeout(t);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entitlements.mode, persona]);
 
@@ -215,7 +269,7 @@ function MemberPanel() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr]">
-      <section className="border border-[var(--hairline)] p-6" aria-label="Your account">
+      <section className="bg-fabric-parchment border border-[var(--hairline)] p-6" aria-label="Your account">
         <p className="kicker" style={{ color: tier.color }}>
           {tier.label.toUpperCase()}
         </p>
@@ -260,7 +314,7 @@ function MemberPanel() {
         )}
         {checkout === "cancelled" && <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">Checkout canceled — nothing was charged.</p>}
         {offers.length === 0 ? (
-          <div className="border border-[var(--hairline)] p-6">
+          <div className="bg-fabric-parchment border border-[var(--hairline)] p-6">
             <h3 className="font-display text-2xl text-ink">Nothing to pay.</h3>
             <p className="mt-2 text-sm text-slate">
               {persona === "farmer" ? "Every farmer tool, Learn, Feed and Trust are free forever — and floor payments are never gated." : "Trust, scan-to-story, following and Learn are free."}
@@ -271,18 +325,37 @@ function MemberPanel() {
             {offers.map((p) => {
               const mine = entitlements.plans.includes(p.code);
               return (
-                <div key={p.code} className="flex flex-col gap-2 border p-5" style={{ borderColor: mine ? tier.color : "var(--hairline)" }}>
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">{p.name}</p>
-                  <p className="font-mono text-3xl text-ink">{fmtPrice(p.amount_cents)}</p>
+                <div key={p.code} className="bg-fabric-parchment flex flex-col gap-2 border p-5" style={{ borderColor: mine ? tier.color : "var(--hairline)" }}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">{p.name}</p>
+                    {p.founding && (
+                      <span className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-oxblood">
+                        FIRST {FOUNDING.seats} · {FOUNDING.lockMonths} MO LOCK
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-mono text-3xl text-ink tabular-nums">{fmtPlanPrice(p)}</p>
                   <p className="text-sm leading-relaxed text-slate">{p.blurb}</p>
                   {mine ? (
                     <p className="mt-auto font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: tier.color }}>
                       YOUR PLAN ✓
                     </p>
                   ) : !PAID_PLANS_LIVE ? (
-                    <p className={`${btn} mt-auto text-center`} style={{ borderColor: "var(--hairline)", color: "var(--slate)" }}>
-                      COMING SOON
-                    </p>
+                    reserved[p.code] ? (
+                      <p className="mt-auto border border-[var(--status-verified)] px-3 py-2 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--status-verified)]">
+                        SEAT RESERVED ✓ — NOTIFIED BEFORE BILLING OPENS
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void reservePlan(p.code, p.name)}
+                        disabled={busy !== null}
+                        className={`${btn} mt-auto`}
+                        style={{ borderColor: tier.color, color: tier.color }}
+                      >
+                        {busy === `reserve:${p.code}` ? "RESERVING…" : "RESERVE PLAN / LAUNCH QUEUE →"}
+                      </button>
+                    )
                   ) : current ? (
                     <button type="button" onClick={() => void go("customer-portal")} disabled={busy !== null} className={`${btn} mt-auto`} style={{ borderColor: tier.color, color: tier.color }}>
                       SWITCH TO {p.name.toUpperCase()} →

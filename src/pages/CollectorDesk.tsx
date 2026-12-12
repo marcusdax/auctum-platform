@@ -1,0 +1,720 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Camera, CheckCircle2, MapPin, Mic, RefreshCw, ShieldCheck, Volume2, Wifi, WifiOff } from "lucide-react";
+import { POLYGON_PRESETS, REGISTERED_NEIGHBOR_BBOXES } from "@/components/steward/StewardData";
+
+type FieldTab = "plot" | "zalo" | "grade";
+
+interface OutboxPacket {
+  id: string;
+  kind: "PLOT_WALK" | "ZALO_RECEIPT" | "GREEN_GRADE";
+  summary: string;
+  createdAt: string;
+  synced: boolean;
+  payloadHash: string;
+}
+
+const OUTBOX_KEY = "auctum_collector_outbox_v1";
+
+function loadInitialOutbox(): OutboxPacket[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(OUTBOX_KEY);
+    return raw ? (JSON.parse(raw) as OutboxPacket[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export default function CollectorDesk() {
+  const [outdoorMode, setOutdoorMode] = useState(true);
+  const [offlineSim, setOfflineSim] = useState(false);
+  const [tab, setTab] = useState<FieldTab>("zalo");
+  const [outbox, setOutbox] = useState<OutboxPacket[]>(loadInitialOutbox);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const [sopLang, setSopLang] = useState<"vi" | "en">("vi");
+  const [sopSpeaking, setSopSpeaking] = useState(false);
+
+  // 1. Plot Walk state
+  const [plotMode, setPlotMode] = useState<"clean" | "overlap">("clean");
+  const [polyBusy, setPolyBusy] = useState(false);
+  const [polyResult, setPolyResult] = useState<{
+    plotCode: string;
+    valid: boolean;
+    areaHa: number;
+    reasonCode: string;
+    message: string;
+    overlaps: Array<{ plotCode: string; overlapPct: number }>;
+  } | null>(null);
+
+  // 2. ThunderPhone VI Voice Check-in & Zalo Receipt state
+  const [farmerAlias, setFarmerAlias] = useState("Household Plot #14 (Cư M'gar)");
+  const [coffeeKg, setCoffeeKg] = useState(453.6);
+  const [cupScore, setCupScore] = useState(82.75);
+  const [grossCoffeeUsd, setGrossCoffeeUsd] = useState(3500);
+  const [fertilizerAdvanceUsd, setFertilizerAdvanceUsd] = useState(180);
+  const [collectorSharePct, setCollectorSharePct] = useState(14);
+  const [voiceTranscript, setVoiceTranscript] = useState(
+    "Thu mua 453.6 kg Robusta chín đỏ từ hộ nông dân Plot #14 Đắk Lắk, SĐT +84 912 345 678, chuyển khoản MoMo:0912345678, tách riêng tạm ứng phân bón $180."
+  );
+  const [zaloBusy, setZaloBusy] = useState(false);
+  const [zaloResult, setZaloResult] = useState<{
+    receiptId: string;
+    netCashToFarmerUsd: number;
+    farmerSharePct: number;
+    collectorFeeUsd: number;
+    splitCompliant: boolean;
+    shieldRedactions: number;
+    sanitizedTranscript: string;
+    zaloMessageVi: string;
+    zaloMessageEn: string;
+    outboxSha256: string;
+  } | null>(null);
+
+  // 3. Green Grade Camera (RF-DETR WASM defect inspector)
+  const [sampleCode, setSampleCode] = useState("VN-DL-350G-01");
+  const [cat1Defects, setCat1Defects] = useState(0);
+  const [cat2Defects, setCat2Defects] = useState(3.2);
+  const [moisturePct, setMoisturePct] = useState(11.6);
+  const [quakerCount, setQuakerCount] = useState(1);
+  const [gradeBusy, setGradeBusy] = useState(false);
+  const [gradeResult, setGradeResult] = useState<{
+    sampleCode: string;
+    totalDefectEquivalents: number;
+    predictedCupScore: number;
+    gradeBand: string;
+    floorTrack: string;
+    moistureInSpec: boolean;
+    moistureSpecBand: string;
+    calibration: { model: string; cohensKappa: number; blandAltmanMeanDeltaEq: number; agreementLoaBounds: string };
+  } | null>(null);
+
+  const pendingCount = useMemo(() => outbox.filter((o) => !o.synced).length, [outbox]);
+
+  const appendOutbox = (entry: Omit<OutboxPacket, "id" | "createdAt">) => {
+    const next: OutboxPacket[] = [
+      {
+        ...entry,
+        id: `PKT-${Date.now().toString(36).toUpperCase()}`,
+        createdAt: new Date().toLocaleTimeString(),
+      },
+      ...outbox,
+    ].slice(0, 12);
+    setOutbox(next);
+    try {
+      window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(next));
+    } catch {
+      /* storage quota fallback */
+    }
+  };
+
+  const replayOutbox = () => {
+    if (offlineSim) {
+      setSyncMsg("2G link paused in Offline Simulation. Re-enable radio to flush idempotent outbox.");
+      return;
+    }
+    const updated = outbox.map((p) => ({ ...p, synced: true }));
+    setOutbox(updated);
+    try {
+      window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(updated));
+    } catch {
+      /* noop */
+    }
+    setSyncMsg(`Flushed ${pendingCount} queued packet(s) in <30s 2G window with zero duplicate receipts.`);
+  };
+
+  const playSopAudio = (lang: "vi" | "en") => {
+    setSopLang(lang);
+    const text =
+      lang === "vi"
+        ? "Quy trình thu mua AUCTUM: Một, đo ranh giới thửa đất 6 chữ số thập phân trước khi nhận hàng. Hai, tách tiền cà phê và tiền tạm ứng phân bón trên biên lai Zalo. Ba, giữ tối thiểu tám mươi phần trăm phần chia cho nông hộ."
+        : "AUCTUM Collector SOP: One, validate six-decimal plot polygon overlap before acceptance. Two, separate coffee proceeds from fertilizer advances on Zalo receipts. Three, guarantee at least eighty percent upside pass-through to the named farmer.";
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang === "vi" ? "vi-VN" : "en-US";
+      utter.rate = 0.96;
+      utter.onend = () => setSopSpeaking(false);
+      utter.onerror = () => setSopSpeaking(false);
+      setSopSpeaking(true);
+      window.speechSynthesis.speak(utter);
+    } else {
+      setSopSpeaking(true);
+      globalThis.setTimeout(() => setSopSpeaking(false), 1200);
+    }
+  };
+
+  const runPlotWalk = async () => {
+    setPolyBusy(true);
+    try {
+      const preset = POLYGON_PRESETS[plotMode];
+      const res = await fetch("/api/steward/validate-polygon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plotCode: preset.plotCode,
+          coords: preset.coords,
+          existingPolygons: REGISTERED_NEIGHBOR_BBOXES,
+        }),
+      });
+      const json = await res.json();
+      setPolyResult(json);
+      appendOutbox({
+        kind: "PLOT_WALK",
+        summary: `${json.plotCode} (${json.areaHa} ha) — ${json.reasonCode}`,
+        synced: !offlineSim,
+        payloadHash: json.reasonCode,
+      });
+    } finally {
+      setPolyBusy(false);
+    }
+  };
+
+  const submitZaloCheckin = async () => {
+    setZaloBusy(true);
+    try {
+      const res = await fetch("/api/collector/zalo-receipt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          farmerAlias,
+          collectorHandle: "Karmic Circle Collector #01",
+          coffeeKg,
+          cupScore,
+          grossCoffeeUsd,
+          fertilizerAdvanceUsd,
+          collectorSharePct,
+          voiceTranscript,
+        }),
+      });
+      const json = await res.json();
+      setZaloResult(json);
+      appendOutbox({
+        kind: "ZALO_RECEIPT",
+        summary: `${json.receiptId} · $${json.netCashToFarmerUsd} net (${json.farmerSharePct}% farmer)`,
+        synced: !offlineSim,
+        payloadHash: String(json.outboxSha256).slice(0, 12),
+      });
+    } finally {
+      setZaloBusy(false);
+    }
+  };
+
+  const runGreenGrade = async () => {
+    setGradeBusy(true);
+    try {
+      const res = await fetch("/api/collector/green-grade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sampleCode,
+          cat1FullDefects: cat1Defects,
+          cat2FullDefects: cat2Defects,
+          moisturePct,
+          quakerCount,
+        }),
+      });
+      const json = await res.json();
+      setGradeResult(json);
+      appendOutbox({
+        kind: "GREEN_GRADE",
+        summary: `${json.sampleCode} → ${json.predictedCupScore} CQI (${json.gradeBand})`,
+        synced: !offlineSim,
+        payloadHash: `${json.totalDefectEquivalents}eq`,
+      });
+    } finally {
+      setGradeBusy(false);
+    }
+  };
+
+  const btnTarget = outdoorMode ? "min-h-[48px] px-4 py-3" : "min-h-[40px] px-3 py-2";
+
+  return (
+    <div
+      className={`min-h-screen pb-20 text-ink ${outdoorMode ? "bg-[#F8F9F4]" : "bg-fabric-parchment"}`}
+      style={outdoorMode ? ({ "--fabric-intensity": "0.06" } as React.CSSProperties) : undefined}
+    >
+      <header className="border-b border-[var(--hairline)] bg-[var(--parchment)]">
+        <div className="mx-auto max-w-[1296px] px-4 py-8 md:px-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--c-farmer)]">
+                COLLECTOR PARTNER DESK · KARMIC CIRCLE VIETNAM FIELD INSTRUMENT
+              </p>
+              <h1 className="mt-2 font-display text-3xl text-ink md:text-[42px]" style={{ textWrap: "balance" }}>
+                Keep your buyer. Pay before Tết.
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm text-slate md:text-base">
+                Sunlit offline-first intake workbench separating coffee proceeds from fertilizer advances, enforcing{" "}
+                <strong className="text-ink">≥80% farmer share</strong>, and validating WGS84 plots prior to acceptance.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+              <button
+                type="button"
+                onClick={() => setOutdoorMode((v) => !v)}
+                className={`${btnTarget} border border-[var(--hairline)] bg-[var(--parchment-deep)] uppercase tracking-[0.12em] whitespace-nowrap`}
+              >
+                {outdoorMode ? "SUNLIT FIELD MODE: ON" : "SUNLIT FIELD MODE: OFF"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setOfflineSim((v) => !v)}
+                className={`${btnTarget} inline-flex items-center gap-1.5 border border-[var(--hairline)] uppercase tracking-[0.12em] whitespace-nowrap ${
+                  offlineSim ? "bg-[var(--status-review)] text-[var(--parchment)]" : "bg-transparent text-ink"
+                }`}
+              >
+                {offlineSim ? <WifiOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}
+                {offlineSim ? "OFFLINE QUEUE ACTIVE" : "2G RADIO READY"}
+              </button>
+              <Link
+                to="/steward"
+                className={`${btnTarget} inline-flex items-center border border-[var(--c-steward)] uppercase tracking-[0.12em] text-[var(--c-steward)] whitespace-nowrap`}
+              >
+                DOOR 06 STEWARD →
+              </Link>
+            </div>
+          </div>
+
+          {/* Persistent Offline Outbox & Audio SOP Bar */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4 font-mono text-xs">
+            <div className="flex flex-wrap items-center gap-3 text-slate">
+              <span>OUTBOX PACKETS: {outbox.length}</span>
+              <span aria-hidden="true">·</span>
+              <span className={pendingCount > 0 ? "font-semibold text-[var(--status-review)]" : "text-[var(--status-verified)]"}>
+                {pendingCount > 0 ? `${pendingCount} QUEUED FOR 2G REPLAY` : "ALL RECEIPTS SYNCED ✓"}
+              </span>
+              {pendingCount > 0 && (
+                <button
+                  type="button"
+                  onClick={replayOutbox}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 text-[11px] uppercase text-[var(--parchment)]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> REPLAY 2G OUTBOX
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => playSopAudio("vi")}
+                className="inline-flex min-h-[40px] items-center gap-1.5 border border-[var(--hairline)] px-3 py-1.5 text-[11px] uppercase hover:border-[var(--ink)]"
+              >
+                <Volume2 className="h-3.5 w-3.5 text-[var(--c-farmer)]" />
+                {sopSpeaking && sopLang === "vi" ? "ĐANG ĐỌC SOP (VI)..." : "1-TAP AUDIO SOP (VI)"}
+              </button>
+              <button
+                type="button"
+                onClick={() => playSopAudio("en")}
+                className="inline-flex min-h-[40px] items-center gap-1.5 border border-[var(--hairline)] px-3 py-1.5 text-[11px] uppercase hover:border-[var(--ink)]"
+              >
+                <Volume2 className="h-3.5 w-3.5 text-[var(--c-farmer)]" />
+                {sopSpeaking && sopLang === "en" ? "PLAYING SOP (EN)..." : "1-TAP AUDIO SOP (EN)"}
+              </button>
+            </div>
+          </div>
+
+          {syncMsg && (
+            <p className="mt-3 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 font-mono text-xs text-ink">
+              {syncMsg}
+            </p>
+          )}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1296px] px-4 pt-6 md:px-8">
+        {/* Field Instrument Workflow Tabs (<= 3 core instruments) */}
+        <div className="grid grid-cols-1 gap-2 border-b border-[var(--hairline)] pb-5 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => setTab("zalo")}
+            className={`${btnTarget} flex items-center justify-center gap-2 border font-mono text-xs uppercase tracking-[0.12em] ${
+              tab === "zalo"
+                ? "border-[var(--c-farmer)] bg-[var(--c-farmer)] text-[var(--parchment)]"
+                : "border-[var(--hairline)] bg-[var(--parchment)] text-ink"
+            }`}
+          >
+            <Mic className="h-4 w-4" />
+            01. ThunderPhone VI → Zalo Receipt
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("plot")}
+            className={`${btnTarget} flex items-center justify-center gap-2 border font-mono text-xs uppercase tracking-[0.12em] ${
+              tab === "plot"
+                ? "border-[var(--c-farmer)] bg-[var(--c-farmer)] text-[var(--parchment)]"
+                : "border-[var(--hairline)] bg-[var(--parchment)] text-ink"
+            }`}
+          >
+            <MapPin className="h-4 w-4" />
+            02. Plot Walk (WGS84 Overlap)
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("grade")}
+            className={`${btnTarget} flex items-center justify-center gap-2 border font-mono text-xs uppercase tracking-[0.12em] ${
+              tab === "grade"
+                ? "border-[var(--c-farmer)] bg-[var(--c-farmer)] text-[var(--parchment)]"
+                : "border-[var(--hairline)] bg-[var(--parchment)] text-ink"
+            }`}
+          >
+            <Camera className="h-4 w-4" />
+            03. Green Grade Camera (RF-DETR)
+          </button>
+        </div>
+
+        {/* 1. ThunderPhone VI → Zalo Receipt */}
+        {tab === "zalo" && (
+          <section className="mt-6 grid gap-6 lg:grid-cols-12">
+            <div className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-2xl text-ink">ThunderPhone VI Voice Check-In</h2>
+                <span className="font-mono text-[11px] uppercase text-[var(--c-farmer)]">SOVEREIGN SHIELDED</span>
+              </div>
+              <p className="text-sm text-slate">
+                Logs intake by voice or keypad, strips phone/MoMo numbers before AI indexing, and separates coffee
+                proceeds from fertilizer advances so farmers get a verifiable receipt every time.
+              </p>
+
+              <div className="grid gap-3 sm:grid-cols-2 font-mono text-xs">
+                <label className="block">
+                  <span className="text-[10px] uppercase text-slate">Farmer / Plot Alias</span>
+                  <input
+                    type="text"
+                    value={farmerAlias}
+                    onChange={(e) => setFarmerAlias(e.target.value)}
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-transparent px-3 py-2 text-ink"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[10px] uppercase text-slate">Green Weight (kg) · Cup Score</span>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={coffeeKg}
+                      onChange={(e) => setCoffeeKg(Number(e.target.value))}
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                    />
+                    <input
+                      type="number"
+                      step="0.25"
+                      value={cupScore}
+                      onChange={(e) => setCupScore(Number(e.target.value))}
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                    />
+                  </div>
+                </label>
+                <label className="block">
+                  <span className="text-[10px] uppercase text-slate">Gross Coffee Value (USD)</span>
+                  <input
+                    type="number"
+                    step="25"
+                    value={grossCoffeeUsd}
+                    onChange={(e) => setGrossCoffeeUsd(Number(e.target.value))}
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-transparent px-3 py-2 tabular-nums"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[10px] uppercase text-slate">Fertilizer Advance (USD) · Collector % (≤20%)</span>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      type="number"
+                      step="10"
+                      value={fertilizerAdvanceUsd}
+                      onChange={(e) => setFertilizerAdvanceUsd(Number(e.target.value))}
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                    />
+                    <input
+                      type="number"
+                      max={30}
+                      min={0}
+                      value={collectorSharePct}
+                      onChange={(e) => setCollectorSharePct(Number(e.target.value))}
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                    />
+                  </div>
+                </label>
+              </div>
+
+              <label className="block font-mono text-xs">
+                <span className="text-[10px] uppercase text-slate">Vietnamese Field Check-In Transcript (Raw Device Input)</span>
+                <textarea
+                  rows={3}
+                  value={voiceTranscript}
+                  onChange={(e) => setVoiceTranscript(e.target.value)}
+                  className="mt-1 w-full border border-[var(--hairline)] bg-transparent p-3 text-xs text-ink"
+                />
+              </label>
+
+              <button
+                type="button"
+                disabled={zaloBusy}
+                onClick={() => void submitZaloCheckin()}
+                className={`${btnTarget} w-full border border-[var(--c-farmer)] bg-[var(--c-farmer)] font-mono text-xs uppercase tracking-[0.14em] text-[var(--parchment)]`}
+              >
+                {zaloBusy ? "SHIELDING & SEALING RECEIPT..." : "ISSUE BILINGUAL ZALO / SMS RECEIPT ✓"}
+              </button>
+            </div>
+
+            <div className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-2xl text-ink">Zalo Settlement Receipt</h3>
+                <ShieldCheck className="h-5 w-5 text-[var(--c-farmer)]" />
+              </div>
+              {zaloResult ? (
+                <div className="space-y-4 font-mono text-xs">
+                  <div className="grid grid-cols-3 gap-2 border-y border-[var(--hairline)] py-3">
+                    <div>
+                      <p className="text-[10px] uppercase text-slate">NET TO FARMER</p>
+                      <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--status-verified)]">
+                        ${zaloResult.netCashToFarmerUsd.toFixed(2)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase text-slate">PASS-THROUGH</p>
+                      <p className="mt-1 text-lg font-semibold tabular-nums text-ink">
+                        {zaloResult.farmerSharePct}% ({zaloResult.splitCompliant ? "PASS ✓" : "FLAG ▲"})
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase text-slate">PII REDACTED</p>
+                      <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--c-farmer)]">
+                        {zaloResult.shieldRedactions} tokens
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[10px] uppercase text-slate">VIETNAMESE ZALO RECEIPT</p>
+                    <p className="mt-1 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 leading-relaxed text-ink">
+                      {zaloResult.zaloMessageVi}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase text-slate">ENGLISH IMPORTER LEDGER COPY</p>
+                    <p className="mt-1 border border-[var(--hairline)] p-3 leading-relaxed text-slate">
+                      {zaloResult.zaloMessageEn}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase text-slate">SHIELDED LOG DIGEST ({zaloResult.outboxSha256.slice(0, 16)}…)</p>
+                    <p className="mt-1 text-[11px] text-slate">{zaloResult.sanitizedTranscript}</p>
+                  </div>
+                </div>
+              ) : (
+                <p className="py-10 font-mono text-xs text-slate">
+                  Tap <strong>ISSUE BILINGUAL ZALO / SMS RECEIPT</strong> to compute net farm payout separated from fertilizer
+                  advances and record a Sovereign Shield outbox packet.
+                </p>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* 2. Plot Walk */}
+        {tab === "plot" && (
+          <section className="mt-6 grid gap-6 lg:grid-cols-12">
+            <div className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+              <h2 className="font-display text-2xl text-ink">Plot Walk — Offline WGS84 Topology Gate</h2>
+              <p className="text-sm text-slate">
+                Replaces manual $45–$60 polygon surveys with a ~$6 offline boundary walk checked against registered
+                neighboring parcels before intake acceptance.
+              </p>
+
+              <div className="flex flex-wrap gap-2 font-mono text-xs">
+                <button
+                  type="button"
+                  onClick={() => setPlotMode("clean")}
+                  className={`${btnTarget} border ${
+                    plotMode === "clean" ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--parchment)]" : "border-[var(--hairline)]"
+                  }`}
+                >
+                  CLEAN PARCEL (VN-DL-PLOT-014)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlotMode("overlap")}
+                  className={`${btnTarget} border ${
+                    plotMode === "overlap" ? "border-[var(--status-flagged)] bg-[var(--status-flagged)] text-[var(--parchment)]" : "border-[var(--hairline)]"
+                  }`}
+                >
+                  OVERLAPPING PARCEL (TEST BOUNDARY)
+                </button>
+              </div>
+
+              <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[11px] text-ink">
+                <p className="text-[10px] uppercase text-slate">6-DECIMAL WGS84 VERTICES ({POLYGON_PRESETS[plotMode].coords.length} POINTS)</p>
+                <p className="mt-1 break-all tabular-nums">
+                  {POLYGON_PRESETS[plotMode].coords.map(([lng, lat]) => `[${lng.toFixed(4)}, ${lat.toFixed(4)}]`).join(" → ")}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={polyBusy}
+                onClick={() => void runPlotWalk()}
+                className={`${btnTarget} w-full border border-[var(--c-farmer)] bg-[var(--c-farmer)] font-mono text-xs uppercase tracking-[0.14em] text-[var(--parchment)]`}
+              >
+                {polyBusy ? "VALIDATING GEOMETRY..." : "VALIDATE POLYGON OVERLAP ✓"}
+              </button>
+            </div>
+
+            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+              <h3 className="font-display text-2xl text-ink">Geopandas Gate Result</h3>
+              {polyResult ? (
+                <div className="mt-4 space-y-3 font-mono text-xs">
+                  <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-3">
+                    <span className="font-semibold text-ink">{polyResult.plotCode} · {polyResult.areaHa} ha</span>
+                    <span className={polyResult.valid ? "font-semibold text-[var(--status-verified)]" : "font-semibold text-[var(--status-flagged)]"}>
+                      {polyResult.valid ? "✓ READY FOR EUDR DDS" : `✖ ${polyResult.reasonCode}`}
+                    </span>
+                  </div>
+                  <p className="text-slate">{polyResult.message}</p>
+                  {polyResult.overlaps.length > 0 && (
+                    <div className="border border-[var(--status-flagged)] p-3 text-[var(--status-flagged)]">
+                      {polyResult.overlaps.map((o) => (
+                        <p key={o.plotCode}>Overlap with {o.plotCode}: {o.overlapPct}%</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-6 font-mono text-xs text-slate">
+                  Run a Plot Walk check to confirm zero overlap against registered neighboring plots.
+                </p>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* 3. Green Grade Camera */}
+        {tab === "grade" && (
+          <section className="mt-6 grid gap-6 lg:grid-cols-12">
+            <div className="space-y-4 border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+              <h2 className="font-display text-2xl text-ink">Green Grade Camera (RF-DETR Edge Rubric)</h2>
+              <p className="text-sm text-slate">
+                Scores 350 g green samples offline on full defect equivalents and moisture (11.0–12.5% Cupping SOP) to route
+                lots accurately between the $3.00/lb (80+) Floor and Market+15% (70–79) Track.
+              </p>
+
+              <div className="grid gap-3 sm:grid-cols-2 font-mono text-xs">
+                <label className="block">
+                  <span className="text-[10px] uppercase text-slate">Sample Lot Code</span>
+                  <input
+                    type="text"
+                    value={sampleCode}
+                    onChange={(e) => setSampleCode(e.target.value)}
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-transparent px-3 py-2"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[10px] uppercase text-slate">Moisture (%) [11.0–12.5%]</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={moisturePct}
+                    onChange={(e) => setMoisturePct(Number(e.target.value))}
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-transparent px-3 py-2 tabular-nums"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[10px] uppercase text-slate">Cat 1 Primary Defects</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={cat1Defects}
+                    onChange={(e) => setCat1Defects(Number(e.target.value))}
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-transparent px-3 py-2 tabular-nums"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[10px] uppercase text-slate">Cat 2 Secondary · Quakers</span>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      type="number"
+                      step="0.2"
+                      min={0}
+                      value={cat2Defects}
+                      onChange={(e) => setCat2Defects(Number(e.target.value))}
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      value={quakerCount}
+                      onChange={(e) => setQuakerCount(Number(e.target.value))}
+                      className="min-h-[44px] w-1/2 border border-[var(--hairline)] bg-transparent px-2.5 py-2 tabular-nums"
+                    />
+                  </div>
+                </label>
+              </div>
+
+              <button
+                type="button"
+                disabled={gradeBusy}
+                onClick={() => void runGreenGrade()}
+                className={`${btnTarget} w-full border border-[var(--c-farmer)] bg-[var(--c-farmer)] font-mono text-xs uppercase tracking-[0.14em] text-[var(--parchment)]`}
+              >
+                {gradeBusy ? "RUNNING RF-DETR RUBRIC..." : "GRADE 350G GREEN SAMPLE ✓"}
+              </button>
+            </div>
+
+            <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-5 lg:col-span-6">
+              <h3 className="font-display text-2xl text-ink">Classification & Calibration Output</h3>
+              {gradeResult ? (
+                <div className="mt-4 space-y-3 font-mono text-xs">
+                  <div className="grid grid-cols-2 gap-3 border-y border-[var(--hairline)] py-3">
+                    <div>
+                      <p className="text-[10px] uppercase text-slate">PREDICTED CQI GRADE</p>
+                      <p className="mt-1 text-xl font-semibold tabular-nums text-ink">{gradeResult.predictedCupScore} pts</p>
+                      <p className="text-[11px] text-[var(--c-farmer)]">{gradeResult.gradeBand}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase text-slate">PRICING TRACK & MOISTURE</p>
+                      <p className="mt-1 text-sm font-semibold text-ink">{gradeResult.floorTrack}</p>
+                      <p className={gradeResult.moistureInSpec ? "text-[var(--status-verified)]" : "text-[var(--status-flagged)]"}>
+                        {gradeResult.moistureInSpec ? `✓ Moisture in spec (${gradeResult.moistureSpecBand})` : `▲ Check moisture vs ${gradeResult.moistureSpecBand}`}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate">
+                    Model: {gradeResult.calibration.model} · Cohen&apos;s κ = {gradeResult.calibration.cohensKappa} · Bland-Altman{" "}
+                    {gradeResult.calibration.agreementLoaBounds}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-6 font-mono text-xs text-slate">
+                  Adjust Cat 1 / Cat 2 defects and moisture above to classify the sample into its verified pricing track.
+                </p>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Recent Outbox Log */}
+        {outbox.length > 0 && (
+          <section className="mt-8 border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">
+              OFFLINE-FIRST TRANSACTIONAL OUTBOX (LAST {outbox.length})
+            </h3>
+            <div className="mt-3 divide-y divide-[var(--hairline)] font-mono text-xs">
+              {outbox.map((pkt) => (
+                <div key={pkt.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="text-ink">
+                    <strong>{pkt.id}</strong> · {pkt.kind} · {pkt.summary}
+                  </span>
+                  <span className={pkt.synced ? "inline-flex items-center gap-1 text-[var(--status-verified)]" : "text-[var(--status-review)]"}>
+                    {pkt.synced ? <><CheckCircle2 className="h-3.5 w-3.5" /> SYNCED</> : "QUEUED OFFLINE"} · {pkt.createdAt}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -47,9 +47,16 @@ export default function Download() {
       <section className="mt-12 border-t border-[var(--hairline)] pt-8" aria-labelledby="dl-desktop">
         <h2 id="dl-desktop" className="kicker">ON A COMPUTER?</h2>
         <div className="mt-5 flex flex-wrap items-center gap-6">
-          <div className="h-44 w-44 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-2" role="img"
+          <div className="bg-fabric-deep h-44 w-44 border border-[var(--hairline)] p-2" role="img"
             aria-label={`QR code for ${PAGE_URL}`} dangerouslySetInnerHTML={{ __html: qr }} />
-          <p className="max-w-[360px] text-sm text-ink">Scan with your phone’s camera to open <span className="font-mono">{PAGE_URL.replace("https://", "")}</span> there.</p>
+          <div className="max-w-[420px] space-y-2 text-sm text-ink">
+            <p>
+              Scan with your phone’s camera to open <span className="font-mono">{PAGE_URL.replace("https://", "")}</span> there, or click <b>Install app</b> on Chrome/Edge for offline-ready desktop web mode.
+            </p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-slate">
+              OFFLINE QUEUE SYNC, 56 WORKSPACE TOOLS &amp; GCP AI WORKBENCH WORK ACROSS DESKTOP BROWSER, PWA &amp; ANDROID.
+            </p>
+          </div>
         </div>
       </section>
     </main>
