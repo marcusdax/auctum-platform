@@ -1,6 +1,6 @@
-# Open-source functionality — integrated natively (2026-10-20)
+# Open-source functionality — integrated natively (2026-10-29 update)
 
-Each repo's *functionality* runs inside the page or locked registry tool it strengthens. No AGPL/GPL code is embedded: patterns, data models and file formats are reimplemented. MIT/ISC libraries (`qrcode`, `@supabase/supabase-js`) are normal dependencies.
+Each repo's *functionality* runs inside the page or locked registry tool it strengthens. No AGPL/GPL code is embedded: patterns, data models and file formats are reimplemented. MIT/ISC/BSD libraries are normal dependencies.
 
 ## Where each repo lives
 
@@ -27,6 +27,11 @@ Each repo's *functionality* runs inside the page or locked registry tool it stre
 | schema.org / Google review rules | Review Aggregation → GOOGLE IMPORT; Schema Export | Real GBP export import (API JSON or CSV), deduped on Google's id (`review_sources`); AggregateRating counts first-party reviews only |
 | humhub/humhub | Feed → Spaces | Spaces with membership, scoped streams, visibility (public / trade / farmer-only) |
 | openfoodfacts | Scan | Live lot resolution (was silently showing a demo lot), scan events |
+| keylorpineda/healthycropping | Farmer → Crop Health | Live. Photo disease screening for coffee (leaf rust, leaf miner, Cercospora, brown leaf spot, red spider mite + severity). No TFLite model is bundled (none was ever trained for this project); the `crop-health` Edge Function classifies via Claude's vision model instead, scoped per account, rate-limited, written to `crop_observations`. |
+| superzero11/OpenFarm | Farmer → Field Intelligence | Sentinel-2 NDVI/EVI/SAVI/NDWI, auto field boundaries, Open-Meteo weather + GDD, SoilGrids soil profiles, anomaly alerts. Patterns for Plot Map + Agronomy Scorecard satellite layers. BSD-3. |
+| LiteFarmOrg/LiteFarm + usetania/tania-core | Farmer → Farm Management | Activity planning, organic certification checklists, PES pathways, diversified farm records. Patterns only (GPL/Apache); reimplemented inside Farm Records. |
+| ersha-os/ersha-os | Farmer → Sensor Monitor | Edge sensor readings (soil moisture/temp, air, humidity, rainfall) via gateways to central store. MIT; for co-op or higher-end plots linked to observations. |
+| georoots/* + forestdatapartnership/whisp + fraunhofer-iml/forestguard + TerraTrac/Tracer patterns | Farmer → EUDR Compliance | GeoJSON prep/validation (GeoRoots browser tools), plot deforestation risk screening (Whisp convergence-of-evidence), blockchain evidence chain (ForestGuard coffee example), offline field geolocation capture (TerraTrac/Tracer). Patterns for plot registration, risk flags, and due-diligence export that feed Trust badges. |
 
 ## Backend: apply the migration
 

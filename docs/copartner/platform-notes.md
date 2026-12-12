@@ -1,4 +1,4 @@
-# Copartner — how to move around Auctum
+# Copartner — how to move around AUCTUM
 
 ## Links you can open for the member
 
@@ -16,11 +16,11 @@
 - Farmer and consumer accounts are free forever: every farmer tool, Learn, Feed, Trust, scan pages.
 - Roaster Pro ($79/mo): lot verification and intake QC, recipe versioning with Artisan import and Croaster live logging, menu builder and price lists, counterparty score, order pipeline and RFQs, cooperative purchase and order cycles, marketing composer, products, sales orders, customer feed. Roaster Business ($199/mo) adds email campaigns and automations, license compliance and seats. Roaster Scale ($399/mo) adds multi-facility. Founding Roaster ($99.50/mo, first 50 members, locked 24 months) is Business at half price.
 - Shop Pro ($69 per location per month): all 14 shop tools. Shop Business ($179/location) adds email campaigns, automations, CRM, multi-location. Shop Scale ($349/location) adds multi-seat teams; custom pricing from 5 locations. Founding Shop ($89.50/location, first 50 members, locked 24 months) is Business at half price.
-- Card payments: roasters and shops connect their own Stripe account in Settings → Getting paid; buyers then see PAY ONLINE on invoices (Market → My orders), new Market orders and group-buy balances (My member account). The seller is merchant of record and handles refunds in Stripe. Auctum's marketplace fee (2.0%, founding 1.25%) comes out of the seller's payout; buyers, farmers and consumers never pay Auctum fees. A cash-paid wholesale order is sealed by the seller (PAID OFF-PLATFORM → SEAL).
+- Card payments: roasters and shops connect their own Stripe account in Settings → Getting paid; buyers then see PAY ONLINE on invoices (Market → My orders), new Market orders and group-buy balances (My member account). The seller is merchant of record and handles refunds in Stripe. AUCTUM's marketplace fee (2.0%, founding 1.25%) comes out of the seller's payout; buyers, farmers and consumers never pay AUCTUM fees. A cash-paid wholesale order is sealed by the seller (PAID OFF-PLATFORM → SEAL).
 - Signed-out visitors see a labelled demo of every tool on sample data; nothing they do is saved to an account.
 - Floor payments are never gated by a plan or a credential.
 
-## Ask Auctum (the free mode)
+## Ask AUCTUM (the free mode)
 
 The same launcher also offers **Ask · Free**: a voice-first helper on open-source models (no sign-in), with picture buttons, answers read aloud and one-tap page buttons, and an offline download on capable phones. When a member wants something it cannot do (reading or changing their records, long plans), suggest the **Expert** tab.
 

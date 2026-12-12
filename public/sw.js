@@ -1,5 +1,5 @@
 /*
- * Auctum service worker — offline-first shell (Kolibri pattern).
+ * AUCTUM service worker — offline-first shell (Kolibri pattern).
  *  - navigations: network first, fall back to the cached shell ("/")
  *  - /assets/* (hashed, immutable) + images + samples: cache first
  *  - /offline/learn/* lesson packs are written by the page into
@@ -7,11 +7,24 @@
  * Supabase requests are never cached here; the app's own offline queues
  * handle writes.
  */
-const SHELL = "auctum-shell-v1";
+const SHELL = "auctum-shell-v3";
 const LEARN = "auctum-learn-v1";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/index.html"])).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches
+      .open(SHELL)
+      .then((c) =>
+        c.addAll([
+          "/",
+          "/index.html",
+          "/manifest.webmanifest",
+          "/icons/icon-192.png",
+          "/assets/aistudio/coffeebackground_29773a2d.jpeg",
+        ])
+      )
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -39,6 +52,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // files (guide PDFs, the APK) are not the app shell: never cache them as "/"
+  if (/\.(pdf|apk)$/.test(url.pathname)) return;
+
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
@@ -52,7 +68,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/assets/") || /\.(png|svg|woff2?|alog)$/.test(url.pathname)) {
+  if (url.pathname.startsWith("/assets/") || /\.(png|jpe?g|webp|svg|woff2?|alog)$/.test(url.pathname)) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

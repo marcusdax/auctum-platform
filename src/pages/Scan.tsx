@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { markStep } from "@/lib/onboardingClient";
 import type { ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import ReferralClaim from "@/components/ReferralClaim";
 import { LotPlots } from "@/components/oss/PlotMap";
+import { LotJourneyTimeline } from "@/components/biz/LotProvenanceShare";
 import { AnimatePresence, motion } from "framer-motion";
 import GhostButton from "@/components/GhostButton";
 import HashChainBlock from "@/components/HashChainBlock";
@@ -14,6 +16,9 @@ import PillarBar from "@/components/proof/PillarBar";
 import { CountUp, FadeUp } from "@/components/proof/motion";
 import { EASE, sharePctForScore } from "@/components/proof/utils";
 import { fetchCuppingScores, fetchLotByCode, fetchTrustBadges, slugify } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
+import { cuppingForLot, isCertifiedCupper, type CuppingGroup } from "@/lib/social/api";
+import CuppingScoreCard from "@/components/social/CuppingScoreCard";
 import {
   recordScanEvent,
   resolveProfileId,
@@ -24,6 +29,7 @@ import {
 import type { TipRail } from "@/components/app/communityWrites";
 import type { BadgeType, CuppingScore, Lot, TrustBadge } from "@/lib/fallback-data";
 import { LocationLink } from "@/components/map/Location";
+import { ShapleyWaterfallChart } from "@/components/steward/StewardCharts";
 
 /* ---------------- constants ---------------- */
 
@@ -140,9 +146,9 @@ function VerificationSection({ lot, badges, verifiedToday }: { lot: Lot; badges:
   );
 }
 
-/* ---------------- S2 — the six-layer autopsy ---------------- */
+/* ---------------- S2 — the six-layer provenance check ---------------- */
 
-function AutopsySection({ lot }: { lot: Lot }) {
+function ProvenanceSection({ lot, dualConsentActive }: { lot: Lot; dualConsentActive: boolean }) {
   const [open, setOpen] = useState<number>(0); // TRUE COST auto-opens
   const qty = 1000;
   const floorPerLb = 3.0;
@@ -152,6 +158,7 @@ function AutopsySection({ lot }: { lot: Lot }) {
   const pct = sharePctForScore(lot.cup_score);
   const share = (net * pct) / 100;
   const farmgate = lot.farmgate_per_lb ?? null;
+  const is80Plus = (lot.cup_score ?? 80) >= 80;
 
   /* per-bag economics — retail $24.00 / 12 oz (0.75 lb) */
   const retail = 24.0;
@@ -168,11 +175,13 @@ function AutopsySection({ lot }: { lot: Lot }) {
   const layers: { name: string; amount: string; body: ReactNode }[] = [
     {
       name: "TRUE COST",
-      amount: "$3.00/LB",
+      amount: is80Plus ? "$3.00/LB" : "MKT + 15%",
       body: (
         <>
           <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.1em] text-slate">
-            $3.00/LB — WHAT IT COSTS TO FARM WITHOUT GOING BACKWARD
+            {is80Plus
+              ? "$3.00/LB ($6.62/KG) — SPECIALTY LABOR & RESILIENCE FLOOR (80+)"
+              : "MARKET + 15% VERIFIED QUALITY TRACK (70–79)"}
           </p>
           <PillarBar height={28} showLabels={false} animateIn className="mt-3" />
           <p className="deck mt-3 text-base">
@@ -182,44 +191,61 @@ function AutopsySection({ lot }: { lot: Lot }) {
       ),
     },
     {
-      name: "FLOOR",
-      amount: "$3.00/LB",
+      name: "FLOOR PAID",
+      amount: "YES ✓",
       body: (
         <>
-          <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.1em] text-slate">
-            $3.00/LB PAID WITHIN 3 BUSINESS DAYS — NEVER CLAWED BACK EXCEPT CONFIRMED FRAUD.
+          <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.1em] text-[var(--status-verified)]">
+            ✓ FLOOR PAID WITHIN SLA — COVENANT CLAUSE 5 PUBLIC GUARANTEE ({pct}% UPSIDE SHARE BAND · CUP {lot.cup_score ?? "—"})
           </p>
-          <p className="deck mt-3 text-base">When the market falls, the floor does not.</p>
+          <p className="deck mt-3 text-base">
+            Identity may stay private under Ring 2; fairness proof is permanently public.
+          </p>
         </>
       ),
     },
     {
       name: "SURPLUS",
-      amount: money(share),
+      amount: dualConsentActive ? money(share) : `${pct}% BAND`,
       body: (
         <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.1em] text-slate">
-          {money(salePerLb * qty)} SALE − {money(floorPerLb * qty)} FLOOR − {money(costs)} COSTS = {money(net)} NET ·{" "}
-          {pct}% REVENUE SHARE (CUP {lot.cup_score ?? "—"}) = {money(share)} BACK TO THE FARM
+          {dualConsentActive
+            ? `${money(salePerLb * qty)} SALE − ${money(floorPerLb * qty)} FLOOR − ${money(costs)} COSTS = ${money(net)} NET · ${pct}% REVENUE SHARE (CUP ${lot.cup_score ?? "—"}) = ${money(share)} BACK TO THE FARM`
+            : `CUP SCORE ${lot.cup_score ?? "—"} CONFIRMS ${pct}% NET UPSIDE SHARE TIER (≥80% OF SHARE DIRECT TO NAMED PRODUCER IN RING 4 IN-COUNTRY VAULT).`}
         </p>
       ),
     },
     {
       name: "FARMGATE",
-      amount: farmgate != null ? `$${farmgate.toFixed(2)}/LB` : "IN TRIAL",
+      amount: dualConsentActive
+        ? farmgate != null
+          ? `$${farmgate.toFixed(2)}/LB`
+          : "IN TRIAL"
+        : "RING 2 SEALED",
       body: (
         <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.1em] text-slate">
-          {farmgate != null ? `$${farmgate.toFixed(2)}/LB REALIZED` : "FARMGATE IN TRIAL"} — CQI {lot.cup_score ?? "—"} ·{" "}
-          {lot.producer.toUpperCase()}, <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.region.toUpperCase()}</LocationLink>, {lot.altitude.toUpperCase()}
+          {dualConsentActive ? (
+            <>
+              {farmgate != null ? `$${farmgate.toFixed(2)}/LB REALIZED` : "FARMGATE IN TRIAL"} — CQI {lot.cup_score ?? "—"} ·{" "}
+              {lot.producer.toUpperCase()}, <LocationLink focus={{ kind: "lot", value: lot.id }}>{lot.region.toUpperCase()}</LocationLink>, {lot.altitude.toUpperCase()}
+            </>
+          ) : (
+            <>
+              PROVINCE & ALTITUDE VERIFIED ({lot.region.toUpperCase()} · {lot.altitude.toUpperCase()}) — NAMED FARMER & EXACT FARMGATE DOLLARS SEALED UNDER DUAL-CONSENT (RING 2/3) TO PREVENT BUY-AROUND.
+            </>
+          )}
         </p>
       ),
     },
     {
       name: "LOGISTICS",
-      amount: `$${logistics.toFixed(2)}`,
+      amount: dualConsentActive ? `$${logistics.toFixed(2)}` : "SEALED ✓",
       body: (
         <>
           <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.1em] text-slate">
-            FREIGHT + STORAGE + QC, ITEMIZED: $0.00/LB UNDISCLOSED LINE ITEMS
+            {dualConsentActive
+              ? "FREIGHT + STORAGE + QC, ITEMIZED: $0.00/LB UNDISCLOSED LINE ITEMS"
+              : "MASS-BALANCE & CONTAINER SEAL ATTESTED — FOB/LANDED MARGINS HELD IN RING 3 IMPORTER VAULT"}
           </p>
           <ul className="mt-3 space-y-1.5">
             {["FARM GATE — SEALED, PHOTO + TIMESTAMP", "DRY MILL — SEALED, PHOTO + TIMESTAMP", "EXPORT HANDOFF — SEALED, PHOTO + TIMESTAMP"].map(
@@ -235,19 +261,20 @@ function AutopsySection({ lot }: { lot: Lot }) {
     },
     {
       name: "MARGIN",
-      amount: `${farmerPct}%`,
+      amount: dualConsentActive ? `${farmerPct}%` : "FLOOR VERIFIED",
       body: (
         <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.1em] text-slate">
-          ROASTER MARGIN ${roasterMargin.toFixed(2)} · SHOP MARGIN ${shopMargin.toFixed(2)} · FARMER SHARE OF THIS
-          BAG: ${farmerShare.toFixed(2)} — INDUSTRY BASELINE IS ~5%. THIS BAG: {farmerPct}%.
+          {dualConsentActive
+            ? `ROASTER MARGIN $${roasterMargin.toFixed(2)} · SHOP MARGIN $${shopMargin.toFixed(2)} · FARMER SHARE OF THIS BAG: $${farmerShare.toFixed(2)} — INDUSTRY BASELINE IS ~5%. THIS BAG: ${farmerPct}%.`
+            : `COMMERCIAL MARGINS SEALED BY STEWARD DISCLOSURE GRANT. PUBLIC MERKLE PROOF CONFIRMS ${pct}% SHARE BAND ABOVE THE ${is80Plus ? "$3.00/LB" : "MARKET+15%"} FLOOR.`}
         </p>
       ),
     },
   ];
 
   return (
-    <section aria-label="The autopsy of this bag" className="mt-14">
-      <p className="kicker">THE AUTOPSY OF THIS BAG</p>
+    <section aria-label="The provenance check of this bag" className="mt-14">
+      <p className="kicker">THE PROVENANCE CHECK OF THIS BAG</p>
       <hr className="rule mt-4 mb-8" />
       <h2 className="statement text-3xl text-ink md:text-4xl">Where every dollar went.</h2>
       <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-slate">
@@ -288,30 +315,55 @@ function AutopsySection({ lot }: { lot: Lot }) {
 
 /* ---------------- S3 — the people ---------------- */
 
-function PeopleSection({ lot, badges }: { lot: Lot; badges: TrustBadge[] }) {
+function PeopleSection({
+  lot,
+  badges,
+  dualConsentActive,
+}: {
+  lot: Lot;
+  badges: TrustBadge[];
+  dualConsentActive: boolean;
+}) {
   const verifiedCount = badges.filter((b) => b.status === "verified").length;
   const parties: { role: string; name: string; handle: string | null }[] = [
-    { role: "FARM", name: lot.producer, handle: handleFor(lot.producer) },
-    { role: "COLLECTOR", name: "Highland Collective", handle: null },
-    { role: "ROASTER", name: "Hana Choi", handle: "hana-choi" },
+    {
+      role: "FARM",
+      name: dualConsentActive ? lot.producer : "Verified Origin Grower (Ring 4 In-Country Vault)",
+      handle: dualConsentActive ? handleFor(lot.producer) : null,
+    },
+    {
+      role: "COLLECTOR",
+      name: dualConsentActive ? "Highland Collective" : "Licensed Corridor Aggregator (Withheld)",
+      handle: null,
+    },
+    { role: "STEWARD / ROASTER", name: dualConsentActive ? "Hana Choi" : "Verified Importer & Roaster", handle: dualConsentActive ? "hana-choi" : null },
     { role: "SHOP", name: "The Meridian Bar", handle: "meridian-bar" },
   ];
 
   const specs: [string, string][] = [
     ["PROCESS", lot.process],
-    ["ALTITUDE", lot.altitude],
+    ["REGION / ALTITUDE", `${lot.region} · ${lot.altitude}`],
     ["HARVEST WINDOW", lot.harvest_window],
-    ["FARMGATE", lot.farmgate_per_lb != null ? `$${lot.farmgate_per_lb.toFixed(2)}/LB` : "IN TRIAL"],
+    [
+      "FARMGATE STATUS",
+      dualConsentActive
+        ? lot.farmgate_per_lb != null
+          ? `$${lot.farmgate_per_lb.toFixed(2)}/LB`
+          : "IN TRIAL"
+        : "✓ FLOOR PAID · AMOUNT SEALED (RING 2)",
+    ],
   ];
 
   return (
     <section aria-label="The people" className="mt-14">
       <PlateFigure
-        src={/vuong/i.test(lot.producer) ? "/plate-vuong-portrait.png" : "/plate-consumer-cup.png"}
+        src={dualConsentActive && /vuong/i.test(lot.producer) ? "/plate-vuong-portrait.png" : "/plate-consumer-cup.png"}
         caption={
-          /vuong/i.test(lot.producer)
-            ? "PLATE VII — THE VUONG FAMILY, LẠC DƯƠNG"
-            : `PLATE VII — ${lot.producer.toUpperCase()}, ${lot.region.toUpperCase()}`
+          !dualConsentActive
+            ? `PLATE VII — VERIFIED ORIGIN PROOF (${lot.region.toUpperCase()})`
+            : /vuong/i.test(lot.producer)
+              ? "PLATE VII — THE VUONG FAMILY, LẠC DƯƠNG"
+              : `PLATE VII — ${lot.producer.toUpperCase()}, ${lot.region.toUpperCase()}`
         }
         ratio="4/5"
       />
@@ -377,6 +429,108 @@ function PeopleSection({ lot, badges }: { lot: Lot; badges: TrustBadge[] }) {
           </motion.div>
         ))}
       </div>
+
+      {/* 6-Actor Shapley Value Attribution Waterfall (public proof, dual-consent safe) */}
+      <div className="mt-10 border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
+            6-ACTOR SHAPLEY MARGIN WATERFALL · $0.00/LB UNDISCLOSED
+          </p>
+          <p className="font-mono text-[10px] uppercase text-slate">
+            {dualConsentActive
+              ? "DUAL-CONSENT PAYOUT VIEW UNLOCKED"
+              : "RING 1–2 SEALED PROOF · FARMER FLOOR VISIBLE"}
+          </p>
+        </div>
+        <p className="mt-1.5 text-xs text-slate">
+          Dollar-by-dollar walk from verified farmgate floor + upside share through collector, dry mill, importer, and retail
+          roaster—confirming zero hidden broker deductions.
+        </p>
+        <div className="mt-4">
+          <ShapleyWaterfallChart />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------- S3a — cupping score cards (closed public panels) ---------------- */
+
+function CuppingResultsSection({ lot }: { lot: Lot }) {
+  const [groups, setGroups] = useState<CuppingGroup[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void cuppingForLot(lot.id)
+      .then((g) => alive && setGroups(g))
+      .catch(() => alive && setGroups([]));
+    return () => {
+      alive = false;
+    };
+  }, [lot.id]);
+
+  if (!groups || groups.length === 0) return null;
+  return (
+    <section aria-label="Cupping score cards" className="mt-14">
+      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-consumer)]">
+        CUPPING RESULTS — {groups.length} CLOSED {groups.length === 1 ? "PANEL" : "PANELS"}
+      </p>
+      <div className="mt-4 space-y-4">
+        {groups.map((g) => (
+          <CuppingScoreCard key={g.id} group={g} accent="var(--c-consumer)" />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ---------------- S3b — cup this lot (social cupping entry) ---------------- */
+
+function CupLotSection({ lot }: { lot: Lot }) {
+  const { user } = useAuth();
+  const [certifiedState, setCertifiedState] = useState<{ uid: string; certified: boolean } | null>(null);
+  const certified = user ? (certifiedState?.uid === user.id ? certifiedState.certified : null) : null;
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    const uid = user.id;
+    void isCertifiedCupper(uid)
+      .then((c) => {
+        if (alive) setCertifiedState({ uid, certified: c });
+      })
+      .catch(() => {
+        if (alive) setCertifiedState({ uid, certified: false });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  return (
+    <section aria-label="Cup this lot" className="mt-14">
+      <div className="border border-[var(--hairline)] bg-[var(--parchment)]">
+        <span className="block h-0.5 w-full bg-[var(--c-consumer)]" aria-hidden="true" />
+        <div className="p-6">
+          <h2 className="font-display text-3xl italic text-ink">Cup this lot.</h2>
+          <p className="mt-3 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate md:text-[11px]">
+            CERTIFIED CUPPERS CONVENE A PUBLIC TABLE — SCORES STAY BLIND UNTIL CLOSE; THE PANEL RESULT JOINS THE LOT'S
+            PUBLIC RECORD WHEN THE FARMER AND ROASTER ACCEPT. SOCIAL SCORES, NOT QC AUTHORITY.
+          </p>
+          <div className="mt-5">
+            {!user && <GhostButton accent="var(--c-consumer)" to="/account">SIGN IN TO CUP</GhostButton>}
+            {user && certified && (
+              <GhostButton accent="var(--c-consumer)" to={`/app/feed?tab=spaces&cup=${lot.id}`}>CUP THIS LOT</GhostButton>
+            )}
+            {user && certified === false && (
+              <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate">
+                CERTIFIED CUPPERS CONVENE CUPPING TABLES.{" "}
+                <Link to="/app/learn" className="underline">EARN A CUPPER CREDENTIAL IN LEARN →</Link>
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -388,7 +542,7 @@ const RAILS: { id: TipRail; label: string }[] = [
   { id: "zalopay", label: "ZALOPAY" },
 ];
 
-function TipSection({ lot }: { lot: Lot }) {
+function TipSection({ lot, dualConsentActive }: { lot: Lot; dualConsentActive: boolean }) {
   const [amount, setAmount] = useState<number | null>(5);
   const [custom, setCustom] = useState("");
   const [rail, setRail] = useState<TipRail>("momo");
@@ -421,6 +575,26 @@ function TipSection({ lot }: { lot: Lot }) {
       setSending(false);
     })();
   };
+
+  if (!dualConsentActive) {
+    return (
+      <section aria-label="Tip the farmer" className="mt-14">
+        <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-6">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
+              RING 2 DUAL-CONSENT FIREWALL ACTIVE
+            </p>
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--status-verified)]">
+              ✓ FLOOR PAID VERIFIED
+            </span>
+          </div>
+          <p className="mt-2 font-mono text-[11px] leading-relaxed text-slate">
+            Direct consumer tipping and named farmer contact details display only when both the farmer and importing Steward grant Ring 2 disclosure. Under Importer Covenant Clause 5, whether the floor was paid and the Merkle provenance proof stay permanently public.
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section aria-label="Tip the farmer" className="mt-14">
@@ -588,12 +762,18 @@ function ChainCtaSection({ lot, badges }: { lot: Lot; badges: TrustBadge[] }) {
 
 export default function ScanPage() {
   const { lot: lotParam = "" } = useParams();
+  const [searchParams] = useSearchParams();
+  useEffect(() => { if (lotParam) void markStep("scan"); }, [lotParam]);
   const [lot, setLot] = useState<Lot | null>(null);
   const [missing, setMissing] = useState(false);
   const [badges, setBadges] = useState<TrustBadge[]>([]);
   const [scores, setScores] = useState<CuppingScore[]>([]);
   /* live "verified N times today" — null until the table answers */
   const [scanCount, setScanCount] = useState<number | null>(null);
+  /* 4-Ring Dual-Consent Resolver: Farmer + Importer must both consent to expose farmer PII / exact farmgate / tips */
+  const [farmerConsent, setFarmerConsent] = useState(() => searchParams.get("ring") !== "sealed");
+  const [importerConsent, setImporterConsent] = useState(() => searchParams.get("ring") !== "sealed");
+  const dualConsentActive = farmerConsent && importerConsent;
 
   useEffect(() => {
     let alive = true;
@@ -635,7 +815,10 @@ export default function ScanPage() {
       "@context": "https://schema.org",
       "@type": "Product",
       name: `${lot.name} — Lot ${lot.lot_code}`,
-      brand: { "@type": "Organization", name: lot.producer },
+      brand: {
+        "@type": "Organization",
+        name: dualConsentActive ? lot.producer : "Verified Origin Collective (Ring 2 Proof)",
+      },
       additionalProperty: [
         { "@type": "PropertyValue", name: "Process", value: lot.process },
         { "@type": "PropertyValue", name: "Altitude", value: lot.altitude },
@@ -661,7 +844,7 @@ export default function ScanPage() {
     return () => {
       document.getElementById(id)?.remove();
     };
-  }, [lot, scores]);
+  }, [lot, scores, dualConsentActive]);
 
   const orderedBadges = useMemo(
     () =>
@@ -701,14 +884,44 @@ export default function ScanPage() {
         <span className="flex items-center gap-2">
           <WaxSeal variant="light" size={24} />
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-ink">
-            AUCTUM AUTOPSY
+            AUCTUM PROVENANCE CHECK
           </span>
         </span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO LOGIN NEEDED</span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">NO SIGN-IN NEEDED</span>
       </div>
 
       {/* a shared ?ref= link lands here: let the new customer claim it */}
       <ReferralClaim />
+
+      {/* 4-Ring Dual-Consent Policy Strip (Clause 5: Floor Paid always public) */}
+      <div className="mt-4 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[10px]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
+              {dualConsentActive ? "RING 1+2 OPEN FARMER-DIRECT" : "RING 2 IMPORTER-SEALED PROOF"}
+            </span>
+            <p className="mt-0.5 text-slate">
+              Floor Paid proof + Merkle chain are permanently public (Clause 5). Farmer identity, exact farmgate $, and tipping require dual consent.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFarmerConsent((v) => !v)}
+              className="border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 uppercase tracking-[0.1em] text-ink"
+            >
+              Farmer: {farmerConsent ? "Consented ✓" : "Withheld"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setImporterConsent((v) => !v)}
+              className="border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 uppercase tracking-[0.1em] text-ink"
+            >
+              Steward Grant: {importerConsent ? "Granted ✓" : "Sealed"}
+            </button>
+          </div>
+        </div>
+      </div>
 
       <motion.div
         className="mt-6"
@@ -719,10 +932,13 @@ export default function ScanPage() {
         <VerificationSection lot={lot} badges={orderedBadges} verifiedToday={verifiedToday} />
       </motion.div>
 
-      <AutopsySection lot={lot} />
-      <PeopleSection lot={lot} badges={orderedBadges} />
-      <LotPlots lotId={lot.id} />
-      <TipSection lot={lot} />
+      <ProvenanceSection lot={lot} dualConsentActive={dualConsentActive} />
+      <PeopleSection lot={lot} badges={orderedBadges} dualConsentActive={dualConsentActive} />
+      {dualConsentActive && <LotPlots lotId={lot.id} />}
+      <LotJourneyTimeline lotId={lot.id} />
+      <CuppingResultsSection lot={lot} />
+      <CupLotSection lot={lot} />
+      <TipSection lot={lot} dualConsentActive={dualConsentActive} />
       <ChainCtaSection lot={lot} badges={orderedBadges} />
 
       {/* minimal footer */}

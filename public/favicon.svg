@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#17231D" stroke-width="1.2">
+  <circle cx="60" cy="60" r="56" stroke-dasharray="4 5"/>
+  <circle cx="60" cy="60" r="44" stroke-dasharray="2 4"/>
+  <path id="sealTextArc" d="M 60,60 m -36,0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0" fill="none" stroke="none"/>
+  <text font-family="'IBM Plex Mono',monospace" font-size="8.5" letter-spacing="2.2" fill="#17231D" stroke="none">
+    <textPath href="#sealTextArc" startOffset="0">AUCTUM · VERIFIED ORIGIN · AUCTUM ·</textPath>
+  </text>
+  <g stroke-linecap="round">
+    <line x1="60" y1="38" x2="60" y2="82"/>
+    <line x1="38" y1="60" x2="82" y2="60"/>
+    <line x1="45" y1="45" x2="75" y2="75" stroke-width="0.8"/>
+    <line x1="75" y1="45" x2="45" y2="75" stroke-width="0.8"/>
+  </g>
+  <path d="M60 30 L64 54 L60 60 L56 54 Z" fill="#17231D" stroke="none"/>
+  <path d="M60 90 L56 66 L60 60 L64 66 Z" stroke="#17231D" fill="none"/>
+  <circle cx="60" cy="60" r="4"/>
+</svg>

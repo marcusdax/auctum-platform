@@ -1,22 +1,15 @@
 /**
- * Auctum — bundled fallback content.
+ * AUCTUM — bundled fallback content.
  * Every Supabase fetch degrades to these constants so pages never break.
  * Mirrors the realized proof points from design.md §8.
  */
 
-export type PersonaTier = "farmer" | "roaster" | "shop" | "consumer";
+export type PersonaTier = "farmer" | "roaster" | "shop" | "consumer" | "patron";
 export type BadgeType = "origin" | "process" | "quality" | "logistics" | "story";
 export type BadgeStatus = "verified" | "in_review" | "flagged";
 
-export interface Profile {
-  id: string;
-  handle: string;
-  display_name: string;
-  persona_tier: PersonaTier;
-  tier_rank: number;
-  region: string;
-  bio: string;
-}
+/** The display card type; the full row type lives in src/lib/profile.ts. */
+export type Profile = import("./profile").ProfileCard;
 
 export interface Tool {
   id: string;
@@ -79,6 +72,9 @@ export interface FeedPost {
   body: string;
   pillar: "community" | "small_business";
   created_at: string;
+  /** live rows: feed_posts.content and feed_posts.media_url (a public image, e.g. a Marketing Studio poster) */
+  content?: string;
+  media_url?: string | null;
 }
 
 export interface Listing {
@@ -93,7 +89,7 @@ export interface Listing {
 
 export interface Course {
   id: string;
-  track: "A" | "B" | "C" | "D" | "E" | "F";
+  track: "A" | "B" | "C" | "D" | "E" | "F" | "G";
   slug: string;
   title: string;
   credential: string;

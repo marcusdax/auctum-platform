@@ -498,7 +498,7 @@ function ConsumerNote() {
           <WordReveal text="For consumers, this page is not a page. It is home." />
         </h2>
         <p className="mt-6 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-slate">
-          CONSUMER ACCOUNTS OPEN HERE: TRUST-FIRST, QR-NATIVE, NO LOGIN TO SCAN.
+          CONSUMER ACCOUNTS OPEN HERE: TRUST-FIRST, QR-NATIVE, NO SIGN-IN TO SCAN.
         </p>
         <div className="mt-8">
           <GhostButton to="/scan/LOT-24-017">SCAN A LOT</GhostButton>

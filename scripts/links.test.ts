@@ -39,8 +39,9 @@ function check(link: string): string | null {
   const tool = u.searchParams.get("tool");
   const tab = u.searchParams.get("tab");
   if (u.pathname === "/app/biz" && tool) {
-    if (!tier) return `tool link without tier: ${tool}`;
-    if (!(TOOL_SLUGS[tier] ?? []).includes(tool)) return `${tool} is not a ${tier} tool`;
+    // Phase 1: the persona comes from the account, so in-app links carry no ?tier=;
+    // the tool must still exist for the tier named (or for some persona).
+    if (tier ? !(TOOL_SLUGS[tier] ?? []).includes(tool) : !Object.values(TOOL_SLUGS).some((l) => l.includes(tool))) return `${tool} is not a ${tier ?? "known"} tool`;
     if (tab && !(TABS[tool] ?? []).includes(tab)) return `${tool} has no tab ${tab}`;
   }
   if (u.pathname === "/app/market" && tab && !MARKET_TABS.includes(tab)) return `market has no tab ${tab}`;

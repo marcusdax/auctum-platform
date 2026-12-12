@@ -1,4 +1,4 @@
-// Cloudflare Worker for the Auctum web app: static assets (the SPA in dist/) plus the free
+// Cloudflare Worker for the AUCTUM web app: static assets (the SPA in dist/) plus the free
 // assistant under /api (worker/index.ts — open-source models on Workers AI, no API key).
 // The app itself talks to the hosted Supabase project directly from the browser.
 {
@@ -10,7 +10,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/.well-known/assetlinks.json"]
   },
   "ai": { "binding": "AI" },
   // per-address limit for the free assistant (questions and voice clips)

@@ -15,20 +15,18 @@ import {
 import { Avatar, AvatarStack, Pill } from "@/components/social/ui";
 import { Btn, Cap, Err } from "@/components/oss/kit";
 import { LocationLink } from "@/components/map/Location";
+import CuppingScorecardForm from "@/components/social/CuppingScorecardForm";
+import { defaultScores, type ScoreState } from "@/lib/social/scorecard";
 
-const QUALITY = ["fragrance", "flavor", "aftertaste", "acidity", "body", "balance", "overall"] as const;
-const CUPS = ["uniformity", "clean_cup", "sweetness"] as const;
-const label = (k: string) => k.replace("_", " ");
 const STATUS: Record<CuppingGroup["status"], [string, string]> = { open: ["SEATS OPEN", "#3f7d4e"], scoring: ["SCORING", "#c08a2c"], closed: ["CLOSED", "var(--slate)"] };
 
 function ScoreForm({ g, accent, onDone }: { g: CuppingGroup; accent: string; onDone: () => void }) {
   const prev = (g.myScore ?? {}) as Record<string, number | string[] | string>;
-  const [s, setS] = useState<Record<string, number>>(() => Object.fromEntries([...QUALITY.map((k) => [k, Number(prev[k] ?? 7.5)]), ...CUPS.map((k) => [k, Number(prev[k] ?? 10)]), ["defects", Number(prev.defects ?? 0)]]));
+  const [s, setS] = useState<ScoreState>(() => defaultScores(prev));
   const [desc, setDesc] = useState(((prev.descriptors as string[]) ?? []).join(", "));
   const [notes, setNotes] = useState(String(prev.notes ?? ""));
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
-  const total = QUALITY.reduce((a, k) => a + s[k], 0) + CUPS.reduce((a, k) => a + s[k], 0) - s.defects;
   const submit = async () => {
     setErr(null);
     try {
@@ -40,36 +38,8 @@ function ScoreForm({ g, accent, onDone }: { g: CuppingGroup; accent: string; onD
     }
   };
   return (
-    <div className="mt-3 border border-[var(--hairline)] p-3">
-      <div className="flex items-baseline justify-between"><Cap>YOUR FORM · SCA</Cap><span className="font-serif text-3xl text-ink">{total.toFixed(2)}</span></div>
-      <div className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
-        {QUALITY.map((k) => (
-          <label key={k} className="block">
-            <span className="flex justify-between font-mono text-[10px] uppercase tracking-[0.1em] text-slate"><span>{label(k)}</span><span className="text-ink">{s[k].toFixed(2)}</span></span>
-            <input type="range" min={6} max={10} step={0.25} value={s[k]} onChange={(e) => setS({ ...s, [k]: Number(e.target.value) })} className="w-full" style={{ accentColor: accent }} />
-          </label>
-        ))}
-        {CUPS.map((k) => (
-          <label key={k} className="block">
-            <span className="flex justify-between font-mono text-[10px] uppercase tracking-[0.1em] text-slate"><span>{label(k)} (5 CUPS)</span><span className="text-ink">{s[k]}</span></span>
-            <div className="mt-1 flex gap-1">
-              {[0, 2, 4, 6, 8, 10].map((v) => (
-                <button key={v} type="button" onClick={() => setS({ ...s, [k]: v })} className="flex-1 border py-1 font-mono text-[10px]"
-                  style={s[k] === v ? { borderColor: accent, background: accent, color: "var(--parchment)" } : { borderColor: "var(--hairline)", color: "var(--ink)" }}>{v}</button>
-              ))}
-            </div>
-          </label>
-        ))}
-        <label className="block">
-          <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-slate">DEFECTS (TAINT ×2, FAULT ×4)</span>
-          <input type="number" min={0} max={40} step={2} value={s.defects} onChange={(e) => setS({ ...s, defects: Math.max(0, Number(e.target.value) || 0) })}
-            className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 text-ink" />
-        </label>
-      </div>
-      <input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Descriptors, comma separated (jasmine, stone fruit…)"
-        className="mt-3 w-full border-b border-[var(--hairline)] bg-transparent py-1 text-[15px] text-ink outline-none" />
-      <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={1000} placeholder="Notes (private until the table closes)"
-        className="mt-2 w-full border border-[var(--hairline)] bg-transparent p-2 text-[14px] text-ink" />
+    <div className="mt-3">
+      <CuppingScorecardForm scores={s} onChange={setS} descriptors={desc} onDescriptors={setDesc} notes={notes} onNotes={setNotes} accent={accent} lotName={g.lot.name} />
       <div className="mt-2 flex items-center gap-3">
         <Btn solid accent={accent} onClick={() => void submit()}>{g.myScore ? "UPDATE FORM" : "SUBMIT FORM"}</Btn>
         {saved !== null && <span className="font-mono text-[10px] uppercase tracking-[0.12em]" style={{ color: accent }}>SAVED · {saved.toFixed(2)}</span>}
@@ -203,21 +173,40 @@ export function CuppingCard({ group, accent, onChange }: { group: CuppingGroup; 
   );
 }
 
-export function NewCuppingGroup({ accent, onCreated }: { accent: string; onCreated: (g: CuppingGroup) => void }) {
+export function NewCuppingGroup({ accent, presetLot = null, startOpen = false, onCreated }: { accent: string; presetLot?: string | null; startOpen?: boolean; onCreated: (g: CuppingGroup) => void }) {
   const { user } = useAuth();
   const [certified, setCertified] = useState<boolean | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen || !!presetLot);
   const [lots, setLots] = useState<{ id: string; name: string; origin: string | null }[]>([]);
-  const [f, setF] = useState({ lot: "", name: "", sessionAt: "", location: "", blind: true, max: 8, notes: "" });
+  const [f, setF] = useState({ lot: presetLot ?? "", name: "", sessionAt: "", location: "", blind: true, max: 8, notes: "" });
   const [roasterQ, setRoasterQ] = useState("");
   const [roasters, setRoasters] = useState<MemberCard[]>([]);
   const [roaster, setRoaster] = useState<MemberCard | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { if (user) void isCertifiedCupper(user.id).then(setCertified).catch(() => setCertified(false)); }, [user]);
+  // deep links (?cup=<lot id>) open the form pre-tagged with that lot
   useEffect(() => {
-    if (!open || lots.length) return;
-    void supabase.from("lots").select("id,name,origin").order("created_at", { ascending: false }).limit(100).then(({ data }) => setLots((data as typeof lots) ?? []));
-  }, [open, lots.length]);
+    if (!presetLot) return;
+    setOpen(true);
+    setF((x) => ({ ...x, lot: presetLot }));
+  }, [presetLot]);
+  useEffect(() => {
+    if (!open) return;
+    void (async () => {
+      const { data } = await supabase.from("lots").select("id,name,origin").order("created_at", { ascending: false }).limit(100);
+      let list = (data as typeof lots) ?? [];
+      // a pre-tagged lot may be older than the newest 100 — fetch it by id and put it first
+      if (presetLot && !list.some((l) => l.id === presetLot)) {
+        const { data: one } = await supabase.from("lots").select("id,name,origin").eq("id", presetLot).maybeSingle();
+        if (one) list = [one as (typeof list)[number], ...list];
+      }
+      setLots(list);
+      if (presetLot) {
+        const preset = list.find((l) => l.id === presetLot);
+        if (preset) setF((x) => ({ ...x, lot: presetLot, name: x.name || `${preset.name} panel` }));
+      }
+    })();
+  }, [open, presetLot]);  
   useEffect(() => {
     if (!open) return;
     const t = setTimeout(() => roasterSearch(roasterQ).then(setRoasters).catch(() => setRoasters([])), 200);

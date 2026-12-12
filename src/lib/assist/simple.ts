@@ -1,6 +1,6 @@
 /**
- * "Ask Auctum" — the free, open-source assistant for everyone (no sign-in, no API key).
- * Online it uses the Auctum Worker (/api/assist: Gemma 4 / SEA-LION on Cloudflare Workers AI;
+ * "Ask AUCTUM" — the free, open-source assistant for everyone (no sign-in, no API key).
+ * Online it uses the AUCTUM Worker (/api/assist: Gemma 4 / SEA-LION on Cloudflare Workers AI;
  * /api/transcribe: Whisper). Offline it can run a small model on the phone (offline.ts).
  * Answers may end with [[open:PATH|Label]], shown as one big button.
  */

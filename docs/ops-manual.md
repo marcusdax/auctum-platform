@@ -1,4 +1,4 @@
-# Auctum Ops Manual
+# AUCTUM Ops Manual
 
 For whoever builds, deploys and runs the platform.
 
@@ -90,7 +90,7 @@ This regenerates the SQL. For a project that already has the tables, write a new
    | Product | Price | `plan_code` |
    |---|---|---|
    | Roaster Pro | $79 | `roaster_pro` |
-   | Roaster Business | $199 | `roaster_business` |
+   | Roaster Business | $199 | `roaster_business` (also carries `foundry:verified-relationships` and `foundry:de-novo`) |
    | Roaster Scale | $399 | `roaster_scale` |
    | Founding Roaster (24 mo) | $99.50 | `roaster_founding` |
    | Shop Pro | $69 per location | `shop_pro` |
@@ -113,7 +113,7 @@ This regenerates the SQL. For a project that already has the tables, write a new
 
 ### How access is decided
 - `my_entitlements()` returns the member's persona, active plans (`active`/`trialing` and not past the period end) and features. Free farmer features are granted to everyone.
-- Signed-out visitors get **demo mode** (every tool on seeded data, labelled). Signed-in members are gated by features. If the billing migration is missing, the app treats members as farmer-free and says so on `/account`.
+- Signed-out visitors get **read-only previews** of Market, Learn and Map (real public data only) and a members-only gate on every tool; there is no signed-out demo mode. Signed-in members are gated by features. If the billing migration is missing, the app treats members as farmer-free and says so on `/account`.
 - One live subscription per persona: switching Pro ↔ Business goes through the Customer Portal (`already_subscribed` otherwise).
 - Webhook events are idempotent (`billing_events`); a failed event is forgotten so Stripe's retry is processed.
 
@@ -193,16 +193,17 @@ Migrations `20261023000000_tenant_rls.sql` → `20261109000000_social.sql` add t
 | `tree-head` | `--no-verify-jwt` (POST checks caller) | Signs RFC 6962 tree heads (Ed25519), optional witness | `TREE_HEAD_SIGNING_SEED`, optional `TREE_HEAD_WITNESS_URL`, `GITHUB_WITNESS_REPO`, `GITHUB_TOKEN` |
 | `odk` | `--no-verify-jwt` (device token in path) | OpenRosa formList / form XML / submission for ODK Collect | — |
 | `google-reviews` | verified | OAuth connect, sync now, disconnect; `sync_all` for the scheduler (service key only) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (never set `GOOGLE_OAUTH_TOKEN_URL` / `GOOGLE_BUSINESS_API_BASE` in production — they exist for the local mock) |
-| `copartner` | verified (signed-in members) | The Auctum Copartner (AI expert guide): streams Claude Opus 5.5 answers; tools run in the browser as the member; daily per-member limit | `ANTHROPIC_API_KEY`; optional `COPARTNER_MODEL` (default `claude-opus-5-5`), `COPARTNER_EFFORT` (default `medium`), `COPARTNER_DAILY_LIMIT` (default 150 requests/member/day) |
+| `copartner` | verified (signed-in members) | The AUCTUM Copartner (AI expert guide): streams Claude Opus 5.5 answers; tools run in the browser as the member; daily per-member limit | `ANTHROPIC_API_KEY`; optional `COPARTNER_MODEL` (default `claude-opus-5-5`), `COPARTNER_EFFORT` (default `medium`), `COPARTNER_DAILY_LIMIT` (default 150 requests/member/day) |
 | `review-widget` | `--no-verify-jwt` | Public review widget: iframe HTML, `&format=js`, `&format=json` | `SITE_URL` |
 | `pos-ingest` | `--no-verify-jwt` (POS link token as Bearer) | Imports till sales from a linked POS by SKU or barcode; resending a sale never double-counts | — |
 | `media` | verified (signed-in members) | Spaces video and live on Cloudflare Stream: one-time direct upload URLs, processing status, live inputs (keys only to the host), live status and replays, ending a broadcast | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_TOKEN` (or Settings → Platform keys). Never set `CLOUDFLARE_API_BASE` on a hosted project — it exists for the local mock |
+| `profile-ai` | verified (signed-in members) | AI background drafts with sunra.ai: status, generate (reserves budget in SQL first), poll, approve (copies to the public `ai/` path and labels it AI-GENERATED), discard; removes files of expired drafts. Images 1K, video 720p for 5 s | `SUNRA_KEY` (function secret or Settings → Platform keys). Video also needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_STREAM_TOKEN` |
 | `platform-check` | verified (platform admins only) | Reports which integration keys the functions use and where each comes from (function secret or Settings); never returns a value | — |
 
 ```bash
 supabase functions deploy email-worker google-reviews copartner platform-check create-checkout-session customer-portal media
 supabase functions deploy email-link tree-head odk review-widget pos-ingest stripe-webhook --no-verify-jwt
-supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=… EMAIL_FROM="Auctum <hello@your-domain>" \
+supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=… EMAIL_FROM="AUCTUM <hello@your-domain>" \
   EMAIL_LINK_SECRET=$(openssl rand -hex 32) EMAIL_LINK_BASE=https://<project>.supabase.co/functions/v1 \
   TREE_HEAD_SIGNING_SEED=$(openssl rand -hex 32) GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=…
 ```
@@ -229,6 +230,16 @@ Platform admins can paste the AI, email, Stripe, Google and site keys in **Setti
 - When the page opens it calls `platform-check`, which shows each key's source and whether the Copartner, email, Stripe and Google reviews are ready.
 - Make someone a platform admin with `insert into platform_admins (user_id) values ('<uuid>');`. The migration seeds the owner account.
 - Members manage their own settings on the same page: photo and logo, contact details (phone public only when chosen), website and social links, notification email, a reply-to address for customer emails, payment instructions printed on invoices, POS links, and password, email, sessions and data export.
+
+### Admin → Settings (platform settings, View as, credential grants)
+
+`/app/admin?section=settings` (platform admins only; every call goes through `admin_guard()` and is written to `admin_audit`).
+
+- **Feature flags and fees.** Read-only. Funding stays off until legal and Stripe sign-off; it is never switched from this page. The fees table shows the app's value next to the one the database enforces and marks MATCH or MISMATCH, so a drift after a change is visible.
+- **Demo switch matrix.** Every persona and plan against the tools it unlocks, each with a link. Use **View as** (persona chips plus the plan select in the app chrome) to look at any screen as that plan. It changes only what the screens show; saves and server checks still run as your admin account. Choose OWN ACCESS or EXIT VIEW to return.
+- **Demo logins and sample data.** Lists the demo accounts with persona, plans and credentials (never passwords; sign in with each account's own password to test the true production experience). Operations at a glance links to Admin → Demo data, where the purge lives (`docs/demo-data.md`), and to Moderation, Users & roles and Plans.
+- **Credential grants.** Search a member, pick a credential, give a reason, grant or suspend. The reason is stored in the credential event log and the admin audit. Ladder levels (Proven, Partner) are derived from a farmer's lots and cannot be granted.
+- **Integration keys.** Operations at a glance shows which keys are set, never their values; edit them in Settings → Platform keys.
 
 ### The Copartner (AI expert guide)
 
@@ -412,6 +423,7 @@ Open-source licensing: AGPL/GPL projects are reimplemented as patterns only; do 
 | Check price benchmarks | Monthly | Update `price_benchmarks`; they become log leaves |
 | Dependency updates | Monthly | `npm outdated`, update, `npm run build`, smoke test |
 | Smoke test | Each release | See §10 |
+| Refresh the customer user guides | When a tool, price or plan changes | Regenerate the PDFs from the guides pipeline, compress with `gs -dPDFSETTINGS=/ebook`, replace `public/guides/*.pdf` (`foundry.pdf` is the Flavor Foundry guide) and re-upload the PDF and DOCX to the "AUCTUM User Guides" Drive folder. Guides must not contain internal revenue projections |
 
 ---
 
@@ -424,7 +436,8 @@ Open-source licensing: AGPL/GPL projects are reimplemented as patterns only; do 
 5. `docker compose up -d --build`, then smoke test:
    - `/healthz` → ok
    - `/trust` → transparency log shows live leaves; inclusion proof passes; tamper demo fails
-   - `/app/biz?tier=farmer|roaster|shop` → every tool and sub-tab opens, no console errors
+   - signed out: `/market`, `/learn`, `/map`, `/funnel`, `/circles` load; `/app/biz` shows the members-only gate
+   - signed in as each demo persona: `/app` shows that persona's home and checklist; `/app/biz` → every tool and sub-tab opens, no console errors
    - `/scan/26-007` → shows LOT 26-007 (not a demo lot)
    - `/p/no-such-party` → "No party on the ledger"
 6. **UI audit is clean** (`scripts/ui-audit.mjs`, below): no dead links, unwired buttons, broken deep links, crashing tabs, failing API calls or serious accessibility problems.
@@ -472,19 +485,117 @@ Accessibility rules the design follows (the audit enforces them): text colours a
 - Migration `20261113000000_gs1.sql`: `gs1_valid()`, `products.gtin` (check constraint), unique per seller on the 14-digit form.
 - `/01/<gtin>[/10/<lot>]` is resolved in the app on every host (no server route needed). Shops must use GTINs they own (GS1 member prefix) — the platform validates digits, not ownership.
 
+### Flavor Foundry protocols and Artisan export
+- Migration `20261210000000_foundry_protocols.sql` (apply with the Management API, as in the README). It is additive and re-runnable. It creates `fermentation_protocols`, `protocol_versions` and `protocol_backfill_links`, adds `recipe_versions.protocol_version_id` and `custom_lots.protocol_version_id`, and copies existing Foundry roast versions' process dials into protocol versions (one protocol per recipe, a new protocol version only when the process dials change). **It never updates or deletes a `recipe_versions` row.** Check after applying: `select count(*) from protocol_backfill_links;` equals the number of owned, non-sample `recipe_versions` rows with a `foundry.dials` payload that has at least one process dial.
+- Until the migration is applied the Foundry tabs still work: the Process tab cannot save (the tables do not exist) and the Roast tab saves the legacy all-13-dials payload.
+- Both protocol tables are append-only (`forbid_change()`), publicly readable like `recipes`, and writable only by the recipe owner's profile. Protocol versions are not yet transparency-log leaves.
+- **Artisan export** is client-side only (no storage, no server call). **Kaffelogic `.kpro` is live (Phase 7, 2026-10-27)**, built and tested against real Kaffelogic core profiles (`scripts/fixtures/kpro/`) but not yet opened in Studio or roasted on a Nano: if a customer reports Studio refusing a file, ask for the file and add it as a fixture. Aillio RoasTime stays disabled (no documented profile file; see `docs/machine-exports.md`). Kaffelogic Studio also imports Artisan files.
+
+### Creating a first recipe
+- Roasters create recipes themselves: Recipe Versioning → Versions or Flavor Foundry → Roast shows **Create your first recipe** when there are none. No admin step or database insert is needed (the old workaround of inserting a recipe by SQL for a demo account is no longer required).
+- RLS: the `write recipes` policy only accepts `owner_id` equal to the caller's own profile. If a new account cannot create one, check that the account has a profile (`accounts.profile_id`).
+- Recipes are never deleted by users; `remove_sample_data('roast')` removes only sample recipes.
+
+### Fermentation Lab capacity (lab_tanks / lab_slots)
+- Migration `20261211000000_lab_slots.sql` (apply with the Management API, as in the README). Additive and re-runnable. It enables `btree_gist` (in the `extensions` schema) for the no-overlap constraint, creates `lab_tanks` and `lab_slots`, replaces `load_sample_data` / `remove_sample_data` (same three sets plus `lab`) and `_demo_tenant_tables()` (adds both tables). It does not touch `custom_lots`.
+- Who can do what: a farmer reads and writes only their own tanks and slots. Any signed-in member reads **open slots with room left** (not tanks), read-only. Anonymous visitors read nothing. Slots of demo farmers are hidden from real members. Platform admins read all.
+- Database rules (`lab_slots_guard`, `lab_tanks_guard`): weekly slots start on a Monday and span 7 days; two slots on one tank cannot overlap; slot kg cannot exceed the tank's; new slots start open or held, not before this week, at most 400 days ahead; a booked slot cannot reopen, move or be deleted; a done slot is closed; a tank cannot shrink below a live slot or be archived with a booked slot. The guard lets sample rows, an erased account (the `auth.users` row is gone) and `admin_purge_demo` (setting `auctum.demo_purge`) delete slots in any state.
+- Until the migration is applied the Capacity tab shows "capacity scheduling is not switched on yet"; the batch log is unaffected.
+- Check after applying: `select count(*) from lab_slots;` is 0 until farmers add slots; `select polname from pg_policy where polrelid = 'public.lab_slots'::regclass;` lists `lab_slots_read`, `_write`, `_update`, `_delete`. Roaster requests book a slot through `accept_custom_lot` (see Custom lot requests below).; until then a farmer marks a slot booked by hand.
+
+### Custom lot requests (Phase 3: lifecycle v2, slot booking, cupping gate)
+- Migration `20261212000000_lot_requests.sql` (apply with the Management API, as in the README; validate first in a `begin; … rollback;`). Additive. Adds the `roaster_request` source and the stages requested, accepted, scheduled, fermenting, qc_cupping, shipped, delivered, feedback (plus the terminal declined and cancelled) to `custom_lots`; the group-sell stages are untouched and `advance_custom_lot` cannot move a request lot.
+- Who sees what: a request is visible only to its farmer, its roaster and platform admins (`custom_lots_read` and `custom_lot_events_read` were narrowed for `roaster_request` rows; custom lot sales stay public). The public ledger gets a leaf per stage, never free text or a cup score. All writes are security-definer RPCs; clients have no table writes. Demo and real accounts cannot request each other.
+- Accepting books the farmer's own slot in the same transaction (kg added to `lab_slots.booked_kg`; the slot flips to `booked` when full). A booked slot still cannot reopen, move or be deleted (`lab_slots_guard`). Declining or cancelling is only possible before an accept, so a slot is never released by this flow.
+- The farmer's MARK SHIPPED button is hidden until the gate has passed (`advanceButtonVisible` in `src/lib/lotRequests.ts`); `advance_lot_request` still refuses an early ship on the server.
+- The cupping gate: `record_lot_cupping` needs a current credential through `edu_gate` (`cupping.independent_standard_check` for HOUSE and SEMI, new `foundry.lot_cupping_panel` for DE NOVO), refuses the farmer, the roaster and any cupper whose business name matches either side's, and requires an attestation, which is stored on the result. A score of 80 or more approves. HOUSE and SEMI need one approval, DE NOVO three distinct panel seats; one failing result closes the round and the farmer reworks (qc_cupping → fermenting) before a new round. Results are append-only in `lot_cupping_results`. There is no employment data, so independence is attested, not verified; a QC manager can revoke a credential in Learn as usual.
+- No money moves. `cupper_fee_usd` ($75 or $300) and `cupper_platform_pct` (20) are snapshots for the disclosure; nothing writes to payments or `fee_ledger`. Escrow is Phase 5.
+- **Farmer OSP and the upfront quote (migration `20261221000000_lot_request_osp_quote.sql`, applied to prod 2026-10-27).** Every request now carries the roaster-offered Farmer OSP (`custom_lots.osp_per_kg_usd`, $/kg, floor-checked against the $3.00/lb True Price Floor). `lot_request_quote(tier, kg, osp_per_kg)` is the single source of truth for the four-line upfront quote — OSP total, the $900 Design & Protocol Fee (50% later creditable), the Independent Cupper Fee, and a new 1.5% Ledger & Escrow Fee on the OSP — mirrored in `src/lib/lotRequests.ts` (`lotRequestQuote`) and shown on the open request form, the Phase 6 direct-request form, the Phase 9 opportunity board and the Patron commission-claim form. `lot_request_value_share(revenue, roaster_costs, osp_total)` is a separate, display-only estimate of the post-sale split (AUCTUM 15% of gross profit, 60/40 farmer/roaster on the rest) — it is not wired into any screen yet. Still no money moves: these are quotes, never charges. A follow-up migration (`20261222000000_patron_commission_osp_fix.sql`) fixed `patron_commission_claim`, which the OSP migration's `lot_request_insert` signature change had broken.
+- **Known gap, needs a decision before Phase 5 goes on:** this request-time quote and the Phase 5 funding-time formula below were decided at different times and have not been reconciled. The upfront quote collects the Design & Protocol Fee and the Cupper Fee at request time; Phase 5's `quoteFunding` independently counts a design credit and the cupper fee again at funding time. Turning Phase 5 on as written today would double-count both. Pick one before the switch flips: either Phase 5's funding charge excludes what the upfront quote already collected, or the upfront quote becomes the only collection point and Phase 5 only moves the OSP into escrow.
+- Check after applying: `select policyname, qual from pg_policies where tablename = 'custom_lots';` shows the narrowed `custom_lots_read`; `select action from edu_gated_actions where action like 'foundry.%';` returns `foundry.lot_cupping_panel`; the Market LOT REQUESTS tab loads for a signed-in member.
+- Owner credential grant (2026-10-26): the owner's admin account (the only `platform_admins` row, non-demo) was issued all eight credential types in `edu_credential_types` (COLLECTOR_PASSTHROUGH_ATTESTED, CUPPER_PANEL, CUPPER_TIER_1, CUPPER_TIER_2, DOC_OPERATOR, EXCEPTION_ADJUDICATOR, PRODUCER_ONBOARDED, SAMPLE_CUSTODY) through `edu_issue_or_renew`, each with an `issued` event reading 'owner grant by Marcus Oct 26 2026'; no guard was disabled. Terms follow the type (DOC_OPERATOR lapses after 31 days; renew it through the same function). **Independence caveat:** an owner-held cupper credential must not count as independent on any lot where the owner has a stake. The gate only compares the cupper with the lot's farmer, roaster and their business names, so the owner must not cup lots from their own businesses or partners; the credential is for testing and QA. To revoke, set `revoked_at` on the credential row as a recorded admin action; never delete the row.
+- Known limit: `custom_lot_events` is append-only with no `account_id`, so erasing an account that owns custom lots (custom lot sale or request) is refused by the append-only guard until that table gets the same cascade exception as `lot_cupping_results`. This predates Phase 3.
+- Live smoke test (2026-10-26, prod): a demo roaster sent a request to a demo farmer, the farmer accepted and booked a slot and advanced it to QC / cupping, the farmer's "ship" attempt was refused by the gate, and a demo cupper without a credential saw an empty queue. Test data was removed except what append-only guards keep: one cancelled `custom_lots` row titled `ZZ-LIVE-TEST TOMBSTONE…`, its 5 `custom_lot_events`, and the `ZZ-LIVE-TEST protocol` with its one `protocol_versions` row (demo roaster). Slots and the tank were removed with `auctum.demo_purge`. Leave the tombstone; it is harmless.
+
+### Payees and payout plans (Phase 4: set-up only, no money moves)
+- Migration `20261213000000_payees.sql` (apply with the Management API, as in the README; validate first in a `begin; … rollback;`). Additive. **Applied to prod on 2026-10-26** after the Phase 4 merge and recorded in `supabase_migrations.schema_migrations`. On a database without it, the Market GET PAID tab and the lot payout panel say payee setup is not switched on and nothing else changes.
+- Tables: `payees` (kind self / coop / exporter, rail payoneer / wise / manual, status draft / needs_provider_account / pending_review / ready / suspended, one default per account), `payee_accounts` (holder name, bank name, last four, currency, provider reference, manual note) and `custom_lot_payouts` (deposit 30, fermentation 20, delivery 40, feedback 10, cup_bonus 0; statuses planned / reached / reached_no_payee only, no amount, paid state or transfer id).
+- Collectors: a co-op or exporter payee must carry `COLLECTOR_PASSTHROUGH_ATTESTED` with `attested_at` (check constraint `payees_collector_attested`). The attestation wording is a **legal item** for counsel; the code only records that the farmer ticked it.
+- Privacy: all three tables are select-only for `authenticated` (no writes, nothing for `anon`) and visible to the owning farmer and `is_platform_admin()` only. Roasters get milestones and a yes-or-no `payeeReady` from `lot_payout_plan`, never a payee id, name, rail or bank. Free-text fields refuse 8 or more digits (`payee_text_ok`) so a full account number is never stored.
+- Verifying a payee: the client can never set `ready` or `suspended`. An admin calls `select admin_set_payee_status('<payee uuid>', 'ready');` (or `'suspended'`) after the provider onboarding or the manual review is done. Editing a payee resets its status.
+- Provider status: **Payoneer (default) and Wise (secondary) are stubs.** `src/lib/payoutRails.ts` makes no network call and reads no key; `createPayout` and `startOnboarding` answer `needs_provider_account`. To go live Marcus must open Payoneer and Wise business accounts, store API credentials in Vault, build the provider onboarding and webhook handlers and fill `BLOCKED_COUNTRIES` / coverage with counsel. **Manual** is the fallback: an admin reviews (`pending_review` → `ready`) and pays outside the platform; it answers `not_live` in code.
+- Check after applying: `select relrowsecurity from pg_class where relname in ('payees','payee_accounts','custom_lot_payouts');` is all true; `select grantee, privilege_type from information_schema.role_table_grants where table_name like 'payee%' and grantee in ('anon','authenticated');` shows only SELECT for authenticated; a roaster session reads 0 rows from `payees`.
+- Validation run before the PR (rolled back, prod untouched): RLS on; anon 0 grants; co-op and exporter without attestation refused; a full account number refused; client insert / update / mark-ready refused; farmer cannot call the admin RPC; roaster sees 0 payee rows and cannot edit a farmer's payee; plan idempotent (5 rows, 100%); payout statuses follow the lot stage and payee readiness; editing resets status; roaster plan leaks nothing; a paid status is refused by the database; deleting a payee nulls the payout payee ids.
+- Payouts themselves (Stripe charges, AUCTUM-held transfers, rail payouts, escrow) are Phase 5, after legal and provider sign-off.
+
+### Funding and milestone releases (Phase 5: built, OFF, Stripe test mode only)
+**Status: the migrations `20261214000000_lot_funding.sql` and `20261214000001_lot_funding_helpers_anon.sql` were applied to prod and recorded on 2026-10-26; the switch (`app_LOT_FUNDING_ENABLED`) is unset, so funding is OFF.** Until the switch is turned on, the app shows only a grey "needs legal + Stripe sign-off" line on request lots (a missing RPC is treated as off). **Do not turn this on for real customers: it needs legal and Stripe sign-off first.**
+- Switch: Vault secrets `app_LOT_FUNDING_ENABLED` (master), `app_LOT_FUNDING_LEGAL_SIGNOFF`, `app_LOT_FUNDING_STRIPE_SIGNOFF`; the value `true` means on, anything else or unset means off. They are listed in `integration_key_names()` so the admin keys page can set them. The two sign-off keys only change the label the UI shows; they do not unlock anything. **There is no live mode:** `lot_funding.mode` is CHECK-constrained to `test`, and `lot-funding-intent` refuses any Stripe key that is not `sk_test_` / `rk_test_` with a `pk_test_` publishable key.
+- Money flow (all cents, integer math): roaster pays `Farmer OSP + 1.5 % Ledger & Escrow Fee (half-up) + $900 Design & Protocol Fee + cupper fee − design credit` (prices lowered 2026-10-28, migration `20261227000000`). The lot price sits in `escrow_farmer` and is released per milestone to `release_queue` (30 / 20 / 40 / 10 %, the last takes the remainder) when the lot reaches accepted / fermenting / delivered / feedback. The cupper fee splits 80 % cupper / 20 % AUCTUM. Each settled lot's $900 Design & Protocol Fee is recorded in `design_fee_payments` (with `source_custom_lot_id`) and becomes one $450 (50 %) credit against the Design & Protocol Fee of a LATER lot; it never applies to its own lot, never reduces the OSP, and no longer expires. A refund returns escrow in cash plus the fee in proportion; the design and cupper fees are kept. Floor: the price must be at least `300 ¢/lb × 2.204623 lb/kg × kg`, rounded up (600 kg → $3,968.33).
+- Release statuses are `no_payee`, `needs_provider_account`, `manual_review`. Nothing is ever marked sent, because the Phase 4 rails are stubs. A release is capped by the escrow balance (a partial refund shrinks the last milestones first). `completed` means the lot reached feedback, every release is queued, the bonus is waived or paid, and escrow is zero.
+- Cup-score bonus (decided 2026-10-26): score 86+ → 5 %, 80+ → 3 %, 75+ → 1 %, else none; the roaster tops it up at feedback with the 1.5 % Ledger & Escrow Fee on top.
+- Bank transfer (decided 2026-10-26): allowed when the total charge is at least $10,000. The Edge Function returns 501 for it (needs a Stripe Customer balance flow). A refund of a bank-transfer lot has to be paid back by hand.
+- Disputes and refunds: either party can open a dispute (releases pause); staff resolve with `select admin_resolve_lot_dispute('<funding>', 'resume' | 'refund' | 'partial_refund', <cents>);`. A refund of the unreleased escrow restores the design credit first, returns the fee in proportion and refunds the rest as cash; the cupper fee is never refunded. A roaster can request a refund (`request_lot_refund`) and staff approve or decline (`admin_decide_lot_refund`).
+- Applied 2026-10-26: `20261214000000` was validated twice in `begin … rollback`, applied and recorded. A follow-up, `20261214000001_lot_funding_helpers_anon.sql`, removes `anon`/PUBLIC execute from the ten pure rule helpers (`lot_funding_fee_bps` and friends). Its first draft briefly granted every `lot_funding_*` function to `authenticated`; that was corrected within a minute (internal writers `lot_funding_post`, `_balance`, `_credit_available`, `_refund_escrow`, `_flag`, `_require` and service-only `settle_lot_funding` stay closed), with funding OFF and zero rows. Live smoke test: lots show the grey line, the farmer sees no fees or ledger, and every quote/start/settle call is refused while the switch is off.
+- Staff test controls (admin only, switch must be on): `select admin_record_design_fee('<roaster account uuid>', 'note');`, `select admin_test_settle_lot_funding('<funding>');` (stands in for the Stripe test webhook), `select process_lot_releases('<lot>');`.
+- **Not built (needs work before anyone could go live):** the Stripe webhook that calls the service-role `settle_lot_funding` on `payment_intent.succeeded` (and for refunds and disputes); the design-fee checkout; cupper payouts; bank-transfer instructions; any real payout through Payoneer or Wise; a live-mode migration (it deliberately does not exist).
+- **Go-live gate (all needed, none done):** (1) legal sign-off on holding customer funds (money transmission, who the escrow holder is, terms of service for roasters and farmers, the farmer pass-through wording); (2) Stripe sign-off that this use is allowed on AUCTUM's platform account, plus a decision on Connect vs. platform-held funds; (3) Payoneer and Wise business accounts for the payout side; (4) Marcus's decision on the refund rules (the 15 % royalty surcharge was decided 2026-10-27: buyer pays it on top, the author keeps 100 %; the bonus ladder, the $10,000 bank-transfer threshold and the flat $3/lb floor were decided 2026-10-26); (5) the webhook built, tested in Stripe test mode and reviewed; (6) a separate migration adding a live mode, reviewed on its own.
+- Validation before the PR (rolled back, prod untouched): RLS on all four tables; `anon` 0 grants; `authenticated` 0 write grants; `settle_lot_funding` executable by `service_role` only; switch off refuses quote and start; floor, bank-threshold, stranger and farmer refusals; ledger sums to zero; append-only enforced; live-mode and under-floor rows blocked; releases `no_payee` then `needs_provider_account`; dispute pause; partial refund; bonus; bank-transfer decline and approve; TS and SQL quotes agree in 404 of 404 randomized cases.
+
+
+### Verified relationships (Phase 6: live on prod since 2026-10-27)
+**Status: `20261215000000_verified_relationships.sql` was applied to prod and recorded on 2026-10-27 (CDT) after two rollback validations. Post-apply check: RLS on, plan keys on the three business plans, no internal-function grants, only `profile_verified_relationships` open to anon. Live demo-account check passed (invite, confirm, admin verify with proof text, direct request, badge on the lot card and profile, a Pro roaster sees the upgrade prompt); the test relationship was deleted and the test lot tombstoned.**
+- What it is: a farmer and a roaster who have already worked together are linked, with both sides confirming and an admin verifying. A verified pair can send a direct lot request (no open capacity needed) and both profiles show a **Verified relationship** badge. It never changes a price: the upfront quote (Farmer OSP, $900 Design & Protocol Fee at 50% creditable, Independent Cupper Fee, 1.5% Ledger & Escrow Fee on the OSP) and the $3/lb floor are the same on every lot.
+- Plan gating (enforced in SQL and mirrored in the UI): farmers always free; invite, accept and direct request need the feature `foundry:verified-relationships`, and authoring or requesting a De Novo lot needs `foundry:de-novo`. Both are in Roaster Business, Founding Roaster and Roaster Scale (`src/lib/plans.ts`, regenerate the seed with `node scripts/gen-billing-migration.ts`); Roaster Pro is not. Declining, withdrawing and ending are never gated, and a downgraded roaster keeps existing relationships (they simply cannot use the gated actions).
+- Verify a relationship (admin): open **Market › RELATIONSHIPS** while signed in as an admin; the **Admin · verify relationships** list shows pairs that both confirmed. Record what you saw (a prior verified lot id or invoice number, at least 5 characters) and press VERIFY. In SQL: `select verify_relationship('<relationship id>', 'Lot L-2025-118, invoice INV-204');` while acting as an admin. If you cannot find proof, press CANNOT VERIFY (ends it as revoked, reason *Could not verify*).
+- End one: either party, or an admin, from the same tab (`revoke_relationship`). The row stays for the record (status `revoked`, reason, who, when); a new invitation between the same two can be sent afterwards because the one-live-pair index only covers invited / confirmed / verified.
+- Look at one: `select r.status, r.verified_at, r.evidence, e.event, e.created_at from farmer_roaster_relationships r join relationship_events e on e.relationship_id = r.id where r.id = '<id>' order by e.created_at;` (service role or the SQL editor; clients cannot read other people's rows).
+- Ledger: a direct request writes one leaf, *direct request · verified relationship*, with no names. The public badge RPC returns display names of verified pairs only.
+- Privilege check after applying: `select routine_name, grantee from information_schema.routine_privileges where routine_schema = 'public' and routine_name in ('relationship_event', 'relationship_plan_error', 'lot_request_insert', 'protocol_version_denovo_gate', 'relationship_events_no_update') and grantee in ('PUBLIC', 'anon', 'authenticated');` must return no rows, and `anon` may execute only `profile_verified_relationships`.
+- Known limit: deleting an `auth.users` row that has custom-lot events is blocked by the append-only guard on `custom_lot_events` (unchanged from Phase 3). `relationship_events` rows cascade with their relationship.
+- Validation run before the PR (rolled back, prod untouched): both parties must confirm; only an admin verifies and only after both confirmed; evidence required; a stranger cannot read or act; the one-live-pair index; decline, withdraw and revoke paths; a Pro roaster is refused (invite, accept, direct request) with the plan message while a Business roaster and every farmer pass; a downgraded roaster loses the gated actions and keeps leaving; De Novo trigger blocks a Pro roaster and lets Semi and House through; a direct request creates a normal request with `direct_request` true and the same fee snapshot; the board puts it first with `verifiedRelationship`; the public badge shows verified pairs only; internal helpers have 0 grants to anon, authenticated or PUBLIC; `request_custom_lot` behaves exactly as before.
+
+### Credential ladder (Phase 8: live on prod since 2026-10-27)
+
+- What it is: farmer levels **Listed, Qualified, Proven, Partner**, earned from Track G (Fermentation Operator credential) and the farmer's clean-lot record. Full rules, thresholds and limits: `docs/credential-ladder.md`.
+- It gates two actions in the database (`accept_custom_lot`): any request needs Qualified, a DE NOVO request needs Proven. It also gates `fermenting → qc_cupping` on signed fermentation QC checks. It never changes a fee or a price.
+- **Support:** a farmer who "cannot accept" is almost always Listed: check Learn Track G completion, then the Fermentation Operator credential state in the admin credentials view (lapsed after 365 days, renew by the refresher). `select public.ladder_level('<user uuid>')` is not callable from the client; as an admin use the SQL editor: `select * from farmer_track_record where farmer_id = '<uuid>'` for the counts.
+- **Adjusting thresholds:** `ladder_proven_lots()`, `ladder_partner_score()`, `ladder_partner_lots()` are one-line SQL functions; change them in a migration and the constants in `src/lib/ladder.ts` (the parity test will fail until both agree). Run `select public.ladder_sync(user_id) from accounts where persona_tier = 'farmer'` afterwards to refresh derived credentials.
+- **Certifying a demo or staff account:** insert through `edu_issue_or_renew(user, 'FERMENT_OPERATOR', …)` so the event log records who and why; do not insert into `edu_credentials` directly.
+- Known issue: admin Hide on a QC check is refused by the append-only trigger (pre-existing, not changed here).
+
+### Opportunity board (Phase 9: live on prod since 2026-10-27)
+
+- What it is: Market › OPPORTUNITIES. A roaster posts an open lot; farmers at or above the minimum level apply; the roaster selects one and an ordinary `requested` lot is created. Full description: `docs/opportunity-board.md`.
+- **No boosts, no ranking, no new fee.** Do not add a "featured" flag, a paid placement or a score without a new decision from Marcus; the parity test fails if the migration gains such a term.
+- **Support:** "I cannot apply" is the Phase 8 level gate (read the reason on the card). "I was selected but cannot see it": the lot is in Market › LOT REQUESTS at stage requested; the farmer must accept it into a slot. "The roaster cannot post": persona must be roaster, De Novo needs Roaster Business, 5 open at a time, kg at or above the tier minimum.
+- **Cleanup of test data:** opportunities and applications can be deleted in SQL. A lot a selection created must be tombstoned like any lot (stage `cancelled`, title `ZZ-LIVE-TEST TOMBSTONE`, under `auctum.demo_purge`), never deleted.
+- **Adjusting the cap or window:** `opportunity_max_open()` and `opportunity_max_days()` are one-line SQL functions; change them and `src/lib/opportunities.ts` together.
+
+### Patron (live on prod since 2026-10-27)
+
+- What it is: a fifth persona approved by an administrator. Description, fees and decisions: [patron.md](patron.md).
+- **Approve or decline:** Admin → Patron applications. A decline needs a reason (the applicant reads it). Both write `admin_log` (`patron.approve`, `patron.decline`).
+- **No new fee, no plan, funding off.** Do not add a Patron price, membership or rate without a decision from Marcus; `scripts/patron.test.ts` fails if the migration gains such a term.
+- **Revoke:** set the tier back to consumer under Users & roles. Commissions stay on the record.
+- **Demo login:** `demo+patron@auctum.coffee`; password only in the demo credentials file, never in a doc.
+- Tests: `scripts/patron.test.ts`.
+
 ### Croaster
 - Browser-only (Web Bluetooth, service `1cc9b045-a6e9-4bd5-b874-07d4f2d57843`). Nothing is stored until the roaster chains a version into `recipe_versions` (RLS applies as for Artisan import).
 
 ### Tests
-- `npm test` → `scripts/retail-roast.test.ts` (GTIN, Digital Link, Croaster parsing and profile building).
+- `npm test` → `scripts/retail-roast.test.ts` (GTIN, Digital Link, Croaster parsing and profile building); `scripts/protocol.test.ts` (protocol / roast split and backfill mapping); `scripts/labSlots.test.ts` (capacity calendar rules and SQL parity); `scripts/lotRequests.test.ts` (request lifecycle, MOQ, slot booking, cupping gate, independence and SQL parity); `scripts/relationships.test.ts` (verified-relationship rules, plan gate, SQL parity and privilege guards); `scripts/alogExport.test.ts` (`.alog` export round trip).
 - `platform-e2e.mjs … map` → map privacy, verified origins, GTIN constraint.
 
 ## 12. Payments rail (Stripe Connect)
 
 Design and amendments: `docs/payments/SPRINT-PLAN.md`. Migrations `20261119000000_plan_catalog` → `20261122000000_rls_tightening`.
 
+**Changing the plan catalog after the first hosted deploy:** edit `src/lib/plans.ts`, run `node scripts/gen-billing-migration.ts` (regenerates `20261021000000_auth_billing.sql` and `20261119000000_plan_catalog.sql` in place — correct for a fresh database, but a database that has already applied those timestamps never re-runs them). To reach an already-migrated database (hosted), copy the regenerated `20261119000000_plan_catalog.sql` body into a new, freshly dated migration (`supabase/migrations/<today>_catalog_sync.sql`) — it is a full idempotent upsert of the whole catalog, so replaying it is always safe, even against a database several catalog versions behind. See `20261124000000_catalog_sync.sql` for the pattern.
+
 ### How money moves
-- Charges are **direct charges** on the seller's own Stripe account (Stripe-dashboard accounts via Account Links). The seller is merchant of record: refunds, disputes and Stripe's processing fee hit their balance. Auctum's `application_fee_amount` = marketplace take + platform margin.
+- Charges are **direct charges** on the seller's own Stripe account (Stripe-dashboard accounts via Account Links). The seller is merchant of record: refunds, disputes and Stripe's processing fee hit their balance. AUCTUM's `application_fee_amount` = marketplace take + platform margin.
 - `payment_quote(kind, ref)` (SQL) is the only source of amounts. `create-payment-intent` copies it; `payments-webhook` settles through `settle_payment` (transition-guarded, one transparency-log leaf, two `fee_ledger` rows). Refunds return the take in proportion (the webhook refunds that part of the application fee); the margin is kept.
 - Legacy orders reach `paid` only through a settled card payment. A seller paid off-platform seals the order (`advance_order` → `sealed`, noted "settled off-platform").
 - Group-buy orders are paid through the member's cycle balance (to the coordinator), never separately.
@@ -517,7 +628,7 @@ Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a 
 - **Grandfathered subscribers:** `select user_id, plan_code, stripe_price_id from billing_subscriptions where status in ('active','trialing','past_due') and stripe_price_id not in (select stripe_price_id from billing_plans where stripe_price_id is not null);`
 - **Founding cohort:** checkout closes each founding plan at `billing_plans.seat_limit` (50). After month 24, set `active = false` on `*_founding` and move remaining founding subscribers to `*_business` prices in the Customer Portal.
 - **Kill switch mid-incident:** set `PAYMENTS_ENABLED=false` (Settings); open payments still settle when Stripe reports them; nothing new is charged.
-- **Disputes:** sellers respond in their own Stripe dashboard; Auctum flags the payment and emails both parties. A lost dispute returns Auctum's take.
+- **Disputes:** sellers respond in their own Stripe dashboard; AUCTUM flags the payment and emails both parties. A lost dispute returns AUCTUM's take.
 - **Founding take:** `select user_id, take_pct, founding_member from connected_accounts order by created_at;`
 
 ### Tests
@@ -532,3 +643,22 @@ Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a 
 | `payments`, `fee_ledger` | the two parties | service role only; `fee_ledger` append-only |
 | `connected_accounts`, `payouts` | the seller | service role only |
 | `payment_events` | nobody | service role only |
+
+## 13. AI backgrounds (sunra.ai)
+
+- **Key:** `npx supabase secrets set SUNRA_KEY=... --project-ref <ref>` (never in the web app or the repo). Deploy with `npx supabase functions deploy profile-ai --project-ref <ref>`.
+- **Controls:** Admin → Platform settings → AI BACKGROUNDS. Switch generation off, change the monthly cap (default $100), per-member caps (20 images, 3 videos), eligible personas, the model allowlist and the per-request prices used to reserve budget. Every save is in `admin_audit`.
+- **Spend:** `profile_ai_generations` records an estimate when the request is made and the billed amount from sunra.ai when it finishes. The banner on every admin section appears at 80% and at 100%. At 100% generation pauses for everyone until the 1st of the next month (UTC); uploads keep working.
+- **Drafts:** pg_cron job `profile_ai_expire_drafts` (03:23 UTC daily) marks drafts older than 30 days expired; the next `profile-ai` call removes their files.
+- **Reports:** the REPORTED BACKGROUNDS card hides or dismisses reported media. Hiding removes it from the page and adds it to the profile's hidden list.
+- **Loop videos** stay off until the Cloudflare Stream keys are set.
+
+## Security notes (2026-10-29, migration 20261235000000)
+- POS merchant keys (MoMo, ZaloPay, VNPay) live in `pos_payment_settings`, owner-only RLS. Never put a key in `profiles.metadata`: profiles are publicly readable.
+- `demo_hidden` on `profiles` must stay RESTRICTIVE (the migration asserts it); demo profiles are visible only to their own login and platform admins.
+- `space-documents` is a private bucket. Reads use signed URLs (`documentUrl()`, 5 minutes) and the `space_documents_read` policy: the uploader, or a reader `space_can_read` allows on the post that carries the document.
+- `ndvi_readings` is written by the `satellite-ndvi` Edge Function (service role) or the plot's owner; anon cannot write.
+
+## Lint status (2026-10-29)
+
+`npx eslint .` reports 128 errors (down from 153). What remains is two rule families that need component refactors, not mechanical fixes: `react-hooks/set-state-in-effect` (about 66: data loads that call setState inside useEffect) and `react-refresh/only-export-components` (59: files that export helpers next to components, which only affects hot reload in dev). Move helpers to `src/lib/` when you touch one of those files. The profiles row type lives in `src/lib/profile.ts`; use `Pick<ProfileRow, ...>` rather than redeclaring columns. Unknown paths render `src/pages/NotFound.tsx` with `robots: noindex`; the Worker still returns status 200 for them.

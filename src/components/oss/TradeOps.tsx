@@ -12,8 +12,10 @@
  *     upcoming → open → closed → finalized windows over listings; on
  *     finalize, every commitment becomes a ledger charge and balances settle.
  */
+import ToolEmpty from "@/components/app/ToolEmpty";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { NO_BUSINESS, useBusinessId } from "@/lib/owner";
 import { useTable } from "@/lib/store";
 import {
   ROASTER_ID,
@@ -134,7 +136,7 @@ function CupGateNote({ gate }: { gate: ReadinessAction | null | "unavailable" })
   if (gate === "unavailable")
     return (
       <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-        CREDENTIAL CHECK UNAVAILABLE (EDUCATION MIGRATION PENDING) — CUP SCORES ARE RECORDED WITHOUT A CUPPER_TIER_2 CHECK UNTIL IT IS APPLIED.
+        CREDENTIAL CHECK UNAVAILABLE — CUP SCORES ARE RECORDED WITHOUT A CUPPER TIER 2 CHECK UNTIL IT IS BACK.
       </p>
     );
   if (gate.mode === "ok") return <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--status-verified)" }}>CUPPER_TIER_2 ✓ — YOU MAY RECORD A CUP SCORE</p>;
@@ -150,7 +152,7 @@ function CupGateNote({ gate }: { gate: ReadinessAction | null | "unavailable" })
     <div className="border-l-2 py-1 pl-3" style={{ borderColor: color }}>
       <p className="text-sm text-ink">{gate.sentence}</p>
       {gate.remedy && (
-        <Link to={`/app/learn?tier=roaster&module=${gate.remedy.module}`} className="mt-1 inline-block font-mono text-[9px] uppercase tracking-[0.12em] underline" style={{ color }}>
+        <Link to={`/app/learn?module=${gate.remedy.module}`} className="mt-1 inline-block font-mono text-[9px] uppercase tracking-[0.12em] underline" style={{ color }}>
           OPEN {gate.remedy.module} NOW ({gate.remedy.minutes} MIN) →
         </Link>
       )}
@@ -197,6 +199,7 @@ export function QualityInspectionPanel() {
 
   return (
     <div>
+      {(!qis.loaded || qis.rows.length === 0) && <ToolEmpty loading={!qis.loaded} what="Record moisture, water activity and defects for each lot before it ships." action="Log your first inspection" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>GREEN INTAKE INSPECTION — ACCEPTANCE CRITERIA ENFORCED</Cap>
         <ModeNote mode={qis.mode} table="quality_inspections" />
@@ -245,6 +248,14 @@ export function QualityInspectionPanel() {
         <div className="sm:col-span-4">
           <CupGateNote gate={gate} />
         </div>
+        <div className="sm:col-span-4">
+          <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+            PUBLIC PATH (SOCIAL — NOT QC AUTHORITY) —{" "}
+            <Link to={`/app/feed?tab=spaces&cup=${f.lot_id}`} className="underline">CUP THIS LOT AT A PUBLIC CUPPING TABLE →</Link>{" "}
+            CERTIFIED CUPPERS SCORE IT TOGETHER AND THE PANEL RESULT JOINS THE LOT'S PUBLIC RECORD; THE CUP SCORE ABOVE
+            STAYS CUPPER_TIER_2-GATED AND FEEDS THE ACCEPT / HOLD / REJECT VERDICT — THE TWO PATHS NEVER MERGE.
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-4">
           {v && (
             <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: v.verdict === "accepted" ? "var(--status-verified)" : v.verdict === "hold" ? "var(--status-review)" : "var(--status-flagged)" }}>
@@ -287,10 +298,15 @@ export function QualityInspectionPanel() {
 /* ================================================================== */
 
 export function RfqBoard() {
+  const bizId = useBusinessId(ROASTER_ID);
   const rfqs = useTable<Rfq>("rfqs", SEED_RFQS, { column: "created_at" });
   const quotes = useTable<RfqQuote>("rfq_quotes", SEED_RFQ_QUOTES, { column: "created_at" });
   const [sel, setSel] = useState<string>(SEED_RFQS[0].id);
-  const [rf, setRf] = useState({ title: "", spec: "", qty: "", needed: "" });
+  // a Flavor Foundry "REQUEST QUOTES" link arrives with ?rfq_title=&rfq_spec=&rfq_qty= prefilled
+  const [rf, setRf] = useState(() => {
+    const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+    return { title: q?.get("rfq_title") ?? "", spec: q?.get("rfq_spec") ?? "", qty: q?.get("rfq_qty") ?? "", needed: "" };
+  });
   const [qf, setQf] = useState({ supplier: "", price: "", lead: "", cup: "", badges: "0" });
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -316,7 +332,8 @@ export function RfqBoard() {
     const qty = Number(rf.qty);
     if (!rf.title.trim() || !rf.spec.trim() || !(qty > 0) || !rf.needed) return setErr("TITLE, SPEC, QUANTITY AND NEED-BY DATE ARE REQUIRED.");
     if (rf.needed <= new Date().toISOString().slice(0, 10)) return setErr("NEED-BY DATE MUST BE IN THE FUTURE.");
-    const row = await rfqs.insert({ buyer_id: ROASTER_ID, title: rf.title.trim(), spec: rf.spec.trim(), qty_kg: qty, needed_by: rf.needed, status: "open", awarded_quote_id: null, created_at: new Date().toISOString() });
+    if (!bizId) return setErr(NO_BUSINESS);
+    const row = await rfqs.insert({ buyer_id: bizId, title: rf.title.trim(), spec: rf.spec.trim(), qty_kg: qty, needed_by: rf.needed, status: "open", awarded_quote_id: null, created_at: new Date().toISOString() });
     setSel(row.id);
     setRf({ title: "", spec: "", qty: "", needed: "" });
     setMsg("RFQ PUBLISHED TO VERIFIED SUPPLIERS");
@@ -353,6 +370,7 @@ export function RfqBoard() {
 
   return (
     <div>
+      {(!rfqs.loaded || rfqs.rows.length === 0) && <ToolEmpty loading={!rfqs.loaded} what="Requests for quote: post what you need, compare suppliers' quotes side by side." action="Post your first RFQ" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>REQUEST FOR QUOTATION → SUPPLIER QUOTES → AWARD</Cap>
         <ModeNote mode={rfqs.mode} table="rfqs" />
@@ -453,6 +471,7 @@ const FALLBACK_CATALOG: CatalogItem[] = [
 ];
 
 export function PriceLists() {
+  const bizId = useBusinessId(ROASTER_ID);
   const lists = useTable<PriceList>("price_lists", SEED_PRICE_LISTS, { column: "created_at" });
   const catalog = useLiveList<CatalogItem>("roaster_catalog_items", "id,name,price_per_kg,status", FALLBACK_CATALOG);
   const [group, setGroup] = useState("shop");
@@ -460,7 +479,7 @@ export function PriceLists() {
   const [nf, setNf] = useState({ name: "", group: "", pct: "", min: "" });
   const [err, setErr] = useState<string | null>(null);
 
-  const mine = lists.rows.filter((l) => l.owner_id === ROASTER_ID);
+  const mine = lists.rows.filter((l) => l.owner_id === bizId);
   const kg = Number(qty) || 0;
   /** Medusa rule: the best active list for the customer's group whose minimum is met. */
   const applicable = mine.filter((l) => l.active && l.customer_group === group && kg >= Number(l.min_kg)).sort((a, b) => Number(b.discount_pct) - Number(a.discount_pct))[0];
@@ -471,7 +490,8 @@ export function PriceLists() {
     const pct = Number(nf.pct);
     const min = Number(nf.min || 0);
     if (!nf.name.trim() || !nf.group.trim() || !(pct >= 0 && pct <= 60) || min < 0) return setErr("NAME, GROUP, A 0–60% DISCOUNT AND A MINIMUM ≥ 0 ARE REQUIRED.");
-    await lists.insert({ owner_id: ROASTER_ID, name: nf.name.trim(), customer_group: nf.group.trim().toLowerCase(), discount_pct: pct, min_kg: min, active: true, created_at: new Date().toISOString() });
+    if (!bizId) return setErr(NO_BUSINESS);
+    await lists.insert({ owner_id: bizId, name: nf.name.trim(), customer_group: nf.group.trim().toLowerCase(), discount_pct: pct, min_kg: min, active: true, created_at: new Date().toISOString() });
     setNf({ name: "", group: "", pct: "", min: "" });
   };
 
@@ -480,6 +500,7 @@ export function PriceLists() {
 
   return (
     <div>
+      {(!lists.loaded || lists.rows.length === 0) && <ToolEmpty loading={!lists.loaded} what="Wholesale price lists by customer group, with discounts and minimums." action="Create your first price list" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>PRICE LISTS — CUSTOMER GROUPS · MINIMUMS · BEST LIST WINS</Cap>
         <ModeNote mode={lists.mode} table="price_lists" />
@@ -656,6 +677,7 @@ export function OrderCycles({ accent = ROASTER }: { accent?: string }) {
 
   return (
     <div>
+      {(!cycles.loaded || cycles.rows.length === 0) && <ToolEmpty loading={!cycles.loaded} what="Order cycles collect commitments from buyers on a schedule, then close and fulfil together." action="Open your first order cycle" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Cap>ORDER CYCLES — WINDOWED AGGREGATION · SHARED-LEDGER SETTLEMENT</Cap>
         <ModeNote mode={cycles.mode} table="order_cycles" />

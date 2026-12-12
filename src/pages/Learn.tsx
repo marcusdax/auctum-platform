@@ -326,7 +326,7 @@ function WorkedReceipt() {
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
           WORKED RECEIPT — {lb.toLocaleString("en-US")} LB @ {score} PTS
         </span>
-        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM</span>
+        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">AUCTUM.COFFEE</span>
       </header>
       <dl className="px-4 py-2">
         {[
@@ -804,7 +804,7 @@ export default function Learn() {
   const accent = TIER_COLOR[tier];
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
-  const [locale, setLocale] = useState<LocaleCode>(() => storedLocale() ?? (tier === "farmer" ? "vi" : matchLocale(typeof navigator === "undefined" ? "en" : navigator.language)));
+  const [locale, setLocale] = useState<LocaleCode>(() => storedLocale() ?? (tier === "farmer" && user ? "vi" : matchLocale(typeof navigator === "undefined" ? "en" : navigator.language)));
   const edu = useEducation(locale, !!user);
   const r = edu.readiness;
   const [openTrack, setOpenTrack] = useState<string | null>(RECOMMENDED[tier] ?? "A");

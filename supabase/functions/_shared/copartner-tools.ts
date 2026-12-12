@@ -1,4 +1,4 @@
-// Tool definitions for the Auctum Copartner. Executed in the browser as the signed-in member
+// Tool definitions for the AUCTUM Copartner. Executed in the browser as the signed-in member
 // (src/lib/copartner/tools.ts implements each name and validates its input); the database's
 // row-level rules and plan checks apply exactly as they do for the screens.
 // Keep the list and its order stable — it is part of the cached prompt prefix.
@@ -18,7 +18,7 @@ export const READ_TABLES = [
 export const COPARTNER_TOOLS = [
   {
     name: "open_page",
-    description: "Open a page, tool or tab of Auctum for the member (runs immediately). Use paths from the platform guide, e.g. /app/biz?tier=shop&tool=customer-feed&tab=automations or /app/learn?module=D2.",
+    description: "Open a page, tool or tab of AUCTUM for the member (runs immediately). Use paths from the platform guide, e.g. /app/biz?tier=shop&tool=customer-feed&tab=automations or /app/learn?module=D2.",
     input_schema: obj({ path: str("App path starting with /"), label: str("Short name of what you are opening, shown on the button") }, ["path", "label"]),
   },
   {

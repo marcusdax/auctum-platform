@@ -16,11 +16,11 @@
 3. **Subscribe** opens secure Stripe checkout; after paying you return to `/account` and the tools unlock within seconds.
 4. **Manage billing** (on `/account`) changes plan, updates your card, shows invoices or cancels.
 
-Without a plan, tools show **UNLOCK WITH SHOP PRO** and open an upgrade card. Before you sign in you can explore every tool in **demo mode** on sample data.
+Without a plan, tools show **UNLOCK WITH SHOP PRO** and open an upgrade card. Before you sign in you can preview Market, Learn and Map read-only; the business tools need an account. After sign-up you land on your Shop home with a **Getting started** checklist: profile, plan, menu items, first customers, loyalty card, table QR, start your circle, first campaign.
 
 ---
 
-Your desk (`/app/biz?tier=shop`) has **12 native tools**, plus two Inherited Layer pills showing the **14 farmer and roaster tools** read-only — so you can see the evidence behind everything you buy.
+Your desk (`/app/biz`) has **12 native tools**, plus two Inherited Layer pills showing the **14 farmer and roaster tools** read-only — so you can see the evidence behind everything you buy.
 
 ---
 
@@ -110,16 +110,17 @@ Your desk (`/app/biz?tier=shop`) has **12 native tools**, plus two Inherited Lay
 ## 5. Provenance and SEO
 
 - **QR Generator → Sheet:** one QR per SKU linking to its lot's scan page, printable with cut marks.
-- **QR Generator → Print Batch:** choose error correction (**Q** recommended for print), optionally put the **Auctum seal in the centre** (forces level **H**), tick SKUs, and **Download ZIP** — vector SVGs plus `manifest.csv`.
-- **Story Ledger:** write hash-chained stories tied to purchases; publish or unpublish.
+- **QR Generator → Print Batch:** choose error correction (**Q** recommended for print), optionally put the **AUCTUM seal in the centre** (forces level **H**), tick SKUs, and **Download ZIP** — vector SVGs plus `manifest.csv`.
+- **Story Ledger:** write hash-chained stories tied to purchases; publish or unpublish. The **Cupping Context** tab surfaces recent public cupping scores on your lots, so a story can cite a real score.
 - **Curated Lots:** pick verified lots for your bar's shelf.
 - **SEO Pages:** per-SKU title, meta description and JSON-LD; copy or download.
 - **Schema Export:** your full `CafeOrCoffeeShop` JSON-LD (address, menu, rating, items) for your website.
+- **Marketing Studio:** counter signs and posters with your logo, your own colors, and a QR code that links wherever you choose — generated on your device, free.
 
 ## 5b. Online Store and Vendors
 
 - **Online Store** (Shop Pro): retail bags, merch, equipment, gift cards and classes for online orders, with the same order → invoice → payment flow as the roasters and farmers (each step emailed to the customer). Promote a product to the Feed to reach regulars and other members.
-- **Vendors** (Shop Pro): the roasters and farmers you buy from on Auctum with order counts and spend, a one-click **Reorder** at today's prices, and contacts for suppliers outside Auctum. Your own purchases are under **Market → My orders**, with invoices to download.
+- **Vendors** (Shop Pro): the roasters and farmers you buy from on AUCTUM with order counts and spend, a one-click **Reorder** at today's prices, and contacts for suppliers outside AUCTUM. Your own purchases are under **Market → My orders**, with invoices to download.
 
 ## 6. Reviews — Review Aggregation
 
@@ -171,4 +172,16 @@ Shop Pro accounts can link a till under **Settings → POS**: create a link, cop
 Add your product's barcode (GTIN / EAN-13) in Biz → products, or the barcode field on a menu item. QR codes you print from the QR tool then follow the GS1 Digital Link standard: retail scanners read the barcode and lot, and any phone camera opens the lot's story. Use barcodes your business owns through GS1.
 
 ## Card payments
-Connect Stripe in Settings → Getting paid to take card payments on your invoices and online orders — the money goes straight to your own Stripe account. Buying green or roasted coffee? **PAY ONLINE** appears on invoices from sellers who take cards (Market → My orders). Buyers never pay Auctum fees.
+Connect Stripe in Settings → Getting paid to take card payments on your invoices and online orders — the money goes straight to your own Stripe account. Buying green or roasted coffee? **PAY ONLINE** appears on invoices from sellers who take cards (Market → My orders). Buyers never pay AUCTUM fees.
+
+## Sample data and the full guide
+The CRM has **Load sample data**: three sample contacts at different stages. **Remove sample data** deletes exactly those rows, and samples never tick your checklist.
+The illustrated guide is at **auctum.coffee/guides/shop.pdf** (all guides: **auctum.coffee/guides**). Empty tools link to it.
+
+## Share your door
+
+The homepage opens this persona's box directly at `https://auctum.coffee/?door=shop` (tools, price, why it pays, sign-up preselected). Use it in outreach instead of a bare homepage link.
+
+## Profile backgrounds
+
+Settings → Appearance sets your profile cover, the background behind your storefront and an optional 15-second loop video. Upload a photo (JPEG, PNG or WebP, up to 5 MB) or generate a draft from a short description: up to 20 images a month, plus 3 loop videos on a paid plan. Drafts stay private until you approve one, and anything generated carries the AI-GENERATED label on your page.

@@ -1,6 +1,6 @@
 /**
  * /app — App shell + persona "Today" dashboards (app.md).
- * Four variants driven by the demo persona state (?tier=): Farmer
+ * Four variants driven by the account persona (usePersona; admins may "View as"): Farmer
  * (mobile-first, offline-first), Roaster (pipeline), Shop (margin desk),
  * Consumer (Trust-home). One platform, four lenses — only accent + content
  * swap on persona change; layout stays identical in structure.
@@ -21,7 +21,11 @@ import {
 import AppScaffold from "@/components/app/AppScaffold";
 import KpiStrip from "@/components/app/KpiStrip";
 import type { Kpi } from "@/components/app/KpiStrip";
-import { usePersona, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
+import { useAuth } from "@/lib/auth";
+import { studioFor } from "@/lib/personaStudio";
+import GettingStarted from "@/components/onboarding/GettingStarted";
+import { usePersona, usePersonaSwitch, TIER_COLORS, TIER_LABELS } from "@/components/app/persona";
+import { NewForYou } from "@/components/NewFeatures";
 import { useLots, useTrustBadges, useTools } from "@/components/app/useAuctumData";
 import ReceiptLotCard from "@/components/ReceiptLotCard";
 import TrustStrip from "@/components/TrustStrip";
@@ -30,6 +34,12 @@ import HashChainBlock from "@/components/HashChainBlock";
 import { ECONOMICS } from "@/lib/fallback-data";
 import type { Lot, PersonaTier, TrustBadge } from "@/lib/fallback-data";
 import { LocationLink } from "@/components/map/Location";
+import InstallPrompt from "@/components/InstallPrompt";
+import { MilestoneStrip } from "@/components/patron/Dossier";
+import { WhoPays } from "@/components/patron/Commissions";
+import { COMMISSION_STATUS_LABEL } from "@/lib/patron";
+import { usePatronWorkspace } from "@/lib/patronData";
+import { useIdentity } from "@/lib/identity";
 
 const MotionLink = motion.create(Link);
 
@@ -47,10 +57,12 @@ function TodayHeader({
   kpis: Kpi[];
 }) {
   const accent = TIER_COLORS[tier];
+  const identity = useIdentity();
+  const { canSwitch } = usePersonaSwitch();
   return (
     <header>
       <p className="kicker" style={{ color: accent }}>
-        TODAY — {TIER_LABELS[tier]}
+        TODAY — {identity && !canSwitch ? identity : TIER_LABELS[tier]}
       </p>
       <hr className="rule mt-3 mb-6" />
       <h1 className="statement text-4xl md:text-[44px] text-ink">{greeting}</h1>
@@ -100,10 +112,10 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
   ];
 
   const actions = [
-    { label: "LOG HARVEST", icon: Sprout, to: "/app/biz?tier=farmer&tool=harvest-log" },
-    { label: "PLOT MAP", icon: Map, to: "/app/biz?tier=farmer&tool=plot-map" },
-    { label: "PRICE CHECK", icon: CloudUpload, to: "/app/biz?tier=farmer&tool=price-benchmark" },
-    { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST LOGIN", to: "/app/learn?tier=farmer&first=1" },
+    { label: "LOG HARVEST", icon: Sprout, to: "/app/biz?tool=harvest-log" },
+    { label: "PLOT MAP", icon: Map, to: "/app/biz?tool=plot-map" },
+    { label: "PRICE CHECK", icon: CloudUpload, to: "/app/biz?tool=price-benchmark" },
+    { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST SIGN-IN", to: "/app/learn?first=1" },
   ];
 
   /* floor tracker geometry — scale $2.50 … $4.50 */
@@ -132,7 +144,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
         </p>
         {!synced && (
           <Link
-            to={queued.harvest ? "/app/biz?tier=farmer&tool=harvest-log&tab=odk-form" : "/app/learn?tier=farmer"}
+            to={queued.harvest ? "/app/biz?tool=harvest-log&tab=odk-form" : "/app/learn"}
             className="shrink-0 border border-[var(--parchment)] px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment"
           >
             SYNC NOW →
@@ -159,7 +171,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
               </span>
               {a.tag && (
                 <span
-                  className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[var(--parchment)] px-1.5 font-mono text-[8px] font-medium uppercase tracking-[0.12em]"
+                  className="bg-fabric-parchment absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 font-mono text-[8px] font-medium uppercase tracking-[0.12em]"
                   style={{ color: accent }}
                 >
                   {a.tag}
@@ -168,9 +180,12 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
             </MotionLink>
           ))}
         </div>
-        <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-          LEARN IS WHERE NEW ACCOUNTS START — TRACK D RUNS OFFLINE, FREE.
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+          <span>LEARN IS WHERE NEW ACCOUNTS START — TRACK D RUNS OFFLINE, FREE.</span>
+          <Link to="/cloud" className="font-semibold underline underline-offset-2" style={{ color: accent }}>
+            K-DENSE LAB &amp; NDVI ALERTS →
+          </Link>
+        </div>
       </Block>
 
       {/* income-guarantee tracker */}
@@ -423,15 +438,15 @@ function RoasterToday({
         {selected && (
           <>
             <motion.div
-              className="fixed inset-0 z-[60] bg-[rgb(23_35_29/0.25)]"
+              className="bg-fabric-parchment fixed inset-0 z-[60] backdrop-blur-[2px]"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+              animate={{ opacity: 0.82 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setSelected(null)}
             />
             <motion.aside
-              className="fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--hairline)] bg-[var(--parchment)]"
+              className="bg-fabric-parchment fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--ink)]/20 shadow-[0_14px_40px_rgb(23_35_29/0.16)]"
               initial={{ x: 320 }}
               animate={{ x: 0 }}
               exit={{ x: 320 }}
@@ -571,7 +586,7 @@ function ShopToday({
       {/* inheritance stack — green over teal, collapsed by default (app.md S4) */}
       <Block className="mt-8" delay={0.08}>
         <p className="mb-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-          12 TOOLS INHERITED FROM FARMERS & ROASTERS
+          {farmerTools.length + roasterTools.length} TOOLS INHERITED FROM FARMERS &amp; ROASTERS
         </p>
         <div className="space-y-2">
           <InheritedLayerPill fromTier="farmer" tools={farmerTools} />
@@ -671,7 +686,7 @@ function ShopToday({
                     @{r.author} · HASH {r.hash}
                   </p>
                   <Link
-                    to="/app/biz?tier=shop&tool=review-aggregation"
+                    to="/app/biz?tool=review-aggregation"
                     className="mt-1 inline-block font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
                     style={{ color: accent }}
                   >
@@ -683,7 +698,7 @@ function ShopToday({
           </Block>
           <Block delay={0.32}>
             <Link
-              to="/app/biz?tier=shop&tool=qr-generator"
+              to="/app/biz?tool=qr-generator"
               className="flex w-full items-center justify-center gap-2 border px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
               style={{ borderColor: accent, color: accent }}
             >
@@ -706,11 +721,25 @@ const BADGE_ROW_LABEL: Record<string, string> = {
   story: "STORY VERIFIED — PUBLISHED NARRATIVE, SIGNED",
 };
 
-const FOLLOWING = [
-  { plate: "/plate-farmer-portrait.png", name: "Toi Nguyen", meta: "NEW LOT · CUP 82.75 PUBLISHED" },
-  { plate: "/plate-vuong-portrait.png", name: "Hieu Vuong & the Vuong family", meta: "NEW SCORE · 86 CQI" },
-  { plate: "/plate-roaster-cellar.png", name: "Hana Choi", meta: "STORY PUBLISHED · LIBERICA 96B" },
-];
+
+/** Home entry to the member's own studio (Table Kit or Patron Atelier). */
+function StudioEntry({ accent, delay }: { accent: string; delay: number }) {
+  const { entitlements } = useAuth();
+  const spec = studioFor(entitlements.persona, entitlements.plans);
+  if (!spec) return null;
+  return (
+    <Block className="mt-10" delay={delay}>
+      <div className="border border-[var(--hairline)] p-6 md:p-8" data-testid="studio-entry">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>{spec.nav}</p>
+        <p className="mt-2 font-display text-2xl text-ink">{spec.title}</p>
+        <p className="mt-2 max-w-xl text-sm text-slate">{spec.line}</p>
+        <Link to="/app/studio" className="mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+          OPEN {spec.nav} <ArrowRight size={14} />
+        </Link>
+      </div>
+    </Block>
+  );
+}
 
 function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
   const accent = TIER_COLORS.consumer;
@@ -718,9 +747,10 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
   const scannedBadges = scanned ? badges.filter((b) => b.lot_id === scanned.id) : [];
 
   const kpis: Kpi[] = [
-    { label: "SCANS THIS WEEK", value: 38 },
-    { label: "FARMS FOLLOWED", value: 6 },
-    { label: "VERIFIED LOTS ON YOUR SHELF", value: 3 },
+    // no invented counts (voice guide §3): these fill from the member's own record once it is tracked
+    { label: "SCANS THIS WEEK", value: "—" },
+    { label: "FARMS FOLLOWED", value: "—" },
+    { label: "VERIFIED LOTS ON YOUR SHELF", value: "—" },
   ];
 
   return (
@@ -751,10 +781,12 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
             </span>
           </Link>
           <p className="mt-4 text-center font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-            AUCTUM AUTOPSY — NO LOGIN NEEDED TO SCAN. ALREADY SCANNED? ENTER A LOT ID.
+            AUCTUM PROVENANCE CHECK — NO SIGN-IN NEEDED TO SCAN. ALREADY SCANNED? ENTER A LOT ID.
           </p>
         </div>
       </Block>
+
+      <StudioEntry accent={accent} delay={0.15} />
 
       {/* why should I trust this coffee? — last scanned lot, badges plainly listed */}
       {scanned && (
@@ -808,27 +840,25 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
 
       {/* following feed — ledger rows with plate thumbs */}
       <Block title="FOLLOWING" className="mt-12" delay={0.26}>
-        <ul className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-          {FOLLOWING.map((f) => (
-            <li key={f.name}>
-              <Link to="/app/feed" className="group flex items-center gap-4 py-3 transition-colors hover:bg-[var(--parchment-deep)]">
-                <img
-                  src={f.plate}
-                  alt=""
-                  className="h-12 w-12 border border-[var(--hairline)] object-cover"
-                  loading="lazy"
-                />
-                <span className="font-display text-lg text-ink">{f.name}</span>
-                <span className="ml-auto hidden font-mono text-[10px] uppercase tracking-[0.14em] text-slate sm:block">
-                  {f.meta}
-                </span>
-                <span className="font-mono text-sm text-ink transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true">
-                  →
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="border-y border-[var(--hairline)] py-4 text-sm text-slate">
+          Farms and roasters you follow appear here with their new lots and scores. <Link to="/app/feed" className="underline">Find someone to follow in the Feed →</Link>
+        </p>
+      </Block>
+
+      {/* cupping circle — members-facing entry into /app/circle */}
+      <Block title="MY CUPPING CIRCLE" className="mt-12" delay={0.3}>
+        <Link
+          to="/app/circle"
+          className="group flex items-center gap-4 border-y border-[var(--hairline)] py-3 transition-colors hover:bg-[var(--parchment-deep)]"
+        >
+          <span className="font-display text-lg text-ink">Your home circle</span>
+          <span className="ml-auto hidden font-mono text-[10px] uppercase tracking-[0.14em] text-slate sm:block">
+            CUPPER PRO · SCORES &amp; TASTER NOTES
+          </span>
+          <span className="font-mono text-sm text-ink transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true">
+            →
+          </span>
+        </Link>
       </Block>
 
       {/* discovery rail — verified receipt cards, 5/5 first */}
@@ -846,21 +876,73 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
   );
 }
 
+/** A Patron's home: real counts from their own commissions (never invented), the latest one with its milestones, and the way to commission. */
+function PatronToday() {
+  const accent = TIER_COLORS.patron;
+  const { mine } = usePatronWorkspace();
+  const list = mine ?? [];
+  const live = list.find((c) => c.status === "in_production") ?? list[0];
+  // Strings, not numbers: the count-up hook starts from the first render, before the commissions have loaded.
+  const kpis: Kpi[] = [
+    { label: "WAITING FOR A ROASTER", value: mine == null ? "…" : String(list.filter((c) => c.status === "open").length) },
+    { label: "IN PRODUCTION", value: mine == null ? "…" : String(list.filter((c) => c.status === "in_production").length) },
+    { label: "RELEASED TO YOU", value: mine == null ? "…" : String(list.filter((c) => c.stage === "delivered" || c.stage === "feedback").length) },
+  ];
+  return (
+    <div className="mx-auto max-w-[880px]" data-testid="patron-today">
+      <TodayHeader tier="patron" greeting="Commission a lot. Follow it from the farm to your cup." kpis={kpis} />
+      <Block className="mt-10" delay={0.1}>
+        <div className="border border-[var(--hairline)] p-6 md:p-8">
+          <p className="font-display text-2xl text-ink">Commission a Foundry lot</p>
+          <p className="mt-2 max-w-xl text-sm text-slate">Name a roaster, or post the brief to the board. The roaster requests a farm and a protocol, independent cuppers score the lot, and your dossier fills in as each step is recorded.</p>
+          <Link to="/app/market?tab=commissions" className="mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+            OPEN COMMISSIONS <ArrowRight size={14} />
+          </Link>
+        </div>
+      </Block>
+      {live && (
+        <Block title="LATEST COMMISSION" className="mt-10" delay={0.2}>
+          <div className="border border-[var(--hairline)] p-4">
+            <p className="font-display text-xl text-ink">{live.tier} · {live.kg} kg · {live.delivery === "green" ? "green" : "roasted"}</p>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>{COMMISSION_STATUS_LABEL[live.status]}{live.farm ? ` · ${live.farm}` : ""}</p>
+            {live.status === "in_production" && <div className="mt-3"><MilestoneStrip d={live} accent={accent} /></div>}
+            <p className="mt-3"><Link to="/app/market?tab=commissions" className="font-mono text-[11px] uppercase tracking-[0.14em] underline" style={{ color: accent }}>OPEN THE DOSSIER →</Link></p>
+          </div>
+        </Block>
+      )}
+      <StudioEntry accent={accent} delay={0.25} />
+      <Block className="mt-10" delay={0.3}><WhoPays /></Block>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- PAGE */
 
 export default function AppHome() {
   const [tier] = usePersona();
+  const { user, entitlements } = useAuth();
+  // the account persona arrives a moment after the session: wait for it rather than flashing the farmer home
+  const personaPending = !!user && entitlements.mode === "demo";
   const lots = useLots();
   const badges = useTrustBadges();
   const tools = useTools();
 
   /* Today carries the hub watermark for consumers (Trust is home); business
      tiers sit on the small-business pillar. */
-  const primitive = tier === "consumer" ? "trust" : "biz";
+  const primitive = tier === "consumer" ? "trust" : tier === "patron" ? "market" : "biz";
 
   return (
     <AppScaffold primitive={primitive}>
       <main className="mx-auto max-w-[1296px] px-4 pb-16 pt-20 md:px-12 md:pt-16">
+        <InstallPrompt />
+        <p className="-mt-2 mb-4 font-mono text-[11px] uppercase tracking-[0.14em]"><Link to="/download" className="text-ink hover:text-oxblood">Download app →</Link></p>
+        {personaPending ? (
+          <div data-testid="home-loading" aria-busy="true" className="space-y-4">
+            {[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse bg-[var(--parchment-deep)]" />)}
+          </div>
+        ) : (
+        <>
+        <GettingStarted persona={tier} />
         <AnimatePresence mode="wait">
           <motion.div
             key={tier}
@@ -873,8 +955,12 @@ export default function AppHome() {
             {tier === "roaster" && <RoasterToday lots={lots} badges={badges} tools={tools} />}
             {tier === "shop" && <ShopToday lots={lots} badges={badges} tools={tools} />}
             {tier === "consumer" && <ConsumerToday lots={lots} badges={badges} />}
+            {tier === "patron" && <PatronToday />}
+            <NewForYou tier={tier} />
           </motion.div>
         </AnimatePresence>
+        </>
+        )}
       </main>
     </AppScaffold>
   );
