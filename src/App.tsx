@@ -38,6 +38,7 @@ import CloudWorkbench from "@/pages/CloudWorkbench";
 
 const StewardDesk = lazy(() => import("@/pages/StewardDesk"));
 const CollectorDesk = lazy(() => import("@/pages/CollectorDesk"));
+const ProofLink = lazy(() => import("@/pages/ProofLink"));
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -111,6 +112,7 @@ export default function App() {
         <Route path="/app/collector" element={<RequireMember><Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Collector Field Desk…</div>}><CollectorDesk /></Suspense></RequireMember>} />
         <Route path="/collector" element={<Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Collector Field Desk…</div>}><CollectorDesk /></Suspense>} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
+        <Route path="/proof/:proofId" element={<Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Proof Link…</div>}><ProofLink /></Suspense>} />
         <Route path="/p/:handle" element={<Profile />} />
         <Route path="/legal" element={<Navigate to="/legal/terms" replace />} />
         <Route path="/legal/:doc" element={<Legal />} />

@@ -356,7 +356,7 @@ function GroupBuysTab({
           const committed = gb.committed + (extra[gb.id] ?? 0);
           const pct = gb.target > 0 ? Math.min(100, (committed / gb.target) * 100) : 0;
           return (
-            <article key={gb.id} className="border border-[var(--hairline)] bg-[var(--parchment)]">
+            <article key={gb.id} className="border border-[var(--hairline)] bg-burlap-card">
               <div className="p-5 pb-0">
                 <h3 className="font-display text-2xl leading-tight text-ink">{lot ? lot.name : gb.title}</h3>
                 <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">{gb.title}</p>
@@ -370,7 +370,7 @@ function GroupBuysTab({
               </div>
               <div className="p-5">
                 {/* progress */}
-                <div className="h-2.5 w-full bg-[var(--parchment-deep)]">
+                <div className="h-2.5 w-full bg-fabric-deep">
                   <div
                     className="h-full bg-[var(--sage)] transition-all duration-700"
                     style={{ width: `${pct}%`, transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}
@@ -591,7 +591,7 @@ function CommitModal({
               max={remaining}
               value={qty}
               onChange={(e) => setQty(Math.max(0, parseInt(e.target.value || "0", 10)))}
-              className="w-28 border border-[var(--hairline)] bg-transparent px-3 py-2 font-mono text-lg text-ink focus:outline-none"
+              className="w-28 border border-[var(--hairline)] bg-burlap-input px-3 py-2 font-mono text-lg text-ink focus:outline-none"
             />
             <span className="font-mono text-xs uppercase tracking-[0.14em] text-slate">{gb.unit}</span>
           </div>
@@ -753,7 +753,7 @@ function PlaceOrderModal({ lot, accent, onClose }: { lot: MarketLot; accent: str
               min={1}
               value={qty}
               onChange={(e) => setQty(Math.max(0, parseInt(e.target.value || "0", 10)))}
-              className="w-28 border border-[var(--hairline)] bg-transparent px-3 py-2 font-mono text-lg text-ink focus:outline-none"
+              className="w-28 border border-[var(--hairline)] bg-burlap-input px-3 py-2 font-mono text-lg text-ink focus:outline-none"
             />
             <span className="font-mono text-xs uppercase tracking-[0.14em] text-slate">KG</span>
           </div>
@@ -972,10 +972,10 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
                       onChange={(e) =>
                         setSt((s) => ({
                           ...s,
-                          mix: { ...s, [l.id]: Math.max(0, Math.min(100, parseInt(e.target.value || "0", 10))) },
+                          mix: { ...s.mix, [l.id]: Math.max(0, Math.min(100, parseInt(e.target.value || "0", 10))) },
                         }))
                       }
-                      className="w-20 border border-[var(--hairline)] bg-transparent px-2 py-1 text-right font-mono text-sm text-ink focus:outline-none"
+                      className="w-20 border border-[var(--hairline)] bg-burlap-input px-2 py-1 text-right font-mono text-sm text-ink focus:outline-none"
                     />
                     <span className="font-mono text-xs text-slate">%</span>
                   </div>
@@ -997,7 +997,7 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
             <h3 className="font-display text-3xl text-ink">Simulation — honest bands.</h3>
             <div className="mt-8 border border-[var(--hairline)] p-6">
               <p className="caption">PREDICTED CUP</p>
-              <div className="relative mt-4 h-8 w-full bg-[var(--parchment-deep)]">
+              <div className="relative mt-4 h-8 w-full bg-fabric-deep">
                 {/* confidence band grows from a center line */}
                 <div
                   className="absolute inset-y-0 left-1/2 bg-[var(--sage)] transition-all duration-700"
@@ -1007,7 +1007,7 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
                     transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)",
                   }}
                 />
-                <div className="absolute inset-y-0 left-1/2 w-px bg-[var(--ink)]" />
+                <div className="absolute inset-y-0 left-1/2 w-px bg-fabric-ink" />
               </div>
               <p className="mt-3 font-mono text-xl font-semibold text-ink">
                 PREDICTED CUP {bandLo}–{bandHi}
@@ -1038,7 +1038,7 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
               value={st.name}
               onChange={(e) => setSt((s) => ({ ...s, name: e.target.value }))}
               placeholder="NAME THE LOT — E.G. LUNA LÁCTEA II"
-              className="mt-8 w-full border border-[var(--hairline)] bg-transparent px-4 py-3 font-display text-2xl text-ink placeholder:text-slate focus:outline-none"
+              className="mt-8 w-full border border-[var(--hairline)] bg-burlap-input px-4 py-3 font-display text-2xl text-ink placeholder:text-slate focus:outline-none"
             />
             {st.protocolId ? (
               <p className="mt-4 font-mono text-sm text-ink">
@@ -1203,7 +1203,7 @@ function FoundryEntry({ accent, onOpen }: { accent: string; onOpen: () => void }
           <Link to="/foundry" className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate underline">READ THE OVERVIEW</Link>
         </div>
       </div>
-      <figure className="border border-[var(--ink)] bg-[var(--parchment)] p-3">
+      <figure className="border border-[var(--ink)] bg-burlap-card p-3">
         <img src="/plate-drying-beds.png" alt="Raised drying beds of washed parchment coffee" className="aspect-[3/2] w-full object-cover" />
         <figcaption className="caption mt-2 border-t border-[var(--hairline)] pt-2">
           PLATE — RAISED BEDS, SHADE CLOTH · EVERY COMMISSION STARTS AT THE FARM
@@ -1285,7 +1285,7 @@ export default function Market() {
         </div>
 
         {/* mode tabs — sticky */}
-        <nav role="tablist" aria-label="Market sections" className="sticky top-0 z-30 mt-8 flex overflow-x-auto border-b border-[var(--hairline)] bg-[var(--parchment)]">
+        <nav role="tablist" aria-label="Market sections" className="sticky top-0 z-30 mt-8 flex overflow-x-auto border-b border-[var(--hairline)] bg-burlap-card">
           {visibleTabs.map(([key, label]) => (
             <button
               key={key}
@@ -1370,7 +1370,7 @@ export default function Market() {
       </main>
 
       {/* S7 — take-rate footer */}
-      <footer className="mt-16 border-y border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 py-4 text-center">
+      <footer className="mt-16 border-y border-[var(--hairline)] bg-fabric-deep px-4 py-4 text-center">
         <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
           SELLERS PAY A SMALL MARKETPLACE FEE ON SETTLED CARD TRADE · NEVER ADVERTISING · FLOOR PAYMENTS ARE SEPARATE AND NEVER DEDUCTED.
         </p>

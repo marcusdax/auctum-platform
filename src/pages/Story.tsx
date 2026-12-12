@@ -230,7 +230,7 @@ function TwoPillars() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.6 }}
           transition={{ duration: 0.6, ease: EASE }}
-          className="relative mx-auto mt-4 max-w-md border-2 border-[var(--c-trust)] bg-[var(--parchment)] px-6 py-5 text-center md:-mt-6"
+          className="relative mx-auto mt-4 max-w-md border-2 border-[var(--c-trust)] bg-burlap-card px-6 py-5 text-center md:-mt-6"
         >
           <p className="font-display text-2xl text-[var(--c-trust)]">TRUST — THE HUB</p>
           <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
@@ -306,7 +306,7 @@ function InheritanceTeaser({ farmerTools, roasterTools, shopTools }: { farmerToo
     { label: "CONSUMER", sub: "TRUST ONLY", rows: [] },
   ];
   return (
-    <section className="border-t border-[var(--hairline)] bg-[var(--parchment-deep)] py-28 md:py-40" aria-label="The inheritance mechanism">
+    <section className="border-t border-[var(--hairline)] bg-fabric-deep py-28 md:py-40" aria-label="The inheritance mechanism">
       <div className="mx-auto max-w-[1296px] px-4 md:px-8">
         <KickerHeader kicker="THE MECHANISM" statement={<WordReveal text="The stack grows as you move down the chain." />} />
         <div className="mt-14 grid gap-10 md:grid-cols-4">

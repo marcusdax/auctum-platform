@@ -599,7 +599,7 @@ export default function Biz() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="FILTER TOOLS — /"
-                className="w-56 border border-[var(--hairline)] bg-transparent px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink placeholder:text-slate focus:outline-none"
+                className="w-56 border border-[var(--hairline)] bg-burlap-input px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink placeholder:text-slate focus:outline-none"
                 style={{ caretColor: TIER_COLOR[tier] }}
               />
             </div>
@@ -680,7 +680,7 @@ export default function Biz() {
       >
         {readOnlyTool && (
           <div>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-[var(--hairline)] bg-fabric-deep px-3 py-2">
               <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
                 INHERITED FROM {TIER_LABEL[readOnlyTool.ownerTier]} LAYER · READ-ONLY PROVENANCE AUDIT
               </p>

@@ -40,6 +40,8 @@ import { WhoPays } from "@/components/patron/Commissions";
 import { COMMISSION_STATUS_LABEL } from "@/lib/patron";
 import { usePatronWorkspace } from "@/lib/patronData";
 import { useIdentity } from "@/lib/identity";
+import { openThemeStudio } from "@/lib/fabricTheme";
+import { useActiveDesk } from "@/lib/personaDesks";
 
 const MotionLink = motion.create(Link);
 
@@ -162,7 +164,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
               key={a.label}
               to={a.to}
               whileTap={{ scale: 0.96 }}
-              className="relative flex h-16 flex-col items-center justify-center gap-1.5 border-[1.5px] bg-transparent"
+              className="bg-burlap-card relative flex h-16 flex-col items-center justify-center gap-1.5 border-[1.5px]"
               style={{ borderColor: accent, color: accent }}
             >
               <a.icon size={18} strokeWidth={1.6} />
@@ -190,8 +192,8 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
 
       {/* income-guarantee tracker */}
       <Block title="INCOME-GUARANTEE TRACKER" className="mt-10" delay={0.18}>
-        <div className="border border-[var(--hairline)] p-4">
-          <div className="relative h-10 border border-[var(--hairline)]">
+        <div className="bg-burlap-card border border-[var(--hairline)] p-4">
+          <div className="bg-fabric-deep relative h-10 border border-[var(--hairline)]">
             {/* realized block */}
             <motion.div
               className="absolute inset-y-0 left-0 origin-left"
@@ -234,7 +236,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
 
       {/* cross-tier upgrade path */}
       <Block className="mt-12" delay={0.34}>
-        <div className="border border-[var(--hairline)] p-6">
+        <div className="bg-burlap-card border border-[var(--hairline)] p-6">
           <p className="statement text-2xl text-ink">Processing your own cherry?</p>
           <Link
             to="/app/biz"
@@ -338,8 +340,8 @@ function RoasterToday({
       <div className="mt-10 grid gap-10 lg:grid-cols-12">
         {/* main column — order pipeline */}
         <Block title="ORDER PIPELINE" className="lg:col-span-8" delay={0.14}>
-          <div className="border border-[var(--hairline)]">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--hairline)] px-4 py-3">
+          <div className="bg-burlap-card border border-[var(--hairline)]">
+            <div className="bg-fabric-deep flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--hairline)] px-4 py-3">
               {PIPELINE_STAGES.map((s, i) => (
                 <span key={s} className="flex items-center gap-2">
                   <span
@@ -370,7 +372,7 @@ function RoasterToday({
                     type="button"
                     onClick={() => setSelected(o)}
                     aria-label={`Open order ${o.id} — ${o.party}, ${o.stage}`}
-                    className="block w-full text-left transition-colors hover:bg-[var(--parchment-deep)]"
+                    className="hover:bg-fabric-deep block w-full text-left transition-colors"
                   >
                     <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3">
                       <span className="font-mono text-xs text-slate">{o.id}</span>
@@ -404,8 +406,8 @@ function RoasterToday({
             </div>
           </Block>
           <Block title="GROUP BUY ENDING SOON" delay={0.26}>
-            <div className="border border-[var(--hairline)] p-4">
-              <div className="h-2 w-full border border-[var(--hairline)]">
+            <div className="bg-burlap-card border border-[var(--hairline)] p-4">
+              <div className="bg-fabric-deep h-2 w-full border border-[var(--hairline)]">
                 <motion.div
                   className="h-full bg-[var(--sage)]"
                   initial={{ width: 0 }}
@@ -424,7 +426,7 @@ function RoasterToday({
             </div>
           </Block>
           <Block delay={0.32}>
-            <div className="border border-[var(--status-review)] p-4">
+            <div className="bg-burlap-card border border-[var(--status-review)] p-4">
               <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--status-review)]">
                 LEARN — CUPPER_TIER_2 RENEWAL DUE IN 21 DAYS
               </p>
@@ -597,7 +599,7 @@ function ShopToday({
       <div className="mt-10 grid gap-10 xl:grid-cols-12">
         {/* left — procurement ledger */}
         <Block title="PROCUREMENT LEDGER" className="xl:col-span-3" delay={0.14}>
-          <ul className="divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
+          <ul className="bg-burlap-card divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
             {PROCUREMENT.map((p, i) => (
               <motion.li
                 key={p.id}
@@ -619,10 +621,10 @@ function ShopToday({
 
         {/* main — margin dashboard */}
         <Block title="MARGIN DASHBOARD" className="xl:col-span-6" delay={0.2}>
-          <div tabIndex={0} className="overflow-x-auto border border-[var(--hairline)]">
+          <div tabIndex={0} className="bg-burlap-card overflow-x-auto border border-[var(--hairline)]">
             <table className="w-full min-w-[560px] border-collapse">
               <thead>
-                <tr className="border-b border-[var(--hairline)]">
+                <tr className="bg-fabric-deep border-b border-[var(--hairline)]">
                   {["SKU", "COGS", "PRICE", "MARGIN%", "QR SCANS", "STORY"].map((h) => (
                     <th
                       key={h}
@@ -678,7 +680,7 @@ function ShopToday({
         {/* right — reviews + QR generator */}
         <div className="space-y-10 xl:col-span-3">
           <Block title="REVIEWS TO ANSWER" delay={0.26}>
-            <ul className="divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
+            <ul className="bg-burlap-card divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
               {REVIEW_QUEUE.map((r) => (
                 <li key={r.id} className="px-3 py-3">
                   <p className="text-sm leading-relaxed text-ink">“{r.body}”</p>
@@ -699,7 +701,7 @@ function ShopToday({
           <Block delay={0.32}>
             <Link
               to="/app/biz?tool=qr-generator"
-              className="flex w-full items-center justify-center gap-2 border px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
+              className="bg-burlap-card flex w-full items-center justify-center gap-2 border px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
               style={{ borderColor: accent, color: accent }}
             >
               <QrCode size={15} strokeWidth={1.6} /> QR GENERATOR
@@ -729,11 +731,11 @@ function StudioEntry({ accent, delay }: { accent: string; delay: number }) {
   if (!spec) return null;
   return (
     <Block className="mt-10" delay={delay}>
-      <div className="border border-[var(--hairline)] p-6 md:p-8" data-testid="studio-entry">
+      <div className="bg-burlap-card border border-[var(--hairline)] p-6 md:p-8" data-testid="studio-entry">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>{spec.nav}</p>
         <p className="mt-2 font-display text-2xl text-ink">{spec.title}</p>
         <p className="mt-2 max-w-xl text-sm text-slate">{spec.line}</p>
-        <Link to="/app/studio" className="mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+        <Link to="/app/studio" className="bg-fabric-deep mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
           OPEN {spec.nav} <ArrowRight size={14} />
         </Link>
       </div>
@@ -763,7 +765,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
 
       {/* hero action — scan a bag, breathing border (app.md S5) */}
       <Block className="mt-10" delay={0.1}>
-        <div className="relative border border-[var(--hairline)] p-6 md:p-8">
+        <div className="bg-burlap-card relative border border-[var(--hairline)] p-6 md:p-8">
           <motion.div
             className="pointer-events-none absolute inset-0 border"
             style={{ borderColor: accent }}
@@ -773,7 +775,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
           />
           <Link
             to="/scan/LOT-24-017"
-            className="flex min-h-[96px] w-full flex-col items-center justify-center gap-2 border-[1.5px] px-6 py-6"
+            className="bg-fabric-deep flex min-h-[96px] w-full flex-col items-center justify-center gap-2 border-[1.5px] px-6 py-6"
             style={{ borderColor: accent, color: accent }}
           >
             <span className="flex items-center gap-3 font-mono text-sm font-medium uppercase tracking-[0.18em]">
@@ -791,7 +793,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
       {/* why should I trust this coffee? — last scanned lot, badges plainly listed */}
       {scanned && (
         <Block title="WHY SHOULD I TRUST THIS COFFEE?" className="mt-12" delay={0.18}>
-          <div className="border border-[var(--hairline)]">
+          <div className="bg-burlap-card border border-[var(--hairline)]">
             {/* TrustStrip at enlarged scale (app.md S5) — width compensated so the right edge stays visible */}
             <div className="mb-1 origin-top-left md:w-[90.9%] md:scale-110">
               <TrustStrip badges={scannedBadges} subjectId={`LOT ${scanned.lot_code}`} />
@@ -849,7 +851,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
       <Block title="MY CUPPING CIRCLE" className="mt-12" delay={0.3}>
         <Link
           to="/app/circle"
-          className="group flex items-center gap-4 border-y border-[var(--hairline)] py-3 transition-colors hover:bg-[var(--parchment-deep)]"
+          className="hover:bg-fabric-deep group flex items-center gap-4 border-y border-[var(--hairline)] py-3 transition-colors"
         >
           <span className="font-display text-lg text-ink">Your home circle</span>
           <span className="ml-auto hidden font-mono text-[10px] uppercase tracking-[0.14em] text-slate sm:block">
@@ -892,17 +894,17 @@ function PatronToday() {
     <div className="mx-auto max-w-[880px]" data-testid="patron-today">
       <TodayHeader tier="patron" greeting="Commission a lot. Follow it from the farm to your cup." kpis={kpis} />
       <Block className="mt-10" delay={0.1}>
-        <div className="border border-[var(--hairline)] p-6 md:p-8">
+        <div className="bg-burlap-card border border-[var(--hairline)] p-6 md:p-8">
           <p className="font-display text-2xl text-ink">Commission a Foundry lot</p>
           <p className="mt-2 max-w-xl text-sm text-slate">Name a roaster, or post the brief to the board. The roaster requests a farm and a protocol, independent cuppers score the lot, and your dossier fills in as each step is recorded.</p>
-          <Link to="/app/market?tab=commissions" className="mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
+          <Link to="/app/market?tab=commissions" className="bg-fabric-deep mt-4 inline-flex min-h-[44px] items-center gap-3 border-[1.5px] px-5 font-mono text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: accent, color: accent }}>
             OPEN COMMISSIONS <ArrowRight size={14} />
           </Link>
         </div>
       </Block>
       {live && (
         <Block title="LATEST COMMISSION" className="mt-10" delay={0.2}>
-          <div className="border border-[var(--hairline)] p-4">
+          <div className="bg-burlap-card border border-[var(--hairline)] p-4">
             <p className="font-display text-xl text-ink">{live.tier} · {live.kg} kg · {live.delivery === "green" ? "green" : "roasted"}</p>
             <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: accent }}>{COMMISSION_STATUS_LABEL[live.status]}{live.farm ? ` · ${live.farm}` : ""}</p>
             {live.status === "in_production" && <div className="mt-3"><MilestoneStrip d={live} accent={accent} /></div>}
@@ -913,6 +915,70 @@ function PatronToday() {
       <StudioEntry accent={accent} delay={0.25} />
       <Block className="mt-10" delay={0.3}><WhoPays /></Block>
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- SPECIALIST STRIP */
+
+function SpecialistDesksStrip() {
+  const [activeDesk, setActiveDesk] = useActiveDesk();
+  return (
+    <section className="mt-12 border-t border-[var(--hairline)] pt-8" aria-label="Specialist Desks and Cloud AI">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="caption">SPECIALIST DESKS · PARTNER &amp; INSTITUTIONAL WORKFLOWS</p>
+        <button
+          type="button"
+          onClick={openThemeStudio}
+          className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink underline hover:text-oxblood"
+        >
+          PALETTE &amp; BURLAP THEME →
+        </button>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link
+          to="/app/collector"
+          onClick={() => setActiveDesk("collector")}
+          className="bg-burlap-card block border border-[var(--hairline)] p-4 transition-colors hover:border-[var(--c-farmer)]"
+        >
+          <p className="font-mono text-[9px] uppercase tracking-[0.14em]" style={{ color: "var(--c-farmer)" }}>
+            PARTNER DESK {activeDesk === "collector" ? "· ACTIVE LENS" : ""}
+          </p>
+          <p className="mt-1 font-display text-lg text-ink">Origin Collector Field Desk</p>
+          <p className="mt-1 text-xs text-slate">80/20 split receipts, Zalo delivery, and RF-DETR cherry &amp; green grading.</p>
+        </Link>
+        <Link
+          to="/app/steward"
+          onClick={() => setActiveDesk("steward")}
+          className="bg-burlap-card block border border-[var(--hairline)] p-4 transition-colors hover:border-[var(--c-steward)]"
+        >
+          <p className="font-mono text-[9px] uppercase tracking-[0.14em]" style={{ color: "var(--c-steward)" }}>
+            DOOR 06 {activeDesk === "steward" ? "· ACTIVE LENS" : ""}
+          </p>
+          <p className="mt-1 font-display text-lg text-ink">The Steward (Importer / Exporter)</p>
+          <p className="mt-1 text-xs text-slate">TRACES-NT EUDR DDS, Ring 2 zero-PII zk_attest proofs, and Sovereign Shield.</p>
+        </Link>
+        <Link
+          to="/app/cloud"
+          className="bg-burlap-card block border border-[var(--hairline)] p-4 transition-colors hover:border-[var(--oxblood)]"
+        >
+          <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-oxblood">
+            SCIENTIFIC &amp; AI SUITE
+          </p>
+          <p className="mt-1 font-display text-lg text-ink">Cloud AI &amp; K-Dense Workbench</p>
+          <p className="mt-1 text-xs text-slate">Fermentation lab, NDVI alerts, Omni-Expert curriculum, and WORM Cloud SQL ledger.</p>
+        </Link>
+        <Link
+          to="/app/settings?section=profile"
+          className="bg-burlap-card block border border-[var(--hairline)] p-4 transition-colors hover:border-[var(--ink)]"
+        >
+          <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+            SEVEN-DESK DIRECTORY
+          </p>
+          <p className="mt-1 font-display text-lg text-ink">Desk Lens &amp; Account</p>
+          <p className="mt-1 text-xs text-slate">Switch specialist lenses, manage billing plans, or tune tactile burlap grains.</p>
+        </Link>
+      </div>
+    </section>
   );
 }
 
@@ -938,7 +1004,7 @@ export default function AppHome() {
         <p className="-mt-2 mb-4 font-mono text-[11px] uppercase tracking-[0.14em]"><Link to="/download" className="text-ink hover:text-oxblood">Download app →</Link></p>
         {personaPending ? (
           <div data-testid="home-loading" aria-busy="true" className="space-y-4">
-            {[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse bg-[var(--parchment-deep)]" />)}
+            {[0, 1, 2].map((i) => <div key={i} className="bg-fabric-deep h-24 animate-pulse" />)}
           </div>
         ) : (
         <>
@@ -956,6 +1022,7 @@ export default function AppHome() {
             {tier === "shop" && <ShopToday lots={lots} badges={badges} tools={tools} />}
             {tier === "consumer" && <ConsumerToday lots={lots} badges={badges} />}
             {tier === "patron" && <PatronToday />}
+            <SpecialistDesksStrip />
             <NewForYou tier={tier} />
           </motion.div>
         </AnimatePresence>

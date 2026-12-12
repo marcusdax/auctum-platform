@@ -4,10 +4,10 @@ import './index.css'
 import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary'
 import { AuthProvider } from './lib/auth'
-import { initFabricIntensity } from './lib/fabricTheme'
+import { initFabricTheme } from './lib/fabricTheme'
 import { registerServiceWorker } from './lib/offline'
 
-initFabricIntensity()
+initFabricTheme()
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>

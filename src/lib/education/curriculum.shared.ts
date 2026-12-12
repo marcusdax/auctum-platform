@@ -58,7 +58,6 @@ export interface CourseSeed {
   id: string;
   slug: string;
   track: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
-  track: 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
   title: string;
   audience: string;
   credentialType: string | null;

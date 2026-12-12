@@ -402,8 +402,8 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr]">
       {/* Left: Interactive Google Maps Platform Canvas */}
-      <div className="flex flex-col border border-[var(--hairline)] bg-[var(--parchment)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 py-2.5">
+      <div className="flex flex-col border border-[var(--hairline)] bg-burlap-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-fabric-deep px-4 py-2.5">
           <div className="flex items-center gap-2">
             <Satellite size={14} className="text-oxblood" />
             <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
@@ -418,7 +418,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
                 onClick={() => setMapType(t)}
                 className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${
                   mapType === t
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--parchment)]"
+                    ? "border-[var(--ink)] bg-fabric-ink text-[var(--parchment)]"
                     : "border-[var(--hairline)] text-slate hover:text-ink"
                 }`}
               >
@@ -448,12 +448,12 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
             onChange={(e) => setPlaceQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && setPlaceTrigger((c) => c + 1)}
             placeholder="Search roasteries, coffee labs, or mills near active hub (Places API New)…"
-            className="min-w-0 flex-1 bg-transparent text-xs text-ink focus:outline-none"
+            className="min-w-0 flex-1 border border-[var(--hairline)] bg-burlap-input px-2.5 py-1 text-xs text-ink focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setPlaceTrigger((c) => c + 1)}
-            className="border border-[var(--ink)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+            className="border border-[var(--ink)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
           >
             SEARCH PLACES
           </button>
@@ -472,7 +472,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
                     <button
                       type="button"
                       onClick={onSwitchToOsm}
-                      className="border border-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+                      className="border border-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
                     >
                       SWITCH TO OSM / MAPLIBRE →
                     </button>
@@ -556,7 +556,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
                       position={{ lat: selectedHub.lat, lng: selectedHub.lng }}
                       onCloseClick={() => setInfoOpen(false)}
                     >
-                      <div className="max-w-[240px] bg-[var(--parchment)] p-1 text-ink">
+                      <div className="max-w-[240px] bg-burlap-card p-1 text-ink">
                         <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-oxblood">
                           {selectedHub.corridor} · {selectedHub.elevationM}m
                         </p>
@@ -589,7 +589,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
                 <button
                   type="button"
                   onClick={onSwitchToOsm}
-                  className="border border-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+                  className="border border-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
                 >
                   SWITCH TO OSM / MAPLIBRE →
                 </button>
@@ -599,7 +599,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
 
           {/* Sentinel-2 Spectral HUD */}
           {showNdviBand && (
-            <div className="pointer-events-auto absolute bottom-3 left-3 max-w-xs border border-[var(--hairline)] bg-[var(--parchment)]/95 p-3 shadow-sm">
+            <div className="pointer-events-auto absolute bottom-3 left-3 max-w-xs border border-[var(--hairline)] bg-burlap-card/95 p-3 shadow-sm">
               <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#1F5B3C]">
                 COPERNICUS SENTINEL-2 SPECTRAL READOUT
               </p>
@@ -620,7 +620,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
               <button
                 type="button"
                 onClick={() => queuePlotToOutbox(selectedHub)}
-                className="mt-2 w-full border border-[var(--ink)] px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+                className="mt-2 w-full border border-[var(--ink)] px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
               >
                 SAVE PARCEL TO OUTBOX →
               </button>
@@ -629,7 +629,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
         </div>
 
         {/* Hub selector strip */}
-        <div className="border-t border-[var(--hairline)] bg-[var(--parchment-deep)] px-4 py-2.5">
+        <div className="border-t border-[var(--hairline)] bg-fabric-deep px-4 py-2.5">
           <div className="flex flex-wrap gap-1.5">
             {PERMITTED_HUBS.map((hub) => (
               <button
@@ -642,7 +642,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
                 className={`inline-flex items-center gap-1 border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] ${
                   selectedHub.id === hub.id
                     ? "border-[var(--oxblood)] bg-[var(--oxblood)] text-[var(--parchment)]"
-                    : "border-[var(--hairline)] bg-[var(--parchment)] text-ink hover:border-[var(--ink)]"
+                    : "border-[var(--hairline)] bg-burlap-card text-ink hover:border-[var(--ink)]"
                 }`}
               >
                 <MapPin size={10} />
@@ -660,7 +660,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
               </p>
               <div className="mt-1 grid gap-1.5 sm:grid-cols-2">
                 {placeResults.slice(0, 4).map((p) => (
-                  <div key={p.id} className="border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-1.5 text-xs">
+                  <div key={p.id} className="border border-[var(--hairline)] bg-burlap-card px-2.5 py-1.5 text-xs">
                     <p className="font-medium text-ink">{p.name}</p>
                     <p className="truncate text-[11px] text-slate">{p.address}</p>
                   </div>
@@ -674,7 +674,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
       {/* Right Column: Trade Corridor Routing + Gemini Maps Grounding */}
       <div className="flex flex-col gap-5">
         {/* Corridor Logistics Card */}
-        <section className="border border-[var(--hairline)] bg-[var(--parchment)] p-4">
+        <section className="border border-[var(--hairline)] bg-burlap-card p-4">
           <div className="flex items-center gap-2">
             <Navigation size={14} className="text-oxblood" />
             <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
@@ -694,7 +694,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
               <select
                 value={routeDestId}
                 onChange={(e) => setRouteDestId(e.target.value)}
-                className="mt-0.5 w-full bg-transparent text-xs font-medium text-ink focus:outline-none"
+                className="mt-0.5 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 text-xs font-medium text-ink focus:outline-none"
               >
                 {PERMITTED_HUBS.map((h) => (
                   <option key={h.id} value={h.id}>
@@ -721,7 +721,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
         </section>
 
         {/* Gemini Google Maps Grounding Explorer */}
-        <section className="flex flex-1 flex-col border border-[var(--hairline)] bg-[var(--parchment)] p-4">
+        <section className="flex flex-1 flex-col border border-[var(--hairline)] bg-burlap-card p-4">
           <div className="flex items-center gap-2">
             <Sparkles size={14} className="text-oxblood" />
             <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
@@ -737,7 +737,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
               value={groundingQuery}
               onChange={(e) => setGroundingQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void runMapsGrounding()}
-              className="min-w-0 flex-1 border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-xs text-ink focus:border-[var(--ink)] focus:outline-none"
+              className="min-w-0 flex-1 border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-xs text-ink focus:border-[var(--ink)] focus:outline-none"
               placeholder="Ask about specialty coffee places near this corridor…"
             />
             <button
@@ -756,7 +756,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
           )}
 
           {groundingText && (
-            <div className="mt-3 max-h-48 overflow-y-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 text-xs leading-relaxed text-ink whitespace-pre-wrap">
+            <div className="mt-3 max-h-48 overflow-y-auto border border-[var(--hairline)] bg-fabric-deep p-3 text-xs leading-relaxed text-ink whitespace-pre-wrap">
               {groundingText}
             </div>
           )}
