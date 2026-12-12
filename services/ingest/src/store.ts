@@ -240,6 +240,34 @@ export interface VaultPasskeyChallenge {
   expiresAt: string;
 }
 
+export interface VaultScienceEvaluation {
+  id: string;
+  tenantId: string;
+  lotId: string | null;
+  plotId: string | null;
+  engine: "gab_shelflife_ota" | "speclab_ftnir" | "canopy_sar_optical" | "dual_sided_green_grade";
+  formulaVersion: string;
+  verdict: string;
+  reasonCode: string;
+  advisoryOnly: boolean;
+  payloadSha256: string;
+  evaluatedBy: string;
+  evaluatedAt: string;
+}
+
+export interface VaultLogisticsEvaluation {
+  id: string;
+  tenantId: string;
+  subjectCode: string;
+  kind: "landed_cost" | "demurrage" | "corridor_carbon" | "customs_check" | "destination_route";
+  formulaVersion: string;
+  verdict: string;
+  reasonCode: string;
+  payloadSha256: string;
+  evaluatedBy: string;
+  evaluatedAt: string;
+}
+
 export interface TenantState {
   tenantId: string;
   name: string;
@@ -260,6 +288,8 @@ export interface TenantState {
   retainedSamples: Map<string, VaultRetainedSample>;
   keyRotations: VaultKeyRotationEvent[];
   passkeyChallenges: VaultPasskeyChallenge[];
+  scienceEvaluations: VaultScienceEvaluation[];
+  logisticsEvaluations: VaultLogisticsEvaluation[];
   voiceCheckins: Array<{
     id: string;
     tenantId: string;
@@ -722,6 +752,8 @@ function seedDefaultTenant(): TenantState {
     ]),
     keyRotations: [],
     passkeyChallenges: [],
+    scienceEvaluations: [],
+    logisticsEvaluations: [],
     voiceCheckins: [],
     outbox: [],
     auditLog: [],
@@ -839,6 +871,8 @@ function seedSecondaryTenant(): TenantState {
     retainedSamples: new Map(),
     keyRotations: [],
     passkeyChallenges: [],
+    scienceEvaluations: [],
+    logisticsEvaluations: [],
     voiceCheckins: [],
     outbox: [],
     auditLog: [],
@@ -876,6 +910,8 @@ export function getTenantVault(tenantId: string = DEFAULT_TENANT_ID): TenantStat
     retainedSamples: new Map(),
     keyRotations: [],
     passkeyChallenges: [],
+    scienceEvaluations: [],
+    logisticsEvaluations: [],
     voiceCheckins: [],
     outbox: [],
     auditLog: [],
@@ -914,5 +950,89 @@ export function appendAuditRow(
     createdAt,
   };
   tenant.auditLog.push(row);
+  return row;
+}
+
+export function recordScienceEvaluation(
+  tenant: TenantState,
+  input: {
+    lotId?: string | null;
+    plotId?: string | null;
+    engine: VaultScienceEvaluation["engine"];
+    formulaVersion: string;
+    verdict: string;
+    reasonCode: string;
+    advisoryOnly: boolean;
+    payload: unknown;
+    evaluatedBy: string;
+  }
+): VaultScienceEvaluation {
+  // Enforce zero-polymorphic-FK XOR parity with Postgres chk_science_subject_xor
+  const lotId = input.lotId ?? null;
+  const plotId = lotId ? null : input.plotId ?? null;
+  const evaluatedAt = new Date().toISOString();
+  const payloadSha256 = sha256Hex({
+    tenantId: tenant.tenantId,
+    lotId,
+    plotId,
+    engine: input.engine,
+    formulaVersion: input.formulaVersion,
+    verdict: input.verdict,
+    reasonCode: input.reasonCode,
+    payload: input.payload,
+  });
+  const row: VaultScienceEvaluation = {
+    id: crypto.randomUUID(),
+    tenantId: tenant.tenantId,
+    lotId,
+    plotId,
+    engine: input.engine,
+    formulaVersion: input.formulaVersion,
+    verdict: input.verdict,
+    reasonCode: input.reasonCode,
+    advisoryOnly: input.advisoryOnly,
+    payloadSha256,
+    evaluatedBy: input.evaluatedBy,
+    evaluatedAt,
+  };
+  tenant.scienceEvaluations.push(row);
+  return row;
+}
+
+export function recordLogisticsEvaluation(
+  tenant: TenantState,
+  input: {
+    subjectCode: string;
+    kind: VaultLogisticsEvaluation["kind"];
+    formulaVersion: string;
+    verdict: string;
+    reasonCode: string;
+    payload: unknown;
+    evaluatedBy: string;
+  }
+): VaultLogisticsEvaluation {
+  const evaluatedAt = new Date().toISOString();
+  const payloadSha256 = sha256Hex({
+    tenantId: tenant.tenantId,
+    subjectCode: input.subjectCode,
+    kind: input.kind,
+    formulaVersion: input.formulaVersion,
+    verdict: input.verdict,
+    reasonCode: input.reasonCode,
+    payload: input.payload,
+  });
+  const row: VaultLogisticsEvaluation = {
+    id: crypto.randomUUID(),
+    tenantId: tenant.tenantId,
+    subjectCode: input.subjectCode,
+    kind: input.kind,
+    formulaVersion: input.formulaVersion,
+    verdict: input.verdict,
+    reasonCode: input.reasonCode,
+    payloadSha256,
+    evaluatedBy: input.evaluatedBy,
+    evaluatedAt,
+  };
+  tenant.logisticsEvaluations.push(row);
   return row;
 }

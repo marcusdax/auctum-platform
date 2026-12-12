@@ -97,7 +97,8 @@ This regenerates the SQL. For a project that already has the tables, write a new
    | Shop Business | $179 per location | `shop_business` |
    | Shop Scale | $349 per location | `shop_scale` |
    | Founding Shop (24 mo) | $89.50 per location | `shop_founding` |
-   Shop prices are per location: Checkout lets the buyer set the quantity. **Archive** (never delete) the old $49 / $149 prices — subscribers on them keep billing until they change plan. Enable the **Customer Portal** and allow switching between plans within a persona.
+   | Cupper Pro (consumer) | $19 | `cupper_pro` |
+   Shop prices are per location: Checkout lets the buyer set the quantity. Cupper Pro is the consumer plan — a single seat, not per location. **Archive** (never delete) the old $49 / $149 prices — subscribers on them keep billing until they change plan. Enable the **Customer Portal** and allow switching between plans within a persona.
 4. **Secrets:**
    ```bash
    supabase secrets set STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... SITE_URL=https://your-site
@@ -620,7 +621,7 @@ Endpoint `https://<project-ref>.supabase.co/functions/v1/payments-webhook` as a 
 ### Go-live checklist
 1. Connect platform profile, KYC and branding in Stripe; register the Connect webhook; set the keys above (test mode first).
 2. Decide `PAYMENTS_PLATFORM_MARGIN_BPS`.
-3. Create the eight live plan prices (section 2b) and archive the old ones.
+3. Create the nine live plan prices (section 2b) and archive the old ones.
 4. Onboard one seller to `charges_enabled`, run a $1 live charge and a refund, then set `PAYMENTS_ENABLED=true`.
 5. Platform terms with the fee disclosure; pricing-change notice to existing subscribers.
 
