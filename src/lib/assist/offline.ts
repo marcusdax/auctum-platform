@@ -37,12 +37,24 @@ let engine: MLCEngineInterface | null = null;
 let loading: Promise<MLCEngineInterface> | null = null;
 let loadedId: string | null = null;
 
+type WebLlmModule = typeof import("@mlc-ai/web-llm");
+
+async function importWebLlm(): Promise<WebLlmModule> {
+  const localUrl = `${window.location.origin}/vendor/web-llm.js`;
+  try {
+    return (await import(/* @vite-ignore */ localUrl)) as WebLlmModule;
+  } catch {
+    const cdnUrl = "https://esm.run/@mlc-ai/web-llm@0.2.86";
+    return (await import(/* @vite-ignore */ cdnUrl)) as WebLlmModule;
+  }
+}
+
 /** Download (first time) and start the model; progress 0–1 with a short status text. */
 export function loadOffline(id: OfflineModelId, onProgress: (p: number, text: string) => void): Promise<MLCEngineInterface> {
   if (engine && loadedId === id) return Promise.resolve(engine);
   if (loading) return loading;
   loading = (async () => {
-    const { CreateWebWorkerMLCEngine } = await import("@mlc-ai/web-llm");
+    const { CreateWebWorkerMLCEngine } = await importWebLlm();
     const worker = new Worker(new URL("./webllm.worker.ts", import.meta.url), { type: "module" });
     const e = await CreateWebWorkerMLCEngine(worker, id, {
       initProgressCallback: (r: InitProgressReport) => onProgress(r.progress, r.text),

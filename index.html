@@ -30,6 +30,18 @@
     <meta name="twitter:title" content="AUCTUM.COFFEE — Your coffee business, in a box." />
     <meta name="twitter:description" content="Farm, roastery, café and cup: the tools for your part of coffee, verified from origin." />
     <meta name="twitter:image" content="https://auctum.coffee/og-image.jpg" />
+    <script>
+      try {
+        var raw = window.localStorage.getItem("auctum_fabric_intensity_v1");
+        if (raw !== null && raw.trim() !== "") {
+          var v = Number(raw);
+          if (Number.isFinite(v)) {
+            var clamped = Math.round(Math.min(0.45, Math.max(0, v)) * 100) / 100;
+            document.documentElement.style.setProperty("--fabric-intensity", String(clamped));
+          }
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

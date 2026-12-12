@@ -109,7 +109,7 @@ export default function AppNav() {
   return (
     <>
       {/* desktop left rail */}
-      <nav className="fixed bottom-0 left-0 top-0 z-50 hidden w-[72px] flex-col pt-safe border-r border-[var(--hairline)] bg-[var(--parchment)] md:flex">
+      <nav className="bg-fabric-parchment fixed bottom-0 left-0 top-0 z-50 hidden w-[72px] flex-col pt-safe border-r border-[var(--hairline)] md:flex">
         {/* persona chip (account persona); admins can open "View as" */}
         <div className="relative border-b border-[var(--hairline)] p-2">
           <button
@@ -125,7 +125,7 @@ export default function AppNav() {
             </span>
           </button>
           {canSwitch && personaMenu && (
-            <div className="absolute left-full top-0 z-50 ml-2 w-44 border border-[var(--hairline)] bg-[var(--parchment)] p-2">
+            <div className="bg-fabric-parchment absolute left-full top-0 z-50 ml-2 w-44 border border-[var(--hairline)] p-2 shadow-md">
               <p className="caption mb-2">VIEW AS (ADMIN)</p>
               {(Object.keys(TIER_LABELS) as PersonaTier[]).map((t) => (
                 <button
@@ -177,7 +177,7 @@ export default function AppNav() {
       </nav>
 
       {/* mobile bottom bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 flex pb-safe border-t border-[var(--hairline)] bg-[var(--parchment)] md:hidden">
+      <nav className="bg-fabric-parchment fixed bottom-0 left-0 right-0 z-50 flex pb-safe border-t border-[var(--hairline)] md:hidden">
         {items.map((p) =>
           p.disabled ? (
             <span
@@ -233,12 +233,12 @@ function MobileMore({ accent }: { accent: string }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="mobile-more"
-        className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+8px)] left-3 z-50 border border-[var(--hairline)] bg-[var(--parchment)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink shadow-sm"
+        className="bg-fabric-parchment fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+8px)] left-3 z-50 border border-[var(--hairline)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink shadow-sm"
       >
         {open ? "CLOSE" : "MORE"}
       </button>
       {open && (
-        <nav id="mobile-more" aria-label="More" className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+44px)] left-3 z-50 flex flex-col border border-[var(--hairline)] bg-[var(--parchment)] shadow-md">
+        <nav id="mobile-more" aria-label="More" className="bg-fabric-parchment fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+44px)] left-3 z-50 flex flex-col border border-[var(--hairline)] shadow-md">
           {MORE_LINKS.map(([label, to]) => (
             <Link key={to} to={to} onClick={() => setOpen(false)} className="border-b border-[var(--hairline)] px-4 py-3 font-mono text-[11px] uppercase tracking-[0.14em] last:border-b-0" style={{ color: label === "MY CIRCLE" ? accent : "var(--ink)" }}>
               {label}

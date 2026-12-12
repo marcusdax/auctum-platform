@@ -1,6 +1,6 @@
 import NotFound from "@/pages/NotFound";
 import PersonaStudio from "@/pages/PersonaStudio";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
 import { captureRef } from "@/lib/referral";
 import Lenis from "lenis";
@@ -34,6 +34,10 @@ import Guides from "@/pages/Guides";
 import FoundryOverview from "@/pages/FoundryOverview";
 import Patron from "@/pages/Patron";
 import Legal from "@/pages/Legal";
+import CloudWorkbench from "@/pages/CloudWorkbench";
+
+const StewardDesk = lazy(() => import("@/pages/StewardDesk"));
+const CollectorDesk = lazy(() => import("@/pages/CollectorDesk"));
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -100,6 +104,12 @@ export default function App() {
         <Route path="/app/studio" element={<RequireMember><PersonaStudio /></RequireMember>} />
         <Route path="/app/map" element={<RequireMember><MapPage /></RequireMember>} />
         <Route path="/map" element={<MapPage />} />
+        <Route path="/app/cloud" element={<RequireMember><CloudWorkbench /></RequireMember>} />
+        <Route path="/cloud" element={<CloudWorkbench />} />
+        <Route path="/app/steward" element={<RequireMember><Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Steward Desk…</div>}><StewardDesk /></Suspense></RequireMember>} />
+        <Route path="/steward" element={<Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Steward Desk…</div>}><StewardDesk /></Suspense>} />
+        <Route path="/app/collector" element={<RequireMember><Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Collector Field Desk…</div>}><CollectorDesk /></Suspense></RequireMember>} />
+        <Route path="/collector" element={<Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Collector Field Desk…</div>}><CollectorDesk /></Suspense>} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
         <Route path="/p/:handle" element={<Profile />} />
         <Route path="/legal" element={<Navigate to="/legal/terms" replace />} />

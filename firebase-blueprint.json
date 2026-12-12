@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "AUCTUM member profile synced with Firebase Auth",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "personaTier": { "type": "string", "enum": ["farmer", "roaster", "shop", "consumer"] },
+        "currency": { "type": "string", "enum": ["USD", "VND", "BRL", "COP", "EUR", "CHF", "CNY"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "personaTier", "currency", "createdAt", "updatedAt"]
+    },
+    "OutboxMutation": {
+      "title": "OutboxMutation",
+      "description": "Offline-first mutation synced from client sync_outbox to Firestore and Cloud SQL",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "uid": { "type": "string" },
+        "entityType": { "type": "string", "enum": ["harvest_log", "farm_plot", "custody_event", "cupping_note", "fermentation_run"] },
+        "lotCode": { "type": "string" },
+        "summary": { "type": "string" },
+        "payloadJson": { "type": "string" },
+        "status": { "type": "string", "enum": ["synced", "pending"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "entityType", "lotCode", "summary", "payloadJson", "status", "createdAt"]
+    },
+    "AuditLogReconciliation": {
+      "title": "AuditLogReconciliation",
+      "description": "Offline provenance and AI audit log verified against Cloud SQL WORM ledger",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "uid": { "type": "string" },
+        "toolSlug": { "type": "string" },
+        "actionType": { "type": "string" },
+        "localHash": { "type": "string" },
+        "verifiedHash": { "type": "string" },
+        "status": { "type": "string", "enum": ["verified", "pending"] },
+        "summary": { "type": "string" },
+        "reconciledAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "toolSlug", "actionType", "localHash", "verifiedHash", "status", "summary", "reconciledAt"]
+    },
+    "NdviHealthAlert": {
+      "title": "NdviHealthAlert",
+      "description": "Sentinel-2 NDVI crop health drop alert dispatched via FCM",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "uid": { "type": "string" },
+        "plotCode": { "type": "string" },
+        "farmName": { "type": "string" },
+        "baselineNdvi": { "type": "number" },
+        "currentNdvi": { "type": "number" },
+        "ndviDelta": { "type": "number" },
+        "severity": { "type": "string", "enum": ["CRITICAL", "WARNING", "WATCH"] },
+        "diagnosis": { "type": "string" },
+        "acknowledged": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "plotCode", "farmName", "baselineNdvi", "currentNdvi", "ndviDelta", "severity", "diagnosis", "acknowledged", "createdAt"]
+    },
+    "CustodyLedgerEntry": {
+      "title": "CustodyLedgerEntry",
+      "description": "6-Domain Chain of Custody and Tier 1-3 Exception record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "uid": { "type": "string" },
+        "lotCode": { "type": "string" },
+        "domain": { "type": "string" },
+        "eventType": { "type": "string" },
+        "severityTier": { "type": "integer" },
+        "corridor": { "type": "string" },
+        "notes": { "type": "string" },
+        "leafHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "lotCode", "domain", "eventType", "severityTier", "corridor", "notes", "leafHash", "createdAt"]
+    },
+    "SharedLotRecord": {
+      "title": "SharedLotRecord",
+      "description": "Zero-login consumer QR provenance record for verified coffee lots",
+      "type": "object",
+      "properties": {
+        "lotCode": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "originRegion": { "type": "string" },
+        "farmName": { "type": "string" },
+        "cultivar": { "type": "string" },
+        "pricePerLbUsd": { "type": "number" },
+        "eudrCleared": { "type": "boolean" },
+        "leafHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["lotCode", "ownerUid", "originRegion", "farmName", "cultivar", "pricePerLbUsd", "eudrCleared", "leafHash", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private member profile owned by userId"
+    },
+    "users/{userId}/outbox/{mutationId}": {
+      "schema": { "$ref": "#/entities/OutboxMutation" },
+      "description": "User-scoped offline-first sync_outbox mutations synchronized to Firestore"
+    },
+    "users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogReconciliation" },
+      "description": "Reconciled offline provenance audit logs verified against Cloud SQL"
+    },
+    "users/{userId}/ndviAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/NdviHealthAlert" },
+      "description": "Farmer NDVI crop health drop alerts synced with FCM"
+    },
+    "users/{userId}/custody/{entryId}": {
+      "schema": { "$ref": "#/entities/CustodyLedgerEntry" },
+      "description": "User-scoped 6-Domain chain-of-custody entries"
+    },
+    "sharedLots/{lotId}": {
+      "schema": { "$ref": "#/entities/SharedLotRecord" },
+      "description": "Publicly readable zero-login QR provenance records with owner-only writes"
+    }
+  }
+}
