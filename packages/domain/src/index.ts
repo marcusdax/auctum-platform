@@ -7,4 +7,3 @@ export * from "./specLab.ts";
 export * from "./canopyWatch.ts";
 export * from "./marginShield.ts";
 export * from "./pairing.ts";
-export * from "./greenGrade.ts";

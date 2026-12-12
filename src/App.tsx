@@ -1,6 +1,6 @@
 import NotFound from "@/pages/NotFound";
 import PersonaStudio from "@/pages/PersonaStudio";
-import { lazy, Suspense, useEffect } from "react";
+import { useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
 import { captureRef } from "@/lib/referral";
 import Lenis from "lenis";
@@ -35,10 +35,9 @@ import FoundryOverview from "@/pages/FoundryOverview";
 import Patron from "@/pages/Patron";
 import Legal from "@/pages/Legal";
 import CloudWorkbench from "@/pages/CloudWorkbench";
-
-const StewardDesk = lazy(() => import("@/pages/StewardDesk"));
-const CollectorDesk = lazy(() => import("@/pages/CollectorDesk"));
-const ProofLink = lazy(() => import("@/pages/ProofLink"));
+import StewardDesk from "@/pages/StewardDesk";
+import CollectorDesk from "@/pages/CollectorDesk";
+import ProofLink from "@/pages/ProofLink";
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -107,12 +106,12 @@ export default function App() {
         <Route path="/map" element={<MapPage />} />
         <Route path="/app/cloud" element={<RequireMember><CloudWorkbench /></RequireMember>} />
         <Route path="/cloud" element={<CloudWorkbench />} />
-        <Route path="/app/steward" element={<RequireMember><Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Steward Desk…</div>}><StewardDesk /></Suspense></RequireMember>} />
-        <Route path="/steward" element={<Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Steward Desk…</div>}><StewardDesk /></Suspense>} />
-        <Route path="/app/collector" element={<RequireMember><Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Collector Field Desk…</div>}><CollectorDesk /></Suspense></RequireMember>} />
-        <Route path="/collector" element={<Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Collector Field Desk…</div>}><CollectorDesk /></Suspense>} />
+        <Route path="/app/steward" element={<RequireMember><StewardDesk /></RequireMember>} />
+        <Route path="/steward" element={<StewardDesk />} />
+        <Route path="/app/collector" element={<RequireMember><CollectorDesk /></RequireMember>} />
+        <Route path="/collector" element={<CollectorDesk />} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
-        <Route path="/proof/:proofId" element={<Suspense fallback={<div className="p-8 font-mono text-xs uppercase text-slate">Loading Proof Link…</div>}><ProofLink /></Suspense>} />
+        <Route path="/proof/:proofId" element={<ProofLink />} />
         <Route path="/p/:handle" element={<Profile />} />
         <Route path="/legal" element={<Navigate to="/legal/terms" replace />} />
         <Route path="/legal/:doc" element={<Legal />} />
