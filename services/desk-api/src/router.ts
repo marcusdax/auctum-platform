@@ -16,21 +16,35 @@ import {
   computePayoutFromGramsAndRate,
   disambiguateCanopySeries,
   evaluateContainerMassBalance,
+  evaluateCorridorEmissionsAndDisruption,
+  evaluateCustomsAndTradeReadiness,
+  evaluateDemurrageAndDetention,
   evaluateDualSidedGreenGrade,
   evaluateExceptionDisposition,
   evaluateLotGate,
   evaluateShelfLifeAndOta,
+  evaluateTotalLandedCost,
   GLOBAL_HUB_COMPLIANCE_MATRIX,
   gramsToKgString,
+  INCOTERMS_2020_MATRIX,
   PERSONA_PAIRING_POLICIES,
   simulateDifferentialExposure,
   validateEudrPlotGeometry,
   validateIso6346ContainerId,
+  type BillOfLadingType,
+  type CorridorId,
+  type CustomsJurisdiction,
   type DeskPairingPersona,
   type DeviceInboxTopic,
+  type DisruptionScenario,
+  type DutyRegime,
   type FieldActorRole,
   type FieldInstrumentMode,
+  type FreightMode,
+  type Incoterm2020Code,
   type KeyAttestationLevel,
+  type MarineFuelClass,
+  type MarineInsuranceClause,
 } from "../../../packages/domain/src/index.ts";
 import {
   DecisionCreateRequestSchema,
@@ -58,6 +72,7 @@ import {
   DEFAULT_TENANT_ID,
   findProofAcrossTenants,
   getTenantVault,
+  recordLogisticsEvaluation,
   recordScienceEvaluation,
   type TenantState,
   type VaultLotRecord,
@@ -168,6 +183,12 @@ export function createDeskApiRouter() {
         "/v1/eo/disambiguate": { post: { summary: "Run Canopy Watch 2.0 Sentinel-1 SAR + Sentinel-2 NDVI agroforestry disambiguator" } },
         "/v1/forecast/var-stress": { post: { summary: "Simulate ICE C-market shock, differential VaR P&L, and margin-call liquidity" } },
         "/v1/documents/iso6346": { post: { summary: "Deterministic ISO 6346 container check-digit verification" } },
+        "/v1/logistics/landed-cost": { post: { summary: "Calculate exact BigInt Total Landed Cost, Incoterms 2020 boundary map, and working capital carry" } },
+        "/v1/logistics/demurrage": { post: { summary: "Compute tiered Demurrage vs. Detention exposure, 14-day burn clock, and carrier extension brief" } },
+        "/v1/logistics/corridor-carbon": { post: { summary: "Compute GLEC v3 / ISO 14083 Scope 3 WTW/TTW emissions, EU ETS 2026 surcharge, and disruption crisis playbook" } },
+        "/v1/logistics/customs-check": { post: { summary: "Run ISF 10+2, EU ICS2 ENS, EUDR TRACES-NT, EU 2023/915 OTA, and UCP 600 L/C readiness gate" } },
+        "/v1/logistics/destination-route": { post: { summary: "Geo-compliant destination port-to-roastery drayage route proxy (Prohibited Territories gated to OSM/MapLibre)" } },
+        "/v1/logistics/evaluations": { get: { summary: "List tenant-scoped insert-only logistics evaluation receipts" } },
         "/v1/packets": { post: { summary: "Idempotent signed field evidence packet ingest (Idempotency-Key)" } },
         "/v1/register/plots": { get: { summary: "Query Network Register plots & boundary overlaps" } },
         "/v1/outbox": { get: { summary: "Read tenant transactional outbox events" } },
@@ -2116,6 +2137,400 @@ export function createDeskApiRouter() {
     const body = (req.body ?? {}) as { containerId?: string };
     const verification = validateIso6346ContainerId(String(body.containerId || ""));
     res.status(verification.valid ? 200 : 422).json(verification);
+  });
+
+  // Global Shipping & Logistics Control Tower APIs (Sprint Logistics-1)
+  router.post("/logistics/landed-cost", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const actorUid = String(req.header("x-actor-uid") || "steward-logistics");
+    const body = (req.body ?? {}) as {
+      shipmentCode?: string;
+      incoterm?: Incoterm2020Code;
+      mode?: FreightMode;
+      netWeightGrams?: number;
+      volumeCbm?: number;
+      fobPriceUsdPerLb?: string;
+      mainCarriageUsd?: string;
+      bunkerAndCafUsd?: string;
+      originThcUsd?: string;
+      destinationThcUsd?: string;
+      euEtsSurchargeUsd?: string;
+      insuranceClause?: MarineInsuranceClause;
+      dutyRegime?: DutyRegime;
+      customsBrokerageUsd?: string;
+      inlandDrayageUsd?: string;
+      warehouseHandlingUsd?: string;
+      transitAndDwellDays?: number;
+      workingCapitalAprPct?: number;
+    };
+    const incoterm: Incoterm2020Code =
+      body.incoterm && body.incoterm in INCOTERMS_2020_MATRIX ? body.incoterm : "FOB";
+    const result = evaluateTotalLandedCost({
+      shipmentCode: body.shipmentCode || "CNT-VN-2026-001",
+      incoterm,
+      mode: body.mode || "OCEAN_FCL",
+      netWeightGrams: Number(body.netWeightGrams ?? 19_200_000),
+      volumeCbm: body.volumeCbm !== undefined ? Number(body.volumeCbm) : undefined,
+      fobPriceUsdPerLb: String(body.fobPriceUsdPerLb || "3.2500"),
+      mainCarriageUsd: String(body.mainCarriageUsd || "2850.0000"),
+      bunkerAndCafUsd: String(body.bunkerAndCafUsd || "420.0000"),
+      originThcUsd: String(body.originThcUsd || "240.0000"),
+      destinationThcUsd: String(body.destinationThcUsd || "360.0000"),
+      euEtsSurchargeUsd: String(body.euEtsSurchargeUsd || "148.0000"),
+      insuranceClause: body.insuranceClause || "ICC_A_ALL_RISK",
+      dutyRegime: body.dutyRegime || "EVFTA_PREF_0",
+      customsBrokerageUsd: String(body.customsBrokerageUsd || "295.0000"),
+      inlandDrayageUsd: String(body.inlandDrayageUsd || "680.0000"),
+      warehouseHandlingUsd: String(body.warehouseHandlingUsd || "410.0000"),
+      transitAndDwellDays: Number(body.transitAndDwellDays ?? 38),
+      workingCapitalAprPct: body.workingCapitalAprPct !== undefined ? Number(body.workingCapitalAprPct) : 7.5,
+    });
+    const receipt = recordLogisticsEvaluation(tenant, {
+      subjectCode: result.shipmentCode,
+      kind: "landed_cost",
+      formulaVersion: result.working.formulaVersion,
+      verdict: `$${result.landedCostPerLbUsd}/lb (${result.incoterm})`,
+      reasonCode: result.reasonCode,
+      payload: result,
+      evaluatedBy: actorUid,
+    });
+    appendAuditRow(tenant, {
+      action: "logistics.landed_cost_evaluated",
+      actorUid,
+      targetId: result.shipmentCode,
+      payload: {
+        evaluationId: receipt.id,
+        payloadSha256: receipt.payloadSha256,
+        totalLandedCostUsd: result.totalLandedCostUsd,
+        landedCostPerLbUsd: result.landedCostPerLbUsd,
+      },
+    });
+    res.json({ ...result, evaluationReceipt: receipt });
+  });
+
+  router.post("/logistics/demurrage", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const actorUid = String(req.header("x-actor-uid") || "steward-logistics");
+    const body = (req.body ?? {}) as {
+      iso6346?: string;
+      portUnlocode?: string;
+      carrierName?: string;
+      demurrageFreeDays?: number;
+      detentionFreeDays?: number;
+      daysInsideTerminal?: number;
+      daysOutGatedWithEquipment?: number;
+      tier1DailyUsd?: string;
+      tier2DailyUsd?: string;
+      tier3DailyUsd?: string;
+      chassisDailyUsd?: string;
+      portCongestionIndex?: number;
+      customsCleared?: boolean;
+    };
+    const result = evaluateDemurrageAndDetention({
+      iso6346: String(body.iso6346 || "MAEU8841209"),
+      portUnlocode: String(body.portUnlocode || "NLRTM"),
+      carrierName: String(body.carrierName || "Maersk AE7 String"),
+      demurrageFreeDays: Number(body.demurrageFreeDays ?? 5),
+      detentionFreeDays: Number(body.detentionFreeDays ?? 7),
+      daysInsideTerminal: Number(body.daysInsideTerminal ?? 4),
+      daysOutGatedWithEquipment: Number(body.daysOutGatedWithEquipment ?? 3),
+      tier1DailyUsd: body.tier1DailyUsd,
+      tier2DailyUsd: body.tier2DailyUsd,
+      tier3DailyUsd: body.tier3DailyUsd,
+      chassisDailyUsd: body.chassisDailyUsd,
+      portCongestionIndex: body.portCongestionIndex !== undefined ? Number(body.portCongestionIndex) : 42,
+      customsCleared: body.customsCleared !== undefined ? Boolean(body.customsCleared) : true,
+    });
+    const receipt = recordLogisticsEvaluation(tenant, {
+      subjectCode: result.iso6346,
+      kind: "demurrage",
+      formulaVersion: result.working.formulaVersion,
+      verdict: `${result.riskTier} ($${result.totalAccruedUsd})`,
+      reasonCode: result.reasonCode,
+      payload: result,
+      evaluatedBy: actorUid,
+    });
+    appendAuditRow(tenant, {
+      action: "logistics.demurrage_evaluated",
+      actorUid,
+      targetId: result.iso6346,
+      payload: {
+        evaluationId: receipt.id,
+        payloadSha256: receipt.payloadSha256,
+        totalAccruedUsd: result.totalAccruedUsd,
+        riskTier: result.riskTier,
+      },
+    });
+    res.json({ ...result, evaluationReceipt: receipt });
+  });
+
+  router.post("/logistics/corridor-carbon", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const actorUid = String(req.header("x-actor-uid") || "steward-logistics");
+    const body = (req.body ?? {}) as {
+      corridorId?: CorridorId;
+      netWeightGrams?: number;
+      fuelClass?: MarineFuelClass;
+      disruptionScenario?: DisruptionScenario;
+      euaCarbonPriceUsdPerTonne?: number;
+      inlandDrayageKm?: number;
+    };
+    const result = evaluateCorridorEmissionsAndDisruption({
+      corridorId: body.corridorId || "VNSGN_NLRTM",
+      netWeightGrams: Number(body.netWeightGrams ?? 19_200_000),
+      fuelClass: body.fuelClass || "VLSFO",
+      disruptionScenario: body.disruptionScenario || "BASELINE_SUEZ",
+      euaCarbonPriceUsdPerTonne:
+        body.euaCarbonPriceUsdPerTonne !== undefined ? Number(body.euaCarbonPriceUsdPerTonne) : 84,
+      inlandDrayageKm: body.inlandDrayageKm !== undefined ? Number(body.inlandDrayageKm) : 85,
+    });
+    const receipt = recordLogisticsEvaluation(tenant, {
+      subjectCode: result.corridorId,
+      kind: "corridor_carbon",
+      formulaVersion: result.working.formulaVersion,
+      verdict: `CII-${result.imoCiiGrade} (${result.wtwKgCo2e} kg CO2e)`,
+      reasonCode: result.reasonCode,
+      payload: result,
+      evaluatedBy: actorUid,
+    });
+    appendAuditRow(tenant, {
+      action: "logistics.corridor_carbon_evaluated",
+      actorUid,
+      targetId: result.corridorId,
+      payload: {
+        evaluationId: receipt.id,
+        payloadSha256: receipt.payloadSha256,
+        wtwKgCo2e: result.wtwKgCo2e,
+        euEtsSurchargeUsd: result.euEtsSurchargeUsd,
+      },
+    });
+    res.json({ ...result, evaluationReceipt: receipt });
+  });
+
+  router.post("/logistics/customs-check", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const actorUid = String(req.header("x-actor-uid") || "compliance-broker");
+    const body = (req.body ?? {}) as {
+      shipmentCode?: string;
+      jurisdiction?: CustomsJurisdiction;
+      hsCode?: string;
+      blType?: BillOfLadingType;
+      paymentTerm?: "LETTER_OF_CREDIT_UCP600" | "CAD_DOC_COLLECTION" | "OPEN_ACCOUNT";
+      hoursUntilVesselLading?: number;
+      advanceManifestFiled?: boolean;
+      eudrTracesDdsReference?: string | null;
+      phytosanitaryPresent?: boolean;
+      originCertificatePresent?: boolean;
+      otaUgKg?: number | null;
+      sanctionsScreened?: boolean;
+      ucp600DocWeightMatch?: boolean;
+      ucp600PortNamesMatch?: boolean;
+    };
+    const result = evaluateCustomsAndTradeReadiness({
+      shipmentCode: body.shipmentCode || "CNT-VN-2026-001",
+      jurisdiction: body.jurisdiction || "EU",
+      hsCode: body.hsCode || "0901.11.00",
+      blType: body.blType || "ORIGINAL_3_3",
+      paymentTerm: body.paymentTerm || "LETTER_OF_CREDIT_UCP600",
+      hoursUntilVesselLading: Number(body.hoursUntilVesselLading ?? 36),
+      advanceManifestFiled: body.advanceManifestFiled ?? true,
+      eudrTracesDdsReference: body.eudrTracesDdsReference !== undefined ? body.eudrTracesDdsReference : "TRACES-NT-2026-00918",
+      phytosanitaryPresent: body.phytosanitaryPresent ?? true,
+      originCertificatePresent: body.originCertificatePresent ?? true,
+      otaUgKg: body.otaUgKg !== undefined ? body.otaUgKg : 1.1,
+      sanctionsScreened: body.sanctionsScreened ?? true,
+      ucp600DocWeightMatch: body.ucp600DocWeightMatch ?? true,
+      ucp600PortNamesMatch: body.ucp600PortNamesMatch ?? true,
+    });
+    const receipt = recordLogisticsEvaluation(tenant, {
+      subjectCode: result.shipmentCode,
+      kind: "customs_check",
+      formulaVersion: result.working.formulaVersion,
+      verdict: result.verdict,
+      reasonCode: result.reasonCode,
+      payload: result,
+      evaluatedBy: actorUid,
+    });
+    appendAuditRow(tenant, {
+      action: "logistics.customs_checked",
+      actorUid,
+      targetId: result.shipmentCode,
+      payload: {
+        evaluationId: receipt.id,
+        payloadSha256: receipt.payloadSha256,
+        verdict: result.verdict,
+        blockingCount: result.blockingCount,
+      },
+    });
+    res.json({ ...result, evaluationReceipt: receipt });
+  });
+
+  // Geo-Compliant Google Maps Platform Routes API Proxy (Destination Drayage Only)
+  // Enforces Google Maps Platform Prohibited Territories ToS (Vietnam -> OSM/MapLibre)
+  // and Routes API 429/403/400 halt latches with zero automatic retries.
+  const GMP_PROHIBITED_COUNTRIES = new Set(["VN", "CN", "CU", "IR", "KP", "SY"]);
+  const gmpBlockedRouteKeys = new Map<string, { status: number; code: string; detail: string }>();
+
+  router.post("/logistics/destination-route", async (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const actorUid = String(req.header("x-actor-uid") || "steward-logistics");
+    const body = (req.body ?? {}) as {
+      countryCode?: string;
+      portUnlocode?: string;
+      originLat?: number;
+      originLng?: number;
+      destLat?: number;
+      destLng?: number;
+      destinationLabel?: string;
+    };
+
+    const country = String(body.countryCode || "NL").trim().toUpperCase();
+    const oLat = Number(body.originLat ?? 51.9556);
+    const oLng = Number(body.originLng ?? 4.0279);
+    const dLat = Number(body.destLat ?? 52.3874);
+    const dLng = Number(body.destLng ?? 4.8994);
+
+    // Geographic bounding guard for Vietnam (8.0..23.5 N, 102.0..110.0 E) + explicit ISO country check
+    const inVietnamBbox =
+      (oLat >= 8.0 && oLat <= 23.5 && oLng >= 102.0 && oLng <= 110.0) ||
+      (dLat >= 8.0 && dLat <= 23.5 && dLng >= 102.0 && dLng <= 110.0);
+
+    if (GMP_PROHIBITED_COUNTRIES.has(country) || inVietnamBbox) {
+      sendProblem(res, {
+        type: "https://auctum.coffee/problems/prohibited-territory-map-router",
+        title: "Google Maps Platform Prohibited Territory Gate",
+        status: 422,
+        detail: `Territory "${country}" (or Vietnam bounding box) is a Google Maps Platform Prohibited Territory under Google Maps ToS.`,
+        code: "PROHIBITED_TERRITORY_USE_MAPLIBRE",
+        remedy: "Route origin-side Vietnam parcels and ocean legs through AUCTUM OSM / MapLibre offline vector tiles.",
+      });
+      return;
+    }
+
+    const requestKey = `${country}:${oLat.toFixed(4)},${oLng.toFixed(4)}->${dLat.toFixed(4)},${dLng.toFixed(4)}`;
+    const latchedFailure = gmpBlockedRouteKeys.get(requestKey);
+    if (latchedFailure) {
+      sendProblem(res, {
+        type: "https://auctum.coffee/problems/routes-api-latched-error",
+        title: "Routes API Request Latched (No Automatic Retry)",
+        status: latchedFailure.status,
+        detail: latchedFailure.detail,
+        code: latchedFailure.code,
+        remedy: "Adjust coordinates or verify GOOGLE_MAPS_API_KEY quotas before retrying.",
+      });
+      return;
+    }
+
+    // Deterministic Haversine fallback when GOOGLE_MAPS_API_KEY is unset (CI/local/offline)
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const dLatR = toRad(dLat - oLat);
+    const dLngR = toRad(dLng - oLng);
+    const a =
+      Math.sin(dLatR / 2) ** 2 +
+      Math.cos(toRad(oLat)) * Math.cos(toRad(dLat)) * Math.sin(dLngR / 2) ** 2;
+    const straightKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const roadKm = Number((straightKm * 1.24).toFixed(2));
+    const durationMin = Math.max(12, Math.round((roadKm / 62) * 60 + 18)); // +18m terminal gate dwell
+
+    const apiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
+    let mode: "GOOGLE_ROUTES_API_LIVE" | "OFFLINE_ESTIMATE" = "OFFLINE_ESTIMATE";
+    let distanceMeters = Math.round(roadKm * 1000);
+    let durationSeconds = durationMin * 60;
+    let encodedPolyline: string | null = null;
+
+    if (apiKey) {
+      try {
+        const gmpRes = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Goog-Api-Key": apiKey,
+            "X-Goog-FieldMask": "routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline",
+          },
+          body: JSON.stringify({
+            origin: { location: { latLng: { latitude: oLat, longitude: oLng } } },
+            destination: { location: { latLng: { latitude: dLat, longitude: dLng } } },
+            travelMode: "DRIVE",
+            routingPreference: "TRAFFIC_AWARE",
+          }),
+        });
+        if (gmpRes.status === 429 || gmpRes.status === 403 || gmpRes.status === 400) {
+          const detail = `Google Routes API returned HTTP ${gmpRes.status}; latched without automatic retry.`;
+          gmpBlockedRouteKeys.set(requestKey, {
+            status: gmpRes.status,
+            code: `GMP_ROUTES_HTTP_${gmpRes.status}`,
+            detail,
+          });
+          sendProblem(res, {
+            type: "https://auctum.coffee/problems/routes-api-error",
+            title: "Google Routes API Rejected Request",
+            status: gmpRes.status,
+            detail,
+            code: `GMP_ROUTES_HTTP_${gmpRes.status}`,
+            remedy: "Check GOOGLE_MAPS_API_KEY Routes API enablement and quota before retrying.",
+          });
+          return;
+        }
+        if (gmpRes.ok) {
+          const gmpJson = (await gmpRes.json()) as {
+            routes?: Array<{ distanceMeters?: number; duration?: string; polyline?: { encodedPolyline?: string } }>;
+          };
+          const route = gmpJson.routes?.[0];
+          if (route && typeof route.distanceMeters === "number") {
+            mode = "GOOGLE_ROUTES_API_LIVE";
+            distanceMeters = route.distanceMeters;
+            durationSeconds = Number(String(route.duration || "0s").replace(/s$/, "")) || durationSeconds;
+            encodedPolyline = route.polyline?.encodedPolyline ?? null;
+          }
+        }
+      } catch {
+        // Network unreachable in offline sandbox: keep deterministic OFFLINE_ESTIMATE
+      }
+    }
+
+    const payload = {
+      mode,
+      mapEngine: "GOOGLE_MAPS_PLATFORM_PERMITTED_CORRIDOR",
+      attributionId: "gmp_git_agentskills_v1",
+      maxLatLngCacheDays: 30,
+      aiTrainingProhibited: true,
+      countryCode: country,
+      portUnlocode: String(body.portUnlocode || "NLRTM").toUpperCase(),
+      destinationLabel: String(body.destinationLabel || "Bonded Roastery Warehouse"),
+      distanceMeters,
+      distanceKm: Number((distanceMeters / 1000).toFixed(2)),
+      durationSeconds,
+      durationMinutes: Math.round(durationSeconds / 60),
+      encodedPolyline,
+      origin: { lat: oLat, lng: oLng },
+      destination: { lat: dLat, lng: dLng },
+    };
+
+    const receipt = recordLogisticsEvaluation(tenant, {
+      subjectCode: `${payload.portUnlocode}->${country}`,
+      kind: "destination_route",
+      formulaVersion: "gmp-drayage-proxy-v1.0",
+      verdict: `${mode} (${payload.distanceKm} km)`,
+      reasonCode: mode === "GOOGLE_ROUTES_API_LIVE" ? "GMP_ROUTES_LIVE_OK" : "GMP_OFFLINE_ESTIMATE_OK",
+      payload,
+      evaluatedBy: actorUid,
+    });
+
+    res.json({ ...payload, evaluationReceipt: receipt });
+  });
+
+  router.get("/logistics/evaluations", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const kindFilter = req.query.kind ? String(req.query.kind) : null;
+    const evaluations = tenant.logisticsEvaluations
+      .filter((e) => !kindFilter || e.kind === kindFilter)
+      .slice()
+      .reverse();
+    res.json({
+      tenantId: tenant.tenantId,
+      count: evaluations.length,
+      evaluations,
+    });
   });
 
   return router;
