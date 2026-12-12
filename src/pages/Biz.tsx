@@ -1,35 +1,33 @@
 /**
- * FOLIO 07 — THE DESK. `/app/biz`
- * The signature screen: the Inheritance Layer stacked above native tools,
- * the full locked tool registry (16/10/14), order-pipeline drawer,
- * margin-dashboard full canvas, and the Expand Tier path.
- * Consumers never see this page.
+ * FOLIO 07 — THE UNIFIED DESK. `/app/biz` (and `/biz` public preview)
+ * Organizes all 7 Platform Desks (Farmer, Collector, Roaster, The Steward, Shop, Cupper, Patron),
+ * the Pinned Top Shared Cross-Chain Spine (5 pillars + 14 Cloud AI engines),
+ * the Inheritance Layer, and 4 functional clusters per B2B tier (56 tools).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import AppSurface, { CountUp, Drawer, FullCanvas, Modal, WordReveal } from "@/components/primitives/chrome";
 import {
   TIER_COLOR,
   TIER_LABEL,
+  useMarketData,
   usePersona,
   useTools,
-  useMarketData,
 } from "@/components/primitives/data";
 import type { DeskTool, PersonaTier } from "@/components/primitives/data";
 import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
-import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 import {
   HarvestLogTool,
+  LicenseComplianceTool,
+  MarginDashboardLive,
+  OrderPipelineTool,
+  PatternCaption,
   PlotMapTool,
   RecipeVersioningTool,
-  OrderPipelineTool,
-  MarginDashboardLive,
-  LicenseComplianceTool,
-  PatternCaption,
-  useShopKpis,
   useFarmerKpis,
   useRoasterKpis,
+  useShopKpis,
 } from "@/components/primitives/biztools";
 import { FARMER_TOOLS } from "@/components/primitives/farmertools";
 import { ROASTER_TOOLS } from "@/components/primitives/roastertools";
@@ -37,12 +35,25 @@ import { SHOP_TOOLS } from "@/components/primitives/shoptools";
 import { MISC_TOOLS } from "@/components/primitives/misctools";
 import { BUSINESS_TOOLS } from "@/components/business/tools";
 import { TOOL_EXTENSIONS } from "@/components/oss/extensions";
-import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { cheapestPlanFor, fmtPlanPrice, paidPlansFor, planByCode } from "@/lib/plans";
 import Paywall, { DemoBanner } from "@/components/billing/Paywall";
-import { ComplianceDashboard } from "@/components/farmer/ComplianceDashboard";
-import { EUDRComplianceCenter } from "@/components/shared/EUDRComplianceCenter";
+import { usePersonaSwitch } from "@/components/app/persona";
+import { deskById, useActiveDesk } from "@/lib/personaDesks";
+import {
+  CONSUMER_DESK_WORKFLOWS,
+  PATRON_DESK_WORKFLOWS,
+  canOperateDeskAsMember,
+  groupToolsByCluster,
+  isSharedSpineSlug,
+  resolveInitialDesk,
+  type B2BTier,
+  type DeskTabId,
+} from "@/lib/bizArchitecture";
+import { DeskSwitcher } from "@/components/biz/DeskSwitcher";
+import { SharedSpine } from "@/components/biz/SharedSpine";
+import CollectorDesk from "@/pages/CollectorDesk";
+import StewardDesk from "@/pages/StewardDesk";
 
 /* Every expansion tool resolves here — a slug with no entry renders blank,
    so the registry must cover all persona tool slugs. */
@@ -54,7 +65,7 @@ const EXPANSION_TOOLS: Record<string, React.FC> = {
   ...BUSINESS_TOOLS,
 };
 
-const GREETING: Record<Exclude<PersonaTier, "consumer" | "patron">, string> = {
+const GREETING: Record<B2BTier, string> = {
   farmer: "Grow more, sell higher, learn free.",
   roaster: "Roast with confidence, sell with story.",
   shop: "Buy verified, tell the story, keep the margin.",
@@ -63,19 +74,19 @@ const GREETING: Record<Exclude<PersonaTier, "consumer" | "patron">, string> = {
 /** Plan ladder strings, read from the catalog (src/lib/plans.ts) — never typed prices. */
 const ladder = (tier: "roaster" | "shop") =>
   "PLANS — " + paidPlansFor(tier).map((p) => `${p.name.replace(/^(Roaster|Shop) /, "").toUpperCase()} ${fmtPlanPrice(p).toUpperCase()}`).join(" · ");
-const PLAN: Record<Exclude<PersonaTier, "consumer" | "patron">, string> = {
+const PLAN: Record<B2BTier, string> = {
   farmer: "PLAN — FREE FOREVER",
   roaster: ladder("roaster"),
   shop: ladder("shop"),
 };
 
-const NEXT_TIER: Partial<Record<PersonaTier, PersonaTier>> = { farmer: "roaster", roaster: "shop" };
+const NEXT_TIER: Partial<Record<B2BTier, B2BTier>> = { farmer: "roaster", roaster: "shop" };
 
 /* ================================================================== */
-/* Inheritance pill — page-local: rows open a read-only drawer        */
+/* Inheritance strip — woven burlap ledger bar (no smooth pills)       */
 /* ================================================================== */
 
-function InheritancePill({
+function InheritanceStrip({
   fromTier,
   tools,
   onOpenTool,
@@ -97,7 +108,6 @@ function InheritancePill({
     return () => clearTimeout(t);
   }, [slideDelay]);
 
-  // teaching auto-expand: first load per session, 2.5s, then collapse
   useEffect(() => {
     if (!autoExpandOnce) return;
     try {
@@ -127,10 +137,11 @@ function InheritancePill({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 rounded-full border-[1.5px] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] transition-colors"
-        style={{ borderColor: color, color, backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)` }}
+        className="bg-burlap-card flex w-full items-center justify-between gap-3 border-[1.5px] px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] transition-colors"
+        style={{ borderColor: color, color, boxShadow: `inset 3px 0 0 ${color}` }}
       >
-        <span>
+        <span className="flex items-center gap-2">
+          <span className="h-2 w-2 shrink-0" style={{ backgroundColor: color }} aria-hidden="true" />
           YOU INHERITED {tools.length} {fromTier.toUpperCase()} TOOLS
         </span>
         <span className="whitespace-nowrap">{open ? "CLOSE ↑" : "VIEW THEM →"}</span>
@@ -140,17 +151,14 @@ function InheritancePill({
         style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
       >
         <div className="overflow-hidden">
-          <ul
-            className="mt-2 divide-y divide-[var(--hairline)] border border-[var(--hairline)]"
-            style={{ backgroundColor: `color-mix(in srgb, ${color} 6%, transparent)` }}
-          >
+          <ul className="bg-burlap-card mt-2 divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
             {tools.map((t, i) => (
               <li key={t.slug}>
                 <button
                   type="button"
                   onClick={() => onOpenTool(t)}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-[var(--parchment-deep)]"
-                  style={{ transitionDelay: `${i * 50}ms` }}
+                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-fabric-deep"
+                  style={{ transitionDelay: `${i * 35}ms` }}
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="h-1.5 w-1.5 shrink-0" style={{ backgroundColor: color }} aria-hidden="true" />
@@ -165,7 +173,7 @@ function InheritancePill({
             ))}
           </ul>
           <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-            READ-ONLY UNTIL YOU EXPAND · VALUE COMPOUNDS, IT DOESN'T REPLACE
+            READ-ONLY UNTIL YOU EXPAND · VALUE COMPOUNDS, IT DOESN&apos;T REPLACE
           </p>
         </div>
       </div>
@@ -179,26 +187,23 @@ function InheritancePill({
 
 function Kpi({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="border border-[var(--hairline)] px-4 py-3">
+    <div className="bg-burlap-card border border-[var(--hairline)] px-4 py-3">
       <p className="caption">{label}</p>
       <p className="mt-1 font-mono text-xl font-semibold text-ink md:text-2xl">{children}</p>
     </div>
   );
 }
 
-function KpiStrip({ tier }: { tier: Exclude<PersonaTier, "consumer"> }) {
+function KpiStrip({ tier }: { tier: B2BTier }) {
   if (tier === "farmer") return <FarmerKpiStrip />;
   if (tier === "roaster") return <RoasterKpiStrip />;
   return <ShopKpiStrip />;
 }
 
-/** Farmer KPIs read live from this account's own farmer_payouts and orders on their own
- *  listings. FLOOR HELD is the one platform-wide constant (every farmer's $3.00/lb guarantee),
- *  not account data, so it never needs to load. */
 function FarmerKpiStrip() {
   const { moreYoyPerKg, floorPerLb, pendingUsd } = useFarmerKpis();
   return (
-    <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+    <div className="mt-6 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
       <Kpi label="MORE/KG YOY">
         {moreYoyPerKg != null ? (
           <>
@@ -225,13 +230,10 @@ function FarmerKpiStrip() {
   );
 }
 
-/** Roaster KPIs read live from orders against listings this account created (group-buys, custom
- *  lots). AVG MARGIN is left off rather than faked — there's no real per-roaster margin table
- *  (roasted-product cost vs. sell price) behind this app yet. */
 function RoasterKpiStrip() {
   const { openOrders, pipelineUsd, avgMarginPct } = useRoasterKpis();
   return (
-    <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+    <div className="mt-6 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
       <Kpi label="OPEN ORDERS">{openOrders != null ? <CountUp value={openOrders} /> : "—"}</Kpi>
       <Kpi label="PIPELINE">
         {pipelineUsd != null ? (
@@ -255,11 +257,10 @@ function RoasterKpiStrip() {
   );
 }
 
-/** Shop KPIs read live from menu_items/pos_sales/scan_events — no literal numbers here. */
 function ShopKpiStrip() {
   const { marginPct, skusLive, qrScansToday } = useShopKpis();
   return (
-    <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+    <div className="mt-6 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
       <Kpi label="MARGIN PER SKU">
         {marginPct != null ? (
           <>
@@ -276,61 +277,68 @@ function ShopKpiStrip() {
 }
 
 /* ================================================================== */
-/* Tool card + grid (S3)                                               */
+/* Tool card                                                           */
 /* ================================================================== */
 
 function ToolCard({
   tool,
   accent,
+  categoryLabel,
   index,
   onOpen,
   lockedBy = null,
 }: {
   tool: DeskTool;
   accent: string;
+  categoryLabel: string;
   index: number;
   onOpen: (t: DeskTool) => void;
-  /** name of the cheapest plan that unlocks this tool, when the member lacks it */
   lockedBy?: string | null;
 }) {
   const [dealt, setDealt] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setDealt(true), 80 + index * 50);
+    const t = setTimeout(() => setDealt(true), Math.min(280, 40 + index * 25));
     return () => clearTimeout(t);
   }, [index]);
+  const isShared = isSharedSpineSlug(tool.slug);
+  const metaParts = [tool.slug, categoryLabel];
+  if (isShared) metaParts.push("SHARED SPINE");
+  if (tool.tag) metaParts.push(tool.tag);
+
   return (
     <button
       type="button"
       onClick={() => onOpen(tool)}
-      className="bg-fabric-parchment group relative overflow-hidden border border-[var(--hairline)] p-4 text-left transition-all duration-300 hover:-translate-y-0.5"
+      className="bg-burlap-card group relative flex min-h-[148px] flex-col justify-between overflow-hidden border border-[var(--hairline)] p-4 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-ink md:p-5"
       style={{
         opacity: dealt ? 1 : 0,
-        transform: dealt ? "rotate(0deg)" : `rotate(${index % 2 === 0 ? -1 : 1}deg) translateY(12px)`,
+        transform: dealt ? "translateY(0)" : "translateY(8px)",
         transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)",
       }}
     >
       <span
         className="absolute inset-x-0 top-0 h-0.5 transition-opacity group-hover:opacity-100"
-        style={{ backgroundColor: accent, opacity: 0.65 }}
+        style={{ backgroundColor: accent, opacity: 0.72 }}
         aria-hidden="true"
       />
-      <p className="mt-1 font-mono text-[10px] tracking-[0.08em] text-slate">{tool.slug}</p>
-      <h3 className="mt-1 font-display text-xl leading-tight text-ink">{tool.name}</h3>
-      <p className="mt-1 text-sm leading-snug text-slate">{tool.desc}</p>
-      <p className="mt-3 flex items-center justify-between font-mono text-[10px] font-medium uppercase tracking-[0.14em]">
+      <div>
+        <p className="mt-1 truncate font-mono text-[10px] uppercase tracking-[0.09em] text-slate">
+          {metaParts.join(" · ")}
+        </p>
+        <h3 className="mt-2 font-display text-xl leading-tight text-ink">{tool.name}</h3>
+        <p className="mt-1.5 text-sm leading-snug text-slate">{tool.desc}</p>
+      </div>
+      <p className="mt-4 flex items-center justify-between border-t border-[var(--hairline)] pt-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em]">
         <span style={{ color: accent }} className="transition-transform duration-200 group-hover:translate-x-1">
-          {lockedBy ? `UNLOCK WITH ${lockedBy.toUpperCase()} →` : "OPEN →"}
+          {lockedBy ? `UNLOCK WITH ${lockedBy.toUpperCase()} →` : "OPEN TOOL →"}
         </span>
-        {tool.tag && (
-          <span className="border border-[var(--hairline)] px-1.5 py-0.5 text-[9px] text-slate">{tool.tag}</span>
-        )}
       </p>
     </button>
   );
 }
 
 /* ================================================================== */
-/* Functional tool routing (S4/S5 live in biztools.tsx)                 */
+/* Functional tool routing                                             */
 /* ================================================================== */
 
 function BaseToolBody({ slug, accent }: { slug: string; accent: string }) {
@@ -353,17 +361,12 @@ function BaseToolBody({ slug, accent }: { slug: string; accent: string }) {
   }
 }
 
-/** Base tool, wrapped in its OSS-pattern sub-tabs where the registry extends it. */
 function FunctionalToolBody({ slug, accent }: { slug: string; accent: string }) {
   const base = BaseToolBody({ slug, accent });
   const ext = TOOL_EXTENSIONS[slug];
   if (!base) return null;
   return ext ? <>{ext({ accent, base })}</> : base;
 }
-
-/* ================================================================== */
-/* Generic + read-only tool drawer                                     */
-/* ================================================================== */
 
 function ToolDrawerBody({ tool, readOnly }: { tool: DeskTool; readOnly: boolean }) {
   return (
@@ -403,13 +406,142 @@ function ToolDrawerBody({ tool, readOnly }: { tool: DeskTool; readOnly: boolean 
 }
 
 /* ================================================================== */
+/* Consumer & Patron Non-B2B Desks inside Biz                          */
+/* ================================================================== */
+
+function ConsumerCupperDesk() {
+  return (
+    <section aria-label="Cupper and Drinker Workspace" className="mt-6 space-y-6">
+      <div className="bg-burlap-card border border-[var(--hairline)] p-6 md:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--hairline)] pb-4">
+          <div>
+            <p className="kicker" style={{ color: TIER_COLOR.consumer }}>
+              DOOR 04 — COFFEE DRINKER &amp; CUPPER DESK
+            </p>
+            <h1 className="statement mt-2 text-3xl text-ink md:text-4xl">
+              Know where it came from, score it blind, verify it real.
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate">
+              Scan any retail QR without logging in, score blind cupping samples on the SCA sheet, manage Table Kit outputs, and audit producer pass-through receipts.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <GhostButton to="/app/studio" accent={TIER_COLOR.consumer}>
+              OPEN TABLE KIT STUDIO
+            </GhostButton>
+            <GhostButton to="/trust" accent={TIER_COLOR.consumer}>
+              TRUST LEDGER
+            </GhostButton>
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-3 md:grid-cols-2">
+          {CONSUMER_DESK_WORKFLOWS.map((wf) => (
+            <div key={wf.id} className="bg-fabric-deep flex flex-col justify-between border border-[var(--hairline)] p-4">
+              <div>
+                <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em]" style={{ color: TIER_COLOR.consumer }}>
+                  {wf.kicker}
+                </p>
+                <h2 className="mt-1.5 font-display text-xl text-ink">{wf.title}</h2>
+                <p className="mt-1 text-sm text-slate">{wf.detail}</p>
+              </div>
+              <div className="mt-4 border-t border-[var(--hairline)] pt-2.5">
+                <Link
+                  to={wf.to}
+                  className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
+                  style={{ color: TIER_COLOR.consumer }}
+                >
+                  {wf.ctaLabel} →
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PatronCommissionsDesk() {
+  return (
+    <section aria-label="Patron Commissions Workspace" className="mt-6 space-y-6">
+      <div className="bg-fabric-ink border border-[var(--hairline-dark)] p-6 text-[var(--parchment)] md:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--hairline-dark)] pb-4">
+          <div>
+            <p className="kicker" style={{ color: "#E8D19A" }}>
+              DOOR 05 — PATRON COMMISSIONS DESK
+            </p>
+            <h1 className="statement mt-2 text-3xl text-[var(--parchment)] md:text-4xl">
+              Commission a Foundry lot. Track farm-to-cup milestones.
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#c9c0b0]">
+              Follow active House, Semi, and De Novo research commissions, review independent CQI panel clearances, and mint provenance cards inside Patron Atelier.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <GhostButton to="/app/market?tab=commissions" variant="dark">
+              ACTIVE COMMISSIONS
+            </GhostButton>
+            <GhostButton to="/app/studio" variant="dark">
+              OPEN PATRON ATELIER
+            </GhostButton>
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-3 md:grid-cols-2">
+          {PATRON_DESK_WORKFLOWS.map((wf) => (
+            <div key={wf.id} className="bg-burlap-card flex flex-col justify-between border border-[var(--hairline)] p-4 text-ink">
+              <div>
+                <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em]" style={{ color: TIER_COLOR.patron }}>
+                  {wf.kicker}
+                </p>
+                <h2 className="mt-1.5 font-display text-xl text-ink">{wf.title}</h2>
+                <p className="mt-1 text-sm text-slate">{wf.detail}</p>
+              </div>
+              <div className="mt-4 border-t border-[var(--hairline)] pt-2.5">
+                <Link
+                  to={wf.to}
+                  className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
+                  style={{ color: TIER_COLOR.patron }}
+                >
+                  {wf.ctaLabel} →
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ================================================================== */
 /* Main page                                                           */
 /* ================================================================== */
 
 export default function Biz() {
   const [tierRaw, setTier] = usePersona();
-  const isPatron = tierRaw === "patron";
-  const tier = isPatron ? "consumer" : tierRaw;
+  const { canSwitch } = usePersonaSwitch();
+  const [activeSpecialistDesk, setActiveSpecialistDesk] = useActiveDesk();
+  const [params, setParams] = useSearchParams();
+  const deskParam = params.get("desk");
+
+  const { user, can, entitlements } = useAuth();
+  const [previewDesk, setPreviewDesk] = useState<DeskTabId | null>(() =>
+    !user ? resolveInitialDesk(tierRaw, activeSpecialistDesk, deskParam) : null,
+  );
+
+  // Sync local preview desk if external route param or persona changes while signed out
+  const derivedDesk = resolveInitialDesk(tierRaw, activeSpecialistDesk, deskParam);
+  const activeDesk: DeskTabId = !user && previewDesk ? previewDesk : derivedDesk;
+  const activeDeskSpec = deskById(activeDesk);
+  const surfaceTier: PersonaTier = activeDeskSpec.baseTier;
+  const b2bTier: B2BTier =
+    surfaceTier === "roaster" || surfaceTier === "shop" ? surfaceTier : "farmer";
+
+  const [deskNotice, setDeskNotice] = useState<string | null>(null);
+  const [selectedClusterId, setSelectedClusterId] = useState<string>("all");
+
   const tools = useTools();
   const market = useMarketData();
   const [openTool, setOpenTool] = useState<DeskTool | null>(null);
@@ -417,125 +549,228 @@ export default function Biz() {
   const [marginOpen, setMarginOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const quickSearchRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // `/` focuses the tool search field
+  const toolsByTier = useMemo(
+    () => ({
+      farmer: tools.farmer,
+      roaster: tools.roaster,
+      shop: tools.shop,
+    }),
+    [tools.farmer, tools.roaster, tools.shop],
+  );
+
+  // Reset cluster filter when switching B2B desk
+  useEffect(() => {
+    setSelectedClusterId("all");
+  }, [activeDesk]);
+
+  // `/` focuses the top Biz quick-search field
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "/" && document.activeElement?.tagName !== "INPUT") {
+      if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
         e.preventDefault();
-        searchRef.current?.focus();
+        (quickSearchRef.current ?? searchRef.current)?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const nativeTools: DeskTool[] = useMemo(
-    () => (tier === "consumer" ? [] : tools[tier]),
-    [tier, tools]
-  );
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return nativeTools;
-    return nativeTools.filter((t) => t.slug.includes(q) || t.name.toLowerCase().includes(q));
-  }, [nativeTools, query]);
+  const nativeTools: DeskTool[] = useMemo(() => {
+    if (activeDesk === "collector" || activeDesk === "steward" || activeDesk === "consumer" || activeDesk === "patron") {
+      return [];
+    }
+    return tools[b2bTier];
+  }, [activeDesk, b2bTier, tools]);
 
-  const { can, entitlements } = useAuth();
-  const lockedPlan = (slug: string) => (can(`tool:${slug}`) ? null : cheapestPlanFor(`tool:${slug}`, tier) ?? null);
-  const currentPlanName = entitlements.subscription?.plan_code ? planByCode(entitlements.subscription.plan_code)?.name : null;
+  const clusters = useMemo(() => groupToolsByCluster(b2bTier, nativeTools), [b2bTier, nativeTools]);
+
+  const filteredClusters = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return clusters
+      .filter((c) => selectedClusterId === "all" || c.spec.id === selectedClusterId)
+      .map((c) => ({
+        ...c,
+        tools: q
+          ? c.tools.filter(
+              (t) =>
+                t.slug.includes(q) ||
+                t.name.toLowerCase().includes(q) ||
+                t.desc.toLowerCase().includes(q),
+            )
+          : c.tools,
+      }))
+      .filter((c) => c.tools.length > 0);
+  }, [clusters, selectedClusterId, query]);
+
+  const lockedPlan = (slug: string) =>
+    can(`tool:${slug}`) ? null : cheapestPlanFor(`tool:${slug}`, b2bTier) ?? null;
+  const currentPlanName = entitlements.subscription?.plan_code
+    ? planByCode(entitlements.subscription.plan_code)?.name
+    : null;
 
   const handleOpenTool = (t: DeskTool) => {
-    // locked tools open the drawer, which shows the paywall instead of the tool
     if (t.slug === "margin-dashboard" && can("tool:margin-dashboard")) setMarginOpen(true);
     else setOpenTool(t);
   };
 
-  // deep link: /app/biz?tier=roaster&tool=lot-verify&tab=intake-qc opens that tool (and sub-tab)
-  const [params, setParams] = useSearchParams();
+  const handleOpenSlug = (slug: string) => {
+    const pool = [...tools[b2bTier], ...tools.farmer, ...tools.roaster, ...tools.shop];
+    const match = pool.find((x) => x.slug === slug);
+    if (match) handleOpenTool(match);
+  };
+
+  const handleSelectDesk = (nextDesk: DeskTabId) => {
+    const nextSpec = deskById(nextDesk);
+    setDeskNotice(null);
+
+    // Public read-only preview (!user) can browse all 7 Desks inline
+    if (!user) {
+      setPreviewDesk(nextDesk);
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (nextSpec.specialistDesk === "collector" || nextSpec.specialistDesk === "steward") {
+            next.set("desk", nextSpec.specialistDesk);
+          } else {
+            next.delete("desk");
+          }
+          return next;
+        },
+        { replace: true },
+      );
+      return;
+    }
+
+    // Signed-in member / admin permission rules
+    if (!canOperateDeskAsMember(tierRaw, nextDesk, canSwitch)) {
+      setPreviewDesk(null);
+      setDeskNotice(
+        `${nextSpec.doorCode} (${nextSpec.name}) belongs to the ${TIER_LABEL[nextSpec.baseTier]} account tier. Manage your persona or plan in Account.`,
+      );
+      return;
+    }
+
+    if (canSwitch) {
+      setTier(nextSpec.baseTier);
+    }
+    setActiveSpecialistDesk(nextSpec.specialistDesk);
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextSpec.specialistDesk === "collector" || nextSpec.specialistDesk === "steward") {
+          next.set("desk", nextSpec.specialistDesk);
+        } else {
+          next.delete("desk");
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  // Deep link handling: ?tool=lot-verify&tab=intake-qc
   const deepTool = params.get("tool");
-  // Google OAuth returns to the bare /app/biz redirect URI: route it into the review tool's sync tab
   useEffect(() => {
     if (params.get("state") !== "google-reviews" || !params.get("code") || deepTool) return;
     const next = new URLSearchParams(params);
-    next.set("tier", "shop");
     next.set("tool", "review-aggregation");
     next.set("tab", "google-sync-widget");
     setParams(next, { replace: true });
   }, [params, deepTool, setParams]);
+
   useEffect(() => {
     if (!deepTool) return;
-    const t = nativeTools.find((x) => x.slug === deepTool);
+    const allPool = [...tools[b2bTier], ...tools.farmer, ...tools.roaster, ...tools.shop];
+    const t = allPool.find((x) => x.slug === deepTool);
     if (!t) return;
     const id = setTimeout(() => handleOpenTool(t), 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deepTool, nativeTools]);
+  }, [deepTool, b2bTier, tools]);
+
+  const handleQuickOpenTool = (targetDesk: DeskTabId, slug: string) => {
+    handleSelectDesk(targetDesk);
+    if (!user || canOperateDeskAsMember(tierRaw, targetDesk, canSwitch)) {
+      handleOpenSlug(slug);
+    }
+  };
 
   return (
-    <AppSurface folio="07" section="THE DESK" pillar="biz" tier={tier} onTier={setTier}>
-      {isPatron ? (
-        <div className="bg-fabric-parchment flex min-h-[50dvh] flex-col items-start justify-center border border-[var(--hairline)] p-8 md:p-16">
-          <p className="kicker" style={{ color: TIER_COLOR.patron }}>
-            PATRON ACCESS — PRIVATE COMMISSIONS
-          </p>
-          <hr className="rule mt-4 w-full" />
-          <h1 className="statement mt-8 text-4xl text-ink md:text-5xl">
-            Patrons commission single Foundry lots, rather than running retail tools.
-          </h1>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate">
-            Open your provenance dossiers and active commissions in Market, or customize private lot cards in Patron Atelier.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <GhostButton to="/app/market?tab=commissions" accent={TIER_COLOR.patron}>
-              OPEN COMMISSIONS →
-            </GhostButton>
-            <GhostButton to="/app/studio" accent={TIER_COLOR.patron}>
-              OPEN PATRON ATELIER
-            </GhostButton>
-          </div>
+    <AppSurface
+      folio="07"
+      section="THE DESK"
+      pillar="biz"
+      tier={surfaceTier}
+      onTier={(t) => {
+        setTier(t);
+        setActiveSpecialistDesk("standard");
+      }}
+    >
+      {entitlements.mode === "demo" && <DemoBanner />}
+
+      {/* 1. Unified 7-Desk Switcher & Quick-Search Directory inside Biz */}
+      <DeskSwitcher
+        activeDesk={activeDesk}
+        memberTier={tierRaw}
+        canSwitchAll={canSwitch || !user}
+        toolsByTier={toolsByTier}
+        onSelectDesk={handleSelectDesk}
+        onQuickOpenTool={handleQuickOpenTool}
+        searchInputRef={quickSearchRef}
+      />
+
+      {deskNotice && (
+        <div className="bg-burlap-card mb-6 flex flex-wrap items-center justify-between gap-3 border border-[var(--oxblood)] px-4 py-3 font-mono text-[11px]">
+          <span className="text-ink">{deskNotice}</span>
+          <Link to="/account" className="font-semibold uppercase text-oxblood underline">
+            OPEN ACCOUNT &amp; TIERS →
+          </Link>
         </div>
-      ) : tier === "consumer" ? (
-        /* S0 — Consumers never see Biz tools */
-        <div className="bg-fabric-parchment flex min-h-[50dvh] flex-col items-start justify-center border border-[var(--hairline)] p-8 md:p-16">
-          <p className="kicker" style={{ color: TIER_COLOR.consumer }}>
-            BIZ — DISABLED
-          </p>
-          <hr className="rule mt-4 w-full" />
-          <h1 className="statement mt-8 text-4xl text-ink md:text-5xl">Consumers inherit transparency, not tools.</h1>
-          <p className="mt-4 font-mono text-xs uppercase tracking-[0.14em] text-slate">
-            CONSUMERS INHERIT TRANSPARENCY, NOT TOOLS.
-          </p>
-          <div className="mt-8">
-            <GhostButton to="/trust" accent={TIER_COLOR.consumer}>
-              GO TO TRUST — YOUR HOME
-            </GhostButton>
-          </div>
+      )}
+
+      {/* 2. Pinned Top Shared Cross-Chain Tools Spine */}
+      <SharedSpine
+        activeDesk={activeDesk}
+        b2bTier={b2bTier}
+        isMember={!!user}
+        onOpenToolSlug={handleOpenSlug}
+        onSwitchDesk={handleSelectDesk}
+      />
+
+      {/* 3. Active Desk Workspace */}
+      {activeDesk === "collector" ? (
+        <div className="mt-5">
+          <CollectorDesk embedded />
         </div>
+      ) : activeDesk === "steward" ? (
+        <div className="mt-5">
+          <StewardDesk embedded />
+        </div>
+      ) : activeDesk === "consumer" ? (
+        <ConsumerCupperDesk />
+      ) : activeDesk === "patron" ? (
+        <PatronCommissionsDesk />
       ) : (
         <>
-          {entitlements.mode === "demo" && <DemoBanner />}
-          {/* S1 — header */}
-          <header>
+          {/* B2B Desk Header & KPIs */}
+          <header className="mt-5">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <p className="kicker" style={{ color: TIER_COLOR[tier] }}>
-                BIZ — {TIER_LABEL[tier]} DESK
+              <p className="kicker" style={{ color: TIER_COLOR[b2bTier] }}>
+                {activeDeskSpec.doorCode} — {TIER_LABEL[b2bTier]} DESK
               </p>
               <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-                <FieldPairingDrawer
-                  deskPersona={tier === "farmer" ? "farmer" : "roaster"}
-                  triggerLabel="PAIR FIELD HANDSET"
-                  triggerClassName="inline-flex items-center gap-1.5 border border-[var(--status-verified)] px-2.5 py-1 text-ink hover:bg-[var(--parchment-deep)]"
-                />
-                <Link
-                  to="/app/steward"
-                  className="border border-[var(--c-steward)] px-2.5 py-1 text-[var(--c-steward)] hover:bg-[var(--parchment-deep)]"
-                >
-                  DOOR 06 — THE STEWARD →
-                </Link>
                 <p>
-                  {entitlements.mode === "member" ? (currentPlanName ? `PLAN — ${currentPlanName.toUpperCase()}` : tier === "farmer" ? PLAN.farmer : "NO PLAN YET") : PLAN[tier]}
-                  {tier !== "farmer" && (
+                  {entitlements.mode === "member"
+                    ? currentPlanName
+                      ? `PLAN — ${currentPlanName.toUpperCase()}`
+                      : b2bTier === "farmer"
+                        ? PLAN.farmer
+                        : "NO PLAN YET"
+                    : PLAN[b2bTier]}
+                  {b2bTier !== "farmer" && (
                     <Link to="/account" className="ml-2 text-oxblood underline">
                       · {entitlements.mode === "demo" ? "SIGN IN" : "MANAGE"} →
                     </Link>
@@ -544,114 +779,142 @@ export default function Biz() {
               </div>
             </div>
             <hr className="rule mt-4" />
-            <h1 className="statement mt-8 text-[40px] leading-tight text-ink">
-              <WordReveal text={GREETING[tier]} key={tier} />
+            <h1 className="statement mt-6 text-[36px] leading-tight text-ink md:text-[42px]">
+              <WordReveal text={GREETING[b2bTier]} key={b2bTier} />
             </h1>
-            <KpiStrip tier={tier} />
+            <KpiStrip tier={b2bTier} />
           </header>
 
-          {/* S7 — compliance + business metrics dashboard, above the tool grid */}
-          {tier === "farmer" && (
-            <ComplianceDashboard
-              onOpenSlug={(slug) => {
-                const t = nativeTools.find((x) => x.slug === slug);
-                if (t) handleOpenTool(t);
-              }}
-            />
-          )}
-          <EUDRComplianceCenter
-            tier={tier}
-            accent={TIER_COLOR[tier]}
-            onOpenSlug={(slug) => {
-              const t = nativeTools.find((x) => x.slug === slug);
-              if (t) handleOpenTool(t);
-            }}
-          />
-
-          {/* S2 — the Inheritance Layer: serial position, above native tools */}
-          <section className="mt-10" aria-label="Inheritance layer">
-            {tier === "farmer" && (
+          {/* Inheritance Layer */}
+          <section className="mt-8" aria-label="Inheritance layer">
+            {b2bTier === "farmer" && (
               <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-                YOU ARE THE BASE OF THE STACK — EVERYTHING BELOW INHERITS FROM YOU.
+                YOU ARE THE BASE OF THE STACK — EVERYTHING DOWNSTREAM INHERITS YOUR PROVENANCE.
               </p>
             )}
-            {tier === "roaster" && (
-              <InheritancePill
+            {b2bTier === "roaster" && (
+              <InheritanceStrip
                 fromTier="farmer"
                 tools={tools.farmer}
                 onOpenTool={setReadOnlyTool}
                 autoExpandOnce
               />
             )}
-            {tier === "shop" && (
+            {b2bTier === "shop" && (
               <div className="space-y-2">
                 <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
                   {tools.farmer.length + tools.roaster.length} TOOLS INHERITED FROM FARMERS &amp; ROASTERS
                 </p>
-                <InheritancePill fromTier="farmer" tools={tools.farmer} onOpenTool={setReadOnlyTool} autoExpandOnce slideDelay={0} />
-                <InheritancePill fromTier="roaster" tools={tools.roaster} onOpenTool={setReadOnlyTool} slideDelay={150} />
+                <InheritanceStrip fromTier="farmer" tools={tools.farmer} onOpenTool={setReadOnlyTool} autoExpandOnce slideDelay={0} />
+                <InheritanceStrip fromTier="roaster" tools={tools.roaster} onOpenTool={setReadOnlyTool} slideDelay={120} />
               </div>
             )}
           </section>
 
-          {/* S3 — native tool grid */}
-          <section className="mt-8" aria-label="Native tools">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="caption">
-                NATIVE — {nativeTools.length} {TIER_LABEL[tier]} TOOLS
-              </p>
+          {/* Grouped Functional Clusters (4 clusters replacing flat 17–20 tool dump) */}
+          <section className="mt-8" aria-label="Grouped native tools">
+            <div className="bg-burlap-band flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] p-4">
+              <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter tool clusters">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedClusterId === "all"}
+                  onClick={() => setSelectedClusterId("all")}
+                  className={`min-h-[40px] shrink-0 whitespace-nowrap border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                    selectedClusterId === "all"
+                      ? "bg-fabric-ink border-ink text-[var(--parchment)]"
+                      : "bg-burlap-card border-[var(--hairline)] text-ink hover:border-ink"
+                  }`}
+                >
+                  ALL ({nativeTools.length})
+                </button>
+                {clusters.map((c) => (
+                  <button
+                    key={c.spec.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedClusterId === c.spec.id}
+                    onClick={() => setSelectedClusterId(c.spec.id)}
+                    className={`min-h-[40px] shrink-0 whitespace-nowrap border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                      selectedClusterId === c.spec.id
+                        ? "bg-fabric-ink border-ink text-[var(--parchment)]"
+                        : "bg-burlap-card border-[var(--hairline)] text-slate hover:border-ink hover:text-ink"
+                    }`}
+                  >
+                    {c.spec.order} · {c.spec.title.split(",")[0]} ({c.tools.length})
+                  </button>
+                ))}
+              </div>
+
               <input
                 ref={searchRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="FILTER TOOLS — /"
-                className="w-56 border border-[var(--hairline)] bg-burlap-input px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink placeholder:text-slate focus:outline-none"
-                style={{ caretColor: TIER_COLOR[tier] }}
+                aria-label="Filter active desk tools"
+                placeholder="Filter active desk..."
+                className="bg-burlap-input min-h-[40px] w-full border border-[var(--hairline)] px-3 py-1.5 font-mono text-[11px] text-ink placeholder:text-slate focus:border-ink focus:outline-none sm:w-56"
+                style={{ caretColor: TIER_COLOR[b2bTier] }}
               />
             </div>
-            <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((t, i) => (
-                <ToolCard key={t.slug} tool={t} accent={TIER_COLOR[tier]} index={i} onOpen={handleOpenTool} lockedBy={lockedPlan(t.slug)?.name ?? null} />
-              ))}
+
+            <div className="mt-6 space-y-9">
+              {filteredClusters.map((cluster) => {
+                const categoryShort = cluster.spec.title.split(",")[0];
+                return (
+                  <div key={cluster.spec.id} aria-label={cluster.spec.title}>
+                    <div className="bg-fabric-deep flex flex-wrap items-baseline justify-between gap-2 border border-[var(--hairline)] px-4 py-3">
+                      <div>
+                        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: TIER_COLOR[b2bTier] }}>
+                          CLUSTER {cluster.spec.order} · {cluster.spec.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate">{cluster.spec.subtitle}</p>
+                      </div>
+                      <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-slate">
+                        {cluster.tools.length} TOOLS
+                      </span>
+                    </div>
+                    <div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
+                      {cluster.tools.map((t, i) => (
+                        <ToolCard
+                          key={t.slug}
+                          tool={t}
+                          accent={TIER_COLOR[b2bTier]}
+                          categoryLabel={categoryShort}
+                          index={i}
+                          onOpen={handleOpenTool}
+                          lockedBy={lockedPlan(t.slug)?.name ?? null}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            {filtered.length === 0 && (
-              <p className="mt-4 font-mono text-xs uppercase tracking-[0.14em] text-slate">
-                NO TOOL MATCHES — THE REGISTRY IS LOCKED AT {nativeTools.length}.
+
+            {filteredClusters.length === 0 && (
+              <p className="bg-burlap-card mt-4 border border-[var(--hairline)] p-4 font-mono text-xs uppercase tracking-[0.14em] text-slate">
+                NO TOOL MATCHES — THE REGISTRY HOLDS {nativeTools.length} TOOLS IN 4 CLUSTERS.
               </p>
             )}
-            {tier === "roaster" && (
-              <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+
+            {b2bTier === "roaster" && (
+              <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
                 COMPLIANCE-LICENSE CARRIES A DISTILLER ONLY TAG — HIDDEN FOR PURE ROASTERS.
               </p>
             )}
           </section>
 
-          {/* S3b — Cloud AI & MASTERNEX bridge */}
-          <section className="bg-fabric-deep mt-8 flex flex-wrap items-center justify-between gap-4 border border-[var(--hairline)] px-4 py-3" aria-label="Cloud AI and scientific engines">
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink">
-              K-DENSE WORKFLOWS · MASTERNEX ATTRIBUTION · SENTINEL-2 NDVI · GEMINI EUDR GATE
-            </p>
-            <div className="flex flex-wrap gap-3 font-mono text-[10px] font-semibold uppercase tracking-[0.12em]">
-              <Link to="/cloud" className="text-oxblood underline underline-offset-2">
-                OPEN CLOUD WORKBENCH →
-              </Link>
-              <Link to="/app/funnel" className="text-ink underline underline-offset-2">
-                SALES FUNNEL BOARD →
-              </Link>
-            </div>
-          </section>
-
-          {/* S6 — the upgrade path */}
-          {NEXT_TIER[tier] && (
+          {/* Expand Tier Path */}
+          {NEXT_TIER[b2bTier] && (
             <section className="bg-fabric-deep mt-10 border border-[var(--hairline)] p-6 md:p-8">
               <div className="flex flex-wrap items-center justify-between gap-6">
                 <h2 className="font-display text-3xl italic text-ink">Expand the desk.</h2>
                 <p className="max-w-xl font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate">
-                  EXPAND TO {TIER_LABEL[NEXT_TIER[tier]!]} → — KEEPS YOUR{" "}
-                  {tier === "farmer" ? "HARVEST LOGS" : "RECIPES"}, YOUR TOOLS, YOUR TRUST PROFILE. ONE ACCOUNT. THE
+                  EXPAND TO {TIER_LABEL[NEXT_TIER[b2bTier]!]} → — KEEPS YOUR{" "}
+                  {b2bTier === "farmer" ? "HARVEST LOGS" : "RECIPES"}, YOUR TOOLS, YOUR TRUST PROFILE. ONE ACCOUNT. THE
                   LEDGER DOES NOT BELIEVE IN STARTING OVER.
                 </p>
-                <GhostButton accent={TIER_COLOR[tier]} onClick={() => setUpgradeOpen(true)}>
+                <GhostButton accent={TIER_COLOR[b2bTier]} onClick={() => setUpgradeOpen(true)}>
                   EXPAND
                 </GhostButton>
               </div>
@@ -660,24 +923,29 @@ export default function Biz() {
         </>
       )}
 
-      {/* S4 — order-pipeline drawer (depth example A) / generic tool shell */}
+      {/* Active Tool Drawer */}
       <Drawer
         open={openTool !== null}
         onClose={() => setOpenTool(null)}
         kicker={`TOOL — ${openTool?.name ?? ""}`}
-        accent={TIER_COLOR[tier]}
+        accent={openTool ? TIER_COLOR[openTool.ownerTier] : TIER_COLOR[b2bTier]}
       >
         {openTool &&
           (!can(`tool:${openTool.slug}`) ? (
-            <Paywall feature={`tool:${openTool.slug}`} tier={tier} title={openTool.name} accent={TIER_COLOR[tier]} />
-          ) : BaseToolBody({ slug: openTool.slug, accent: TIER_COLOR[tier] }) !== null ? (
-            <FunctionalToolBody slug={openTool.slug} accent={TIER_COLOR[tier]} />
+            <Paywall
+              feature={`tool:${openTool.slug}`}
+              tier={openTool.ownerTier}
+              title={openTool.name}
+              accent={TIER_COLOR[openTool.ownerTier]}
+            />
+          ) : BaseToolBody({ slug: openTool.slug, accent: TIER_COLOR[openTool.ownerTier] }) !== null ? (
+            <FunctionalToolBody slug={openTool.slug} accent={TIER_COLOR[openTool.ownerTier]} />
           ) : (
             <ToolDrawerBody tool={openTool} readOnly={false} />
           ))}
       </Drawer>
 
-      {/* inherited tool — interactive read-only audit drawer */}
+      {/* Inherited Tool Audit Drawer */}
       <Drawer
         open={readOnlyTool !== null}
         onClose={() => setReadOnlyTool(null)}
@@ -686,15 +954,15 @@ export default function Biz() {
       >
         {readOnlyTool && (
           <div>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-[var(--hairline)] bg-fabric-deep px-3 py-2">
+            <div className="bg-fabric-deep mb-4 flex flex-wrap items-center justify-between gap-2 border border-[var(--hairline)] px-3 py-2">
               <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
                 INHERITED FROM {TIER_LABEL[readOnlyTool.ownerTier]} LAYER · READ-ONLY PROVENANCE AUDIT
               </p>
               <Link
-                to="/cloud"
+                to={user ? "/app/cloud" : "/cloud"}
                 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood underline underline-offset-2"
               >
-                OPEN IN GCP AI WORKBENCH →
+                OPEN IN CLOUD WORKBENCH →
               </Link>
             </div>
             {BaseToolBody({ slug: readOnlyTool.slug, accent: TIER_COLOR[readOnlyTool.ownerTier] }) !== null ? (
@@ -708,15 +976,15 @@ export default function Biz() {
         )}
       </Drawer>
 
-      {/* S5 — margin dashboard (depth example B): dashboards take the desk */}
+      {/* FullCanvas — Margin Dashboard */}
       <FullCanvas
         open={marginOpen}
         onClose={() => setMarginOpen(false)}
         kicker="TOOL — MARGIN DASHBOARD"
-        accent={TIER_COLOR[tier]}
+        accent={TIER_COLOR[b2bTier]}
       >
         <MarginDashboardLive
-          accent={TIER_COLOR[tier]}
+          accent={TIER_COLOR[b2bTier]}
           verifyFor={(lotId) => {
             const lot = market.lots.find((l) => l.id === lotId);
             return !!lot && lot.badges.length === 5 && lot.badges.every((b) => b.status === "verified");
@@ -724,7 +992,7 @@ export default function Biz() {
         />
       </FullCanvas>
 
-      {/* S6 — expand-tier confirmation modal */}
+      {/* Expand-tier confirmation modal */}
       <Modal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} label="Expand tier">
         <div className="flex flex-col items-center text-center">
           <WaxSeal variant="light" size={72} />
@@ -733,15 +1001,15 @@ export default function Biz() {
             14 LEDGER ENTRIES · {nativeTools.length} TOOLS · TRUST PROFILE 4.9★
           </p>
           <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-            CARRIES OVER TO {NEXT_TIER[tier] ? TIER_LABEL[NEXT_TIER[tier]!] : ""} — THE STACK ACCUMULATES.
+            CARRIES OVER TO {NEXT_TIER[b2bTier] ? TIER_LABEL[NEXT_TIER[b2bTier]!] : ""} — THE STACK ACCUMULATES.
           </p>
           <div className="mt-6 flex gap-3">
             <GhostButton
-              accent={TIER_COLOR[tier]}
+              accent={TIER_COLOR[b2bTier]}
               onClick={() => {
-                const next = NEXT_TIER[tier];
+                const next = NEXT_TIER[b2bTier];
                 setUpgradeOpen(false);
-                if (next) setTier(next);
+                if (next) handleSelectDesk(next);
               }}
             >
               CONFIRM EXPAND

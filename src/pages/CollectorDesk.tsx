@@ -33,7 +33,7 @@ function loadInitialOutbox(): OutboxPacket[] {
   }
 }
 
-export default function CollectorDesk() {
+export default function CollectorDesk({ embedded = false }: { embedded?: boolean } = {}) {
   const [outdoorMode, setOutdoorMode] = useState(true);
   const [offlineSim, setOfflineSim] = useState(false);
   const [tab, setTab] = useState<FieldTab>("zalo");
@@ -350,11 +350,15 @@ export default function CollectorDesk() {
 
   return (
     <div
-      className="min-h-screen bg-fabric-parchment pb-20 text-ink"
+      className={
+        embedded
+          ? "border border-[var(--hairline)] bg-fabric-parchment pb-8 text-ink"
+          : "min-h-screen bg-fabric-parchment pb-20 text-ink"
+      }
       style={outdoorMode ? ({ "--fabric-intensity": "0.14" } as React.CSSProperties) : undefined}
     >
       <header className="border-b border-[var(--hairline)] bg-burlap-band">
-        <div className="mx-auto max-w-[1296px] px-4 py-8 md:px-8">
+        <div className={embedded ? "px-4 py-6 md:px-6" : "mx-auto max-w-[1296px] px-4 py-8 md:px-8"}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--c-farmer)]">
@@ -392,12 +396,21 @@ export default function CollectorDesk() {
                 triggerLabel="PAIR HANDSET (QR)"
                 triggerClassName={`${btnTarget} inline-flex items-center gap-1.5 border border-[var(--c-farmer)] bg-burlap-card uppercase tracking-[0.12em] text-ink whitespace-nowrap`}
               />
-              <Link
-                to="/steward"
-                className={`${btnTarget} inline-flex items-center border border-[var(--c-steward)] bg-burlap-card uppercase tracking-[0.12em] text-[var(--c-steward)] whitespace-nowrap`}
-              >
-                DOOR 06 STEWARD →
-              </Link>
+              {embedded ? (
+                <Link
+                  to="/app/collector"
+                  className={`${btnTarget} inline-flex items-center border border-[var(--hairline)] bg-burlap-card uppercase tracking-[0.12em] text-ink whitespace-nowrap hover:border-[var(--ink)]`}
+                >
+                  FULL SCREEN FIELD DESK →
+                </Link>
+              ) : (
+                <Link
+                  to="/steward"
+                  className={`${btnTarget} inline-flex items-center border border-[var(--c-steward)] bg-burlap-card uppercase tracking-[0.12em] text-[var(--c-steward)] whitespace-nowrap`}
+                >
+                  DOOR 06 STEWARD →
+                </Link>
+              )}
             </div>
           </div>
 
@@ -468,7 +481,7 @@ export default function CollectorDesk() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1296px] px-4 pt-6 md:px-8">
+      <main className={embedded ? "px-4 pt-5 md:px-6" : "mx-auto max-w-[1296px] px-4 pt-6 md:px-8"}>
         {/* Field Instrument Workflow Tabs (<= 3 core instruments) */}
         <div className="grid grid-cols-1 gap-2 border-b border-[var(--hairline)] pb-5 sm:grid-cols-3">
           <button

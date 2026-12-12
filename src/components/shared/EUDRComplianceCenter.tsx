@@ -78,7 +78,7 @@ export const EUDRComplianceCenter: FC<EUDRComplianceCenterProps> = ({
           ];
 
   return (
-    <section className="mt-6 space-y-3 border border-[var(--hairline)] p-4 font-mono text-xs text-ink">
+    <section className="bg-burlap-card space-y-3 border border-[var(--hairline)] p-4 font-mono text-xs text-ink">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-[10px] font-medium uppercase tracking-[0.14em]" style={{ color: accent }}>
@@ -95,7 +95,7 @@ export const EUDRComplianceCenter: FC<EUDRComplianceCenterProps> = ({
         <button
           type="button"
           onClick={() => setShowAiGov((v) => !v)}
-          className="border border-[var(--hairline)] px-2.5 py-1 text-[9px] uppercase tracking-[0.12em] text-slate"
+          className="bg-fabric-deep border border-[var(--hairline)] px-2.5 py-1 text-[9px] uppercase tracking-[0.12em] text-ink hover:border-ink"
         >
           {showAiGov ? "HIDE AI AUDIT LOG" : "AI AUDIT LOG (ART. 12)"}
         </button>
@@ -124,7 +124,7 @@ export const EUDRComplianceCenter: FC<EUDRComplianceCenterProps> = ({
             key={item.step}
             type="button"
             onClick={() => onOpenSlug(item.slug)}
-            className="flex items-center gap-2 border border-[var(--hairline)] px-2.5 py-2 text-left hover:border-ink"
+            className="bg-fabric-deep flex items-center gap-2 border border-[var(--hairline)] px-2.5 py-2 text-left transition-colors hover:border-ink"
           >
             <span className="text-[9px] font-semibold" style={{ color: accent }}>
               {item.step}
@@ -140,7 +140,7 @@ export const EUDRComplianceCenter: FC<EUDRComplianceCenterProps> = ({
             <Link
               key={act.label}
               to={act.to}
-              className="border border-[var(--hairline)] px-2.5 py-1 text-[9px] uppercase tracking-[0.12em] text-slate hover:text-ink"
+              className="bg-burlap-band border border-[var(--hairline)] px-2.5 py-1 text-[9px] uppercase tracking-[0.12em] text-ink hover:border-ink"
             >
               {act.label}
             </Link>
@@ -149,7 +149,7 @@ export const EUDRComplianceCenter: FC<EUDRComplianceCenterProps> = ({
               key={act.label}
               type="button"
               onClick={act.onClick ?? (() => act.slug && onOpenSlug(act.slug))}
-              className="border px-2.5 py-1 text-[9px] uppercase tracking-[0.12em]"
+              className="bg-fabric-parchment border px-2.5 py-1 text-[9px] uppercase tracking-[0.12em] hover:bg-fabric-deep"
               style={{ borderColor: accent, color: accent }}
             >
               {act.label}
