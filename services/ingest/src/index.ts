@@ -1,8 +1,17 @@
 import crypto from "node:crypto";
 import { verifySealedPacket, sha256Hex, type SealedPacket } from "../../../packages/chain/src/index.ts";
 import {
+  assertPersonaCanPairRole,
+  buildPairingQrUri,
+  FIELD_ROLE_DEFAULT_MODES,
   findPlotOverlaps,
+  generateCrockfordPairingCode,
   validateEudrPlotGeometry,
+  type DeskPairingPersona,
+  type DeviceInboxTopic,
+  type FieldActorRole,
+  type FieldInstrumentMode,
+  type KeyAttestationLevel,
   type Wgs84Coord,
 } from "../../../packages/domain/src/index.ts";
 import {
@@ -12,6 +21,9 @@ import {
 import {
   appendAuditRow,
   getTenantVault,
+  type DeviceInboxMessage,
+  type PairingCodeRecord,
+  type TenantDeviceRecord,
   type VaultOutboxEvent,
 } from "./store.ts";
 
@@ -19,24 +31,75 @@ export function issuePairingCode(input: {
   tenantId: string;
   createdBy: string;
   ttlMinutes?: number;
-}) {
+  issuedByPersona?: DeskPairingPersona;
+  actorRole?: FieldActorRole;
+  allowedModes?: FieldInstrumentMode[];
+  regionShard?: string;
+  deviceLabel?: string;
+}): PairingCodeRecord & { problem?: ProblemDetails } {
   const tenant = getTenantVault(input.tenantId);
-  const ttlMs = (input.ttlMinutes ?? 15) * 60 * 1000;
-  const code = `AUCTUM-PAIR-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+  const persona: DeskPairingPersona = input.issuedByPersona ?? "steward_admin";
+  const actorRole: FieldActorRole = input.actorRole ?? "collector";
+  const check = assertPersonaCanPairRole(persona, actorRole);
+  if (!check.ok) {
+    return {
+      code: "",
+      tenantId: tenant.tenantId,
+      createdBy: input.createdBy,
+      issuedByPersona: persona,
+      actorRole,
+      expiresAt: new Date().toISOString(),
+      usedAt: null,
+      problem: {
+        type: "https://auctum.coffee/problems/pairing-scope-forbidden",
+        title: "Field Pairing Role Not Permitted For Persona",
+        status: 403,
+        detail: check.reason,
+        code: "PAIRING_SCOPE_FORBIDDEN",
+        remedy: check.remedy,
+      },
+    };
+  }
+
+  const ttlMs = Math.max(1, Math.min(60, input.ttlMinutes ?? 15)) * 60 * 1000;
+  const shortCode = generateCrockfordPairingCode();
+  const code = shortCode;
+  const allowedModes =
+    input.allowedModes && input.allowedModes.length > 0
+      ? input.allowedModes
+      : FIELD_ROLE_DEFAULT_MODES[actorRole];
+  const regionShard = input.regionShard || "vn-central-highlands";
   const expiresAt = new Date(Date.now() + ttlMs).toISOString();
-  const record = {
+  const qrUri = buildPairingQrUri({
+    tenantId: tenant.tenantId,
     code,
+    actorRole,
+    allowedModes,
+    regionShard,
+    expiresAt,
+  });
+
+  const record: PairingCodeRecord = {
+    code,
+    shortCode,
+    qrUri,
     tenantId: tenant.tenantId,
     createdBy: input.createdBy,
+    issuedByPersona: persona,
+    actorRole,
+    allowedModes,
+    regionShard,
+    deviceLabel: input.deviceLabel || `${actorRole.toUpperCase()}-HANDSET`,
     expiresAt,
     usedAt: null,
+    consumedByDeviceId: null,
   };
   tenant.pairingCodes.set(code, record);
   appendAuditRow(tenant, {
     action: "pairing_code.issued",
     actorUid: input.createdBy,
     targetId: code,
-    payload: { expiresAt },
+    payload: { persona, actorRole, allowedModes, regionShard, expiresAt },
   });
   return record;
 }
@@ -48,9 +111,26 @@ export function registerPairedDevice(input: {
   label: string;
   publicKeyEd25519: string;
   publicKeyMlDsa?: string | null;
-}): { ok: true; deviceId: string } | { ok: false; problem: ProblemDetails } {
+  keyAttestationLevel?: KeyAttestationLevel;
+}):
+  | {
+      ok: true;
+      deviceId: string;
+      device: TenantDeviceRecord;
+      deviceCert: {
+        deviceId: string;
+        tenantId: string;
+        actorRole: FieldActorRole;
+        allowedModes: FieldInstrumentMode[];
+        regionShard: string;
+        issuedAt: string;
+        certSha256: string;
+      };
+    }
+  | { ok: false; problem: ProblemDetails } {
   const tenant = getTenantVault(input.tenantId);
-  const pair = tenant.pairingCodes.get(input.pairingCode);
+  const normalizedCode = input.pairingCode.trim().toUpperCase();
+  const pair = tenant.pairingCodes.get(normalizedCode) ?? tenant.pairingCodes.get(input.pairingCode);
   if (!pair) {
     return {
       ok: false,
@@ -60,7 +140,7 @@ export function registerPairedDevice(input: {
         status: 422,
         detail: `Pairing code "${input.pairingCode}" does not exist for this tenant.`,
         code: "INVALID_PAIRING_CODE",
-        remedy: "Request a new 15-minute pairing code from an AUCTUM Desk administrator.",
+        remedy: "Request a new 15-minute pairing code from an authorized AUCTUM Desk lead.",
       },
     };
   }
@@ -73,7 +153,7 @@ export function registerPairedDevice(input: {
         status: 422,
         detail: `Pairing code "${input.pairingCode}" was already redeemed at ${pair.usedAt}.`,
         code: "PAIRING_CODE_USED",
-        remedy: "Issue a fresh single-use pairing code from the admin panel.",
+        remedy: "Issue a fresh single-use pairing code from the Field Pairing Drawer.",
       },
     };
   }
@@ -91,23 +171,201 @@ export function registerPairedDevice(input: {
     };
   }
 
+  const actorRole: FieldActorRole = pair.actorRole ?? "collector";
+  const allowedModes: FieldInstrumentMode[] =
+    pair.allowedModes && pair.allowedModes.length > 0
+      ? pair.allowedModes
+      : FIELD_ROLE_DEFAULT_MODES[actorRole];
+  const regionShard = pair.regionShard ?? "vn-central-highlands";
+
   pair.usedAt = new Date().toISOString();
-  tenant.devices.set(input.deviceId, {
+  pair.consumedByDeviceId = input.deviceId;
+
+  const device: TenantDeviceRecord = {
     id: input.deviceId,
     tenantId: tenant.tenantId,
-    label: input.label,
+    label: input.label || pair.deviceLabel || "AUCTUM Field Handset",
     publicKeyEd25519: input.publicKeyEd25519,
     publicKeyMlDsa: input.publicKeyMlDsa ?? null,
     pairedAt: pair.usedAt,
     revokedAt: null,
-  });
+    actorRole,
+    allowedModes,
+    regionShard,
+    keyAttestationLevel: input.keyAttestationLevel ?? (input.publicKeyMlDsa ? "strongbox" : "keystore"),
+    lastHeartbeatAt: pair.usedAt,
+    lastSyncLatencyMs: 92,
+    outboxPendingCount: 0,
+    modelManifestSha256: null,
+  };
+  tenant.devices.set(input.deviceId, device);
+
+  const certBody = {
+    deviceId: device.id,
+    tenantId: tenant.tenantId,
+    actorRole,
+    allowedModes,
+    regionShard,
+    issuedAt: pair.usedAt,
+  };
+  const deviceCert = { ...certBody, certSha256: sha256Hex(certBody) };
+
   appendAuditRow(tenant, {
     action: "device.paired",
     actorUid: input.deviceId,
     targetId: input.deviceId,
-    payload: { label: input.label },
+    payload: {
+      label: device.label,
+      actorRole,
+      allowedModes,
+      regionShard,
+      attestation: device.keyAttestationLevel,
+    },
   });
-  return { ok: true, deviceId: input.deviceId };
+  return { ok: true, deviceId: input.deviceId, device, deviceCert };
+}
+
+export function listPairedDevices(tenantId: string, roleFilter?: FieldActorRole): TenantDeviceRecord[] {
+  const tenant = getTenantVault(tenantId);
+  const all = Array.from(tenant.devices.values());
+  if (!roleFilter) return all;
+  return all.filter((d) => (d.actorRole ?? "collector") === roleFilter);
+}
+
+export function pushDeviceInboxCommand(input: {
+  tenantId: string;
+  deviceId: string;
+  topic: DeviceInboxTopic;
+  payload: Record<string, unknown>;
+  issuedBy: string;
+}): { ok: true; message: DeviceInboxMessage } | { ok: false; problem: ProblemDetails } {
+  const tenant = getTenantVault(input.tenantId);
+  const device = tenant.devices.get(input.deviceId);
+  if (!device) {
+    return {
+      ok: false,
+      problem: {
+        type: "https://auctum.coffee/problems/device-not-found",
+        title: "Field Device Not Found",
+        status: 404,
+        detail: `Device "${input.deviceId}" is not registered under tenant ${tenant.tenantId}.`,
+        code: "DEVICE_NOT_FOUND",
+        remedy: "Verify the device ID in the Paired Field Fleet table before pushing a return-path command.",
+      },
+    };
+  }
+  const message: DeviceInboxMessage = {
+    id: crypto.randomUUID(),
+    tenantId: tenant.tenantId,
+    deviceId: device.id,
+    topic: input.topic,
+    payload: input.payload,
+    payloadSha256: sha256Hex(input.payload),
+    issuedBy: input.issuedBy,
+    createdAt: new Date().toISOString(),
+    ackedAt: null,
+  };
+  tenant.deviceInbox.push(message);
+  appendAuditRow(tenant, {
+    action: "device.inbox_pushed",
+    actorUid: input.issuedBy,
+    targetId: device.id,
+    payload: { topic: input.topic, messageId: message.id, payloadSha256: message.payloadSha256 },
+  });
+  return { ok: true, message };
+}
+
+export function recordDeviceHeartbeat(input: {
+  tenantId: string;
+  deviceId: string;
+  latencyMs?: number;
+  outboxPendingCount?: number;
+  modelManifestSha256?: string | null;
+}):
+  | {
+      ok: true;
+      device: TenantDeviceRecord;
+      revoked: boolean;
+      pendingInbox: DeviceInboxMessage[];
+      serverTime: string;
+    }
+  | { ok: false; problem: ProblemDetails } {
+  const tenant = getTenantVault(input.tenantId);
+  const device = tenant.devices.get(input.deviceId);
+  if (!device) {
+    return {
+      ok: false,
+      problem: {
+        type: "https://auctum.coffee/problems/unpaired-device",
+        title: "Unpaired Field Device",
+        status: 404,
+        detail: `Device "${input.deviceId}" is not paired to tenant ${tenant.tenantId}.`,
+        code: "UNPAIRED_DEVICE",
+        remedy: "Scan a fresh pairing QR code from an authorized Desk persona before syncing.",
+      },
+    };
+  }
+  const now = new Date().toISOString();
+  device.lastHeartbeatAt = now;
+  if (typeof input.latencyMs === "number") device.lastSyncLatencyMs = input.latencyMs;
+  if (typeof input.outboxPendingCount === "number") device.outboxPendingCount = input.outboxPendingCount;
+  if (input.modelManifestSha256 !== undefined) device.modelManifestSha256 = input.modelManifestSha256;
+
+  const pendingInbox = tenant.deviceInbox.filter((m) => m.deviceId === device.id && !m.ackedAt);
+  for (const msg of pendingInbox) {
+    msg.ackedAt = now;
+  }
+  return {
+    ok: true,
+    device,
+    revoked: Boolean(device.revokedAt),
+    pendingInbox,
+    serverTime: now,
+  };
+}
+
+export function revokePairedDevice(input: {
+  tenantId: string;
+  deviceId: string;
+  actorUid: string;
+  reasonCode: "lost_device" | "role_ended" | "compromised";
+  note?: string;
+}): { ok: true; device: TenantDeviceRecord; inboxMessage: DeviceInboxMessage } | { ok: false; problem: ProblemDetails } {
+  const tenant = getTenantVault(input.tenantId);
+  const device = tenant.devices.get(input.deviceId);
+  if (!device) {
+    return {
+      ok: false,
+      problem: {
+        type: "https://auctum.coffee/problems/device-not-found",
+        title: "Field Device Not Found",
+        status: 404,
+        detail: `Device "${input.deviceId}" does not exist for tenant ${tenant.tenantId}.`,
+        code: "DEVICE_NOT_FOUND",
+        remedy: "Refresh the Paired Field Fleet list and verify the device ID.",
+      },
+    };
+  }
+  const now = new Date().toISOString();
+  device.revokedAt = now;
+  const pushed = pushDeviceInboxCommand({
+    tenantId: tenant.tenantId,
+    deviceId: device.id,
+    topic: "device.revoked.v1",
+    payload: { reasonCode: input.reasonCode, note: input.note ?? "", revokedAt: now },
+    issuedBy: input.actorUid,
+  });
+  appendAuditRow(tenant, {
+    action: "device.revoked",
+    actorUid: input.actorUid,
+    targetId: device.id,
+    payload: { reasonCode: input.reasonCode, note: input.note ?? "", revokedAt: now },
+  });
+  return {
+    ok: true,
+    device,
+    inboxMessage: pushed.ok ? pushed.message : ({} as DeviceInboxMessage),
+  };
 }
 
 export interface IngestResult {

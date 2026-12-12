@@ -42,6 +42,7 @@ import { usePatronWorkspace } from "@/lib/patronData";
 import { useIdentity } from "@/lib/identity";
 import { openThemeStudio } from "@/lib/fabricTheme";
 import { useActiveDesk } from "@/lib/personaDesks";
+import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 
 const MotionLink = motion.create(Link);
 
@@ -153,6 +154,14 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
           </Link>
         )}
       </motion.div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-end">
+        <FieldPairingDrawer
+          deskPersona="farmer"
+          triggerLabel="PAIR FIELD HANDSET (QR)"
+          triggerClassName="inline-flex items-center gap-2 border border-[var(--c-farmer)] bg-burlap-card px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink hover:bg-fabric-deep"
+        />
+      </div>
 
       <TodayHeader tier="farmer" greeting="Grow more, sell higher, learn free." kpis={kpis} />
 

@@ -7,18 +7,29 @@ import {
   signHybridRoot,
 } from "../../../packages/chain/src/index.ts";
 import {
+  authenticateNirSample,
   buildFilingGeoJsonFeatureCollection,
   classifyExceptionTier,
   compareMoney,
   computeAdaptiveSupplierScorecard,
   computeCanephoraRtdEconomics,
   computePayoutFromGramsAndRate,
+  disambiguateCanopySeries,
   evaluateContainerMassBalance,
   evaluateExceptionDisposition,
   evaluateLotGate,
+  evaluateShelfLifeAndOta,
   GLOBAL_HUB_COMPLIANCE_MATRIX,
   gramsToKgString,
+  PERSONA_PAIRING_POLICIES,
+  simulateDifferentialExposure,
   validateEudrPlotGeometry,
+  validateIso6346ContainerId,
+  type DeskPairingPersona,
+  type DeviceInboxTopic,
+  type FieldActorRole,
+  type FieldInstrumentMode,
+  type KeyAttestationLevel,
 } from "../../../packages/domain/src/index.ts";
 import {
   DecisionCreateRequestSchema,
@@ -35,7 +46,11 @@ import { buildEudrFilingPack } from "../../../tools/filing-pack/src/index.ts";
 import {
   ingestSealedPacket,
   issuePairingCode,
+  listPairedDevices,
+  pushDeviceInboxCommand,
+  recordDeviceHeartbeat,
   registerPairedDevice,
+  revokePairedDevice,
 } from "../../ingest/src/index.ts";
 import {
   appendAuditRow,
@@ -139,8 +154,17 @@ export function createDeskApiRouter() {
       },
       paths: {
         "/v1/flags": { get: { summary: "List tenant feature flags" }, post: { summary: "Toggle desk tool flag" } },
-        "/v1/pairing-codes": { post: { summary: "Issue 15-minute single-use field handset pairing code" } },
-        "/v1/devices/pair": { post: { summary: "Register field handset Ed25519 + ML-DSA-87 key" } },
+        "/v1/pairing-codes": { post: { summary: "Issue 15-minute single-use persona-scoped field handset pairing code & QR URI" } },
+        "/v1/devices": { get: { summary: "List paired field instruments, attestation status, and persona pairing policies" } },
+        "/v1/devices/pair": { post: { summary: "Register field handset Ed25519 + ML-DSA-87 key and return signed DeviceCert" } },
+        "/v1/devices/{id}/revoke": { post: { summary: "Revoke paired field handset and push device.revoked.v1 inbox directive" } },
+        "/v1/devices/{id}/heartbeat": { post: { summary: "Record handset telemetry and deliver piggybacked device_inbox commands" } },
+        "/v1/devices/{id}/inbox": { post: { summary: "Push return-path command (register.updated, lot.decided, model.manifest) to paired handset" } },
+        "/v1/science/shelf-life": { post: { summary: "Evaluate GAB water-sorption kinetics, container sweat dew margin, and EU 2023/915 OTA risk" } },
+        "/v1/science/nir-authenticate": { post: { summary: "Run SpecLab FT-NIR chemometrics for species, processing, and origin authentication" } },
+        "/v1/eo/disambiguate": { post: { summary: "Run Canopy Watch 2.0 Sentinel-1 SAR + Sentinel-2 NDVI agroforestry disambiguator" } },
+        "/v1/forecast/var-stress": { post: { summary: "Simulate ICE C-market shock, differential VaR P&L, and margin-call liquidity" } },
+        "/v1/documents/iso6346": { post: { summary: "Deterministic ISO 6346 container check-digit verification" } },
         "/v1/packets": { post: { summary: "Idempotent signed field evidence packet ingest (Idempotency-Key)" } },
         "/v1/register/plots": { get: { summary: "Query Network Register plots & boundary overlaps" } },
         "/v1/outbox": { get: { summary: "Read tenant transactional outbox events" } },
@@ -203,15 +227,47 @@ export function createDeskApiRouter() {
     res.json({ tenantId: tenant.tenantId, flags: tenant.flags });
   });
 
-  // Device Pairing + Field Packet Ingest
+  // Device Pairing + Fleet Management + Field Packet Ingest
+  router.get("/devices", (req, res) => {
+    const tenantId = resolveTenantId(req);
+    const roleQuery = req.query.role ? (String(req.query.role) as FieldActorRole) : undefined;
+    const devices = listPairedDevices(tenantId, roleQuery);
+    const tenant = getTenantVault(tenantId);
+    res.json({
+      tenantId,
+      count: devices.length,
+      activeCount: devices.filter((d) => !d.revokedAt).length,
+      devices,
+      pendingInboxCount: tenant.deviceInbox.filter((m) => !m.ackedAt).length,
+      policies: PERSONA_PAIRING_POLICIES,
+    });
+  });
+
   router.post("/pairing-codes", (req, res) => {
     const tenantId = resolveTenantId(req);
-    const body = (req.body ?? {}) as { createdBy?: string; ttlMinutes?: number };
+    const body = (req.body ?? {}) as {
+      createdBy?: string;
+      ttlMinutes?: number;
+      issuedByPersona?: DeskPairingPersona;
+      actorRole?: FieldActorRole;
+      allowedModes?: FieldInstrumentMode[];
+      regionShard?: string;
+      deviceLabel?: string;
+    };
     const record = issuePairingCode({
       tenantId,
       createdBy: body.createdBy || "steward-admin",
       ttlMinutes: Number(body.ttlMinutes ?? 15),
+      issuedByPersona: body.issuedByPersona,
+      actorRole: body.actorRole,
+      allowedModes: body.allowedModes,
+      regionShard: body.regionShard,
+      deviceLabel: body.deviceLabel,
     });
+    if (record.problem) {
+      sendProblem(res, record.problem);
+      return;
+    }
     res.status(201).json(record);
   });
 
@@ -223,6 +279,7 @@ export function createDeskApiRouter() {
       label?: string;
       publicKeyEd25519?: string;
       publicKeyMlDsa?: string | null;
+      keyAttestationLevel?: KeyAttestationLevel;
     };
     if (!body.pairingCode || !body.deviceId || !body.publicKeyEd25519) {
       sendProblem(res, {
@@ -242,12 +299,91 @@ export function createDeskApiRouter() {
       label: body.label || "AUCTUM Field Handset",
       publicKeyEd25519: body.publicKeyEd25519,
       publicKeyMlDsa: body.publicKeyMlDsa,
+      keyAttestationLevel: body.keyAttestationLevel,
     });
     if (!result.ok) {
       sendProblem(res, result.problem);
       return;
     }
-    res.status(201).json({ ok: true, tenantId, deviceId: result.deviceId });
+    res.status(201).json({
+      ok: true,
+      tenantId,
+      deviceId: result.deviceId,
+      device: result.device,
+      deviceCert: result.deviceCert,
+    });
+  });
+
+  router.post("/devices/:id/revoke", (req, res) => {
+    const tenantId = resolveTenantId(req);
+    const body = (req.body ?? {}) as {
+      reasonCode?: "lost_device" | "role_ended" | "compromised";
+      note?: string;
+    };
+    const result = revokePairedDevice({
+      tenantId,
+      deviceId: req.params.id,
+      actorUid: String(req.header("x-actor-uid") || "steward-admin"),
+      reasonCode: body.reasonCode || "lost_device",
+      note: body.note,
+    });
+    if (!result.ok) {
+      sendProblem(res, result.problem);
+      return;
+    }
+    res.json({ ok: true, device: result.device, inboxMessage: result.inboxMessage });
+  });
+
+  router.post("/devices/:id/heartbeat", (req, res) => {
+    const tenantId = resolveTenantId(req);
+    const body = (req.body ?? {}) as {
+      latencyMs?: number;
+      outboxPendingCount?: number;
+      modelManifestSha256?: string | null;
+    };
+    const result = recordDeviceHeartbeat({
+      tenantId,
+      deviceId: req.params.id,
+      latencyMs: body.latencyMs,
+      outboxPendingCount: body.outboxPendingCount,
+      modelManifestSha256: body.modelManifestSha256,
+    });
+    if (!result.ok) {
+      sendProblem(res, result.problem);
+      return;
+    }
+    res.json(result);
+  });
+
+  router.post("/devices/:id/inbox", (req, res) => {
+    const tenantId = resolveTenantId(req);
+    const body = (req.body ?? {}) as {
+      topic?: DeviceInboxTopic;
+      payload?: Record<string, unknown>;
+    };
+    if (!body.topic) {
+      sendProblem(res, {
+        type: "https://auctum.coffee/problems/missing-inbox-topic",
+        title: "Missing Device Inbox Topic",
+        status: 400,
+        detail: "A valid DeviceInboxTopic is required.",
+        code: "MISSING_INBOX_TOPIC",
+        remedy: "Specify one of register.updated.v1, lot.decided.v1, model.manifest.v1, booking.manifest.v1, or device.revoked.v1.",
+      });
+      return;
+    }
+    const result = pushDeviceInboxCommand({
+      tenantId,
+      deviceId: req.params.id,
+      topic: body.topic,
+      payload: body.payload ?? {},
+      issuedBy: String(req.header("x-actor-uid") || "steward-admin"),
+    });
+    if (!result.ok) {
+      sendProblem(res, result.problem);
+      return;
+    }
+    res.status(201).json(result);
   });
 
   router.post("/packets", (req, res) => {
@@ -1617,6 +1753,160 @@ export function createDeskApiRouter() {
       corridors: GLOBAL_HUB_COMPLIANCE_MATRIX,
       sampleCanephoraRtd: sampleRtd,
     });
+  });
+
+  // Peer-Reviewed Science Lab, Canopy SAR+Optical Disambiguator & Margin Shield
+  router.post("/science/shelf-life", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const body = (req.body ?? {}) as {
+      lotId?: string;
+      moisturePct?: number;
+      waterActivity?: number;
+      storageTempC?: number;
+      originTempC?: number;
+      destinationTempC?: number;
+      packaging?: "hermetic" | "jute";
+      process?: "washed" | "honey" | "natural" | "anaerobic" | "wet_hulled";
+      initialCupScore?: number;
+    };
+    const assessment = evaluateShelfLifeAndOta({
+      lotId: body.lotId || "VN-DL-2601",
+      moisturePct: Number(body.moisturePct ?? 11.4),
+      waterActivity: Number(body.waterActivity ?? 0.56),
+      storageTempC: Number(body.storageTempC ?? 18),
+      originTempC: body.originTempC !== undefined ? Number(body.originTempC) : undefined,
+      destinationTempC: body.destinationTempC !== undefined ? Number(body.destinationTempC) : undefined,
+      packaging: body.packaging === "jute" ? "jute" : "hermetic",
+      process: body.process ?? "washed",
+      initialCupScore: Number(body.initialCupScore ?? 86.5),
+    });
+    appendAuditRow(tenant, {
+      action: "science.shelf_life_evaluated",
+      actorUid: String(req.header("x-actor-uid") || "qc-lead"),
+      targetId: assessment.lotId,
+      payload: {
+        otaRiskTier: assessment.otaRiskTier,
+        fefoPriority: assessment.fefoPriority,
+        dewMarginC: assessment.dewMarginC,
+      },
+    });
+    res.json(assessment);
+  });
+
+  router.post("/science/nir-authenticate", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const body = (req.body ?? {}) as {
+      lotId?: string;
+      declaredSpecies?: "arabica" | "robusta" | "stenophylla";
+      declaredProcess?: "washed" | "honey" | "natural" | "anaerobic" | "wet_hulled" | "dry_hulled";
+      declaredOrigin?: string;
+      caffeinePct?: number;
+      sucrosePct?: number;
+      cga5CqaPct?: number;
+      trigonellinePct?: number;
+      caffeoyltyrosineScore?: number;
+      ohPeak1925Abs?: number;
+      predictedPh?: number;
+    };
+    const result = authenticateNirSample({
+      lotId: body.lotId || "VN-DL-2601",
+      declaredSpecies: body.declaredSpecies ?? "arabica",
+      declaredProcess: body.declaredProcess ?? "washed",
+      declaredOrigin: body.declaredOrigin || "Central Highlands, VN",
+      caffeinePct: Number(body.caffeinePct ?? 1.14),
+      sucrosePct: Number(body.sucrosePct ?? 7.4),
+      cga5CqaPct: Number(body.cga5CqaPct ?? 5.42),
+      trigonellinePct: Number(body.trigonellinePct ?? 1.05),
+      caffeoyltyrosineScore: Number(body.caffeoyltyrosineScore ?? 0.04),
+      ohPeak1925Abs: Number(body.ohPeak1925Abs ?? 0.56),
+      predictedPh: body.predictedPh !== undefined ? Number(body.predictedPh) : undefined,
+    });
+    appendAuditRow(tenant, {
+      action: "science.nir_authenticated",
+      actorUid: String(req.header("x-actor-uid") || "qc-lead"),
+      targetId: result.lotId,
+      payload: {
+        status: result.status,
+        originConfidencePct: result.originConfidencePct,
+        estimatedRobustaBlendPct: result.estimatedRobustaBlendPct,
+      },
+    });
+    res.json(result);
+  });
+
+  router.post("/eo/disambiguate", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const body = (req.body ?? {}) as {
+      plotId?: string;
+      region?: string;
+      baselineCutoffDate?: string;
+      observations?: Array<{
+        period: string;
+        sentinel2Ndvi: number;
+        sentinel1SarIndex: number;
+        cloudCoverPct: number;
+      }>;
+      prithviEmbeddingDrift?: number;
+      hasFieldAuditPhotos?: boolean;
+    };
+    const defaultObs = [
+      { period: "2019 Q4", sentinel2Ndvi: 0.78, sentinel1SarIndex: 0.74, cloudCoverPct: 18 },
+      { period: "2020 Q4", sentinel2Ndvi: 0.77, sentinel1SarIndex: 0.73, cloudCoverPct: 22 },
+      { period: "2022 Q4", sentinel2Ndvi: 0.75, sentinel1SarIndex: 0.72, cloudCoverPct: 31 },
+      { period: "2024 Q2", sentinel2Ndvi: 0.56, sentinel1SarIndex: 0.70, cloudCoverPct: 48 },
+      { period: "2026 Q4", sentinel2Ndvi: 0.76, sentinel1SarIndex: 0.74, cloudCoverPct: 14 },
+    ];
+    const result = disambiguateCanopySeries({
+      plotId: body.plotId || "VN-DL-PLOT-088",
+      region: body.region || "Dak Lak, VN",
+      baselineCutoffDate: body.baselineCutoffDate,
+      observations: Array.isArray(body.observations) && body.observations.length >= 2 ? body.observations : defaultObs,
+      prithviEmbeddingDrift: body.prithviEmbeddingDrift,
+      hasFieldAuditPhotos: body.hasFieldAuditPhotos,
+    });
+    appendAuditRow(tenant, {
+      action: "eo.canopy_disambiguated",
+      actorUid: String(req.header("x-actor-uid") || "compliance-lead"),
+      targetId: result.plotId,
+      payload: {
+        classification: result.classification,
+        autoHoldApplied: result.autoHoldApplied,
+        appealEligible: result.appealEligible,
+      },
+    });
+    res.json(result);
+  });
+
+  router.post("/forecast/var-stress", (req, res) => {
+    const body = (req.body ?? {}) as {
+      bookName?: string;
+      unfixedContainers?: number;
+      containerNetGrams?: number;
+      iceCentsPerLb?: number;
+      originDifferentialCents?: number;
+      shockCentsPerLb?: number;
+      hedgeCoveragePct?: number;
+      logisticsAndFinanceUsdPerLb?: string;
+      farmerFloorUsdPerLb?: string;
+    };
+    const result = simulateDifferentialExposure({
+      bookName: body.bookName || "Q1-2027 Vietnam & Ethiopia Book",
+      unfixedContainers: Number(body.unfixedContainers ?? 6),
+      containerNetGrams: body.containerNetGrams !== undefined ? Number(body.containerNetGrams) : undefined,
+      iceCentsPerLb: Number(body.iceCentsPerLb ?? 348.5),
+      originDifferentialCents: Number(body.originDifferentialCents ?? 24),
+      shockCentsPerLb: Number(body.shockCentsPerLb ?? -20),
+      hedgeCoveragePct: Number(body.hedgeCoveragePct ?? 35),
+      logisticsAndFinanceUsdPerLb: body.logisticsAndFinanceUsdPerLb,
+      farmerFloorUsdPerLb: body.farmerFloorUsdPerLb,
+    });
+    res.json(result);
+  });
+
+  router.post("/documents/iso6346", (req, res) => {
+    const body = (req.body ?? {}) as { containerId?: string };
+    const verification = validateIso6346ContainerId(String(body.containerId || ""));
+    res.status(verification.valid ? 200 : 422).json(verification);
   });
 
   return router;

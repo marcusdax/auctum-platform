@@ -26,12 +26,15 @@ import {
   type StewardQueueLot,
 } from "@/components/steward/StewardData";
 import { DOOR06_BILLING_START, DOOR06_PLANS } from "@/lib/plans";
+import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
+import ScienceLabPanel from "@/components/steward/ScienceLabPanel";
 
-type StewardTab = "queue" | "seal" | "passthrough" | "offer" | "commercial";
+type StewardTab = "queue" | "seal" | "science" | "passthrough" | "offer" | "commercial";
 
 const TABS: Array<{ id: StewardTab; label: string }> = [
   { id: "queue", label: "QUEUE & NETWORK" },
   { id: "seal", label: "SEAL & LOGISTICS OCR" },
+  { id: "science", label: "SCIENCE LAB & VAR" },
   { id: "passthrough", label: "PASS-THROUGH & COLLECTORS" },
   { id: "offer", label: "SEALED OFFER & FORECAST" },
   { id: "commercial", label: "COMMERCIAL & BOUNDARIES" },
@@ -854,6 +857,11 @@ export default function StewardDesk() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+              <FieldPairingDrawer
+                deskPersona="steward_admin"
+                allowPersonaSwitch
+                triggerClassName="inline-flex items-center gap-1.5 border border-[var(--status-verified)] bg-burlap-card px-3 py-2 uppercase tracking-[0.14em] text-ink hover:bg-fabric-deep"
+              />
               <Link
                 to="/collector"
                 className="border border-[var(--c-farmer)] px-3 py-2 uppercase tracking-[0.14em] text-[var(--c-farmer)] hover:bg-fabric-deep"
@@ -2310,6 +2318,8 @@ export default function StewardDesk() {
             </div>
           </section>
         )}
+
+        {activeTab === "science" && <ScienceLabPanel />}
       </main>
     </div>
   );

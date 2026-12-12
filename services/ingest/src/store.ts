@@ -9,9 +9,26 @@ import {
   roundSixDecimals,
   validateEudrPlotGeometry,
   type CustodyExceptionItem,
+  type DeskPairingPersona,
+  type DeviceInboxTopic,
+  type FieldActorRole,
+  type FieldInstrumentMode,
+  type KeyAttestationLevel,
   type Wgs84Coord,
 } from "../../../packages/domain/src/index.ts";
 import type { DeskToolFlag } from "../../../packages/contracts/src/index.ts";
+
+export interface DeviceInboxMessage {
+  id: string;
+  tenantId: string;
+  deviceId: string;
+  topic: DeviceInboxTopic;
+  payload: Record<string, unknown>;
+  payloadSha256: string;
+  issuedBy: string;
+  createdAt: string;
+  ackedAt: string | null;
+}
 
 export interface TenantDeviceRecord {
   id: string;
@@ -21,14 +38,30 @@ export interface TenantDeviceRecord {
   publicKeyMlDsa: string | null;
   pairedAt: string;
   revokedAt: string | null;
+  actorRole?: FieldActorRole;
+  allowedModes?: FieldInstrumentMode[];
+  regionShard?: string;
+  keyAttestationLevel?: KeyAttestationLevel;
+  lastHeartbeatAt?: string | null;
+  lastSyncLatencyMs?: number | null;
+  outboxPendingCount?: number;
+  modelManifestSha256?: string | null;
 }
 
 export interface PairingCodeRecord {
   code: string;
+  shortCode?: string;
+  qrUri?: string;
   tenantId: string;
   createdBy: string;
+  issuedByPersona?: DeskPairingPersona;
+  actorRole?: FieldActorRole;
+  allowedModes?: FieldInstrumentMode[];
+  regionShard?: string;
+  deviceLabel?: string;
   expiresAt: string;
   usedAt: string | null;
+  consumedByDeviceId?: string | null;
 }
 
 export interface VaultPlotRecord {
@@ -214,6 +247,7 @@ export interface TenantState {
   flags: Record<DeskToolFlag, boolean>;
   devices: Map<string, TenantDeviceRecord>;
   pairingCodes: Map<string, PairingCodeRecord>;
+  deviceInbox: DeviceInboxMessage[];
   packets: Map<string, { packet: SealedPacket; status: "accepted" | "rejected"; rejectCode?: string; rejectReason?: string; rejectRemedy?: string; receivedAt: string }>;
   plots: Map<string, VaultPlotRecord>;
   lots: Map<string, VaultLotRecord>;
@@ -356,10 +390,19 @@ function seedDefaultTenant(): TenantState {
           publicKeyMlDsa: identity.mlDsa87PublicKeySha256 ?? null,
           pairedAt: now,
           revokedAt: null,
+          actorRole: "collector",
+          allowedModes: ["PLOT_WALK", "HARVEST"],
+          regionShard: "vn-central-highlands",
+          keyAttestationLevel: "strongbox",
+          lastHeartbeatAt: now,
+          lastSyncLatencyMs: 118,
+          outboxPendingCount: 0,
+          modelManifestSha256: null,
         },
       ],
     ]),
     pairingCodes: new Map(),
+    deviceInbox: [],
     packets: new Map([[samplePacket.merkleRoot, { packet: samplePacket, status: "accepted", receivedAt: now }]]),
     plots: new Map([
       [
@@ -709,6 +752,7 @@ function seedSecondaryTenant(): TenantState {
     },
     devices: new Map(),
     pairingCodes: new Map(),
+    deviceInbox: [],
     packets: new Map(),
     plots: new Map([
       [
@@ -819,6 +863,7 @@ export function getTenantVault(tenantId: string = DEFAULT_TENANT_ID): TenantStat
     flags: { ...tenants.get(DEFAULT_TENANT_ID)!.flags },
     devices: new Map(),
     pairingCodes: new Map(),
+    deviceInbox: [],
     packets: new Map(),
     plots: new Map(),
     lots: new Map(),
