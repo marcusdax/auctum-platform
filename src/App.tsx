@@ -86,6 +86,7 @@ export default function App() {
         {/* In-app routes are member-gated like their siblings; the public
             marketing twins (/market, /learn, /map) stay open. */}
         <Route path="/app/feed" element={<RequireMember><Feed /></RequireMember>} />
+        <Route path="/biz" element={<Biz />} />
         <Route path="/app/biz" element={<RequireMember><Biz /></RequireMember>} />
         <Route path="/app/market" element={<RequireMember><Market /></RequireMember>} />
         <Route path="/app/funnel" element={<RequireMember><Funnel /></RequireMember>} />
