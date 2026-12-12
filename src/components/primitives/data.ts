@@ -52,7 +52,7 @@ export interface DeskTool {
   tag?: string;
 }
 
-const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
+export const LOCKED_TOOLS: Record<"farmer" | "roaster" | "shop", DeskTool[]> = {
   farmer: [
     { slug: "agronomy-scorecard", name: "Agronomy Scorecard", desc: "Plot-level quality scorecards.", ownerTier: "farmer" },
     { slug: "price-benchmark", name: "Price Benchmark", desc: "$/kg vs last year, vs the floor.", ownerTier: "farmer" },

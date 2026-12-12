@@ -42,7 +42,7 @@ const TABS: Array<{ id: StewardTab; label: string }> = [
   { id: "commercial", label: "COMMERCIAL & BOUNDARIES" },
 ];
 
-export default function StewardDesk() {
+export default function StewardDesk({ embedded = false }: { embedded?: boolean } = {}) {
   const [activeTab, setActiveTab] = useState<StewardTab>("queue");
   const [lots, setLots] = useState<StewardQueueLot[]>(STEWARD_QUEUE_LOTS);
   const [queueFilter, setQueueFilter] = useState<"ALL" | "EXCEPTIONS" | "VERIFIED">("ALL");
@@ -841,10 +841,16 @@ export default function StewardDesk() {
   const roiMultiple = (totalCorridorSavings / 288000).toFixed(1);
 
   return (
-    <div className="min-h-screen bg-fabric-parchment pb-20 text-ink">
+    <div
+      className={
+        embedded
+          ? "border border-[var(--hairline)] bg-fabric-parchment pb-10 text-ink"
+          : "min-h-screen bg-fabric-parchment pb-20 text-ink"
+      }
+    >
       {/* Header Band */}
       <header className="border-b border-[var(--hairline)] bg-burlap-card">
-        <div className="mx-auto max-w-[1296px] px-4 py-8 md:px-8">
+        <div className={embedded ? "px-4 py-6 md:px-6" : "mx-auto max-w-[1296px] px-4 py-8 md:px-8"}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--c-steward)]">
@@ -864,24 +870,35 @@ export default function StewardDesk() {
                 allowPersonaSwitch
                 triggerClassName="inline-flex items-center gap-1.5 border border-[var(--status-verified)] bg-burlap-card px-3 py-2 uppercase tracking-[0.14em] text-ink hover:bg-fabric-deep"
               />
-              <Link
-                to="/collector"
-                className="border border-[var(--c-farmer)] px-3 py-2 uppercase tracking-[0.14em] text-[var(--c-farmer)] hover:bg-fabric-deep"
-              >
-                COLLECTOR FIELD DESK →
-              </Link>
+              {embedded ? (
+                <Link
+                  to="/app/steward"
+                  className="border border-[var(--c-steward)] bg-burlap-card px-3 py-2 uppercase tracking-[0.14em] text-[var(--c-steward)] hover:bg-fabric-deep"
+                >
+                  FULL SCREEN DOOR 06 →
+                </Link>
+              ) : (
+                <Link
+                  to="/collector"
+                  className="border border-[var(--c-farmer)] px-3 py-2 uppercase tracking-[0.14em] text-[var(--c-farmer)] hover:bg-fabric-deep"
+                >
+                  COLLECTOR FIELD DESK →
+                </Link>
+              )}
               <Link
                 to="/scan/lot-001?ring=sealed"
                 className="border border-[var(--c-steward)] px-3 py-2 uppercase tracking-[0.14em] text-[var(--c-steward)] hover:bg-fabric-deep"
               >
                 PREVIEW SEALED QR SCAN →
               </Link>
-              <Link
-                to="/app/cloud"
-                className="border border-[var(--hairline)] px-3 py-2 uppercase tracking-[0.14em] text-ink hover:border-ink"
-              >
-                SCIENTIFIC CLOUD →
-              </Link>
+              {!embedded && (
+                <Link
+                  to="/app/cloud"
+                  className="border border-[var(--hairline)] px-3 py-2 uppercase tracking-[0.14em] text-ink hover:border-ink"
+                >
+                  SCIENTIFIC CLOUD →
+                </Link>
+              )}
             </div>
           </div>
 
@@ -986,7 +1003,7 @@ export default function StewardDesk() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1296px] space-y-8 px-4 pt-8 md:px-8">
+      <main className={embedded ? "space-y-8 px-4 pt-6 md:px-6" : "mx-auto max-w-[1296px] space-y-8 px-4 pt-8 md:px-8"}>
         {/* TAB 1: QUEUE & NETWORK REGISTER */}
         {activeTab === "queue" && (
           <>
