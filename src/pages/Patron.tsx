@@ -35,7 +35,7 @@ export default function Patron() {
   const guide = GUIDES.patron;
   return (
     <div>
-      <section className="relative isolate overflow-hidden bg-ink text-parchment">
+      <section className="relative isolate overflow-hidden bg-fabric-ink text-parchment">
         <img src="/plate-cupping-table.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-30" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[var(--ink)] via-[var(--ink)]/85 to-transparent" />
         <div className="mx-auto max-w-[1296px] px-4 py-20 md:px-8 md:py-32">
@@ -45,7 +45,7 @@ export default function Patron() {
             A Patron commissions single lots of coffee through the Flavor Foundry: a written fermentation protocol, a farm that makes it, independent cuppers who judge it, and a roaster who finishes it. Everything is recorded, and you can read the record.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#apply" className={`${btn} bg-parchment text-ink`}>Apply for Patron access</a>
+            <a href="#apply" className={`${btn} bg-burlap-card text-ink`}>Apply for Patron access</a>
             <Link to="/foundry" className={`${btn} border border-[var(--parchment-deep)]`}>How the Foundry works</Link>
             {guide && <a href={guide.href} target="_blank" rel="noopener" className={`${btn} border border-[var(--parchment-deep)]`}>Patron guide (PDF)</a>}
           </div>

@@ -390,7 +390,7 @@ function Composer({
 
   return (
     <motion.div
-      className="relative border border-[var(--hairline)] bg-[var(--parchment)]"
+      className="relative border border-[var(--hairline)] bg-burlap-card"
       animate={{ y: focused ? -2 : 0 }}
       transition={{ duration: 0.2, ease: EASE }}
     >
@@ -406,7 +406,7 @@ function Composer({
             onBlur={() => setFocused(false)}
             rows={2}
             placeholder="Write it down, or it did not happen…"
-            className="w-full resize-none bg-transparent font-display text-lg italic text-ink placeholder:text-slate focus:outline-none"
+            className="w-full resize-none border border-[var(--hairline)]/50 bg-burlap-input px-2.5 py-1.5 font-display text-lg italic text-ink placeholder:text-slate focus:outline-none"
             aria-label="Compose a post"
           />
         </div>
@@ -427,7 +427,7 @@ function Composer({
             ref={typeRef}
             value={postType}
             onChange={(e) => setPostType(e.target.value as PostType)}
-            className="border border-[var(--hairline)] bg-transparent px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
+            className="border border-[var(--hairline)] bg-burlap-input px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
             aria-label="Post type"
           >
             {(["story", "knowledge", "branded", "update", "question", "cupping_score"] as PostType[]).map((t) => (
@@ -443,7 +443,7 @@ function Composer({
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value)}
-              className="border border-[var(--hairline)] bg-transparent px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
+              className="border border-[var(--hairline)] bg-burlap-input px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink focus:outline-none"
               aria-label="Persona scope"
             >
               {["all", "farmers", "roasters", "shops"].map((s) => (
@@ -573,7 +573,7 @@ function Composer({
                       setAttached(l);
                       setPickerOpen(false);
                     }}
-                    className="flex w-full items-baseline gap-3 px-4 py-2.5 text-left hover:bg-[var(--parchment-deep)]"
+                    className="flex w-full items-baseline gap-3 px-4 py-2.5 text-left hover:bg-fabric-deep"
                   >
                     <span className="font-mono text-xs text-slate">LOT {l.lot_code}</span>
                     <span className="font-display text-base text-ink">{l.producer}</span>
@@ -885,7 +885,7 @@ function KnowledgeBankRail({ accent }: { accent: string }) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="SEARCH THE BANK…"
-        className="w-full border border-[var(--hairline)] bg-transparent px-3 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-ink placeholder:text-slate focus:outline-none"
+        className="w-full border border-[var(--hairline)] bg-burlap-input px-3 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-ink placeholder:text-slate focus:outline-none"
         style={{ borderColor: debounced ? accent : undefined }}
         aria-label="Search the knowledge bank"
       />
@@ -899,7 +899,7 @@ function KnowledgeBankRail({ accent }: { accent: string }) {
           >
             <Link
               to={e.to}
-              className="group flex w-full items-baseline gap-3 py-3 text-left transition-colors hover:bg-[var(--parchment-deep)]"
+              className="group flex w-full items-baseline gap-3 py-3 text-left transition-colors hover:bg-fabric-deep"
             >
               <span className="w-6 shrink-0 font-mono text-xs text-slate">{e.index}</span>
               <span className="font-display text-base leading-snug text-ink">{e.title}</span>
@@ -1223,7 +1223,7 @@ export default function Feed() {
         {tab === "ledger" && (<>
 
         {/* filter rail — sticky under the header, thumb-height horizontal scroll */}
-        <div className="sticky top-16 z-30 -mx-4 mt-8 border-y border-[var(--hairline)] bg-[var(--parchment)] px-4 md:mx-0 md:px-0">
+        <div className="sticky top-16 z-30 -mx-4 mt-8 border-y border-[var(--hairline)] bg-fabric-parchment px-4 md:mx-0 md:px-0">
           <div className="flex gap-1 overflow-x-auto py-2" role="tablist" aria-label="Feed filters">
             {visibleFilters.map((f, i) => {
               const active = filter === f.key;

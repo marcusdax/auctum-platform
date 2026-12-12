@@ -88,7 +88,7 @@ export default function ToolAuditWorkbench() {
         <button
           type="button"
           onClick={exportMarkdown}
-          className="inline-flex items-center gap-1.5 border border-[var(--ink)] bg-[var(--parchment)] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+          className="inline-flex items-center gap-1.5 border border-[var(--ink)] bg-burlap-card px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
         >
           <Download size={12} /> EXPORT AUDIT (.MD)
         </button>
@@ -96,29 +96,29 @@ export default function ToolAuditWorkbench() {
 
       {/* KPI Strip */}
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 font-mono">
-        <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+        <div className="border border-[var(--hairline)] bg-burlap-card p-3">
           <span className="block text-[9px] text-slate">TOTAL TOOLS AUDITED</span>
           <strong className="mt-1 block text-xl text-ink tabular-nums">{counts.total}</strong>
         </div>
-        <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+        <div className="border border-[var(--hairline)] bg-burlap-card p-3">
           <span className="block text-[9px] text-slate">GCP UPGRADED LIVE</span>
           <strong className="mt-1 block text-xl text-[#1F5B3C] tabular-nums">{counts.gcp}</strong>
         </div>
-        <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+        <div className="border border-[var(--hairline)] bg-burlap-card p-3">
           <span className="block text-[9px] text-slate">INTERACTIVE LOCAL</span>
           <strong className="mt-1 block text-xl text-ink tabular-nums">{counts.local}</strong>
         </div>
-        <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+        <div className="border border-[var(--hairline)] bg-burlap-card p-3">
           <span className="block text-[9px] text-slate">CLOUD UPGRADE READY</span>
           <strong className="mt-1 block text-xl text-[#8A5A12] tabular-nums">{counts.ready}</strong>
         </div>
-        <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+        <div className="border border-[var(--hairline)] bg-burlap-card p-3">
           <span className="block text-[9px] text-slate">PERSONA COVERAGE</span>
           <strong className="mt-1 block text-sm text-ink tabular-nums">
             {counts.farmer}F · {counts.roaster}R · {counts.shop}S
           </strong>
         </div>
-        <div className="border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+        <div className="border border-[var(--hairline)] bg-burlap-card p-3">
           <span className="block text-[9px] text-slate">NET-NEW INNOVATIONS</span>
           <strong className="mt-1 block text-xl text-oxblood tabular-nums">
             {NEW_PLATFORM_INNOVATIONS.length}
@@ -142,7 +142,7 @@ export default function ToolAuditWorkbench() {
           {filteredInnovations.map((inn) => (
             <article
               key={inn.id}
-              className="flex flex-col justify-between border border-[var(--hairline)] bg-[var(--parchment)] p-4"
+              className="flex flex-col justify-between border border-[var(--hairline)] bg-burlap-card p-4"
             >
               <div>
                 <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-oxblood">
@@ -170,7 +170,7 @@ export default function ToolAuditWorkbench() {
               <div className="mt-4 pt-2">
                 <Link
                   to={inn.launchRoute}
-                  className="inline-flex items-center gap-1 border border-[var(--ink)] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-[var(--parchment)]"
+                  className="inline-flex items-center gap-1 border border-[var(--ink)] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
                 >
                   {inn.launchLabel} <ArrowUpRight size={11} />
                 </Link>
@@ -182,7 +182,7 @@ export default function ToolAuditWorkbench() {
 
       {/* Section 2: Filterable 56-Tool Audit Table */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-fabric-deep p-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <Filter size={12} className="text-slate" />
             {(
@@ -200,7 +200,7 @@ export default function ToolAuditWorkbench() {
                 className={`border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] ${
                   persona === p
                     ? "border-[var(--oxblood)] bg-[var(--oxblood)] text-[var(--parchment)]"
-                    : "border-[var(--hairline)] bg-[var(--parchment)] text-ink"
+                    : "border-[var(--hairline)] bg-burlap-card text-ink"
                 }`}
               >
                 {label}
@@ -213,7 +213,7 @@ export default function ToolAuditWorkbench() {
               aria-label="Filter by state"
               value={stateFilter}
               onChange={(e) => setStateFilter(e.target.value as "all" | ToolReadinessState)}
-              className="border border-[var(--hairline)] bg-[var(--parchment)] px-2 py-1 font-mono text-[10px] text-ink"
+              className="border border-[var(--hairline)] bg-burlap-card px-2 py-1 font-mono text-[10px] text-ink"
             >
               <option value="all">ALL STATES</option>
               <option value="GCP Upgraded">● GCP UPGRADED</option>
@@ -224,15 +224,15 @@ export default function ToolAuditWorkbench() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search tools, APIs, Nature, Hugging Face…"
-              className="w-56 border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-1 text-xs text-ink focus:border-[var(--ink)] focus:outline-none"
+              className="w-56 border border-[var(--hairline)] bg-burlap-card px-2.5 py-1 text-xs text-ink focus:border-[var(--ink)] focus:outline-none"
             />
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-[var(--hairline)] bg-[var(--parchment)]">
+        <div className="overflow-x-auto border border-[var(--hairline)] bg-burlap-card">
           <table className="w-full min-w-[920px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[var(--hairline)] bg-[var(--parchment-deep)] font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+              <tr className="border-b border-[var(--hairline)] bg-fabric-deep font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
                 <th className="px-3 py-2.5">TOOL &amp; PERSONA</th>
                 <th className="px-3 py-2.5">CURRENT STATE</th>
                 <th className="px-3 py-2.5">INTENDED RESULT</th>

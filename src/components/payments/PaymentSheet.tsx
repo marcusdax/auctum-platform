@@ -4,7 +4,7 @@
  * Stripe; the charge is a direct charge on the seller's own Stripe account (stripeAccount).
  * After Stripe confirms, the webhook settles the bill; this sheet waits for the server to say so.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { createPaymentSession, fmtCents, paymentError, quotePayment, type PaymentKind, type PaymentQuote, type PaymentSession } from "@/lib/payments";
@@ -63,17 +63,21 @@ export default function PaymentSheet({ kind, refId, quote, accent, onClose, onPa
   const [session, setSession] = useState<PaymentSession | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [state, setState] = useState<"form" | "processing" | "succeeded">("form");
-  const key = useRef(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${refId}`);
+  const [idempotencyKey] = useState(() =>
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${refId}-${Math.random().toString(36).slice(2, 10)}`
+  );
 
   useEffect(() => {
     let live = true;
-    createPaymentSession(kind, refId, key.current)
+    createPaymentSession(kind, refId, idempotencyKey)
       .then((s) => live && setSession(s))
       .catch((e: Error) => live && setErr(paymentError(e.message)));
     return () => {
       live = false;
     };
-  }, [kind, refId]);
+  }, [kind, refId, idempotencyKey]);
 
   // after Stripe confirms, wait for the webhook to settle the bill (the server is the truth)
   useEffect(() => {

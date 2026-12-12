@@ -358,7 +358,7 @@ function ProfilePreview({ profileBadges }: { profileBadges: TrustBadge[] }) {
 
           {/* side plate — ledger close-up */}
           <figure className="mt-12 max-w-md">
-            <div className="border border-[var(--ink)] bg-[var(--parchment)] p-3">
+            <div className="border border-[var(--ink)] bg-burlap-card p-3">
               <img
                 src="/plate-ledger-closeup.png"
                 alt="Ink ledger with handwritten entries, a brass compass and a red wax seal"
@@ -379,7 +379,7 @@ function ProfilePreview({ profileBadges }: { profileBadges: TrustBadge[] }) {
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.7, ease: EASE }}
         >
-          <article className="border border-[var(--ink)] bg-[var(--parchment)]">
+          <article className="border border-[var(--ink)] bg-burlap-card">
             <header className="flex items-center justify-between border-b border-[var(--hairline)] px-4 py-3">
               <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
                 PUBLIC PROFILE — /p/vuong-family

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FOUNDING, PLANS as CATALOG, fmtMoney, type PlanCode } from "@/lib/plans";
+import { DOOR06_BILLING_START, DOOR06_PLANS, FOUNDING, PLANS as CATALOG, fmtMoney, type PlanCode } from "@/lib/plans";
 import { supabase } from "@/lib/supabase";
 import { motion } from "framer-motion";
 import FolioMark from "@/components/FolioMark";
@@ -177,13 +177,13 @@ function WorkedReceipt() {
         </h2>
 
         <motion.article
-          className="bg-fabric-parchment mx-auto mt-14 max-w-xl border border-[var(--hairline)]"
+          className="bg-burlap-card mx-auto mt-14 max-w-xl border border-[var(--hairline)]"
           initial={{ opacity: 0, y: 32 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.7, ease: EASE }}
         >
-          <header className="flex h-8 items-center justify-between bg-[var(--sage)] px-3">
+          <header className="bg-fabric-ink flex h-8 items-center justify-between px-3">
             <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-parchment">
               TRUE PRICE RECEIPT — WORKED EXAMPLE
             </span>
@@ -267,7 +267,7 @@ const CARDS: Card[] = CATALOG.filter((p) => p.persona_tier !== "farmer").map((p)
   features: HIGHLIGHTS[p.code]?.features ?? [p.blurb.toUpperCase()],
 }));
 
-/** "AUCTUM Verified (coming)" — brands and importers join a list; no price until it exists. */
+/** "AUCTUM Verified / Door 06 waitlist" — institutional brands & importers join a launch queue. */
 function BrandWaitlist() {
   const [email, setEmail] = useState("");
   const [org, setOrg] = useState("");
@@ -286,17 +286,17 @@ function BrandWaitlist() {
   };
   return (
     <div id="verified" className="border-t border-[var(--hairline)] pt-4">
-      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink md:text-xs">BRANDS, EXPORTERS &amp; IMPORTERS — AUCTUM VERIFIED (COMING)</p>
+      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink md:text-xs">DOOR 06 STEWARD &amp; INSTITUTIONAL RESERVATION QUEUE (BILLING OFF UNTIL {DOOR06_BILLING_START.toUpperCase()})</p>
       {state === "done" ? (
-        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-oxblood">YOU'RE ON THE LIST — WE'LL WRITE WHEN VERIFIED OPENS.</p>
+        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-oxblood">YOU'RE ON THE LIST — WE'LL WRITE WHEN COMMERCIAL BILLING OPENS.</p>
       ) : (
         <form onSubmit={join} className="mt-2 flex flex-wrap items-center gap-2">
           <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" aria-label="Email for the Verified waitlist"
-            className="w-56 border border-[var(--hairline)] bg-transparent px-2 py-1.5 font-mono text-xs text-ink" />
+            className="bg-burlap-input w-56 border border-[var(--hairline)] px-2 py-1.5 font-mono text-xs text-ink" />
           <input value={org} onChange={(e) => setOrg(e.target.value)} placeholder="Company" aria-label="Company"
-            className="w-44 border border-[var(--hairline)] bg-transparent px-2 py-1.5 font-mono text-xs text-ink" />
-          <button type="submit" disabled={state === "busy"} className="border border-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink disabled:opacity-40">
-            {state === "busy" ? "JOINING…" : "JOIN THE WAITLIST →"}
+            className="bg-burlap-input w-44 border border-[var(--hairline)] px-2 py-1.5 font-mono text-xs text-ink" />
+          <button type="submit" disabled={state === "busy"} className="bg-burlap-card border border-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink disabled:opacity-40">
+            {state === "busy" ? "JOINING…" : "JOIN THE QUEUE →"}
           </button>
         </form>
       )}
@@ -310,15 +310,15 @@ function PlansSection() {
   return (
     <section className="border-b border-[var(--hairline)]" aria-label="Subscriptions">
       <div className="mx-auto max-w-[1296px] px-4 py-24 md:px-8 md:py-32">
-        <p className="kicker">SUBSCRIPTIONS</p>
+        <p className="kicker">SUBSCRIPTIONS &amp; DESKS</p>
         <hr className="rule mt-4 mb-8" />
         <h2 className="statement max-w-4xl text-4xl text-ink md:text-6xl">
           <WordReveal text="Tools, priced plainly." />
         </h2>
 
-        {/* Farmer Free Forever + Patron access anchor strip */}
-        <div className="mt-14 grid gap-4 md:grid-cols-2">
-          <div className="bg-fabric-parchment border border-[var(--hairline)] p-6" style={{ borderTopWidth: 2, borderTopColor: "var(--c-farmer)" }}>
+        {/* Farmer Free Forever + Collector Partner + Patron access anchor strip */}
+        <div className="mt-14 grid gap-4 md:grid-cols-3">
+          <div className="bg-burlap-card border border-[var(--hairline)] p-6" style={{ borderTopWidth: 2, borderTopColor: "var(--c-farmer)" }}>
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink">FARMER — FREE FOREVER</h3>
               <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--c-farmer)" }}>
@@ -340,7 +340,29 @@ function PlansSection() {
             </button>
           </div>
 
-          <div className="bg-fabric-parchment border border-[var(--hairline)] p-6" style={{ borderTopWidth: 2, borderTopColor: "var(--c-patron)" }}>
+          <div className="bg-burlap-card border border-[var(--hairline)] p-6" style={{ borderTopWidth: 2, borderTopColor: "var(--c-farmer)" }}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink">COLLECTOR PARTNER DESK</h3>
+              <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--c-farmer)" }}>
+                80/20 REGISTER RULE
+              </span>
+            </div>
+            <p className="mt-3 font-mono text-4xl font-semibold text-ink">≤20% Share</p>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">$0 SOFTWARE FEE · ZALO SPLIT RECEIPTS</p>
+            <p className="mt-4 text-xs leading-relaxed text-slate">
+              Wet mills &amp; village collectors aggregate cherry intake, run RF-DETR defect screens, and receive up to 20% of above-floor net revenue share while keeping ≥80% with named growers.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("/collector")}
+              className="mt-5 inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.18em]"
+              style={{ color: "var(--c-farmer)" }}
+            >
+              OPEN COLLECTOR DESK →
+            </button>
+          </div>
+
+          <div className="bg-burlap-card border border-[var(--hairline)] p-6" style={{ borderTopWidth: 2, borderTopColor: "var(--c-patron)" }}>
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink">PATRON — PRIVATE COMMISSIONS</h3>
               <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--c-patron)" }}>
@@ -369,7 +391,7 @@ function PlansSection() {
               key={plan.code}
               type="button"
               onClick={() => navigate(plan.to)}
-              className="bg-fabric-parchment group relative border border-[var(--hairline)] text-left"
+              className="bg-burlap-card group relative border border-[var(--hairline)] text-left"
               initial={{ opacity: 0, y: 32 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
@@ -416,6 +438,68 @@ function PlansSection() {
           ))}
         </div>
 
+        {/* Door 06 — The Steward institutional ladder */}
+        <div className="mt-14 border-t border-[var(--hairline)] pt-10">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p className="kicker" style={{ color: "var(--c-steward)" }}>
+                DOOR 06 — THE STEWARD · IMPORTER &amp; EXPORT HOUSE LADDER
+              </p>
+              <h3 className="mt-2 font-display text-2xl text-ink md:text-3xl">
+                4-Ring Cryptography &amp; EUDR Operator Tooling ($0 preview until {DOOR06_BILLING_START}).
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/steward")}
+              className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] underline"
+              style={{ color: "var(--c-steward)" }}
+            >
+              INSPECT STEWARD WORKBENCH →
+            </button>
+          </div>
+          <div className="mt-6 grid gap-5 md:grid-cols-3">
+            {DOOR06_PLANS.map((sp) => (
+              <div
+                key={sp.code}
+                className="bg-burlap-card flex flex-col border border-[var(--hairline)] p-6"
+                style={{ borderTopWidth: 2, borderTopColor: "var(--c-steward)" }}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--c-steward)" }}>
+                    {sp.name}
+                  </p>
+                  <span className="font-mono text-[9px] uppercase text-slate">
+                    TRADE {sp.foundingTradeFeePct}% FOUNDING
+                  </span>
+                </div>
+                <p className="mt-3 font-mono text-3xl font-semibold text-ink tabular-nums">
+                  ${sp.monthlyUsd.toLocaleString("en-US")}<span className="text-sm font-normal text-slate">/mo</span>
+                </p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+                  ${sp.annualUsd.toLocaleString("en-US")}/YR · {sp.ringIsolation}
+                </p>
+                <p className="mt-3 text-xs leading-relaxed text-ink">{sp.blurb}</p>
+                <ul className="mt-4 space-y-1.5 border-t border-[var(--hairline)] pt-3">
+                  {sp.highlights.map((h) => (
+                    <li key={h} className="font-mono text-[10px] uppercase tracking-[0.1em] text-slate">
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => navigate("/account?mode=signup&persona=roaster&desk=steward")}
+                  className="mt-auto pt-5 text-left font-mono text-[10px] font-semibold uppercase tracking-[0.16em]"
+                  style={{ color: "var(--c-steward)" }}
+                >
+                  RESERVE DOOR 06 SEAT →
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <FadeUp delay={0.15} className="mt-10 space-y-3">
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink md:text-xs">
             FARMERS — LEARN FREE FOREVER · FLOOR PAYMENTS NEVER GATED BY A CREDENTIAL
@@ -458,7 +542,7 @@ const FAQ: [string, string][] = [
   ],
   [
     "What is not available yet?",
-    "EUDR OFFICER TOOLING, EXPORTER/IMPORTER CONSOLES, ENTERPRISE COMPLIANCE — NOT AVAILABLE YET.",
+    "DOOR 06 STEWARD (/STEWARD), COLLECTOR FIELD DESK (/COLLECTOR), AND EUDR OPERATOR DDS WORKFLOWS ARE LIVE IN PREVIEW TODAY WITH COMMERCIAL DOOR 06 BILLING OPENING APRIL 1, 2027 (M4). FLAVOR FOUNDRY LOT FUNDING IS COMING SOON.",
   ],
 ];
 
@@ -583,7 +667,7 @@ function FoundryBand() {
 
 function PartnerBand() {
   return (
-    <section className="bg-fabric-deep border-b border-[var(--hairline)]" aria-label="Refer a business">
+    <section id="partner" className="bg-fabric-deep scroll-mt-24 border-b border-[var(--hairline)]" aria-label="Refer a business">
       <div className="mx-auto flex max-w-[1296px] flex-col gap-4 px-4 py-12 md:flex-row md:items-center md:justify-between md:px-8">
         <div>
           <p className="kicker">NOT A PLAN · INCLUDED ON EVERY PLAN</p>
