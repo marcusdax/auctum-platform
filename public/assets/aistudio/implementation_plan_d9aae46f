@@ -1,0 +1,164 @@
+﻿AUCTUM Cross-Stack Architecture, Product & Design Blueprint 
+A unified engineering, product, visualization, and visual-systems blueprint aligning auctum.coffee , the offline field instrument, MASTERNEX.os , scientific/AI connectors, and Door 06 ("The Steward" — Importer's Desk) ahead of the 30 Dec 2026 EUDR large/medium operator deadline and Vietnam pre-Tết pilot (~6 Feb 2027). 
+User Review & Critical Decisions
+[!IMPORTANT] Five foundational decisions and six cross-document reconciliations must be confirmed before Sprint 0 execution begins (targeting Dec 14, 2026). Until approved, billing remains off ( $0 baseline; live billing targeted April 2027) and external claims must use "designed to" rather than "guarantees" pending third-party security audit / SOC 2 Type II. 
+Decision 1 — Gate the $3.00/lb Floor Strictly to Verified 80+ Lots (Recommended): Applying the $3.00/lb ( $6.62/kg ) Specialty Labour & Resilience Floor unconditionally to 70–79 pt Robusta loses ~$2,800–$2,820/tonne against Đắk Lắk bulk pricing. Route verified 80+ lots to the $3.00/lb floor plus progressive upside sharing ( 80–85: 35% , 86+: 50% , with ≥80% direct to the named farmer), and route 70–79 lots through a Market + 15% Verified Quality Premium tier. 
+Decision 2 — Approve Door 06 ("The Steward") as a Distinct Sixth Persona & Commercial Ladder (Recommended): Separate green-coffee importers/exporters from the Roaster tier with dedicated inheritance (Farmer → Collector → Roaster → Steward), privacy defaults, and proposed pricing ( Exporter $499/mo , Import House $1,499/mo , upgrading into MASTERNEX Enterprise $24,000+/yr ), subject to logging 20+ importer discovery interviews and 3 pilot LOIs before full Door 06 build. 
+Decision 3 — Enforce Dual-Consent Payout Privacy on Public QR Lot Scans (Recommended): Keep Floor Paid (Yes/No + payment date + share band) and Merkle proof permanently public on /scan/:lot ( <5 KB proof payload), while gating named farmer identity, exact farmgate dollar amounts, and direct tipping on dual farmer + importer Ring 1/2 consent so importers are never bought around. 
+Decision 4 — Switch On One Live Vietnam Payout Rail & Obtain Legal/Tax/Consent Opinion (Required Pre-Dec 31, 2026): Confirm the live MoMo / ZaloPay / domestic bank disbursement rail for pre-Tết pilot settlement alongside formal Vietnamese legal opinions covering Law No. 91/2025/QH15, Decree 13/2023/ND-CP cross-border plot/farmer data residency, and direct-purchase payout taxation. 
+Decision 5 — Cross-Document Reconciliations & External Feed Boundaries: Regulatory Clock: Align all desks and marketing copy to 30 Dec 2026 (EUDR large/medium operators), 30 Jun 2027 (micro/small), and 30 Dec 2027 (soluble coffee), removing superseded Dec 2025 references. 
+Spec & Financial Alignment: Lock one Pre-Seed figure ( $1.0M SAFE at $9M cap vs $1.75M ), one green moisture spec ( 11.0–12.5% vs 10.5–12.5% ) in the Cupping SOP, and exact live repository tool counts ( 56 tools today across Farmer/Roaster/Shop before Collector & Door 06 additions). 
+Compliance Language Hardening: Rewrite Coffee Omni-Expert prompt templates to eliminate "strategic circumvention" and "loopholes" phrasing in favor of documented legal compliance. 
+Unreachable External Source Exclusion: Tortellini CNC intelligence is currently unreachable/unverified; isolate it behind an optional disabled adapter interface with zero fabricated data or Sprint 0–9 dependency until authenticated API documentation is available. 
+1. Overview & Core Concept
+What It Does: Bridges the currently live auctum.coffee workbench ( 56 persona tools, 12 GCP/Gemini workbench modules, real-time maps, Cloud SQL + Firestore custody) with the offline field instrument ( Plot Walk , Intake QC , Origin Audit , Payments , Container ), 
+MASTERNEX.os cryptographic trust kernel, peer-reviewed scientific models, computer-vision grading, voice check-ins, and embedded analytics—culminating in Door 06 ("The Steward") for green-coffee importers. 
+Target Audience / Personas: 
+Door 01 — Farmer ( --c-farmer ): Smallholder producers logging picks, plots, leaf health, and receiving $3.00/lb floor ( 80+ ) or market + 15% ( 70–79 ) payouts with transparent ≥80% upside splits. 
+Collector Partner Desk (Proposed Pilot Anchor): Central Highlands aggregators ( 6– 10 pilot collectors, 150–300 farmers) earning transparent service splits ( ≤20% of upside), automated Zalo receipts, and fast pre-Tết liquidity ( 3–7 day SLA) while keeping their buyer relationships intact ("Keep your buyer"). 
+Door 02 — Roaster ( --c-roaster ): Specialty roasters importing verified micro-lots, calibrating Artisan .alog roast curves, tracking real AVG MARGIN , and publishing provenance bag cards. 
+Door 03 — Shop / Cafe ( --c-shop ): Multi-bar cafes dialing espresso extraction, SCA water chemistry, COGS/prime cost, HACCP logs, and guest QR storytelling. Door 04/05 — Consumer & Patron ( --c-consumer / --c-patron ): Zero-login QR scanners verifying lot integrity ( <5 KB ) and patrons commissioning single Foundry lots. Door 06 — The Steward ( --c-steward , Importer / Export House): EUDR legal Operators managing hundreds of origins and roasters without exposing supplier lists, collector routes, FOB prices, or margins. 
+Key Value: Converts fragmented compliance spreadsheets, ~$45–$60/polygon manual mapping, 3% port container disputes, and opaque broker margins into verifiable, privacy firewalled provenance—designed to reduce mapping cost toward ~$6/polygon offline, detect crop stress in <48 hours , settle origin lots before Tết, and scale across 50,000-farm corridors ( ~7.3× illustrative first-year ROI scenario against a $288k enterprise desk license). 
+2. User Experience & Visual Design 
+Key User Flows
+1. Field & Collector Flow (Offline-First → Pre-Tết Settlement): 
+Collector launches Field Instrument in high-contrast sunlit mode → selects Plot Walk (captures 6-decimal WGS84 polygon; geopandas runs real-time overlap/sliver validation before acceptance) → logs wet/dry cherry intake via Green Grade Camera (offline Roboflow RF-DETR ONNX/WASM defect scan) or Vietnamese ThunderPhone voice check-in (~ $0.05/min ). 
+System writes idempotent receipt to local AES-256-GCM outbox → sends instant Zalo / SMS confirmation separating coffee value from fertilizer advances → syncs <30s packet over 2G when signal returns → triggers 3–7 business-day payout SLA. 
+2. Importer ("Door 06: The Steward") Flow (Exception-First & Privacy-Firewalled): Importer opens The Steward Desk → sees Exception-First Ship/Hold Queue (holds, >10% polygon overlaps, GAP-3 delayed payouts, NADE-2.0 underpayments, or ±0.5% BoL/COA weight mismatches pinned at top with inline 1-CLICK REMEDY → ). Reviews Operator DDS Desk ( EUDR Art. 9 + Canopy Watch 2019→present Sentinel-2 baseline + False-Forest Appeal Builder ) → generates Sealed Offer Sheet 
+( zk_attest.py ) selecting exact per-buyer, per-lot 4-Ring Disclosure Grants → embeds interactive Superset RLS corridor analytics. 
+3. Roaster, Shop & Consumer QR Flow (Scientific Precision → Public Proof): Roaster opens upgraded AVG MARGIN & Artisan .alog Curve Analyzer + 6-Actor Shapley Waterfall; Shop dials Espresso Extraction and SCA Water Chemistry via K Dense biophysical solvers. 
+Consumer scans bag QR ( /scan/:lot , zero login, <5 KB payload) → views 5 evidence badges, public Floor Paid verification badge, Merkle chain verifier, and—only when dual consent is active—producer portrait, region story (synced with Webflow), and direct MoMo/ZaloPay tip rail. 
+Visual Identity & Theme
+Aesthetic Direction: The Archival Ledger — tactile documentary authority blending high craft botanical/mercantile ledger typography with laboratory-grade data precision ( 60% warm archival parchment neutral canvas, 30% structural hairline surfaces, 10% single-persona semantic accent). Zero AI slop: no pulsing decorative dots, no pill badge sandwiches on cards, no thick left accent borders, no floating telemetry tickers, no watermarks. 
+Color Palette & CSS Tokens: 
+Archival Grounds & Ink: --parchment ( #F1F2EA ), --parchment-deep ( #D5DAC6 ), -- ink ( #17231D ), --navy ( #1F2E33 ), --hairline ( rgb(23 35 29 / 0.14) ), user tunable woven cloth overlay ( --fabric-intensity : 0.00–0.45 , auto-clamped to ≤0.10 in Outdoor Field Mode). 
+Locked Persona Accent Ladder: Farmer --c-farmer ( #315c26 ), Roaster --c-roaster ( #1a6666 ), Shop --c-shop ( #1a3a6b ), Consumer --c-consumer ( #5b3a8b ), Patron -- c-patron ( #7a5c14 ), Trust --c-trust ( #0f2244 ), plus New Door 06 Steward --c steward ( #4A3728 burnished espresso seal on light parchment / #B88B61 on dark ink panels, maintaining >4.5:1 WCAG AA contrast). 
+Non-Hue-Only Status States: Verified ( ✓ #27693b ), Review ( ▲ #7e5415 ), Flagged ( ✖ #8C2F22 )—every status pairs semantic hue with explicit icon and plain uppercase text. 
+Typography & Tabular Discipline: 
+Display / Editorial: Fraunces (weighted statement headlines with text-wrap: balance , deck italics) paired with UI Body Archivo (clean 15–16px prose with full Vietnamese UTF-8 diacritics: Đắk Lắk , Lâm Đồng , Lạc Dương , Tết ). 
+Telemetry & Financial Data: IBM Plex Mono with strict font-variant-numeric: tabular-nums and right-aligned numbers across all KPI strips, mass-balance tables, and 
+Shapley breakdowns. 
+Component Styling ( Astryx Integration) & Dual Ergonomics: 
+Port marcusdax/astryx accessible Radix primitives (keyboard j/k row navigation, / filter focus, accessible dialogs/switches) styled strictly to AUCTUM's --radius: 2px hairline archival geometry and 1px single-elevation surfaces. 
+Outdoor Field Mode: ≥48×48px touch targets, progressive step-by-step disclosure (≤3 actions per screen), persistent OfflineSyncBadge , and 1-tap bilingual VI/EN Audio SOP playback. 
+Importer Desk Mode: Fixed left navigation + dense 36–44px tabular ledger rows + 4- Ring Disclosure Grant Matrix (featuring a permanent brass-padlock state on Floor Paid indicating Clause 5 covenant immutability). 
+Seven Archival Data Visualizations (Graphs & Charts)
+All seven charts render via lazy-loaded Recharts / crisp calibrated SVGs on --parchment grounds with --hairline axes, interactive crosshair tooltips, and one-click drill-down to source ledger rows: 
+1. Lot & Container Mass-Balance Bullet Bar (Container Seal): Cherry intake → parchment → green export vs container net weight, overlaid with shaded 18–22% recovery and ±0.5% scale tolerance bands to flag dilution instantly. 
+2. Defect Breakdown Stacked Bar + Bland-Altman & Cohen's κ Calibration Plot (Green Grade Camera): Category 1/2 defects vs 80+ / 70–79 / <70 cutoffs paired with statsmodels (Camera + Grader)/2 vs Camera - Grader ±1.96 SD agreement limits. 
+3. Canopy Watch Dual-Scene NDVI/NDWI Time Series (EUDR Map & Appeal Builder): 2019→Present vegetation curve with dashed 31 Dec 2020 cutoff rule, 2σ seasonal shade pruning ribbon ( Lacuna /CIAT baseline), and cloud-mask indicators. 
+4. Pass-Through & Floor Settlement Dot Plot (Pass-Through Monitor): Per-farmer paid price vs $3.00/lb ( 80+ ) or Market + 15% ( 70–79 ) floor + 80% share marker, highlighting GAP-3 and NADE-2.0 exceptions with inline resolution triggers. 
+5. Fermentation & Roast Kinetics Twin (Upgrading existing static SVGs): Synchronized brush charts tracking tank pH / °C inside VOC ester windows ( aw 0.53–0.58 ) alongside Artisan .alog ET / BT / RoR , First Crack marker, and 14.5–17% DTR zone. 
+6. TimesFM Offer Price Band Fan Chart & Counterparty VaR Bar ( coffee-prices & Sealed Offer Sheet): P10/P50/P90 quantile ribbons vs floor exposure paired with sorted Value-at-Risk bars by buyer contract scenario. 
+7. 6-Actor Shapley Margin Waterfall (Margin Dashboard & /scan ): Dollar-by-dollar walk from Farmgate Floor + Upside Share → Collector ( ≤20% ) → Mill/Freight → Importer/Roaster → 
+Retail Cup/Bag with $0.00/lb undisclosed line items explicitly proven. 
+Interactive Feedback & Motion 
+Sub- 200ms compositor-only transitions ( transform , opacity ) respecting prefers reduced-motion ; deterministic loading skeletons matching row geometry ( ≤2px shift); explicit empty states with primary recovery CTAs ("Log First Pick", "Upload First BoL") and localized inline error banners never using window.alert . 
+3. Key Product Decisions & Trade-Offs
+Decision 1 — Sovereign Shield Egress Firewall Before Every External AI Call: Chosen Approach: Route all voice, image, and document AI calls through a centralized server-side relay ( Sovereign Shield from G:\masternex-repo ) that strips names, phones, bank details, raw coordinates, and commercial prices, logging only SHA-3 prompt/response digests in the AI Flight Recorder. 
+Why: Eliminates direct client/API PII exposure (such as raw audio analysis paths) while satisfying Vietnam Law 91 ( 5% revenue risk) and EU AI Act traceability. 
+Alternatives Considered: Per-endpoint ad-hoc regex redaction (brittle, easily bypassed by new features). 
+Decision 2 — Deterministic Rules Decide Verdicts; Models Only Advise: Chosen Approach: Gemini, Roboflow RF-DETR, TimesFM, and Hugging Face ConvNeXt output structured metrics, bounding boxes, and confidence intervals; unit-tested deterministic TypeScript/Python rule engines compute final EUDR clearance, 80+ vs 70–79 floor routing, and GAP-3 / NADE-2.0 flags. 
+Why: Eliminates LLM hallucination risk on 4% EU turnover EUDR liability and legally binding payout settlements. 
+Alternatives Considered: End-to-end LLM rubric verdicts (too non-deterministic for customs/financial ledgers). 
+Decision 3 — Offline Edge WASM ( RF-DETR nano ) + Android Room Parity Over Cloud Only Vision: 
+Chosen Approach: Export Roboflow-trained green defect weights to ONNX/WASM via k-dense-byok ( wasm_export.py ) inside Web Workers / Capacitor Android alongside Keystore-encrypted local queues, syncing <30s transactional outbox packets on 2G. Why: Rural Central Highlands wet mills cannot wait on high-bandwidth cloud uploads during peak cherry intake; keeps field mapping at ~$6/polygon vs ~$45–$60 . 
+Alternatives Considered: Cloud-only vision APIs (unusable in dead zones and incurs variable latency). 
+Decision 4 — Four-Ring In-Country Data Residency & Cryptographic Tombstones: Chosen Approach: Keep Ring 4 personal farmer/plot records in-country (proposed Vietnam host under Decree 13/2023 & Law 91), Ring 3 commercial prices/margins in tenant-isolated importer vaults, Ring 2 buyer proofs via zk_attest.py , and Ring 1 public badges ( <5 KB ) with off-ledger PII erasure via cryptographic tombstones. Why: Protects importers against being bought around and resolves the five-year EUDR retention vs GDPR erasure tension cleanly. 
+Alternatives Considered: Single global multi-tenant Firestore/SQL store with shared buyer visibility (instant rejection by import houses). 
+Decision 5 — Upgrading All 8 Legacy "Cloud Upgrade Ready" Tools + Real Roaster Margin Tracking: 
+Chosen Approach: Replace generic /cloud chat redirects on coffee-prices , farm certifications , roast-curves , blend-builder , roaster-crm , roast-energy , espresso-dial , and water-chemistry with dedicated deterministic + scientific connector tools ( Artisan .alog , TimesFM , Consensus / Nature / Science / Wiley , vision-ocr-ai-agent-logistics ), and compute live Roaster AVG MARGIN from green FOB, 14–16% roast shrink, and batch yield. 
+Why: Eliminates dead-end "NOT TRACKED YET" states and turns theoretical research papers into daily operational leverage across all 56+ tools. 
+Alternatives Considered: Leaving "Cloud Upgrade Ready" stubs pointing to generic chat tabs (weakens daily retention prior to M4 billing). 
+4. Technical Architecture & Data Strategy (Technical Reference) 
+System Architecture Diagram
+┌────────────────────────────────────────────────────────────────────────────┐ │ 1. EDGE & PERSONA SURFACES (React 19 · Astryx A11y · Archival CSS Tokens) │ │ ┌──────────────────────┐ ┌─────────────────────────┐ ┌─────────────────┐ │ │ │ Field & Collector PWA│ │ Door 06 "The Steward" │ │ Public /scan & │ │ │ │ & Android (Offline) │ │ + Roaster/Shop Desks │ │ Webflow CMS │ │ │ │ · Plot Walk (GPS) │ │ · Exception Queue (j/k) │ │ · <5KB Proof │ │ │ │ · RF-DETR WASM QC │ │ · Sealed Offer Sheet │ │ · Dual-Consent │ │ 
+│ │ · AES-256 Outbox │ │ · Superset RLS Frame │ │ Floor Badge │ │ │ └──────────┬───────────┘ └────────────┬────────────┘ └────────┬────────┘ │ └─────────────┼──────────────────────────┼────────────────────────┼─────────┘ 
+│ <30s 2G Idempotent Sync │ Bearer Auth / Guest JWT│ Public Read ┌─────────────▼──────────────────────────▼────────────────────────▼─────────┐ │ 2. SOVEREIGN TRUST & AI RELAY LAYER (Zero-PII Egress & Deterministic Rules)│ │ ┌───────────────────────────────────────────────────────────────────────┐ │ │ │ Sovereign Shield + AI Flight Recorder (PII Strip → SHA-3 Digest Log) │ │ │ └──────┬──────────────────────┬───────────────────────┬─────────────────┘ │ │ │ │ │ │ │ ┌──────▼───────┐ ┌───────▼────────┐ ┌───────▼────────┐ │ │ │ Ingestion & │ │ Scientific & │ │ Quantitative & │ │ │ │ Logistics OCR│ │ Spatial Engine │ │ Voice Gateways │ │ │ │ · BoL / CMR │ │ · geomaster / │ │ · TimesFM VaR │ │ │ │ · Phyto / COA│ │ geopandas │ │ · statsmodels │ │ │ │ · Mass-Bal │ │ · Sentinel-2 │ │ · ThunderPhone │ │ │ │ Validator │ │ · K-Dense / │ │ VI → Zalo │ │ │ │ │ │ RAG (Nature, │ │ · Disabled Stub│ │ │ │ │ │ Wiley, Lacuna│ │ (Tortellini │ │ │ │ │ │ Consensus) │ │ CNC - Wait) │ │ │ └──────┬───────┘ └───────┬────────┘ └───────┬────────┘ │ └─────────┼──────────────────────┼───────────────────────┼───────────────────┘ │ Transactional Outbox │ Deterministic Verdicts│ 
+┌─────────▼──────────────────────▼───────────────────────▼───────────────────┐ │ 3. FOUR-RING PERSISTENCE & MASTERNEX.os CRYPTOGRAPHIC KERNEL │ │ ┌──────────────────────┐ ┌─────────────────────────┐ ┌─────────────────┐ │ │ │ Ring 4: Origin Node │ │ Ring 3: Importer Vault │ │ Ring 1–2: WORM │ │ │ │ · In-Country VN Host │ │ · Cloud SQL PostgreSQL │ │ · RFC 6962 Log │ │ │ │ (Law 91 / Dec 13) │ │ (Tenant RLS + Read │ │ · zk_attest.py │ │ │ │ · Farmer PII & Plot │ │ Replica for Superset) │ │ · ML-KEM-1024 / │ │ │ │ Polygons │ │ · Cost/Margin/Roast Lots│ │ ML-DSA-87 │ │ │ │ · Erasure Tombstones │ │ · PRINCE Federated Node │ │ · Offline EU DDS│ │ │ └──────────────────────┘ └─────────────────────────┘ └─────────────────┘ │ └────────────────────────────────────────────────────────────────────────────┘ 
+Data Model & Core State Domains
+Ring 4 — Origin Identity & Spatial Records (In-Country Proposed Host): Farmer profiles, MoMo/ZaloPay disbursement accounts, consent flags, and WGS84 plot polygons validated by 
+geopandas against 31 Dec 2020 canopy baselines ( 0 overlap errors before commit). Erasure requests write cryptographic tombstones while preserving chain hash continuity. Ring 3 — Commercial & Operational Vault (Tenant-Isolated Cloud SQL + Firestore Sync): Collector intake batches, dry-mill recovery conversions ( 18–22% ), container seal manifests, extracted logistics OCR records, roast batches ( 14–16% shrink + AVG MARGIN ), per-lot FOB/landed cost, and buyer allocations. Read-replica views with strict tenant_id Row-Level Security power embedded Superset guest tokens and PRINCE federated aggregates. Ring 2 & 1 — Verifiable Proofs & Transparency Log ( MASTERNEX.os + zk_attest.py ): Per-buyer/per-lot disclosure grants ( DisclosureGrant[] ), RFC 6962 Merkle proofs, hybrid post-quantum signatures ( ML-KEM-1024 / ML-DSA-87 ), offline EU audit bundles ( masternex audit-verify ), and <5 KB zero-PII QR verification cards. 
+Interactive Component & State Mapping
+Pre-Sprint-0 Stabilization & Hygiene: Resolve field OfflineOriginMap Leaflet TypeScript overrides, route audio/text endpoints through Sovereign Shield relay, synchronize firestore.rules with emulator tests, enforce <200 KB initial Desk JS payload via worker/lazy route chunking ( MapLibre , Recharts , ONNX WASM , Superset frames), and resolve legacy react-hooks/set-state-in-effect state mutations into clean query/derived state hooks. 
+Exception-First Steward Workbench ( Importer Tier + AVG MARGIN ): Stateful queue filtering ( All , EUDR Blocked , Weight Mismatch , Payout Overdue ), keyboard j/k inspection drawer, 1-CLICK REMEDY mutation triggers backed by idempotent 
+clientMutationId keys, and live Roaster/Importer gross-margin computation. Disclosure Matrix & Dual-Consent Resolver: Interactive Ring 1–4 permission switches per lot/buyer that mutate zk_attest.py signed proof payloads and dynamically govern whether 
+/scan/:lot renders anonymized Floor-Paid proof only or unlocks full producer story + MoMo/ZaloPay tipping. 
+8 "Cloud Upgrade Ready" Tool Upgrades + New Connectors: 
+coffee-prices → TimesFM Price Band & Importer VaR Planner 
+roast-curves → Artisan .alog Telemetry & K-Dense DTR/RoR Analyzer blend-builder → Sensory Vector + Nature.com VOC & Floor-Locked Margin Optimizer 
+roast-energy → Scope 1/2/3 Batch Energy & Shade Carbon Calculator espresso-dial → K-Dense Brew Control Chart & Extraction Physics Solver water-chemistry → Stoichiometric Mg²⁺/Ca²⁺/HCO₃⁻ & LSI Boiler Guardrail farm-certifications → Logistics OCR Expiry Extractor & FCM Renewal Tracker 
+roaster-crm → statsmodels Order Cadence Anomaly & Zero-PII Call Digest Net-New Field & Appeal Workflows: Green Grade Camera (RF-DETR WASM + Bland Altman calibration), Canopy Watch & False-Forest Appeal Builder ( geomaster + 
+Lacuna + Sentinel-2), Logistics Document Mismatch Desk , and Collector Voice Check ( ThunderPhone VI → Zalo receipts). 
+Phased Sprint 0–9 Roadmap & KPI Scorecard
+Sprint 
+Window
+	Core Engineering & 
+Connector Deliverables
+	Commercial & Pilot Milestones
+	Key Operational / 
+Illustrative KPIs
+	Pre-Sprint 0 & Sprints 0–1 (Dec 
+14, 2026 – 
+Jan 9, 2027)
+	Fix OfflineOriginMap TS errors; enforce Sovereign Shield relay; deploy 
+geopandas overlap validator; launch VI/Zalo receipt flow + ThunderPhone voice check-in.
+	Karmic Circle Pilot ( 6–10 collectors, 150– 300 farmers, 20–40t 
+80+ lots); confirm live VN payout rail & 
+legal/tax opinions.
+	100% verified 80+ 
+lots paid within 3–7 days pre-Tết (~6 Feb 2027); 0% PII in LLM logs.
+	Sprints 2–4 (Jan 11 – 
+Feb 20, 
+2027)
+	Ship Green Grade Camera (RF-DETR ONNX/WASM + Bland-Altman/κ), Logistics 
+OCR Mismatch Desk, Canopy Watch Appeal Builder, and upgrade the 8 "Cloud Upgrade Ready" tools.
+	Pilot Gate 2: 25% of samples 80+ ; 70% 
+volume pre-sold; 
+complete 20+ 
+importer interviews & 3 pilot LOIs before Door 06 launch.
+	Plot mapping cost 
+lowered from ~$45– $60 → ~$6/polygon (model); stress triage <48h .
+	Sprints 5–7 (Feb 22 – 
+Apr 3, 
+2027)
+	Launch Door 06 ("The 
+Steward") ( Network 
+Register , Operator DDS 
+Desk , Container Seal , Pass Through Monitor , Sealed Offer Sheet ), dual-consent 
+/scan , real AVG MARGIN , M4 Billing.
+	April 1, 2027 Billing Live (M4) ( Exporter $499/mo , Import 
+House $1,499/mo , 
+2.0% / 1.25% 
+founding trade fee, $0 farmers); upside shares settled June.
+	<30s 2G sync; 60% fewer container 
+disputes (corridor 
+scenario); <200 KB 
+initial desk JS.
+	
+
+
+
+Sprints 8– 9+ (Apr 5 – Jul 2027+) 
+Embed Superset Tenant-RLS + PRINCE federated corridors, TimesFM VaR, harden ML KEM-1024 / ML-DSA-87 + SOC 
+Scale to 25–40 collectors (Gia Lai / Đắk Nông) & 
+MASTERNEX 
+Illustrative corridor scenario: 7.3× first year ROI on 50k farms ( $2.098M savings vs 
+
+
+Sprint 
+Window
+	Core Engineering & 
+Connector Deliverables
+	Commercial & Pilot Milestones
+	Key Operational / 
+Illustrative KPIs
+	
+
+	2 readiness, support 30 Jun 2027 micro/small & 30 Dec 2027 soluble EUDR clocks.
+	Enterprise 
+( $24k+/yr ) desks; 
+multi-crop expansion in 2028+.
+	$288k license); 
+~85.5% blended 
+margin (modeled, not realized revenue).

@@ -1,0 +1,12 @@
+{
+  "name": "@auctum/filing-pack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "auctum-filing-pack": "./bin/filing-pack.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

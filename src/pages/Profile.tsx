@@ -24,6 +24,7 @@ import ProfileHero, { StorefrontBackdrop } from "@/components/profile/ProfileHer
 import { readAppearance, readPersonaExtras } from "@/lib/appearance";
 import type { Appearance, PersonaExtras } from "@/lib/appearance";
 import { supabase } from "@/lib/supabase";
+import ProofLink from "@/pages/ProofLink";
 
 /* ---------------- featured plate / narrative config per handle ---------------- */
 
@@ -138,6 +139,13 @@ function TruePriceReceipt({ lot, badges, index }: { lot: Lot; badges: TrustBadge
 
 export default function ProfilePage() {
   const { handle = "" } = useParams();
+  if (handle.startsWith("prf_") || handle.startsWith("proof_")) {
+    return <ProofLink proofId={handle} />;
+  }
+  return <FarmerProfileView handle={handle} />;
+}
+
+function FarmerProfileView({ handle }: { handle: string }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [lots, setLots] = useState<Lot[]>([]);
   const [badges, setBadges] = useState<TrustBadge[]>([]);
@@ -195,18 +203,19 @@ export default function ProfilePage() {
   }, [handle]);
 
   /* member customization: backgrounds (profiles.appearance) and Persona brand / Brand kit (profiles.metadata) */
-  const [look, setLook] = useState<{ appearance: Appearance; extras: PersonaExtras } | null>(null);
+  const [lookState, setLookState] = useState<{ profileId: string; appearance: Appearance; extras: PersonaExtras } | null>(null);
   useEffect(() => {
-    setLook(null);
     if (!profile?.id) return;
     let alive = true;
-    void supabase.from("profiles").select("appearance,metadata").eq("id", profile.id).maybeSingle().then(({ data }) => {
-      if (alive && data) setLook({ appearance: readAppearance(data.appearance), extras: readPersonaExtras(data.metadata) });
+    const pid = profile.id;
+    void supabase.from("profiles").select("appearance,metadata").eq("id", pid).maybeSingle().then(({ data }) => {
+      if (alive && data) setLookState({ profileId: pid, appearance: readAppearance(data.appearance), extras: readPersonaExtras(data.metadata) });
     });
     return () => {
       alive = false;
     };
   }, [profile?.id]);
+  const look = lookState && lookState.profileId === profile?.id ? lookState : null;
   const extras = look?.extras;
   const appearance = look?.appearance;
   const hasCover = !!(appearance?.hero || appearance?.video);

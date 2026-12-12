@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Play, Square } from "lucide-react";
 import { CONSTANTS, parseHundredths, sharePctForScore } from "@/lib/education/policy";
 import { speak } from "@/lib/offline";
+import {
+  computeCanephoraRtdEconomics,
+  GLOBAL_HUB_COMPLIANCE_MATRIX,
+} from "../../../packages/domain/src/exceptions.ts";
 
-type PillarId = "agronomy" | "fermentation" | "grading" | "trademath" | "compliance";
+type PillarId = "agronomy" | "fermentation" | "grading" | "trademath" | "compliance" | "hubs";
 
 interface QuizQuestion {
   prompt: string;
@@ -133,6 +137,28 @@ const PILLARS: PillarMeta[] = [
         "Documented soluble coffee extraction converts 2.6 kg of verified green coffee per 1.0 kg of soluble solids, requiring full Article 9 geolocation dossiers across the mass balance.",
     },
   },
+  {
+    id: "hubs",
+    code: "06",
+    label: "IP, CANEPHORA RTD & 7-HUB LEGAL",
+    title: "Fermentation IP Safeguards, CANEPHORA RTD & 7-Hub Corridors",
+    summary:
+      "Protect starter-culture and sensory flavor formulas as trade secrets, model CANEPHORA Fine Robusta RTD unit economics on the $3.00/lb floor, and check documented legal compliance across VN, BR, CO, DE, CH, US, and CN hubs.",
+    narration:
+      "Module six, intellectual property, Canephora ready-to-drink unit economics, and seven-hub legal corridor compliance. Keep fermentation starter ratios and gas chromatography logs inside encrypted vaults under signed non-disclosure agreements, verify exact bean dosage per can at the three-dollar floor, and prepare complete legal customs dossiers for EU, Swiss, United States, and China ports.",
+    quiz: {
+      prompt:
+        "How does AUCTUM protect proprietary fermentation and flavor IP while proving provenance across international import hubs?",
+      options: [
+        "Store raw starter logs in private vaults under signed NDAs while publishing SHA-256 batch digests and filing trademarks in Nice Classes 30, 32, and 43",
+        "Publish raw starter strain ratios and supplier contact lists on public consumer QR labels",
+        "Skip pre-shipment CIFER and TRACES-NT filings until customs inspection",
+      ],
+      correctIndex: 0,
+      rationale:
+        "Trade secrets (NDAs plus Ring 3 encrypted starter/VOC vaults) paired with public SHA-256 digests and Nice Class 30/32/43 trademarks preserve formulation IP without weakening legal import documentation.",
+    },
+  },
 ];
 
 function StatusTag({ level, label }: { level: "nominal" | "review" | "breach"; label: string }) {
@@ -192,6 +218,26 @@ export default function OmniExpertStudio({ accent = "var(--oxblood)" }: { accent
   });
   const [solubleKg, setSolubleKg] = useState(500);
   const [hsCode, setHsCode] = useState<"0901.11" | "0901.12" | "0901.21" | "2101.11">("0901.11");
+
+  // Pillar 6: IP Safeguards, CANEPHORA RTD & 7-Hub Legal Navigator state
+  const [ipChecks, setIpChecks] = useState<Record<string, boolean>>({
+    signedNdas: true,
+    vaultStarterLogs: true,
+    defensiveShaDigest: true,
+    trademarkClasses: false,
+  });
+  const [selectedCorridorId, setSelectedCorridorId] = useState("VN-EU-DE");
+  const [rtdGreenUsdPerLb, setRtdGreenUsdPerLb] = useState("3.2500");
+  const [rtdCupScore, setRtdCupScore] = useState(82);
+  const [rtdExtractionPct, setRtdExtractionPct] = useState(21.0);
+  const [rtdTdsPct, setRtdTdsPct] = useState(1.45);
+  const [rtdCanMl, setRtdCanMl] = useState(250);
+  const [advisorBusy, setAdvisorBusy] = useState(false);
+  const [advisorResult, setAdvisorResult] = useState<{
+    advisory: string;
+    modelUsed: string;
+    promptSha256: string;
+  } | null>(null);
 
   // Quiz answers per pillar
   const [quizChoices, setQuizChoices] = useState<Partial<Record<PillarId, number>>>({});
@@ -283,6 +329,56 @@ export default function OmniExpertStudio({ accent = "var(--oxblood)" }: { accent
   const complianceStatus: "nominal" | "review" | "breach" =
     checkedCount === 4 ? "nominal" : checkedCount >= 2 ? "review" : "breach";
 
+  // 6. IP Safeguards, CANEPHORA RTD & 7-Hub Legal
+  const rtdEconomics = computeCanephoraRtdEconomics({
+    greenUsdPerLb: Number.isFinite(Number(rtdGreenUsdPerLb)) ? Number(rtdGreenUsdPerLb).toFixed(4) : "3.2500",
+    cupScore: rtdCupScore,
+    roastLossPct: 14.5,
+    extractionYieldPct: rtdExtractionPct,
+    brewStrengthTdsPct: rtdTdsPct,
+    canVolumeMl: rtdCanMl,
+    packagingAndRetortUsd: "0.4800",
+    wholesaleCanPriceUsd: "2.3500",
+  });
+  const activeCorridor =
+    GLOBAL_HUB_COMPLIANCE_MATRIX.find((c) => c.corridorId === selectedCorridorId) ?? GLOBAL_HUB_COMPLIANCE_MATRIX[0];
+  const ipReadyCount = Object.values(ipChecks).filter(Boolean).length;
+  const hubsStatus: "nominal" | "review" | "breach" =
+    !rtdEconomics.floorCompliant ? "breach" : ipReadyCount >= 3 ? "nominal" : "review";
+
+  const requestOmniAdvisor = async () => {
+    setAdvisorBusy(true);
+    try {
+      const res = await fetch("/api/ai/omni-advisor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pillar: activeId,
+          lotCode: "VN-DL-2701",
+          process: processMethod,
+          tankPh,
+          brix,
+          corridorId: selectedCorridorId,
+          greenUsdPerLb: Number(rtdGreenUsdPerLb).toFixed(4),
+          cupScore: rtdCupScore,
+          extractionYieldPct: rtdExtractionPct,
+          brewStrengthTdsPct: rtdTdsPct,
+          canVolumeMl: rtdCanMl,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.advisory) {
+        setAdvisorResult({
+          advisory: json.advisory,
+          modelUsed: json.modelUsed,
+          promptSha256: json.promptSha256,
+        });
+      }
+    } finally {
+      setAdvisorBusy(false);
+    }
+  };
+
   const hsDetails: Record<typeof hsCode, { label: string; filing: string }> = {
     "0901.11": {
       label: "Unroasted coffee, not decaffeinated",
@@ -313,7 +409,7 @@ export default function OmniExpertStudio({ accent = "var(--oxblood)" }: { accent
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--hairline)] pb-4">
         <div className="max-w-3xl">
           <p className="kicker" style={{ color: accent }}>
-            COFFEE OMNI-EXPERT STUDIO · FIVE-PILLAR INTERACTIVE LAB
+            COFFEE OMNI-EXPERT STUDIO · SIX-PILLAR INTERACTIVE LAB
           </p>
           <h2 className="statement mt-2 text-2xl text-ink md:text-3xl">
             Agronomy, Fermentation, Grading, 80/20 Math &amp; Documented Legal Trade
@@ -395,6 +491,12 @@ export default function OmniExpertStudio({ accent = "var(--oxblood)" }: { accent
               <StatusTag
                 level={complianceStatus}
                 label={complianceStatus === "nominal" ? "DOSSIER READY" : complianceStatus === "review" ? "FILING INCOMPLETE" : "DOCS MISSING"}
+              />
+            )}
+            {activeId === "hubs" && (
+              <StatusTag
+                level={hubsStatus}
+                label={hubsStatus === "nominal" ? "IP & FLOOR READY" : hubsStatus === "review" ? "COMPLETE IP GUARD" : "$3.00 FLOOR BREACH"}
               />
             )}
           </div>
@@ -841,10 +943,167 @@ export default function OmniExpertStudio({ accent = "var(--oxblood)" }: { accent
               </div>
             </div>
           )}
+
+          {/* 6. FERMENTATION / BRAND IP, CANEPHORA RTD & 7-HUB LEGAL */}
+          {activeId === "hubs" && (
+            <div className="mt-4 space-y-4">
+              <div className="border border-[var(--hairline)] bg-burlap-card p-3.5">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
+                  FERMENTATION / FLAVOR IP &amp; BRAND PROTECTION ({ipReadyCount}/4)
+                </p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {(
+                    [
+                      ["signedNdas", "Signed co-packer & mill NDAs before starter strain transfer"],
+                      ["vaultStarterLogs", "Keep starter ratios & HS-GC-MS VOC logs inside Ring 3 vault"],
+                      ["defensiveShaDigest", "Publish tamper-evident SHA-256 batch digest only (never formulas)"],
+                      ["trademarkClasses", "Register brand & RTD mark across Nice Classes 30, 32, and 43"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label key={key} className="flex items-start gap-2 text-xs text-ink">
+                      <input
+                        type="checkbox"
+                        checked={!!ipChecks[key]}
+                        onChange={(e) => setIpChecks((prev) => ({ ...prev, [key]: e.target.checked }))}
+                        className="mt-0.5"
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border border-[var(--hairline)] bg-burlap-card p-3.5">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
+                  CANEPHORA FINE ROBUSTA RTD UNIT ECONOMICS (DECIMAL &amp; GRAM EXACT)
+                </p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-4 font-mono text-[11px]">
+                  <label>
+                    <span className="text-[10px] uppercase text-slate">Green ($/lb)</span>
+                    <input
+                      type="number"
+                      step="0.05"
+                      value={rtdGreenUsdPerLb}
+                      onChange={(e) => setRtdGreenUsdPerLb(e.target.value)}
+                      className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums text-ink"
+                    />
+                  </label>
+                  <label>
+                    <span className="text-[10px] uppercase text-slate">CQI Score</span>
+                    <input
+                      type="number"
+                      min={72}
+                      max={92}
+                      value={rtdCupScore}
+                      onChange={(e) => setRtdCupScore(Number(e.target.value))}
+                      className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums text-ink"
+                    />
+                  </label>
+                  <label>
+                    <span className="text-[10px] uppercase text-slate">EY% / TDS%</span>
+                    <div className="mt-1 flex gap-1">
+                      <input
+                        type="number"
+                        step="0.5"
+                        value={rtdExtractionPct}
+                        onChange={(e) => setRtdExtractionPct(Number(e.target.value))}
+                        className="w-1/2 border border-[var(--hairline)] bg-burlap-input px-1.5 py-1 tabular-nums text-ink"
+                      />
+                      <input
+                        type="number"
+                        step="0.05"
+                        value={rtdTdsPct}
+                        onChange={(e) => setRtdTdsPct(Number(e.target.value))}
+                        className="w-1/2 border border-[var(--hairline)] bg-burlap-input px-1.5 py-1 tabular-nums text-ink"
+                      />
+                    </div>
+                  </label>
+                  <label>
+                    <span className="text-[10px] uppercase text-slate">Can (mL)</span>
+                    <input
+                      type="number"
+                      step="10"
+                      value={rtdCanMl}
+                      onChange={(e) => setRtdCanMl(Math.max(150, Number(e.target.value)))}
+                      className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums text-ink"
+                    />
+                  </label>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[var(--hairline)] pt-2.5 font-mono text-[11px] sm:grid-cols-4">
+                  <div>
+                    <p className="text-[10px] uppercase text-slate">DOSE / CAN</p>
+                    <p className="font-semibold tabular-nums text-ink">{rtdEconomics.beansGramsPerCan} g</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase text-slate">UNIT COGS</p>
+                    <p className="font-semibold tabular-nums text-ink">${rtdEconomics.totalUnitCogsUsd}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase text-slate">WHOLESALE MARGIN</p>
+                    <p className="font-semibold tabular-nums" style={{ color: "var(--c-farmer)" }}>
+                      ${rtdEconomics.grossMarginUsd} ({rtdEconomics.grossMarginPct}%)
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase text-slate">80+ FLOOR CHECK</p>
+                    <p className="font-semibold" style={{ color: rtdEconomics.floorCompliant ? "var(--status-verified)" : "var(--status-flagged)" }}>
+                      {rtdEconomics.floorCompliant ? "FLOOR MET ✓" : "BELOW $3.00"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border border-[var(--hairline)] bg-burlap-card p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
+                    7-HUB ORIGIN → IMPORT DOCUMENTED LEGAL CORRIDOR
+                  </p>
+                  <select
+                    aria-label="Global Trade Corridor"
+                    value={selectedCorridorId}
+                    onChange={(e) => setSelectedCorridorId(e.target.value)}
+                    className="border border-[var(--hairline)] bg-burlap-input px-2 py-1 font-mono text-[11px] text-ink"
+                  >
+                    {GLOBAL_HUB_COMPLIANCE_MATRIX.map((c) => (
+                      <option key={c.corridorId} value={c.corridorId}>
+                        {c.corridorId} · {c.originHub} → {c.importHub}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="mt-2 font-mono text-[11px] font-semibold text-ink">{activeCorridor.regulatoryFramework}</p>
+                <p className="mt-1 text-xs text-slate">{activeCorridor.tariffAndDutyNote}</p>
+                <ul className="mt-2 space-y-1 font-mono text-[10px] text-ink">
+                  {activeCorridor.mandatoryDocuments.map((doc) => (
+                    <li key={doc}>• {doc}</li>
+                  ))}
+                </ul>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-3">
+                  <span className="font-mono text-[10px] text-slate">{activeCorridor.legalComplianceRule}</span>
+                  <button
+                    type="button"
+                    disabled={advisorBusy}
+                    onClick={() => void requestOmniAdvisor()}
+                    className="border border-[var(--ink)] bg-fabric-ink px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--parchment)]"
+                  >
+                    {advisorBusy ? "SYNTHESIZING…" : "RUN SOVEREIGN-SHIELDED OMNI BRIEF →"}
+                  </button>
+                </div>
+                {advisorResult && (
+                  <div className="mt-3 border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[10px] text-ink">
+                    <p className="text-slate">
+                      Model: {advisorResult.modelUsed} · Prompt SHA-256: {advisorResult.promptSha256.slice(0, 16)}…
+                    </p>
+                    <p className="mt-1 font-sans text-xs leading-relaxed text-ink">{advisorResult.advisory}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Knowledge Check Card */}
-        <aside className="flex flex-col justify-between border border-[var(--hairline)] bg-fabric-deep p-4 md:p-5">
+        <aside className="flex flex-col justify-between border border-[var(--hairline)] bg-fabric-deep p-4 md:p-5 lg:sticky lg:top-24 lg:self-start">
           <div>
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: accent }}>
               KNOWLEDGE CHECK · MODULE {currentPillar.code}

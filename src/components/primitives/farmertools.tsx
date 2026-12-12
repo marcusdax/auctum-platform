@@ -852,17 +852,26 @@ function FieldIntelligenceTool() {
     };
   }, [plot]);
 
+  const [ndviStoredDays, setNdviStoredDays] = useState<number | null>(null);
   // the last stored satellite reading, if any — free; a fresh check is the farmer's own action (runNdviCheck)
   useEffect(() => {
     setNdviErr(null);
     if (!plot) {
       setNdvi(null);
+      setNdviStoredDays(null);
       return;
     }
     let cancelled = false;
     (async () => {
       const cached = await fetchNdviCached(plot.id);
-      if (!cancelled) setNdvi(cached);
+      if (!cancelled) {
+        setNdvi(cached);
+        setNdviStoredDays(
+          cached?.created_at
+            ? Math.floor((Date.now() - new Date(cached.created_at).getTime()) / 86_400_000)
+            : null
+        );
+      }
     })();
     return () => {
       cancelled = true;
@@ -874,15 +883,17 @@ function FieldIntelligenceTool() {
     setNdviChecking(true);
     setNdviErr(null);
     const { reading, error } = await runNdviCheck(plot.id);
-    if (reading) setNdvi(reading);
+    if (reading) {
+      setNdvi(reading);
+      setNdviStoredDays(
+        reading.created_at
+          ? Math.floor((Date.now() - new Date(reading.created_at).getTime()) / 86_400_000)
+          : 0
+      );
+    }
     if (error) setNdviErr(error);
     setNdviChecking(false);
   };
-
-  // freshness of the stored satellite reading, derived from its genuine timestamps
-  const ndviStoredDays = ndvi?.created_at
-    ? Math.floor((Date.now() - new Date(ndvi.created_at).getTime()) / 86_400_000)
-    : null;
 
   if (!plots.length) {
     return (

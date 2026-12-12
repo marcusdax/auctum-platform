@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, CheckCircle2, MapPin, Mic, RefreshCw, ShieldCheck, Volume2, Wifi, WifiOff } from "lucide-react";
 import { POLYGON_PRESETS, REGISTERED_NEIGHBOR_BBOXES } from "@/components/steward/StewardData";
@@ -35,6 +35,11 @@ export default function CollectorDesk() {
   const [sopLang, setSopLang] = useState<"vi" | "en">("vi");
   const [sopSpeaking, setSopSpeaking] = useState(false);
 
+  // Device pairing & Network Register outbox alerts (/v1)
+  const [pairingBusy, setPairingBusy] = useState(false);
+  const [pairedDevice, setPairedDevice] = useState<{ deviceId: string; pairingCode: string } | null>(null);
+  const [registerAlerts, setRegisterAlerts] = useState<Array<{ eventId: string; payload: Record<string, unknown>; createdAt: string }>>([]);
+
   // 1. Plot Walk state
   const [plotMode, setPlotMode] = useState<"clean" | "overlap">("clean");
   const [polyBusy, setPolyBusy] = useState(false);
@@ -54,6 +59,7 @@ export default function CollectorDesk() {
   const [grossCoffeeUsd, setGrossCoffeeUsd] = useState(3500);
   const [fertilizerAdvanceUsd, setFertilizerAdvanceUsd] = useState(180);
   const [collectorSharePct, setCollectorSharePct] = useState(14);
+  const [voiceConsent, setVoiceConsent] = useState(true);
   const [voiceTranscript, setVoiceTranscript] = useState(
     "Thu mua 453.6 kg Robusta chín đỏ từ hộ nông dân Plot #14 Đắk Lắk, SĐT +84 912 345 678, chuyển khoản MoMo:0912345678, tách riêng tạm ứng phân bón $180."
   );
@@ -105,6 +111,52 @@ export default function CollectorDesk() {
       window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(next));
     } catch {
       /* storage quota fallback */
+    }
+  };
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/v1/outbox?topic=register.updated.v1")
+      .then((r) => r.json())
+      .then((j) => {
+        if (alive && Array.isArray(j.events)) setRegisterAlerts(j.events);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const pairHandset = async () => {
+    setPairingBusy(true);
+    try {
+      const codeRes = await fetch("/v1/pairing-codes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ createdBy: "collector-handset-onboarding" }),
+      });
+      const codeJson = await codeRes.json();
+      if (!codeRes.ok || !codeJson.code) return;
+      const deviceId =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `bbbbbbbb-bbbb-4bbb-8bbb-${Date.now().toString().slice(-12)}`;
+      const pairRes = await fetch("/v1/devices/pair", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pairingCode: codeJson.code,
+          deviceId,
+          label: "Collector Handset (Hardware Keystore)",
+          publicKeyEd25519: "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAV5v3H4Q7exampleCollectorKeySlot\n-----END PUBLIC KEY-----",
+        }),
+      });
+      if (pairRes.ok) {
+        setPairedDevice({ deviceId, pairingCode: codeJson.code });
+        setSyncMsg(`Handset ${deviceId.slice(0, 8)}… paired under single-use code ${codeJson.code}.`);
+      }
+    } finally {
+      setPairingBusy(false);
     }
   };
 
@@ -173,28 +225,48 @@ export default function CollectorDesk() {
   const submitZaloCheckin = async () => {
     setZaloBusy(true);
     try {
-      const res = await fetch("/api/collector/zalo-receipt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          farmerAlias,
-          collectorHandle: "Karmic Circle Collector #01",
-          coffeeKg,
-          cupScore,
-          grossCoffeeUsd,
-          fertilizerAdvanceUsd,
-          collectorSharePct,
-          voiceTranscript,
+      const [res, vcRes] = await Promise.all([
+        fetch("/api/collector/zalo-receipt", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            farmerAlias,
+            collectorHandle: "Karmic Circle Collector #01",
+            coffeeKg,
+            cupScore,
+            grossCoffeeUsd,
+            fertilizerAdvanceUsd,
+            collectorSharePct,
+            voiceTranscript,
+          }),
         }),
-      });
+        fetch("/v1/voice-checkins", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            farmerCode: "FC-DL-014",
+            lotId: "VN-DL-2701",
+            consentGranted: voiceConsent,
+            volumeKg: coffeeKg.toFixed(4),
+            paidUsd: Math.max(0, grossCoffeeUsd - fertilizerAdvanceUsd).toFixed(4),
+            transcriptText: voiceTranscript,
+            language: sopLang,
+          }),
+        }),
+      ]);
       const json = await res.json();
       setZaloResult(json);
-      appendOutbox({
-        kind: "ZALO_RECEIPT",
-        summary: `${json.receiptId} · $${json.netCashToFarmerUsd} net (${json.farmerSharePct}% farmer)`,
-        synced: !offlineSim,
-        payloadHash: String(json.outboxSha256).slice(0, 12),
-      });
+      if (!vcRes.ok) {
+        const problem = await vcRes.json();
+        setSyncMsg(`Voice Check blocked [${problem.code}]: ${problem.remedy}`);
+      } else {
+        appendOutbox({
+          kind: "ZALO_RECEIPT",
+          summary: `${json.receiptId} · $${json.netCashToFarmerUsd} net (${json.farmerSharePct}% farmer)`,
+          synced: !offlineSim,
+          payloadHash: String(json.outboxSha256).slice(0, 12),
+        });
+      }
     } finally {
       setZaloBusy(false);
     }
@@ -280,6 +352,15 @@ export default function CollectorDesk() {
           {/* Persistent Offline Outbox & Audio SOP Bar */}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4 font-mono text-xs">
             <div className="flex flex-wrap items-center gap-3 text-slate">
+              <button
+                type="button"
+                disabled={pairingBusy}
+                onClick={() => void pairHandset()}
+                className="inline-flex min-h-[40px] items-center border border-[var(--c-farmer)] bg-burlap-card px-3 py-1.5 text-[11px] uppercase text-[var(--c-farmer)]"
+              >
+                {pairedDevice ? `PAIRED ${pairedDevice.deviceId.slice(0, 8)}… ✓` : pairingBusy ? "PAIRING…" : "PAIR HANDSET (15-MIN CODE)"}
+              </button>
+              <span aria-hidden="true">·</span>
               <span>OUTBOX PACKETS: {outbox.length}</span>
               <span aria-hidden="true">·</span>
               <span className={pendingCount > 0 ? "font-semibold text-[var(--status-review)]" : "text-[var(--status-verified)]"}>
@@ -447,6 +528,15 @@ export default function CollectorDesk() {
                   onChange={(e) => setVoiceTranscript(e.target.value)}
                   className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input p-3 text-xs text-ink"
                 />
+              </label>
+
+              <label className="flex cursor-pointer items-center gap-2 border border-[var(--hairline)] bg-fabric-deep px-3 py-2 font-mono text-[11px] text-ink">
+                <input
+                  type="checkbox"
+                  checked={voiceConsent}
+                  onChange={(e) => setVoiceConsent(e.target.checked)}
+                />
+                Farmer gave explicit verbal consent for Voice Check ledger digest (raw audio discarded)
               </label>
 
               <button
@@ -712,6 +802,21 @@ export default function CollectorDesk() {
                 </div>
               ))}
             </div>
+          </section>
+        )}
+        {registerAlerts.length > 0 && (
+          <section className="mt-6 border border-[var(--status-review)] bg-burlap-card p-5 font-mono text-xs">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--status-review)]">
+              NETWORK REGISTER OVERLAP ALERTS ({registerAlerts.length})
+            </h3>
+            <ul className="mt-2 space-y-1 text-[11px] text-ink">
+              {registerAlerts.map((ev) => (
+                <li key={ev.eventId}>
+                  [{ev.createdAt}] Plot {String(ev.payload.plotId)} overlaps{" "}
+                  {Array.isArray(ev.payload.overlappingPlotIds) ? ev.payload.overlappingPlotIds.join(", ") : "neighbor parcel"}
+                </li>
+              ))}
+            </ul>
           </section>
         )}
       </main>

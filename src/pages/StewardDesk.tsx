@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import {
   CanopyWatchChart,
+  FermentationRoastTwinChart,
   GreenGradeCalibrationChart,
   MassBalanceBulletChart,
   PassThroughDotPlot,
@@ -162,7 +163,67 @@ export default function StewardDesk() {
     massBalanceCompliant: boolean;
     verdict: string;
   } | null>(null);
-  const [sampleDisposition, setSampleDisposition] = useState<"RELEASE" | "SORT_CLEAN" | "DISCOUNT_ESCROW" | "REJECT_RETURN">("RELEASE");
+  const [sampleDisposition, setSampleDisposition] = useState<"RELEASE" | "SORT_CLEAN" | "DISCOUNT_ESCROW" | "REJECT_RETURN">("SORT_CLEAN");
+
+  // Sprint 9: 3-Tier Exception State Machine, Blind Retained Samples & Adaptive Supplier Scorecard
+  const [exceptions, setExceptions] = useState<
+    Array<{
+      id: string;
+      lotId: string;
+      supplierCode: string;
+      tier: 1 | 2 | 3;
+      code: string;
+      title: string;
+      summary: string;
+      detectedByActorId: string;
+      status: string;
+      slaDeadlineAt: string;
+      blindSampleRef: string | null;
+      reviewedByActorId: string | null;
+      dispositionAction: string | null;
+    }>
+  >([]);
+  const [retainedSamples, setRetainedSamples] = useState<
+    Array<{
+      id: string;
+      lotId: string;
+      sealCode: string;
+      panelBlindCode: string;
+      sampleWeightG: number;
+      storageTempC: number;
+      relativeHumidityPct: number;
+      pulledAt: string;
+    }>
+  >([]);
+  const [scorecards, setScorecards] = useState<
+    Array<{
+      supplierCode: string;
+      totalLots: number;
+      tier1Count: number;
+      tier2Count: number;
+      tier3Count: number;
+      inspectionFrequencyPct: 10 | 50 | 100;
+      holdForPanelRequired: boolean;
+    }>
+  >([]);
+  const [reviewerActorId, setReviewerActorId] = useState("steward-lead-02");
+  const [blindSampleRef, setBlindSampleRef] = useState("BLIND-GL-2704-A");
+  const [dispositionReason, setDispositionReason] = useState("Independent panel & geopandas verification completed.");
+  const [dispositionRemedy, setDispositionRemedy] = useState("Cleared boundary overlap and rebalanced 82% direct share.");
+  const [dispositionBusy, setDispositionBusy] = useState(false);
+  const [dispositionProblem, setDispositionProblem] = useState<{ code: string; detail: string; remedy: string } | null>(null);
+  const [sampleSealCode, setSampleSealCode] = useState("COLD-LOCK-2704");
+  const [sampleWeightG, setSampleWeightG] = useState(350);
+  const [sampleLogBusy, setSampleLogBusy] = useState(false);
+  const [sampleLogNotice, setSampleLogNotice] = useState<string | null>(null);
+
+  // Sprint 9: Key Rotation & WebAuthn Passkey Readiness state
+  const [keyRotateDeviceId, setKeyRotateDeviceId] = useState("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+  const [keyRotateReason, setKeyRotateReason] = useState<"scheduled_rotation" | "suspected_compromise" | "device_decommissioned">("scheduled_rotation");
+  const [keyRotateConfirm, setKeyRotateConfirm] = useState(true);
+  const [securityBusy, setSecurityBusy] = useState(false);
+  const [keyRotateReceipt, setKeyRotateReceipt] = useState<{ rotated: boolean; revoked: boolean; eventId: string; previousKeySha256: string } | null>(null);
+  const [passkeyChallenge, setPasskeyChallenge] = useState<{ challenge: string; rpId: string; expiresAt: string } | null>(null);
 
   const [tombstoneJurisdiction, setTombstoneJurisdiction] = useState<"VN_DECREE13_LAW91" | "GDPR_ART17" | "CCPA_DELETE">("VN_DECREE13_LAW91");
   const [tombstoneSubject, setTombstoneSubject] = useState("farmer-plot-14-daklak");
@@ -188,6 +249,52 @@ export default function StewardDesk() {
   const [corridorFarms, setCorridorFarms] = useState(50000);
   const [corridorContainers, setCorridorContainers] = useState(1500);
 
+  // /v1 Live Monorepo API State: Ship/Hold Gate, TRACES Filing Desk, Canopy Watch, Proof Link, Ask the Ledger
+  const [liveGate, setLiveGate] = useState<{
+    verdict: "ship" | "hold";
+    reasons: Array<{ code: string; severity: string; reason: string; remedy: string }>;
+    decisionNeeded: string | null;
+    decisions: Array<{ id: string; verdict: string; decidedAt: string; supersedes: string | null }>;
+    problem?: { code: string; detail: string; remedy: string } | null;
+  } | null>(null);
+  const [decisionBusy, setDecisionBusy] = useState(false);
+
+  const [containerSummary, setContainerSummary] = useState<{
+    container: { id: string; iso6346: string; sealCode: string; scaleKg: string; sealRoot: string };
+    massBalance: { withinTolerance: boolean; variancePct: number; reason: string; code: string };
+  } | null>(null);
+  const [filingDraft, setFilingDraft] = useState<{
+    id: string;
+    status: string;
+    tracesReference: string | null;
+    payloadSha256: string;
+    tracesCsv: string;
+  } | null>(null);
+  const [humanConfirmFiling, setHumanConfirmFiling] = useState(false);
+  const [filingBusy, setFilingBusy] = useState(false);
+
+  const [canopyAlerts, setCanopyAlerts] = useState<
+    Array<{ id: string; plotId: string; lossHa: string; confidence: number; status: string; summary: string; sceneDates: string[] }>
+  >([]);
+  const [appealResult, setAppealResult] = useState<{ appealId: string; packetSha256: string; summaryText: string } | null>(null);
+
+  const [mintedProofLink, setMintedProofLink] = useState<{
+    proofId: string;
+    proofUrl: string;
+    watermarkId: string;
+    expiresAt: string;
+  } | null>(null);
+
+  const [askOpen, setAskOpen] = useState(false);
+  const [askInput, setAskInput] = useState("Which lots are on hold or have open canopy alerts?");
+  const [askBusy, setAskBusy] = useState(false);
+  const [askResult, setAskResult] = useState<{
+    answer: string;
+    sql: string;
+    readOnlyRole: string;
+    rows: Array<Record<string, unknown>>;
+  } | null>(null);
+
   const filteredLots = useMemo(() => {
     const q = searchText.trim().toLowerCase();
     return lots.filter((l) => {
@@ -204,6 +311,54 @@ export default function StewardDesk() {
   }, [lots, queueFilter, searchText]);
 
   const activeLot = filteredLots[selectedIndex] ?? filteredLots[0] ?? lots[0];
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/v1/canopy/alerts")
+      .then((r) => r.json())
+      .then((j) => {
+        if (alive && Array.isArray(j.alerts)) setCanopyAlerts(j.alerts);
+      })
+      .catch(() => undefined);
+    fetch("/v1/containers/CNT-VN-2026-001")
+      .then((r) => r.json())
+      .then((j) => {
+        if (alive && j.container) setContainerSummary(j);
+      })
+      .catch(() => undefined);
+    fetch("/v1/exceptions")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!alive || !j) return;
+        if (Array.isArray(j.exceptions)) setExceptions(j.exceptions);
+        if (Array.isArray(j.retainedSamples)) setRetainedSamples(j.retainedSamples);
+        if (Array.isArray(j.scorecards)) setScorecards(j.scorecards);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!activeLot) return;
+    let alive = true;
+    fetch(`/v1/lots/${encodeURIComponent(activeLot.lotCode)}/gate`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (alive && j?.evaluation) {
+          setLiveGate({
+            ...j.evaluation,
+            decisions: j.decisions ?? [],
+            problem: null,
+          });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [activeLot]);
 
   // Keyboard shortcuts: j / k row traversal, / filter focus
   useEffect(() => {
@@ -226,24 +381,161 @@ export default function StewardDesk() {
     return () => window.removeEventListener("keydown", handleKey);
   }, [filteredLots.length]);
 
-  const applyOneClickRemedy = (lotId: string) => {
-    setLots((prev) =>
-      prev.map((l) =>
-        l.id === lotId
-          ? {
-              ...l,
-              status: "VERIFIED",
-              exceptionCode: null,
-              overlapPct: 0,
-              weightVariancePct: 0.12,
-              collectorSharePct: Math.min(18, l.collectorSharePct),
-              daysToSettle: Math.min(4, l.daysToSettle),
-              moisturePct: 11.4,
-              exceptionSummary: "Remediated via Steward Desk · EUDR topology & SLA verified.",
-            }
-          : l
-      )
-    );
+  const activeException = useMemo(
+    () => exceptions.find((ex) => ex.lotId === activeLot?.lotCode) ?? null,
+    [exceptions, activeLot]
+  );
+
+  const refreshExceptionsAndGate = async (lotCode: string) => {
+    const [exRes, gateRes] = await Promise.all([
+      fetch("/v1/exceptions"),
+      fetch(`/v1/lots/${encodeURIComponent(lotCode)}/gate`),
+    ]);
+    if (exRes.ok) {
+      const exJson = await exRes.json();
+      if (Array.isArray(exJson.exceptions)) setExceptions(exJson.exceptions);
+      if (Array.isArray(exJson.retainedSamples)) setRetainedSamples(exJson.retainedSamples);
+      if (Array.isArray(exJson.scorecards)) setScorecards(exJson.scorecards);
+    }
+    if (gateRes.ok) {
+      const gJson = await gateRes.json();
+      if (gJson?.evaluation) {
+        setLiveGate({ ...gJson.evaluation, decisions: gJson.decisions ?? [], problem: null });
+      }
+    }
+  };
+
+  const disposeLotException = async (
+    exceptionId: string,
+    action: "RELEASE" | "SORT_CLEAN" | "DISCOUNT_ESCROW" | "REJECT_RETURN",
+    lotCodeForRow?: string
+  ) => {
+    setDispositionBusy(true);
+    setDispositionProblem(null);
+    try {
+      const res = await fetch(`/v1/exceptions/${encodeURIComponent(exceptionId)}/disposition`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          reviewerActorId,
+          reason: dispositionReason,
+          remedy: dispositionRemedy,
+          blindSampleRef: blindSampleRef.trim() || null,
+          clientMutationId: `disp-${exceptionId}-${action}-${reviewerActorId}`,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setDispositionProblem({ code: json.code || "DISPOSITION_BLOCKED", detail: json.detail || "Blocked", remedy: json.remedy || "" });
+        return;
+      }
+      const targetLot = lotCodeForRow || activeLot?.lotCode || "";
+      if (action === "RELEASE" || action === "SORT_CLEAN") {
+        setLots((prev) =>
+          prev.map((l) =>
+            l.lotCode === targetLot
+              ? {
+                  ...l,
+                  status: "VERIFIED",
+                  exceptionCode: null,
+                  overlapPct: 0,
+                  weightVariancePct: 0.12,
+                  collectorSharePct: Math.min(18, l.collectorSharePct),
+                  daysToSettle: Math.min(4, l.daysToSettle),
+                  moisturePct: 11.4,
+                  exceptionSummary: `Disposed (${action}) by ${reviewerActorId} · Verified via /v1/exceptions.`,
+                }
+              : l
+          )
+        );
+      }
+      if (targetLot) await refreshExceptionsAndGate(targetLot);
+    } finally {
+      setDispositionBusy(false);
+    }
+  };
+
+  const sealRetainedSample = async () => {
+    if (!activeLot) return;
+    setSampleLogBusy(true);
+    setSampleLogNotice(null);
+    try {
+      const res = await fetch("/v1/retained-samples", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lotId: activeLot.lotCode,
+          sealCode: sampleSealCode,
+          sampleWeightG,
+          storageTempC: 15.5,
+          relativeHumidityPct: 58,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.sample) {
+        setBlindSampleRef(json.sample.panelBlindCode);
+        setSampleLogNotice(`Sealed ${json.sample.panelBlindCode} (${json.sample.sampleWeightG} g at ${json.sample.storageTempC}°C).`);
+        await refreshExceptionsAndGate(activeLot.lotCode);
+      }
+    } finally {
+      setSampleLogBusy(false);
+    }
+  };
+
+  const runKeyRotationTest = async () => {
+    setSecurityBusy(true);
+    try {
+      const randomHex = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      const res = await fetch("/v1/admin/keys/rotate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deviceId: keyRotateDeviceId,
+          reason: keyRotateReason,
+          newPublicKeyEd25519: `-----BEGIN PUBLIC KEY-----\nROTATED-${randomHex}\n-----END PUBLIC KEY-----`,
+          confirmOperatorReview: keyRotateConfirm,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.rotationEvent) {
+        setKeyRotateReceipt({
+          rotated: Boolean(json.rotated),
+          revoked: Boolean(json.revoked),
+          eventId: json.rotationEvent.id,
+          previousKeySha256: json.rotationEvent.previousKeySha256,
+        });
+      }
+    } finally {
+      setSecurityBusy(false);
+    }
+  };
+
+  const requestPasskeyChallenge = async () => {
+    setSecurityBusy(true);
+    try {
+      const res = await fetch("/v1/auth/passkey/options", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          actorUid: reviewerActorId,
+          displayName: "AUCTUM Steward Lead",
+          ceremony: "authentication",
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.publicKeyOptions) {
+        setPasskeyChallenge({
+          challenge: json.publicKeyOptions.challenge,
+          rpId: json.publicKeyOptions.rp.id,
+          expiresAt: json.expiresAt,
+        });
+      }
+    } finally {
+      setSecurityBusy(false);
+    }
   };
 
   const runPolygonCheck = async (mode: "clean" | "overlap") => {
@@ -317,29 +609,138 @@ export default function StewardDesk() {
   const runOfferProof = async () => {
     setOfferBusy(true);
     try {
-      const res = await fetch("/api/steward/verify-offer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          lotCode: activeLot.lotCode,
-          buyerName,
-          province: activeLot.province,
-          altitudeBand: activeLot.altitudeBand,
-          cupScore: activeLot.cupScore,
-          floorPaid: true,
-          ddsReference: activeLot.eudrDdsRef,
-          discloseFarmerName,
-          discloseExactFarmgate,
-          discloseCupperNames,
-          farmerName: "Nguyen Van An (Co-op Plot #14)",
-          farmgateUsdPerLb: activeLot.paidPerLbUsd,
-          cuppers: ["Hana Choi (Q-Grader)", "Minh Tran (CQI)", "S. Lindqvist"],
+      const [res, linkRes] = await Promise.all([
+        fetch("/api/steward/verify-offer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lotCode: activeLot.lotCode,
+            buyerName,
+            province: activeLot.province,
+            altitudeBand: activeLot.altitudeBand,
+            cupScore: activeLot.cupScore,
+            floorPaid: true,
+            ddsReference: activeLot.eudrDdsRef,
+            discloseFarmerName,
+            discloseExactFarmgate,
+            discloseCupperNames,
+            farmerName: "Nguyen Van An (Co-op Plot #14)",
+            farmgateUsdPerLb: activeLot.paidPerLbUsd,
+            cuppers: ["Hana Choi (Q-Grader)", "Minh Tran (CQI)", "S. Lindqvist"],
+          }),
         }),
-      });
+        fetch("/v1/offers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lotId: activeLot.lotCode,
+            buyerName,
+            expiresHours: 168,
+            discloseFarmerCode: discloseFarmerName,
+            discloseExactFarmgate,
+            discloseCupperPanel: discloseCupperNames,
+          }),
+        }),
+      ]);
       const json = await res.json();
       setOfferProof(json);
+      if (linkRes.ok) {
+        const linkJson = await linkRes.json();
+        setMintedProofLink({
+          proofId: linkJson.proofId,
+          proofUrl: linkJson.proofUrl,
+          watermarkId: linkJson.watermarkId,
+          expiresAt: linkJson.expiresAt,
+        });
+      }
     } finally {
       setOfferBusy(false);
+    }
+  };
+
+  const recordLotDecision = async (verdict: "ship" | "hold") => {
+    if (!activeLot) return;
+    setDecisionBusy(true);
+    try {
+      const res = await fetch(`/v1/lots/${encodeURIComponent(activeLot.lotCode)}/decisions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verdict, note: `Recorded via Door 06 Steward queue (${activeLot.lotCode})` }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setLiveGate((prev) =>
+          prev ? { ...prev, problem: { code: json.code, detail: json.detail, remedy: json.remedy } } : prev
+        );
+        return;
+      }
+      setLiveGate((prev) =>
+        prev
+          ? { ...prev, verdict: json.decision.verdict, decisions: [...prev.decisions, json.decision], problem: null }
+          : prev
+      );
+    } finally {
+      setDecisionBusy(false);
+    }
+  };
+
+  const draftContainerFiling = async () => {
+    setFilingBusy(true);
+    try {
+      const res = await fetch("/v1/containers/CNT-VN-2026-001/filings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ operatorEori: "DK9988776655", hsCode: "0901.11.00" }),
+      });
+      const json = await res.json();
+      if (res.ok && json.filing) setFilingDraft(json.filing);
+    } finally {
+      setFilingBusy(false);
+    }
+  };
+
+  const submitContainerFiling = async () => {
+    if (!filingDraft || !humanConfirmFiling) return;
+    setFilingBusy(true);
+    try {
+      const res = await fetch(`/v1/filings/${encodeURIComponent(filingDraft.id)}/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmHumanReview: true }),
+      });
+      const json = await res.json();
+      if (res.ok && json.filing) setFilingDraft(json.filing);
+    } finally {
+      setFilingBusy(false);
+    }
+  };
+
+  const generateAppealPacket = async (alertId: string, plotId: string) => {
+    const res = await fetch("/v1/canopy/appeals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ alertId, plotId }),
+    });
+    const json = await res.json();
+    if (res.ok && json.appeal) {
+      setAppealResult(json.appeal);
+      setCanopyAlerts((prev) => prev.map((a) => (a.id === alertId ? { ...a, status: "appealed" } : a)));
+    }
+  };
+
+  const runAskLedger = async () => {
+    if (!askInput.trim()) return;
+    setAskBusy(true);
+    try {
+      const res = await fetch("/v1/assistant/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: askInput }),
+      });
+      const json = await res.json();
+      if (res.ok) setAskResult(json);
+    } finally {
+      setAskBusy(false);
     }
   };
 
@@ -512,22 +913,66 @@ export default function StewardDesk() {
           </div>
 
           {/* Sub-Navigation */}
-          <nav aria-label="Steward Workbench Sections" className="mt-6 flex flex-wrap gap-1 border-b border-[var(--hairline)] pb-3">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id)}
-                className={`border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors ${
-                  activeTab === t.id
-                    ? "border-[var(--c-steward)] bg-[var(--c-steward)] text-[var(--parchment)]"
-                    : "border-[var(--hairline)] bg-burlap-card text-slate hover:text-ink"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+          <nav aria-label="Steward Workbench Sections" className="mt-6 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-3">
+            <div className="flex flex-wrap gap-1">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] transition-colors ${
+                    activeTab === t.id
+                      ? "border-[var(--c-steward)] bg-[var(--c-steward)] text-[var(--parchment)]"
+                      : "border-[var(--hairline)] bg-burlap-card text-slate hover:text-ink"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setAskOpen((v) => !v)}
+              className="border border-[var(--ink)] bg-fabric-deep px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink"
+            >
+              {askOpen ? "CLOSE ASK THE LEDGER ×" : "ASK THE LEDGER (AG-UI) →"}
+            </button>
           </nav>
+
+          {askOpen && (
+            <div className="mt-4 border border-[var(--c-steward)] bg-fabric-deep p-4 font-mono text-[11px]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
+                ASK THE LEDGER · READ-ONLY TENANT-RLS AG-UI QUERY
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={askInput}
+                  onChange={(e) => setAskInput(e.target.value)}
+                  className="min-w-[260px] flex-1 border border-[var(--hairline)] bg-burlap-input px-3 py-1.5 text-ink"
+                />
+                <button
+                  type="button"
+                  disabled={askBusy}
+                  onClick={() => void runAskLedger()}
+                  className="border border-[var(--c-steward)] bg-[var(--c-steward)] px-4 py-1.5 uppercase text-[var(--parchment)]"
+                >
+                  {askBusy ? "QUERYING…" : "RUN TENANT QUERY →"}
+                </button>
+              </div>
+              {askResult && (
+                <div className="mt-3 space-y-2 border-t border-[var(--hairline)] pt-2">
+                  <p className="text-ink">{askResult.answer}</p>
+                  <p className="text-[10px] text-slate">
+                    Role: {askResult.readOnlyRole} · SQL: <code>{askResult.sql}</code>
+                  </p>
+                  <pre className="max-h-36 overflow-auto border border-[var(--hairline)] bg-burlap-card p-2 text-[10px] text-ink">
+                    {JSON.stringify(askResult.rows, null, 2)}
+                  </pre>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
@@ -638,11 +1083,15 @@ export default function StewardDesk() {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  applyOneClickRemedy(row.id);
+                                  setSelectedIndex(idx);
+                                  const matchedEx = exceptions.find((ex) => ex.lotId === row.lotCode && !ex.dispositionAction);
+                                  if (matchedEx) {
+                                    void disposeLotException(matchedEx.id, "SORT_CLEAN", row.lotCode);
+                                  }
                                 }}
                                 className="border border-[var(--c-steward)] px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-[var(--c-steward)] hover:bg-[var(--c-steward)] hover:text-[var(--parchment)]"
                               >
-                                1-CLICK REMEDY →
+                                DISPOSE EXCEPTION →
                               </button>
                             ) : (
                               <button
@@ -666,26 +1115,172 @@ export default function StewardDesk() {
               </div>
 
               {activeLot && (
-                <div className="mt-4 grid gap-4 border border-[var(--hairline)] bg-fabric-deep p-4 md:grid-cols-3">
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">ACTIVE INSPECTION LOT</p>
-                    <p className="mt-1 font-mono text-sm font-semibold text-ink">
-                      {activeLot.lotCode} · {activeLot.cultivar}
-                    </p>
-                    <p className="mt-1 font-mono text-[11px] text-slate">{activeLot.exceptionSummary}</p>
+                <div className="mt-4 space-y-3 border border-[var(--hairline)] bg-fabric-deep p-4">
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">ACTIVE INSPECTION LOT</p>
+                      <p className="mt-1 font-mono text-sm font-semibold text-ink">
+                        {activeLot.lotCode} · {activeLot.cultivar}
+                      </p>
+                      <p className="mt-1 font-mono text-[11px] text-slate">{activeLot.exceptionSummary}</p>
+                    </div>
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">TRACES-NT & SEAL</p>
+                      <p className="mt-1 font-mono text-xs text-ink">{activeLot.eudrDdsRef}</p>
+                      <p className="mt-1 font-mono text-[11px] text-slate">
+                        Seal {activeLot.sealCode} · Moisture {activeLot.moisturePct}% · aw {activeLot.aw}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">VIETNAM ORIGIN VOICE LOG</p>
+                      <p className="mt-1 font-sans text-xs italic text-ink">&ldquo;{activeLot.viCheckInNote}&rdquo;</p>
+                      <p className="mt-1 font-mono text-[10px] text-slate">Collector: {activeLot.collectorHandle}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">TRACES-NT & SEAL</p>
-                    <p className="mt-1 font-mono text-xs text-ink">{activeLot.eudrDdsRef}</p>
-                    <p className="mt-1 font-mono text-[11px] text-slate">
-                      Seal {activeLot.sealCode} · Moisture {activeLot.moisturePct}% · aw {activeLot.aw}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">VIETNAM ORIGIN VOICE LOG</p>
-                    <p className="mt-1 font-sans text-xs italic text-ink">&ldquo;{activeLot.viCheckInNote}&rdquo;</p>
-                    <p className="mt-1 font-mono text-[10px] text-slate">Collector: {activeLot.collectorHandle}</p>
-                  </div>
+
+                  {liveGate && (
+                    <div className="border-t border-[var(--hairline)] pt-3 font-mono text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-ink">
+                          DETERMINISTIC SHIP / HOLD GATE:{" "}
+                          <span className={liveGate.verdict === "ship" ? "text-[var(--status-verified)]" : "text-[var(--status-flagged)]"}>
+                            {liveGate.verdict.toUpperCase()}
+                          </span>
+                          {liveGate.decisions.length > 0 && ` · ${liveGate.decisions.length} IMMUTABLE DECISION(S)`}
+                        </span>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            disabled={decisionBusy}
+                            onClick={() => void recordLotDecision("ship")}
+                            className="border border-[var(--status-verified)] px-2.5 py-1 text-[10px] uppercase text-[var(--status-verified)]"
+                          >
+                            RECORD SHIP DECISION
+                          </button>
+                          <button
+                            type="button"
+                            disabled={decisionBusy}
+                            onClick={() => void recordLotDecision("hold")}
+                            className="border border-[var(--status-flagged)] px-2.5 py-1 text-[10px] uppercase text-[var(--status-flagged)]"
+                          >
+                            RECORD HOLD DECISION
+                          </button>
+                        </div>
+                      </div>
+                      {liveGate.reasons.length > 0 && (
+                        <ul className="mt-2 space-y-1 text-[10px] text-[var(--status-flagged)]">
+                          {liveGate.reasons.map((r) => (
+                            <li key={r.code}>
+                              [{r.code}] {r.reason} — Remedy: <span className="text-ink">{r.remedy}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {liveGate.problem && (
+                        <p className="mt-2 border border-[var(--status-flagged)] bg-burlap-card p-2 text-[10px] text-[var(--status-flagged)]">
+                          Blocked [{liveGate.problem.code}]: {liveGate.problem.detail} · Remedy: {liveGate.problem.remedy}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {activeException && (
+                    <div className="border-t border-[var(--hairline)] pt-3 font-mono text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold text-ink">
+                          TIER {activeException.tier} EXCEPTION ({activeException.id} · {activeException.code}) · STATUS:{" "}
+                          <span className={activeException.dispositionAction ? "text-[var(--status-verified)]" : "text-[var(--status-flagged)]"}>
+                            {activeException.status}
+                          </span>
+                        </p>
+                        <span className="text-[10px] text-slate">
+                          Detected by: {activeException.detectedByActorId} · SLA {new Date(activeException.slaDeadlineAt).toLocaleDateString()}
+                        </span>
+                      </div>
+
+                      <div className="mt-2 grid gap-2 sm:grid-cols-4">
+                        <label className="text-[10px]">
+                          <span className="uppercase text-slate">Independent Reviewer Actor</span>
+                          <select
+                            value={reviewerActorId}
+                            onChange={(e) => setReviewerActorId(e.target.value)}
+                            className="mt-1 w-full border border-[var(--hairline)] bg-burlap-card px-2 py-1 text-ink"
+                          >
+                            <option value="steward-lead-02">steward-lead-02 (Segregated Reviewer)</option>
+                            <option value="q-grader-panel-lead">q-grader-panel-lead (Blind Panel)</option>
+                            <option value="ingest-validator">ingest-validator (Same Detector — Blocked Test)</option>
+                          </select>
+                        </label>
+                        <label className="text-[10px]">
+                          <span className="uppercase text-slate">Blind Sample Ref (Tier 2/3)</span>
+                          <input
+                            type="text"
+                            value={blindSampleRef}
+                            onChange={(e) => setBlindSampleRef(e.target.value)}
+                            placeholder="BLIND-2704-..."
+                            className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 text-ink"
+                          />
+                        </label>
+                        <label className="text-[10px]">
+                          <span className="uppercase text-slate">Documented Finding Reason</span>
+                          <input
+                            type="text"
+                            value={dispositionReason}
+                            onChange={(e) => setDispositionReason(e.target.value)}
+                            className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 text-ink"
+                          />
+                        </label>
+                        <label className="text-[10px]">
+                          <span className="uppercase text-slate">Documented Remedy</span>
+                          <input
+                            type="text"
+                            value={dispositionRemedy}
+                            onChange={(e) => setDispositionRemedy(e.target.value)}
+                            className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 text-ink"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {(["RELEASE", "SORT_CLEAN", "DISCOUNT_ESCROW", "REJECT_RETURN"] as const).map((act) => (
+                          <button
+                            key={act}
+                            type="button"
+                            disabled={dispositionBusy}
+                            onClick={() => void disposeLotException(activeException.id, act, activeLot.lotCode)}
+                            className="border border-[var(--c-steward)] px-2.5 py-1 text-[10px] uppercase text-[var(--c-steward)] hover:bg-[var(--c-steward)] hover:text-[var(--parchment)]"
+                          >
+                            {act.replace("_", " ")}
+                          </button>
+                        ))}
+                      </div>
+
+                      {dispositionProblem && (
+                        <p className="mt-2 border border-[var(--status-flagged)] bg-burlap-card p-2 text-[10px] text-[var(--status-flagged)]">
+                          Blocked [{dispositionProblem.code}]: {dispositionProblem.detail} · Remedy: {dispositionProblem.remedy}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {scorecards.length > 0 && (
+                <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {scorecards.map((sc) => (
+                    <div key={sc.supplierCode} className="border border-[var(--hairline)] bg-fabric-deep p-3 font-mono text-[10px]">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-ink">{sc.supplierCode}</span>
+                        <span className={sc.holdForPanelRequired ? "text-[var(--status-flagged)]" : "text-[var(--status-verified)]"}>
+                          {sc.inspectionFrequencyPct}% SAMPLING
+                        </span>
+                      </div>
+                      <p className="mt-1 text-slate">
+                        T1: {sc.tier1Count} · T2: {sc.tier2Count} · T3: {sc.tier3Count} ·{" "}
+                        {sc.holdForPanelRequired ? "HOLD FOR PANEL" : "ADAPTIVE CLEAR"}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               )}
             </section>
@@ -747,14 +1342,39 @@ export default function StewardDesk() {
 
               <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-7">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
-                  CANOPY WATCH · SENTINEL-2 2019→PRESENT & 31 DEC 2020 CUTOFF
+                  CANOPY WATCH · SENTINEL-2 2019→PRESENT &amp; 31 DEC 2020 CUTOFF
                 </p>
                 <p className="mt-1 text-xs text-slate">
-                  2σ seasonal shade-pruning ribbon isolates benign agroforestry maintenance from forest clearing.
+                  2σ seasonal shade-pruning ribbon isolates benign agroforestry maintenance from forest clearing (review queue only — never auto-holds).
                 </p>
                 <div className="mt-3">
                   <CanopyWatchChart />
                 </div>
+                {canopyAlerts.length > 0 && (
+                  <div className="mt-3 space-y-2 border-t border-[var(--hairline)] pt-3 font-mono text-[10px]">
+                    {canopyAlerts.map((alert) => (
+                      <div key={alert.id} className="flex flex-wrap items-center justify-between gap-2 bg-fabric-deep p-2.5">
+                        <div>
+                          <span className="font-semibold text-ink">{alert.plotId}</span> · {alert.lossHa} ha · Status:{" "}
+                          <span className="text-[var(--status-review)]">{alert.status.toUpperCase()}</span>
+                          <p className="mt-0.5 text-slate">{alert.summary}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void generateAppealPacket(alert.id, alert.plotId)}
+                          className="border border-[var(--c-steward)] px-2.5 py-1 uppercase text-[var(--c-steward)]"
+                        >
+                          GENERATE APPEAL PACKET →
+                        </button>
+                      </div>
+                    ))}
+                    {appealResult && (
+                      <p className="text-[var(--status-verified)]">
+                        ✓ Appeal {appealResult.appealId} ready (SHA-256 {appealResult.packetSha256.slice(0, 14)}…): {appealResult.summaryText}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             </section>
 
@@ -885,14 +1505,69 @@ export default function StewardDesk() {
 
             <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
-                CONTAINER SEAL · CHERRY → GREEN MASS-BALANCE BULLET
+                CONTAINER SEAL &amp; SPRINT 0 TRACES-NT FILING DESK
               </p>
               <p className="mt-1 text-xs text-slate">
-                Shaded band marks 22% cherry-to-green dry-mill conversion ceiling to spot unverified container blending.
+                Verifies integer-gram container mass balance (±0.5%) and drafts EUDR GeoJSON + TRACES-NT DDS CSV before human operator confirmation.
               </p>
               <div className="mt-4">
                 <MassBalanceBulletChart lots={lots} />
               </div>
+
+              {containerSummary && (
+                <div className="mt-4 space-y-3 border-t border-[var(--hairline)] pt-3 font-mono text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-fabric-deep p-2.5">
+                    <span>
+                      <strong>{containerSummary.container.id}</strong> ({containerSummary.container.iso6346}) · Scale{" "}
+                      {containerSummary.container.scaleKg} kg
+                    </span>
+                    <span className={containerSummary.massBalance.withinTolerance ? "text-[var(--status-verified)]" : "text-[var(--status-flagged)]"}>
+                      {containerSummary.massBalance.code} ({containerSummary.massBalance.variancePct}%)
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={filingBusy}
+                      onClick={() => void draftContainerFiling()}
+                      className="border border-[var(--c-steward)] bg-[var(--c-steward)] px-3 py-1.5 text-[10px] uppercase text-[var(--parchment)]"
+                    >
+                      {filingBusy ? "BUILDING PACK…" : "1. DRAFT EUDR FILING PACK →"}
+                    </button>
+                    {filingDraft && filingDraft.status !== "submitted" && (
+                      <>
+                        <label className="inline-flex items-center gap-1.5 text-[10px] text-ink">
+                          <input
+                            type="checkbox"
+                            checked={humanConfirmFiling}
+                            onChange={(e) => setHumanConfirmFiling(e.target.checked)}
+                          />
+                          Confirm Legal Operator Review
+                        </label>
+                        <button
+                          type="button"
+                          disabled={!humanConfirmFiling || filingBusy}
+                          onClick={() => void submitContainerFiling()}
+                          className="border border-[var(--ink)] bg-fabric-ink px-3 py-1.5 text-[10px] uppercase text-[var(--parchment)] disabled:opacity-40"
+                        >
+                          2. RECORD TRACES SUBMISSION ✓
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {filingDraft && (
+                    <div className="border border-[var(--hairline)] bg-fabric-deep p-2.5 text-[10px]">
+                      <p className="font-semibold text-[var(--status-verified)]">
+                        Status: {filingDraft.status.toUpperCase()} · Payload SHA-256: {filingDraft.payloadSha256.slice(0, 18)}…
+                        {filingDraft.tracesReference ? ` · Ref: ${filingDraft.tracesReference}` : ""}
+                      </p>
+                      <pre className="mt-1.5 max-h-24 overflow-auto text-[10px] text-slate">{filingDraft.tracesCsv}</pre>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Soluble EUDR Dec 30 2027 & Retained 60kg Sample 4-Disposition Desk */}
@@ -942,11 +1617,50 @@ export default function StewardDesk() {
 
             <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
-                INTAKE & EXCEPTION DESK · RETAINED 60-KG SAMPLE DISPOSITIONS
+                INTAKE &amp; EXCEPTION DESK · BLIND 350G/60KG RETAINED SAMPLE CUSTODY
               </p>
               <p className="mt-1 text-xs text-slate">
-                Settle port receiving disputes against sealed 60-kg arbitration samples before escrow release.
+                Seal blind cold-chain arbitration pulls via POST /v1/retained-samples before closing Tier 2/3 receiving disputes.
               </p>
+              <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-[11px]">
+                <label>
+                  <span className="text-[10px] uppercase text-slate">Cold-Chain Seal Code</span>
+                  <input
+                    type="text"
+                    value={sampleSealCode}
+                    onChange={(e) => setSampleSealCode(e.target.value)}
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 text-ink"
+                  />
+                </label>
+                <label>
+                  <span className="text-[10px] uppercase text-slate">Sample Weight (g)</span>
+                  <input
+                    type="number"
+                    min={100}
+                    step={50}
+                    value={sampleWeightG}
+                    onChange={(e) => setSampleWeightG(Math.max(50, Number(e.target.value)))}
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums text-ink"
+                  />
+                </label>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={sampleLogBusy}
+                  onClick={() => void sealRetainedSample()}
+                  className="border border-[var(--ink)] bg-fabric-ink px-3 py-1.5 font-mono text-[10px] uppercase text-[var(--parchment)]"
+                >
+                  {sampleLogBusy ? "SEALING…" : `SEAL BLIND SAMPLE (${activeLot.lotCode}) →`}
+                </button>
+                <span className="font-mono text-[10px] text-slate">
+                  Logged pulls: {retainedSamples.length} · Active Blind Code: <strong className="text-ink">{blindSampleRef || "none"}</strong>
+                </span>
+              </div>
+              {sampleLogNotice && (
+                <p className="mt-2 font-mono text-[10px] text-[var(--status-verified)]">{sampleLogNotice}</p>
+              )}
+
               <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-[10px]">
                 {(
                   [
@@ -959,7 +1673,13 @@ export default function StewardDesk() {
                   <button
                     key={code}
                     type="button"
-                    onClick={() => setSampleDisposition(code)}
+                    disabled={dispositionBusy}
+                    onClick={() => {
+                      setSampleDisposition(code);
+                      if (activeException) {
+                        void disposeLotException(activeException.id, code, activeLot.lotCode);
+                      }
+                    }}
                     className={`border px-2.5 py-2 text-left uppercase ${
                       sampleDisposition === code
                         ? "border-[var(--c-steward)] bg-[var(--c-steward)] text-[var(--parchment)]"
@@ -972,8 +1692,27 @@ export default function StewardDesk() {
               </div>
               <p className="mt-3 font-mono text-[11px] text-slate">
                 Active lot <strong className="text-ink">{activeLot.lotCode}</strong> disposition:{" "}
-                <strong className="text-ink">{sampleDisposition}</strong> (Retained 60-kg sample logged).
+                <strong className="text-ink">{activeException?.dispositionAction ?? sampleDisposition}</strong>
+                {activeException ? ` (Tier ${activeException.tier} · Reviewer: ${reviewerActorId})` : ""}.
               </p>
+              {dispositionProblem && (
+                <p className="mt-2 border border-[var(--status-flagged)] bg-fabric-deep p-2 font-mono text-[10px] text-[var(--status-flagged)]">
+                  Blocked [{dispositionProblem.code}]: {dispositionProblem.detail} · Remedy: {dispositionProblem.remedy}
+                </p>
+              )}
+            </div>
+
+            {/* Chart 5: Synchronized Fermentation & Artisan Roast Kinetics Twin */}
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-12">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
+                CHART 5 · FERMENTATION &amp; ROAST KINETICS TWIN (K-DENSE PH/TEMP + ARTISAN .ALOG)
+              </p>
+              <p className="mt-1 text-xs text-slate">
+                Verifies pH 3.80 anaerobic drain halt, 0.53–0.58 drying water activity ceiling, First Crack onset, and 14.5–17% DTR development band.
+              </p>
+              <div className="mt-4">
+                <FermentationRoastTwinChart lotCode={activeLot.lotCode} />
+              </div>
             </div>
           </section>
         )}
@@ -1187,6 +1926,19 @@ export default function StewardDesk() {
                   </p>
                   <FileCheck2 className="h-4 w-4 text-[var(--c-steward)]" aria-hidden="true" />
                 </div>
+                {mintedProofLink && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-[var(--status-verified)] bg-fabric-deep p-2.5 font-mono text-[10px]">
+                    <span className="text-ink">
+                      Watermark: <strong>{mintedProofLink.watermarkId}</strong> · Expires {new Date(mintedProofLink.expiresAt).toLocaleDateString()}
+                    </span>
+                    <Link
+                      to={mintedProofLink.proofUrl}
+                      className="border border-[var(--c-steward)] bg-[var(--c-steward)] px-2.5 py-1 uppercase text-[var(--parchment)]"
+                    >
+                      OPEN PUBLIC PROOF LINK →
+                    </Link>
+                  </div>
+                )}
                 {offerProof ? (
                   <div className="mt-3 space-y-2 font-mono text-[10px]">
                     <p className="text-[var(--status-verified)]">
@@ -1483,6 +2235,79 @@ export default function StewardDesk() {
                 </div>
               </div>
             )}
+
+            {/* Sprint 9: Device Key Rotation, Compromised Revocation & WebAuthn Passkey Readiness */}
+            <div className="border border-[var(--hairline)] bg-burlap-card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
+                  DEVICE KEY ROTATION, REVOCATION &amp; WEBAUTHN PASSKEY READINESS
+                </p>
+                <span className="font-mono text-[10px] uppercase text-slate">
+                  Runbook: docs/runbooks/key-rotation-and-oncall.md
+                </span>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3 font-mono text-[11px]">
+                <label>
+                  <span className="text-[10px] uppercase text-slate">Paired Handset UUID</span>
+                  <input
+                    type="text"
+                    value={keyRotateDeviceId}
+                    onChange={(e) => setKeyRotateDeviceId(e.target.value)}
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-ink"
+                  />
+                </label>
+                <label>
+                  <span className="text-[10px] uppercase text-slate">Rotation / Revocation Reason</span>
+                  <select
+                    value={keyRotateReason}
+                    onChange={(e) => setKeyRotateReason(e.target.value as typeof keyRotateReason)}
+                    className="mt-1 w-full border border-[var(--hairline)] bg-burlap-card px-2.5 py-1.5 text-ink"
+                  >
+                    <option value="scheduled_rotation">Scheduled 90-Day Key Rotation</option>
+                    <option value="suspected_compromise">Suspected Handset Compromise (Immediate Revoke)</option>
+                    <option value="device_decommissioned">Device Decommissioned (Revoke)</option>
+                  </select>
+                </label>
+                <label className="flex items-end gap-2 pb-1.5 text-[10px] text-ink">
+                  <input
+                    type="checkbox"
+                    checked={keyRotateConfirm}
+                    onChange={(e) => setKeyRotateConfirm(e.target.checked)}
+                  />
+                  Confirm Admin Passkey Step-Up Review
+                </label>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={securityBusy}
+                  onClick={() => void runKeyRotationTest()}
+                  className="border border-[var(--c-steward)] bg-[var(--c-steward)] px-3 py-1.5 font-mono text-[10px] uppercase text-[var(--parchment)]"
+                >
+                  ROTATE / REVOKE HANDSET KEY →
+                </button>
+                <button
+                  type="button"
+                  disabled={securityBusy}
+                  onClick={() => void requestPasskeyChallenge()}
+                  className="border border-[var(--ink)] bg-fabric-ink px-3 py-1.5 font-mono text-[10px] uppercase text-[var(--parchment)]"
+                >
+                  ISSUE WEBAUTHN PASSKEY CHALLENGE →
+                </button>
+              </div>
+              {keyRotateReceipt && (
+                <p className="mt-3 border border-[var(--hairline)] bg-fabric-deep p-2.5 font-mono text-[10px] text-ink">
+                  ✓ Key Event {keyRotateReceipt.eventId.slice(0, 12)} · Rotated: {String(keyRotateReceipt.rotated)} · Revoked:{" "}
+                  {String(keyRotateReceipt.revoked)} · Prev SHA-256: {keyRotateReceipt.previousKeySha256.slice(0, 16)}…
+                </p>
+              )}
+              {passkeyChallenge && (
+                <p className="mt-2 border border-[var(--hairline)] bg-fabric-deep p-2.5 font-mono text-[10px] text-ink">
+                  ✓ WebAuthn Passkey Challenge issued for RP {passkeyChallenge.rpId}: {passkeyChallenge.challenge.slice(0, 20)}… (Expires{" "}
+                  {new Date(passkeyChallenge.expiresAt).toLocaleTimeString()})
+                </p>
+              )}
+            </div>
           </section>
         )}
       </main>

@@ -274,26 +274,28 @@ function Picker({
           <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
             SPECIALIST DESKS:
           </span>
-          {PERSONA_DESKS.filter((d) => SPECIALIST_DESK_IDS.includes(d.id)).map((d) => {
-            const selected = specialistId === d.id;
-            return (
-              <button
-                key={d.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => onSelectSpecialist(d.id)}
-                className="cursor-pointer border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors"
-                style={{
-                  borderColor: selected ? d.accent : "var(--hairline)",
-                  backgroundColor: selected ? d.accent : "var(--parchment)",
-                  color: selected ? "var(--parchment)" : "var(--ink)",
-                }}
-              >
-                {d.doorCode} · {d.shortLabel.toUpperCase()}
-              </button>
-            );
-          })}
+          <div role="tablist" aria-label="Specialist desks" className="flex flex-wrap items-center gap-2">
+            {PERSONA_DESKS.filter((d) => SPECIALIST_DESK_IDS.includes(d.id)).map((d) => {
+              const selected = specialistId === d.id;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => onSelectSpecialist(d.id)}
+                  className="cursor-pointer border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors"
+                  style={{
+                    borderColor: selected ? d.accent : "var(--hairline)",
+                    backgroundColor: selected ? d.accent : "var(--parchment)",
+                    color: selected ? "var(--parchment)" : "var(--ink)",
+                  }}
+                >
+                  {d.doorCode} · {d.shortLabel.toUpperCase()}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Unified Single Active Box/Desk Preview (prevents overlapping drawers & empty-state friction) */}

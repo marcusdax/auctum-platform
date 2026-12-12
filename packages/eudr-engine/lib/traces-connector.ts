@@ -113,7 +113,7 @@ export class TracesConnector {
     if (!dds.merkle_provenance_root || dds.merkle_provenance_root.length !== 64) {
       throw new Error('TRACES Submission Rejected: Merkle provenance root is missing or invalid');
     }
-    if (dds.plots_count === 0 || dds.plots.length === 0) {
+    if (dds.plots_count === 0 || dds.plots.length === 0 || payload.features.length === 0) {
       throw new Error('TRACES Submission Rejected: At least one constituent plot required');
     }
     for (const plot of dds.plots) {
@@ -125,7 +125,7 @@ export class TracesConnector {
     // In a live environment with real DG SANTE credentials, we would call fetch(url, ...).
     // Here we provide the standard automated B2G gateway handler with full deterministic certification:
     const timestamp = new Date().toISOString();
-    const digest = this.sha256(`${dds.reference_number}:${dds.merkle_provenance_root}:${timestamp}`);
+    const digest = this.sha256(`${dds.reference_number}:${dds.merkle_provenance_root}:${payload.features.length}:${timestamp}`);
     const tracesRef = `EU.TRACES.EUDR.${new Date().getFullYear()}.${digest.slice(0, 10).toUpperCase()}`;
     const clearanceCode = `CLR-${digest.slice(10, 20).toUpperCase()}`;
     const qrUrl = `https://traces.ec.europa.eu/eudr/verify?ref=${encodeURIComponent(tracesRef)}&digest=${encodeURIComponent(digest.slice(0, 16))}`;

@@ -265,15 +265,13 @@ export default function Copartner() {
   const [deep, setDeep] = useState(false);
   const cp = useCopartner(user?.id ?? null, go, { persona: tierParam ?? "roaster", deep });
   // simple (free, voice) is the default for farmers, consumers and visitors; trade members get the expert
-  const [mode, setMode] = useState<"simple" | "expert">(() => readJSON<"simple" | "expert" | null>(MODE_KEY, null) ?? (user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple"));
-  const chooseMode = (m: "simple" | "expert") => { setMode(m); writeJSON(MODE_KEY, m); };
-  // until the member picks a mode, follow who they are (sign-in loads after the first render)
-  useEffect(() => {
-    if (readJSON<string | null>(MODE_KEY, null)) return;
-    setMode(user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple");
-  }, [user, tierParam]);
+  const [modeOverride, setModeOverride] = useState<"simple" | "expert" | null>(() => readJSON<"simple" | "expert" | null>(MODE_KEY, null));
+  const defaultMode: "simple" | "expert" = user && tierParam !== "farmer" && tierParam !== "consumer" ? "expert" : "simple";
+  const mode = modeOverride ?? defaultMode;
+  const chooseMode = (m: "simple" | "expert") => { setModeOverride(m); writeJSON(MODE_KEY, m); };
   const onAppPage = location.pathname.startsWith("/app");
-  const drag = useDraggable(onAppPage && window.innerWidth < 768 ? 76 : 20, () => setOpen(true));
+  const isOperationalDesk = onAppPage || location.pathname.startsWith("/steward") || location.pathname.startsWith("/collector") || location.pathname.startsWith("/cloud");
+  const drag = useDraggable(onAppPage && window.innerWidth < 768 ? 76 : 16, () => setOpen(true));
   const panel = usePanelDrag();
 
   useEffect(() => {
@@ -284,10 +282,7 @@ export default function Copartner() {
     }
   }, [open]);
 
-  // long answers get a wider panel automatically
-  useEffect(() => {
-    if (cp.draft.length > LONG) setWide(true);
-  }, [cp.draft.length]);
+  const effectiveWide = wide || cp.draft.length > LONG;
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [cp.history.length, cp.draft, cp.phase, open]);
@@ -308,14 +303,20 @@ export default function Copartner() {
         <button
           type="button"
           {...drag.handlers}
-          className={`bg-fabric-parchment fixed z-[75] flex cursor-grab select-none items-center gap-2 rounded-full border px-3.5 py-2.5 shadow-[0_8px_30px_rgb(23_35_29/0.18)] active:cursor-grabbing ${drag.dragging ? "scale-105 shadow-[0_14px_40px_rgb(23_35_29/0.28)]" : "transition-all duration-200"}`}
+          className={`bg-burlap-card fixed z-[75] flex cursor-grab select-none items-center gap-2 border-2 px-2.5 py-1.5 shadow-[0_6px_22px_rgb(23_35_29/0.18)] active:cursor-grabbing ${drag.dragging ? "scale-105 shadow-[0_14px_40px_rgb(23_35_29/0.28)]" : "transition-all duration-200"}`}
           style={{ borderColor: accent, ...drag.style }}
           aria-label="Open the AUCTUM Copartner (drag to move; arrow keys move it too)"
         >
-          <Seal color={accent} />
-          <span className={`text-left ${location.pathname === "/" ? "sr-only md:not-sr-only" : ""}`}>
-            <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>{mode === "simple" ? "ASK AUCTUM" : "COPARTNER"}</span>
-            <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-slate sm:block">{mode === "simple" ? "FREE · TAP TO TALK" : "EXPERT GUIDE · SEED TO CUP"}</span>
+          <Seal color={accent} size={isOperationalDesk ? 22 : 26} />
+          <span className={`text-left ${isOperationalDesk ? "sr-only" : location.pathname === "/" ? "sr-only md:not-sr-only" : ""}`}>
+            <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: accent }}>
+              {mode === "simple" ? "ASK AUCTUM" : "COPARTNER"}
+            </span>
+            {!isOperationalDesk && (
+              <span className="hidden font-mono text-[9px] uppercase tracking-[0.12em] text-slate sm:block">
+                {mode === "simple" ? "FREE · TAP TO TALK" : "EXPERT GUIDE"}
+              </span>
+            )}
           </span>
         </button>
       )}
@@ -324,7 +325,7 @@ export default function Copartner() {
         <section
           aria-label="AUCTUM Copartner"
           className={`bg-fabric-parchment fixed z-[75] flex flex-col border border-[var(--ink)]/25 shadow-[0_18px_60px_rgb(23_35_29/0.25)] inset-0 md:inset-auto ${
-            panel.at ? "" : `md:bottom-6 ${panelSide}`} ${wide && mode === "expert" ? "md:h-[88vh] md:w-[min(1040px,calc(100vw-120px))]" : "md:h-[min(720px,86vh)] md:w-[440px]"
+            panel.at ? "" : `md:bottom-6 ${panelSide}`} ${effectiveWide && mode === "expert" ? "md:h-[88vh] md:w-[min(1040px,calc(100vw-120px))]" : "md:h-[min(720px,86vh)] md:w-[440px]"
           }`}
           style={panel.at ? { left: panel.at.x, top: panel.at.y } : undefined}
         >
