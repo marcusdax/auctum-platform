@@ -15,7 +15,7 @@ const listeners = new Set<() => void>();
 
 export function getViewAsPlan(): PlanCode | null {
   try {
-    const v = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(KEY);
+    const v = typeof window === "undefined" || typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(KEY);
     return v && planByCode(v) ? (v as PlanCode) : null;
   } catch {
     return null;
@@ -24,7 +24,7 @@ export function getViewAsPlan(): PlanCode | null {
 
 export function setViewAsPlan(code: PlanCode | null): void {
   try {
-    if (typeof sessionStorage === "undefined") return;
+    if (typeof window === "undefined" || typeof sessionStorage === "undefined") return;
     if (code) sessionStorage.setItem(KEY, code);
     else sessionStorage.removeItem(KEY);
   } catch {

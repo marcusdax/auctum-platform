@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Camera, CheckCircle2, MapPin, Mic, RefreshCw, ShieldCheck, Volume2, Wifi, WifiOff } from "lucide-react";
+import { Camera, CheckCircle2, Inbox, MapPin, Mic, RefreshCw, ShieldCheck, Volume2, Wifi, WifiOff } from "lucide-react";
 import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 import { POLYGON_PRESETS, REGISTERED_NEIGHBOR_BBOXES } from "@/components/steward/StewardData";
+import {
+  sendHandsetHeartbeat,
+  type HandsetHeartbeatResult,
+} from "../../packages/chain/src/pairingClient.ts";
+
+const DEFAULT_DEMO_DEVICE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 type FieldTab = "plot" | "zalo" | "grade";
 
@@ -36,9 +42,13 @@ export default function CollectorDesk() {
   const [sopLang, setSopLang] = useState<"vi" | "en">("vi");
   const [sopSpeaking, setSopSpeaking] = useState(false);
 
-  // Device pairing & Network Register outbox alerts (/v1)
+  // Device pairing, 2G return-path inbox & Network Register outbox alerts (/v1)
   const [pairingBusy, setPairingBusy] = useState(false);
   const [pairedDevice, setPairedDevice] = useState<{ deviceId: string; pairingCode: string } | null>(null);
+  const [heartbeatBusy, setHeartbeatBusy] = useState(false);
+  const [deviceRevoked, setDeviceRevoked] = useState(false);
+  const [deviceInbox, setDeviceInbox] = useState<HandsetHeartbeatResult["pendingInbox"]>([]);
+  const [lastHeartbeatAt, setLastHeartbeatAt] = useState<string | null>(null);
   const [registerAlerts, setRegisterAlerts] = useState<Array<{ eventId: string; payload: Record<string, unknown>; createdAt: string }>>([]);
 
   // 1. Plot Walk state
@@ -154,10 +164,46 @@ export default function CollectorDesk() {
       });
       if (pairRes.ok) {
         setPairedDevice({ deviceId, pairingCode: codeJson.code });
+        setDeviceRevoked(false);
         setSyncMsg(`Handset ${deviceId.slice(0, 8)}… paired under single-use code ${codeJson.code}.`);
       }
     } finally {
       setPairingBusy(false);
+    }
+  };
+
+  const pollDeskInbox = async () => {
+    if (offlineSim) {
+      setSyncMsg("2G link paused in Offline Simulation. Re-enable radio to poll desk return-path inbox.");
+      return;
+    }
+    setHeartbeatBusy(true);
+    const activeDeviceId = pairedDevice?.deviceId ?? DEFAULT_DEMO_DEVICE_ID;
+    const t0 = performance.now();
+    try {
+      const result = await sendHandsetHeartbeat({
+        apiBaseUrl: "/v1",
+        deviceId: activeDeviceId,
+        latencyMs: Math.max(12, Math.round(performance.now() - t0)),
+        outboxPendingCount: pendingCount,
+        modelManifestSha256: "auctum-green-rfdetr-nano-int8-v2",
+      });
+      if (!result.ok) {
+        setSyncMsg(`Heartbeat rejected [${result.code}]: ${result.remedy}`);
+        return;
+      }
+      setDeviceRevoked(result.revoked);
+      setLastHeartbeatAt(result.serverTime);
+      setDeviceInbox(result.pendingInbox);
+      if (result.revoked) {
+        setSyncMsg(`HANDSET REVOKED (${activeDeviceId.slice(0, 8)}…): Offline signing disabled until re-paired.`);
+      } else {
+        setSyncMsg(
+          `2G Heartbeat OK (${activeDeviceId.slice(0, 8)}…) · ${result.pendingInbox.length} return-path inbox directive(s) delivered.`
+        );
+      }
+    } finally {
+      setHeartbeatBusy(false);
     }
   };
 
@@ -365,6 +411,17 @@ export default function CollectorDesk() {
                 className="inline-flex min-h-[40px] items-center border border-[var(--c-farmer)] bg-burlap-card px-3 py-1.5 text-[11px] uppercase text-[var(--c-farmer)]"
               >
                 {pairedDevice ? `PAIRED ${pairedDevice.deviceId.slice(0, 8)}… ✓` : pairingBusy ? "PAIRING…" : "PAIR HANDSET (15-MIN CODE)"}
+              </button>
+              <button
+                type="button"
+                disabled={heartbeatBusy}
+                onClick={() => void pollDeskInbox()}
+                className="inline-flex min-h-[40px] items-center gap-1.5 border border-[var(--hairline)] bg-burlap-card px-3 py-1.5 text-[11px] uppercase text-ink hover:border-[var(--c-farmer)] disabled:opacity-50"
+              >
+                <Inbox className="h-3.5 w-3.5 text-[var(--c-farmer)]" />
+                {heartbeatBusy
+                  ? "POLLING 2G…"
+                  : `POLL DESK INBOX${deviceInbox.length > 0 ? ` (${deviceInbox.length})` : ""}`}
               </button>
               <span aria-hidden="true">·</span>
               <span>OUTBOX PACKETS: {outbox.length}</span>
@@ -808,6 +865,51 @@ export default function CollectorDesk() {
                 </div>
               ))}
             </div>
+          </section>
+        )}
+        {(deviceRevoked || deviceInbox.length > 0 || lastHeartbeatAt) && (
+          <section
+            className={`mt-6 border bg-burlap-card p-5 font-mono text-xs ${
+              deviceRevoked ? "border-[var(--status-alert)]" : "border-[var(--c-farmer)]"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3
+                className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${
+                  deviceRevoked ? "text-[var(--status-alert)]" : "text-[var(--c-farmer)]"
+                }`}
+              >
+                DESK RETURN-PATH INBOX (2G HEARTBEAT · {deviceInbox.length} DIRECTIVE{deviceInbox.length === 1 ? "" : "S"})
+              </h3>
+              {lastHeartbeatAt && (
+                <span className="text-[10px] text-slate">LAST SYNC: {lastHeartbeatAt}</span>
+              )}
+            </div>
+            {deviceRevoked && (
+              <p className="mt-2 border border-[var(--status-alert)] bg-fabric-deep px-3 py-2 text-[11px] font-semibold text-[var(--status-alert)]">
+                DEVICE_REVOKED: This handset has been revoked by Desk Security. Signing new field packets is locked until re-paired with a fresh 15-minute code.
+              </p>
+            )}
+            {deviceInbox.length === 0 ? (
+              <p className="mt-2 text-[11px] text-slate">
+                Handset inbox is clear. Desk directives (<code className="text-ink">register.updated.v1</code>,{" "}
+                <code className="text-ink">lot.decided.v1</code>, <code className="text-ink">model.manifest.v1</code>) will appear here on your next 2G heartbeat.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-[var(--hairline)] text-[11px] text-ink">
+                {deviceInbox.map((cmd) => (
+                  <li key={cmd.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span>
+                      <strong className="text-[var(--c-farmer)]">{cmd.topic}</strong> · issued by {cmd.issuedBy} ·{" "}
+                      {JSON.stringify(cmd.payload)}
+                    </span>
+                    <span className="tabular-nums text-[10px] text-slate">
+                      SHA-256 {cmd.payloadSha256.slice(0, 12)}… · {cmd.createdAt}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
         {registerAlerts.length > 0 && (
