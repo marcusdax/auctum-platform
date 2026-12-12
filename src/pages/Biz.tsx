@@ -18,6 +18,7 @@ import {
 import type { DeskTool, PersonaTier } from "@/components/primitives/data";
 import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
+import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 import {
   HarvestLogTool,
   PlotMapTool,
@@ -521,6 +522,11 @@ export default function Biz() {
                 BIZ — {TIER_LABEL[tier]} DESK
               </p>
               <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+                <FieldPairingDrawer
+                  deskPersona={tier === "farmer" ? "farmer" : "roaster"}
+                  triggerLabel="PAIR FIELD HANDSET"
+                  triggerClassName="inline-flex items-center gap-1.5 border border-[var(--status-verified)] px-2.5 py-1 text-ink hover:bg-[var(--parchment-deep)]"
+                />
                 <Link
                   to="/app/steward"
                   className="border border-[var(--c-steward)] px-2.5 py-1 text-[var(--c-steward)] hover:bg-[var(--parchment-deep)]"

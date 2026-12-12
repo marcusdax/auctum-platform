@@ -414,3 +414,65 @@
 @media (display-mode: standalone) {
   body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 }
+
+/* Modern Web Guidance: native <dialog> scroll containment & backdrop */
+dialog.auctum-pairing-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.auctum-pairing-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(23 35 29 / 0.54);
+  backdrop-filter: blur(2px);
+}
+
+/* Modern Web Guidance: @container-driven responsive table with sticky headers */
+.auctum-table-wrapper {
+  container-type: inline-size;
+}
+.auctum-responsive-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.auctum-responsive-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+.auctum-responsive-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--parchment, #f1f2ea);
+  z-index: 1;
+}
+@container (width < 560px) {
+  .auctum-responsive-table,
+  .auctum-responsive-table thead,
+  .auctum-responsive-table tbody,
+  .auctum-responsive-table tr,
+  .auctum-responsive-table th,
+  .auctum-responsive-table td {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+  .auctum-responsive-table thead {
+    display: none;
+  }
+  .auctum-responsive-table tr {
+    border-bottom: 1px solid var(--hairline);
+    padding-block: 0.5rem;
+  }
+  .auctum-responsive-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+  .auctum-responsive-table td::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: var(--slate, #536056);
+    text-transform: uppercase;
+    font-size: 10px;
+  }
+}

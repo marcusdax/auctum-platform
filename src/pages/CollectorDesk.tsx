@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, CheckCircle2, MapPin, Mic, RefreshCw, ShieldCheck, Volume2, Wifi, WifiOff } from "lucide-react";
+import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 import { POLYGON_PRESETS, REGISTERED_NEIGHBOR_BBOXES } from "@/components/steward/StewardData";
 
 type FieldTab = "plot" | "zalo" | "grade";
@@ -340,6 +341,11 @@ export default function CollectorDesk() {
                 {offlineSim ? <WifiOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}
                 {offlineSim ? "OFFLINE QUEUE ACTIVE" : "2G RADIO READY"}
               </button>
+              <FieldPairingDrawer
+                deskPersona="collector"
+                triggerLabel="PAIR HANDSET (QR)"
+                triggerClassName={`${btnTarget} inline-flex items-center gap-1.5 border border-[var(--c-farmer)] bg-burlap-card uppercase tracking-[0.12em] text-ink whitespace-nowrap`}
+              />
               <Link
                 to="/steward"
                 className={`${btnTarget} inline-flex items-center border border-[var(--c-steward)] bg-burlap-card uppercase tracking-[0.12em] text-[var(--c-steward)] whitespace-nowrap`}
