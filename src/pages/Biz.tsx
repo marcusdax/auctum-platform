@@ -41,6 +41,7 @@ import { useAuth } from "@/lib/auth";
 import { cheapestPlanFor, fmtPlanPrice, paidPlansFor, planByCode } from "@/lib/plans";
 import Paywall, { DemoBanner } from "@/components/billing/Paywall";
 import { ComplianceDashboard } from "@/components/farmer/ComplianceDashboard";
+import { EUDRComplianceCenter } from "@/components/shared/EUDRComplianceCenter";
 
 /* Every expansion tool resolves here — a slug with no entry renders blank,
    so the registry must cover all persona tool slugs. */
@@ -227,7 +228,7 @@ function FarmerKpiStrip() {
  *  lots). AVG MARGIN is left off rather than faked — there's no real per-roaster margin table
  *  (roasted-product cost vs. sell price) behind this app yet. */
 function RoasterKpiStrip() {
-  const { openOrders, pipelineUsd } = useRoasterKpis();
+  const { openOrders, pipelineUsd, avgMarginPct } = useRoasterKpis();
   return (
     <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
       <Kpi label="OPEN ORDERS">{openOrders != null ? <CountUp value={openOrders} /> : "—"}</Kpi>
@@ -240,7 +241,15 @@ function RoasterKpiStrip() {
           "—"
         )}
       </Kpi>
-      <Kpi label="AVG MARGIN">NOT TRACKED YET</Kpi>
+      <Kpi label="AVG MARGIN">
+        {avgMarginPct != null ? (
+          <>
+            <CountUp value={avgMarginPct} decimals={1} />%
+          </>
+        ) : (
+          "—"
+        )}
+      </Kpi>
     </div>
   );
 }
@@ -292,7 +301,7 @@ function ToolCard({
     <button
       type="button"
       onClick={() => onOpen(tool)}
-      className="group relative overflow-hidden border border-[var(--hairline)] bg-[var(--parchment)] p-4 text-left transition-all duration-300 hover:-translate-y-0.5"
+      className="bg-fabric-parchment group relative overflow-hidden border border-[var(--hairline)] p-4 text-left transition-all duration-300 hover:-translate-y-0.5"
       style={{
         opacity: dealt ? 1 : 0,
         transform: dealt ? "rotate(0deg)" : `rotate(${index % 2 === 0 ? -1 : 1}deg) translateY(12px)`,
@@ -398,7 +407,8 @@ function ToolDrawerBody({ tool, readOnly }: { tool: DeskTool; readOnly: boolean 
 
 export default function Biz() {
   const [tierRaw, setTier] = usePersona();
-  const tier = tierRaw === "patron" ? "consumer" : tierRaw; // a Patron has no business desk; the consumer view applies
+  const isPatron = tierRaw === "patron";
+  const tier = isPatron ? "consumer" : tierRaw;
   const tools = useTools();
   const market = useMarketData();
   const [openTool, setOpenTool] = useState<DeskTool | null>(null);
@@ -455,15 +465,38 @@ export default function Biz() {
   useEffect(() => {
     if (!deepTool) return;
     const t = nativeTools.find((x) => x.slug === deepTool);
-    if (t) handleOpenTool(t);
+    if (!t) return;
+    const id = setTimeout(() => handleOpenTool(t), 0);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deepTool, nativeTools]);
 
   return (
     <AppSurface folio="07" section="THE DESK" pillar="biz" tier={tier} onTier={setTier}>
-      {tier === "consumer" ? (
+      {isPatron ? (
+        <div className="bg-fabric-parchment flex min-h-[50dvh] flex-col items-start justify-center border border-[var(--hairline)] p-8 md:p-16">
+          <p className="kicker" style={{ color: TIER_COLOR.patron }}>
+            PATRON ACCESS — PRIVATE COMMISSIONS
+          </p>
+          <hr className="rule mt-4 w-full" />
+          <h1 className="statement mt-8 text-4xl text-ink md:text-5xl">
+            Patrons commission single Foundry lots, rather than running retail tools.
+          </h1>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate">
+            Open your provenance dossiers and active commissions in Market, or customize private lot cards in Patron Atelier.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <GhostButton to="/app/market?tab=commissions" accent={TIER_COLOR.patron}>
+              OPEN COMMISSIONS →
+            </GhostButton>
+            <GhostButton to="/app/studio" accent={TIER_COLOR.patron}>
+              OPEN PATRON ATELIER
+            </GhostButton>
+          </div>
+        </div>
+      ) : tier === "consumer" ? (
         /* S0 — Consumers never see Biz tools */
-        <div className="flex min-h-[50dvh] flex-col items-start justify-center border border-[var(--hairline)] p-8 md:p-16">
+        <div className="bg-fabric-parchment flex min-h-[50dvh] flex-col items-start justify-center border border-[var(--hairline)] p-8 md:p-16">
           <p className="kicker" style={{ color: TIER_COLOR.consumer }}>
             BIZ — DISABLED
           </p>
@@ -487,14 +520,22 @@ export default function Biz() {
               <p className="kicker" style={{ color: TIER_COLOR[tier] }}>
                 BIZ — {TIER_LABEL[tier]} DESK
               </p>
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-                {entitlements.mode === "member" ? (currentPlanName ? `PLAN — ${currentPlanName.toUpperCase()}` : tier === "farmer" ? PLAN.farmer : "NO PLAN YET") : PLAN[tier]}
-                {tier !== "farmer" && (
-                  <Link to="/account" className="ml-2 text-oxblood underline">
-                    · {entitlements.mode === "demo" ? "SIGN IN" : "MANAGE"} →
-                  </Link>
-                )}
-              </p>
+              <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+                <Link
+                  to="/app/steward"
+                  className="border border-[var(--c-steward)] px-2.5 py-1 text-[var(--c-steward)] hover:bg-[var(--parchment-deep)]"
+                >
+                  DOOR 06 — THE STEWARD →
+                </Link>
+                <p>
+                  {entitlements.mode === "member" ? (currentPlanName ? `PLAN — ${currentPlanName.toUpperCase()}` : tier === "farmer" ? PLAN.farmer : "NO PLAN YET") : PLAN[tier]}
+                  {tier !== "farmer" && (
+                    <Link to="/account" className="ml-2 text-oxblood underline">
+                      · {entitlements.mode === "demo" ? "SIGN IN" : "MANAGE"} →
+                    </Link>
+                  )}
+                </p>
+              </div>
             </div>
             <hr className="rule mt-4" />
             <h1 className="statement mt-8 text-[40px] leading-tight text-ink">
@@ -504,7 +545,22 @@ export default function Biz() {
           </header>
 
           {/* S7 — compliance + business metrics dashboard, above the tool grid */}
-          {tier === "farmer" && <ComplianceDashboard />}
+          {tier === "farmer" && (
+            <ComplianceDashboard
+              onOpenSlug={(slug) => {
+                const t = nativeTools.find((x) => x.slug === slug);
+                if (t) handleOpenTool(t);
+              }}
+            />
+          )}
+          <EUDRComplianceCenter
+            tier={tier}
+            accent={TIER_COLOR[tier]}
+            onOpenSlug={(slug) => {
+              const t = nativeTools.find((x) => x.slug === slug);
+              if (t) handleOpenTool(t);
+            }}
+          />
 
           {/* S2 — the Inheritance Layer: serial position, above native tools */}
           <section className="mt-10" aria-label="Inheritance layer">
@@ -564,9 +620,24 @@ export default function Biz() {
             )}
           </section>
 
+          {/* S3b — Cloud AI & MASTERNEX bridge */}
+          <section className="bg-fabric-deep mt-8 flex flex-wrap items-center justify-between gap-4 border border-[var(--hairline)] px-4 py-3" aria-label="Cloud AI and scientific engines">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink">
+              K-DENSE WORKFLOWS · MASTERNEX ATTRIBUTION · SENTINEL-2 NDVI · GEMINI EUDR GATE
+            </p>
+            <div className="flex flex-wrap gap-3 font-mono text-[10px] font-semibold uppercase tracking-[0.12em]">
+              <Link to="/cloud" className="text-oxblood underline underline-offset-2">
+                OPEN CLOUD WORKBENCH →
+              </Link>
+              <Link to="/app/funnel" className="text-ink underline underline-offset-2">
+                SALES FUNNEL BOARD →
+              </Link>
+            </div>
+          </section>
+
           {/* S6 — the upgrade path */}
           {NEXT_TIER[tier] && (
-            <section className="mt-10 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-6 md:p-8">
+            <section className="bg-fabric-deep mt-10 border border-[var(--hairline)] p-6 md:p-8">
               <div className="flex flex-wrap items-center justify-between gap-6">
                 <h2 className="font-display text-3xl italic text-ink">Expand the desk.</h2>
                 <p className="max-w-xl font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-slate">
@@ -600,14 +671,35 @@ export default function Biz() {
           ))}
       </Drawer>
 
-      {/* inherited tool — read-only drawer */}
+      {/* inherited tool — interactive read-only audit drawer */}
       <Drawer
         open={readOnlyTool !== null}
         onClose={() => setReadOnlyTool(null)}
-        kicker={`INHERITED — ${readOnlyTool?.name ?? ""}`}
+        kicker={`INHERITED AUDIT — ${readOnlyTool?.name ?? ""}`}
         accent={readOnlyTool ? TIER_COLOR[readOnlyTool.ownerTier] : undefined}
       >
-        {readOnlyTool && <ToolDrawerBody tool={readOnlyTool} readOnly />}
+        {readOnlyTool && (
+          <div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+                INHERITED FROM {TIER_LABEL[readOnlyTool.ownerTier]} LAYER · READ-ONLY PROVENANCE AUDIT
+              </p>
+              <Link
+                to="/cloud"
+                className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood underline underline-offset-2"
+              >
+                OPEN IN GCP AI WORKBENCH →
+              </Link>
+            </div>
+            {BaseToolBody({ slug: readOnlyTool.slug, accent: TIER_COLOR[readOnlyTool.ownerTier] }) !== null ? (
+              <div className="opacity-95">
+                <FunctionalToolBody slug={readOnlyTool.slug} accent={TIER_COLOR[readOnlyTool.ownerTier]} />
+              </div>
+            ) : (
+              <ToolDrawerBody tool={readOnlyTool} readOnly />
+            )}
+          </div>
+        )}
       </Drawer>
 
       {/* S5 — margin dashboard (depth example B): dashboards take the desk */}
@@ -632,7 +724,7 @@ export default function Biz() {
           <WaxSeal variant="light" size={72} />
           <h3 className="statement mt-4 text-3xl text-ink">One account. Nothing left behind.</h3>
           <p className="mt-3 font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
-            14 LEDGER ENTRIES · {tier === "farmer" ? "6" : "8"} TOOLS · TRUST PROFILE 4.9★
+            14 LEDGER ENTRIES · {nativeTools.length} TOOLS · TRUST PROFILE 4.9★
           </p>
           <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
             CARRIES OVER TO {NEXT_TIER[tier] ? TIER_LABEL[NEXT_TIER[tier]!] : ""} — THE STACK ACCUMULATES.

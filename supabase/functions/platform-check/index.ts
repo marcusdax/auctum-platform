@@ -4,9 +4,21 @@
 import { admin, corsHeaders, json, userFromRequest } from "../_shared/billing.ts";
 import { loadSettings, setting } from "../_shared/settings.ts";
 
-const NAMES = ["ANTHROPIC_API_KEY", "COPARTNER_DAILY_LIMIT", "FALLBACK_AI_API_KEY", "FALLBACK_AI_PROVIDER", "FALLBACK_AI_MODEL", "EMAIL_PROVIDER", "RESEND_API_KEY",
-  "POSTMARK_SERVER_TOKEN", "EMAIL_FROM", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "SITE_URL", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_STREAM_TOKEN", "SUNRA_KEY",
-  "SENTINEL_HUB_CLIENT_ID", "SENTINEL_HUB_CLIENT_SECRET", "GFW_API_KEY"];
+const NAMES = [
+  "GEMINI_API_KEY", "GEMINI_MODEL",
+  "ANTHROPIC_API_KEY", "COPARTNER_DAILY_LIMIT",
+  "FALLBACK_AI_API_KEY", "FALLBACK_AI_PROVIDER", "FALLBACK_AI_MODEL",
+  "KDENSE_AGUI_ENDPOINT", "KDENSE_API_KEY",
+  "MASTERNEX_MCP_ENDPOINT", "MASTERNEX_API_KEY",
+  "TRACES_NT_ENDPOINT", "TRACES_NT_API_KEY",
+  "EMAIL_PROVIDER", "RESEND_API_KEY", "POSTMARK_SERVER_TOKEN", "EMAIL_FROM",
+  "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET",
+  "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "SITE_URL",
+  "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_STREAM_TOKEN",
+  "SUNRA_KEY",
+  "SENTINEL_HUB_CLIENT_ID", "SENTINEL_HUB_CLIENT_SECRET",
+  "GFW_API_KEY",
+];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -17,10 +29,18 @@ Deno.serve(async (req) => {
   await loadSettings();
   const keys = Object.fromEntries(NAMES.map((n) => [n, Deno.env.get(n) ? "function secret" : setting(n) ? "settings" : null]));
   const email = setting("EMAIL_PROVIDER") === "log" ? "log (development — nothing is delivered)" : setting("RESEND_API_KEY") || setting("POSTMARK_SERVER_TOKEN") ? "ready" : "not configured — emails wait in the queue";
+  const hasGemini = Boolean(setting("GEMINI_API_KEY"));
+  const hasClaude = Boolean(setting("ANTHROPIC_API_KEY"));
+  const hasFallback = Boolean(setting("FALLBACK_AI_API_KEY"));
+  const hasKdense = Boolean(setting("KDENSE_AGUI_ENDPOINT"));
   return json({
     keys,
     services: {
-      copartner: setting("ANTHROPIC_API_KEY") ? "ready" : setting("FALLBACK_AI_API_KEY") ? "backup model only" : "off",
+      gemini: hasGemini ? "ready" : "off",
+      copartner: hasClaude ? "ready" : hasGemini ? "ready (gemini)" : hasFallback ? "backup model only" : "off",
+      kdense: hasKdense ? "ready" : hasGemini ? "ready (gemini)" : hasClaude || hasFallback ? "ready (fallback ai)" : "off",
+      masternex: setting("MASTERNEX_MCP_ENDPOINT") ? "ready" : "local fallback",
+      traces_nt: setting("TRACES_NT_ENDPOINT") && setting("TRACES_NT_API_KEY") ? "ready" : "sandbox",
       email,
       stripe: setting("STRIPE_SECRET_KEY") && setting("STRIPE_WEBHOOK_SECRET") ? "ready" : setting("STRIPE_SECRET_KEY") ? "webhook secret missing" : "off",
       google_reviews: setting("GOOGLE_CLIENT_ID") && setting("GOOGLE_CLIENT_SECRET") ? "ready" : "off",

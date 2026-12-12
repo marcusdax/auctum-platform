@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { CountUp } from "@/components/primitives/chrome";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { buildMerkleProofCard } from "@/lib/eudr";
 
 const GREEN = "var(--c-farmer)";
 const OXBLOOD = "var(--oxblood)";
@@ -42,8 +43,9 @@ function ProgressBar({ value, max = 100, color = GREEN, label }: { value: number
   );
 }
 
-export function ComplianceDashboard() {
+export function ComplianceDashboard({ onOpenSlug }: { onOpenSlug?: (slug: string) => void } = {}) {
   const { user } = useAuth();
+  const [downloading, setDownloading] = useState(false);
   const [stats, setStats] = useState({
     mapped: 0,
     submissions: 0,
@@ -51,6 +53,23 @@ export function ComplianceDashboard() {
     realizedPerLb: null as number | null,
     pendingUsd: null as number | null,
   });
+
+  const handleDownloadProof = async () => {
+    setDownloading(true);
+    try {
+      const { data } = await supabase.from("plots").select("id,name,area_ha,geo_lat,geo_lng,capture_method").limit(100);
+      const card = await buildMerkleProofCard("farmer:plots", (data as Array<Record<string, unknown>> | null) ?? []);
+      const blob = new Blob([JSON.stringify(card, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `auctum-plot-proof-card-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -139,6 +158,26 @@ export function ComplianceDashboard() {
             <li>Take a photo of the trees and the boundary. Works offline.</li>
             <li>When you have signal it saves automatically. Check your score here.</li>
           </ol>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadProof}
+              disabled={downloading}
+              className="border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] disabled:opacity-40"
+              style={{ borderColor: GREEN, color: GREEN }}
+            >
+              {downloading ? "BUILDING PROOF…" : "DOWNLOAD PROOF CARD ↓"}
+            </button>
+            {onOpenSlug && (
+              <button
+                type="button"
+                onClick={() => onOpenSlug("lot-provenance-share")}
+                className="border border-[var(--hairline)] px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink"
+              >
+                SHARE LOT JOURNEY QR →
+              </button>
+            )}
+          </div>
         </div>
       </section>
 

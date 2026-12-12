@@ -848,8 +848,8 @@ function FoundryWizard({ lots, accent, onClose }: { lots: MarketLot[]; accent: s
   };
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--parchment)]">
-      <header className="sticky top-0 z-10 border-b border-[var(--hairline)] bg-[var(--parchment)]">
+    <div className="bg-fabric-parchment fixed inset-0 z-[70] overflow-y-auto">
+      <header className="bg-fabric-parchment sticky top-0 z-10 border-b border-[var(--hairline)]">
         <div className="flex h-12 items-center justify-between px-4 md:px-8">
           <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: accent }}>
             FLAVOR FOUNDRY — CUSTOM LOT
@@ -1308,10 +1308,30 @@ export default function Market() {
       {/* tab panels */}
       <main className="mt-8">
         {anon && !market.loading && market.lots.length === 0 && market.groupBuys.length === 0 && (
-          <p data-testid="market-empty" className="mb-8 border border-dashed border-[var(--hairline)] p-6 text-ink">
-            No public listings yet. Farmers, roasters and shops list verified lots here —{" "}
-            <Link to={signupHref("/market")} className="underline">sign up free</Link> to list yours or get notified.
-          </p>
+          <div data-testid="market-empty" className="mb-8 flex items-center gap-5 border border-dashed border-[var(--hairline)] p-6 text-ink">
+            <svg
+              viewBox="0 0 96 64"
+              className="h-16 w-24 shrink-0 text-slate"
+              role="img"
+              aria-label="Line illustration of a verified lot receipt with a wax seal"
+            >
+              {/* receipt card */}
+              <rect x="8" y="8" width="56" height="48" fill="none" stroke="currentColor" strokeWidth="2" />
+              {/* receipt header rule */}
+              <line x1="16" y1="18" x2="56" y2="18" stroke="currentColor" strokeWidth="2" />
+              {/* ledger lines */}
+              <line x1="16" y1="27" x2="48" y2="27" stroke="currentColor" strokeWidth="2" />
+              <line x1="16" y1="35" x2="48" y2="35" stroke="currentColor" strokeWidth="2" />
+              <line x1="16" y1="43" x2="36" y2="43" stroke="currentColor" strokeWidth="2" />
+              {/* wax seal with check */}
+              <circle cx="74" cy="40" r="12" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M69 40 L73 44 L80 35" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+            <p>
+              No public listings yet. Farmers, roasters and shops list verified lots here —{" "}
+              <Link to={signupHref("/market")} className="underline">sign up free</Link> to list yours or get notified.
+            </p>
+          </div>
         )}
         {tab === "lots" && <LotsTab lots={market.lots} accent={accent} onOpenLot={setOpenLot} />}
         {tab === "group" && (

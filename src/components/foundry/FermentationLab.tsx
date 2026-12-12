@@ -15,6 +15,11 @@ import { Field, FormError, SelectInput, TextInput } from "@/components/primitive
 import { CustomLotPipeline } from "@/components/foundry/CustomLots";
 import { usePipeline } from "@/lib/usePipeline";
 import { LabCalendar } from "@/components/foundry/LabCalendar";
+import KDenseFermentationWorkbench from "@/components/foundry/KDenseFermentationWorkbench";
+import {
+  NATURE_PARAMETER_PRESETS,
+  analyzeWithScientificParameters,
+} from "@/lib/kdenseWorkflow";
 
 const GREEN = "var(--c-farmer)";
 const mono = "font-mono text-[10px] uppercase tracking-[0.14em]";
@@ -206,6 +211,42 @@ function BatchLog() {
   const stage = stageOfStep(recipe.steps[step] ?? "");
   const myLots = (data?.lots ?? []).filter((l) => l.farmer_account_id === user?.id);
 
+  const liveDiagnostic = useMemo(() => {
+    const phVal = num(reading.ph);
+    const brixVal = num(reading.brix);
+    const tempVal = num(reading.temp);
+    if (phVal === null && brixVal === null && tempVal === null) return null;
+    if (
+      (phVal !== null && Number.isNaN(phVal)) ||
+      (brixVal !== null && Number.isNaN(brixVal)) ||
+      (tempVal !== null && Number.isNaN(tempVal))
+    ) {
+      return null;
+    }
+    const elapsed = num(reading.minutes);
+    const procLower = recipe.title.toLowerCase();
+    const process = procLower.includes("anaerobic")
+      ? "anaerobic"
+      : procLower.includes("natural")
+      ? "natural"
+      : procLower.includes("honey")
+      ? "honey"
+      : "washed";
+    return analyzeWithScientificParameters(NATURE_PARAMETER_PRESETS[0], {
+      lotCode: lot || `RECIPE-${recipe.number}`,
+      process,
+      brixInitial: brixVal ?? 21.0,
+      currentPh: phVal ?? 4.35,
+      tankTempC: tempVal ?? 20.0,
+      elapsedHours: elapsed && !Number.isNaN(elapsed) ? Math.max(1, Math.round(elapsed / 60)) : 24,
+      parchmentMoisturePct: 11.4,
+      beanTempC: tempVal ? Math.min(44, tempVal + 11) : 33.0,
+      ambientRhPct: 65,
+      bedDays: 10,
+      nightTempC: 18.8,
+    });
+  }, [reading.ph, reading.brix, reading.temp, reading.minutes, lot, recipe.number, recipe.title]);
+
   const save = async () => {
     setErr(null);
     setOk(null);
@@ -326,6 +367,25 @@ function BatchLog() {
             <TextInput inputMode="numeric" value={reading.minutes} onChange={(e) => setReading((r) => ({ ...r, minutes: e.target.value }))} />
           </Field>
         </div>
+        {liveDiagnostic && (
+          <div className="mt-3 border border-[var(--hairline)] bg-[var(--parchment-deep)]/70 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.12em]">
+              <span className="font-semibold text-ink">
+                K-DENSE LIVE EVALUATION · {liveDiagnostic.overallStatus}
+              </span>
+              <span className="tabular-nums text-slate">
+                TSI {liveDiagnostic.thermalStressIndex.toFixed(2)} · WASH ETA{" "}
+                {liveDiagnostic.recommendedWashWindowHours === 0
+                  ? "FLUSH NOW"
+                  : `${liveDiagnostic.recommendedWashWindowHours}h`}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-ink">
+              {liveDiagnostic.stages.find((s) => s.status === liveDiagnostic.overallStatus)?.actionProtocol ??
+                liveDiagnostic.stages[0]?.actionProtocol}
+            </p>
+          </div>
+        )}
         <div className="mt-3">
           <Field label="NOTE">
             <TextInput value={reading.note} onChange={(e) => setReading((r) => ({ ...r, note: e.target.value }))} placeholder="What you saw, smelled, felt" />
@@ -360,29 +420,42 @@ function BatchLog() {
   );
 }
 
-/** Two tabs: the step-by-step BATCH LOG (Phase 0) and the CAPACITY calendar (Phase 2). `?lab=capacity` deep-links the second. */
+/** Three tabs: K-DENSE LAB (Hypothesis-Biomarker-Threshold-Action), step-by-step BATCH LOG, and CAPACITY calendar. */
 export function FermentationLab() {
   const [params, setParams] = useSearchParams();
-  const tab = params.get("lab") === "capacity" ? "capacity" : "log";
-  const pick = (t: "log" | "capacity") =>
+  const tab: "kdense" | "log" | "capacity" =
+    params.get("lab") === "capacity" ? "capacity" : params.get("lab") === "log" ? "log" : "kdense";
+  const pick = (t: "kdense" | "log" | "capacity") =>
     setParams((p) => {
       const n = new URLSearchParams(p);
-      if (t === "capacity") n.set("lab", "capacity");
-      else n.delete("lab");
+      if (t === "kdense") n.delete("lab");
+      else n.set("lab", t);
       return n;
     }, { replace: true });
   return (
     <div>
       <div role="tablist" aria-label="Fermentation Lab" className="mb-4 flex gap-1 border-b border-[var(--hairline)]">
-        {([["log", "BATCH LOG"], ["capacity", "CAPACITY"]] as const).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => pick(k)}
+        {(
+          [
+            ["kdense", "K-DENSE LAB"],
+            ["log", "BATCH LOG"],
+            ["capacity", "CAPACITY"],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => pick(k)}
             className={`min-h-[44px] flex-1 border-b-2 px-4 py-2 sm:flex-none ${mono} font-medium`}
-            style={{ borderColor: tab === k ? GREEN : "transparent", color: tab === k ? GREEN : "var(--slate)" }}>
+            style={{ borderColor: tab === k ? GREEN : "transparent", color: tab === k ? GREEN : "var(--slate)" }}
+          >
             {label}
           </button>
         ))}
       </div>
-      {tab === "capacity" ? <LabCalendar /> : <BatchLog />}
+      {tab === "kdense" ? <KDenseFermentationWorkbench /> : tab === "capacity" ? <LabCalendar /> : <BatchLog />}
     </div>
   );
 }

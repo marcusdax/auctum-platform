@@ -64,7 +64,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   await loadSettings();
-  if (!setting("ANTHROPIC_API_KEY")) return json({ error: "Crop Health is not switched on for this server yet (ANTHROPIC_API_KEY)." }, 503);
+  const hasClaude = Boolean(setting("ANTHROPIC_API_KEY"));
+  const geminiKey = setting("GEMINI_API_KEY");
+  if (!hasClaude && !geminiKey) return json({ error: "Crop Health is not switched on for this server yet (GEMINI_API_KEY or ANTHROPIC_API_KEY)." }, 503);
 
   const user = await userFromRequest(req);
   if (!user) return json({ error: "Sign in to use Crop Health." }, 401);
@@ -117,23 +119,53 @@ Deno.serve(async (req) => {
   base64 = btoa(base64);
 
   try {
-    const client = new Anthropic({ apiKey: setting("ANTHROPIC_API_KEY"), baseURL: Deno.env.get("ANTHROPIC_BASE_URL") || undefined });
-    const msg = await client.messages.create({
-      model: MODEL,
-      max_tokens: 500,
-      tools: [DIAGNOSIS_TOOL],
-      messages: [
+    let diag: { class?: string; severity?: string; confidence?: number; notes?: string } | undefined;
+    if (hasClaude) {
+      const client = new Anthropic({ apiKey: setting("ANTHROPIC_API_KEY"), baseURL: Deno.env.get("ANTHROPIC_BASE_URL") || undefined });
+      const msg = await client.messages.create({
+        model: MODEL,
+        max_tokens: 500,
+        tools: [DIAGNOSIS_TOOL],
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image", source: { type: "base64", media_type: mediaTypeFor(photoPath), data: base64 } },
+              { type: "text", text: PROMPT },
+            ],
+          },
+        ],
+      });
+      const call = msg.content.find((b) => b.type === "tool_use") as Anthropic.ToolUseBlock | undefined;
+      diag = call?.input as { class?: string; severity?: string; confidence?: number; notes?: string } | undefined;
+    } else if (geminiKey) {
+      const geminiModel = setting("GEMINI_MODEL") ?? "gemini-2.5-flash";
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
         {
-          role: "user",
-          content: [
-            { type: "image", source: { type: "base64", media_type: mediaTypeFor(photoPath), data: base64 } },
-            { type: "text", text: PROMPT },
-          ],
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { inline_data: { mime_type: mediaTypeFor(photoPath), data: base64 } },
+                  {
+                    text: `${PROMPT}\nReturn ONLY valid JSON with keys: {"class":"${CLASS_VALUES.join("|")}","severity":"${SEVERITY_VALUES.join("|")}","confidence":0.0,"notes":"..."}`,
+                  },
+                ],
+              },
+            ],
+          }),
         },
-      ],
-    });
-    const call = msg.content.find((b) => b.type === "tool_use") as Anthropic.ToolUseBlock | undefined;
-    const diag = call?.input as { class?: string; severity?: string; confidence?: number; notes?: string } | undefined;
+      );
+      if (!gRes.ok) throw new Error(`Gemini vision error (${gRes.status})`);
+      const gJson = (await gRes.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+      const rawText = gJson.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      diag = JSON.parse(rawText) as { class?: string; severity?: string; confidence?: number; notes?: string };
+    }
     if (!diag || !CLASS_VALUES.includes(diag.class as (typeof CLASS_VALUES)[number]) || !SEVERITY_VALUES.includes(diag.severity as (typeof SEVERITY_VALUES)[number])) {
       await db.from("crop_observations").update({ status: "error", error: "The model did not return a usable diagnosis." }).eq("id", observationId);
       return json({ observation: { id: observationId, status: "error" }, error: "The model did not return a usable diagnosis — try another photo." }, 502);

@@ -16,6 +16,8 @@ import {
 import type { CheckItem, ModerationQueue } from "@/lib/admin";
 import { AdminBoxes } from "@/components/circles/HouseBox";
 import PlatformSettings from "@/components/admin/PlatformSettings";
+import { OperationalCompliancePanel } from "@/components/admin/OperationalCompliancePanel";
+import { IncidentAndDsarPanel } from "@/components/admin/IncidentAndDsarPanel";
 import { AiSpendBanner } from "@/components/admin/ProfileAiAdmin";
 import { SCALE_LABEL, type AdminApplication } from "@/lib/patron";
 import { decideApplication, listApplications } from "@/lib/patronData";
@@ -829,7 +831,13 @@ export default function Admin() {
           ))}
         </nav>
         <AiSpendBanner />
-        {section === "settings" && <PlatformSettings />}
+        {section === "settings" && (
+          <>
+            <PlatformSettings />
+            <OperationalCompliancePanel />
+            <IncidentAndDsarPanel />
+          </>
+        )}
         {section === "curriculum" && <Curriculum />}
         {section === "partners" && <Partners />}
         {section === "circles" && <Circles />}

@@ -171,7 +171,7 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
               </span>
               {a.tag && (
                 <span
-                  className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[var(--parchment)] px-1.5 font-mono text-[8px] font-medium uppercase tracking-[0.12em]"
+                  className="bg-fabric-parchment absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 font-mono text-[8px] font-medium uppercase tracking-[0.12em]"
                   style={{ color: accent }}
                 >
                   {a.tag}
@@ -180,9 +180,12 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
             </MotionLink>
           ))}
         </div>
-        <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-          LEARN IS WHERE NEW ACCOUNTS START — TRACK D RUNS OFFLINE, FREE.
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+          <span>LEARN IS WHERE NEW ACCOUNTS START — TRACK D RUNS OFFLINE, FREE.</span>
+          <Link to="/cloud" className="font-semibold underline underline-offset-2" style={{ color: accent }}>
+            K-DENSE LAB &amp; NDVI ALERTS →
+          </Link>
+        </div>
       </Block>
 
       {/* income-guarantee tracker */}
@@ -435,15 +438,15 @@ function RoasterToday({
         {selected && (
           <>
             <motion.div
-              className="fixed inset-0 z-[60] bg-[rgb(23_35_29/0.25)]"
+              className="bg-fabric-parchment fixed inset-0 z-[60] backdrop-blur-[2px]"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+              animate={{ opacity: 0.82 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={() => setSelected(null)}
             />
             <motion.aside
-              className="fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--hairline)] bg-[var(--parchment)]"
+              className="bg-fabric-parchment fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--ink)]/20 shadow-[0_14px_40px_rgb(23_35_29/0.16)]"
               initial={{ x: 320 }}
               animate={{ x: 0 }}
               exit={{ x: 320 }}
@@ -583,7 +586,7 @@ function ShopToday({
       {/* inheritance stack — green over teal, collapsed by default (app.md S4) */}
       <Block className="mt-8" delay={0.08}>
         <p className="mb-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-          25 TOOLS INHERITED FROM FARMERS & ROASTERS
+          {farmerTools.length + roasterTools.length} TOOLS INHERITED FROM FARMERS &amp; ROASTERS
         </p>
         <div className="space-y-2">
           <InheritedLayerPill fromTier="farmer" tools={farmerTools} />

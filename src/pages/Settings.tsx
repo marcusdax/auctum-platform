@@ -22,6 +22,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AppSurface from "@/components/primitives/chrome";
 import { TIER_COLOR, usePersona } from "@/components/primitives/data";
+import { DataPrivacySection } from "@/components/settings/DataPrivacySection";
 import { SUPABASE_URL, slugify, supabase } from "@/lib/supabase";
 import MapSettings from "@/components/map/MapSettings";
 import { useAuth } from "@/lib/auth";
@@ -31,6 +32,7 @@ import { downloadText } from "@/lib/zip";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
 import { DEFAULT_AFFILIATE_SETTINGS, affiliateUrlOk, canAddLink } from "@/lib/affiliate";
 import AppearanceSettings from "@/components/profile/AppearanceSettings";
+import { FabricTextureControl } from "@/components/settings/FabricTextureControl";
 import { isBusinessPersona, useIdentity, useIsPartner } from "@/lib/identity";
 import type { AffiliateLink, AffiliateProgram, AffiliateSettings } from "@/lib/affiliate";
 
@@ -587,14 +589,46 @@ function SecuritySection({ accent }: { accent: string }) {
 type KeyStatus = Record<string, { set: boolean; last4: string | null; updated: string | null }>;
 const KEY_GROUPS: { title: string; note: string; keys: { name: string; label: string; secret: boolean; options?: string[]; placeholder?: string }[] }[] = [
   {
-    title: "COPARTNER (AI)",
-    note: "Claude powers the Copartner. Create a key in the Claude Console and set a monthly spend limit there. The backup model answers when Claude is unavailable or out of credit.",
+    title: "GEMINI AI (OVERALL AI CONNECTOR)",
+    note: "One Google AI Studio key powers the Copartner chatbot and every Biz AI tool (Procurement Advisor, Market Intelligence, AI Menu Copy, Customer Insights, and tool assist tabs) automatically whenever Claude or K-Dense is not configured.",
+    keys: [
+      { name: "GEMINI_API_KEY", label: "Gemini API key", secret: true, placeholder: "AIza…" },
+      { name: "GEMINI_MODEL", label: "Gemini model (optional)", secret: false, placeholder: "gemini-2.5-flash" },
+    ],
+  },
+  {
+    title: "COPARTNER (CLAUDE / BACKUP AI)",
+    note: "Optional primary Claude key for the Copartner. If unset, Gemini AI above answers automatically.",
     keys: [
       { name: "ANTHROPIC_API_KEY", label: "Anthropic API key", secret: true, placeholder: "sk-ant-…" },
       { name: "COPARTNER_DAILY_LIMIT", label: "Requests per member per day", secret: false, placeholder: "150" },
       { name: "FALLBACK_AI_PROVIDER", label: "Backup provider", secret: false, options: ["", "gemini", "groq", "openrouter"] },
       { name: "FALLBACK_AI_API_KEY", label: "Backup API key", secret: true },
       { name: "FALLBACK_AI_MODEL", label: "Backup model (optional)", secret: false, placeholder: "provider default" },
+    ],
+  },
+  {
+    title: "K-DENSE AI (BIZ TOOLS)",
+    note: "Optional dedicated K-Dense BYOK AG-UI endpoint. When unset, Biz AI tools automatically use Gemini AI (or Anthropic / Backup AI) above.",
+    keys: [
+      { name: "KDENSE_AGUI_ENDPOINT", label: "AG-UI SSE endpoint URL", secret: false, placeholder: "https://…/agui" },
+      { name: "KDENSE_API_KEY", label: "K-Dense API key", secret: true },
+    ],
+  },
+  {
+    title: "MASTERNEX MCP (NADE & AUDIT)",
+    note: "Optional MASTERNEX MCP server for NADE-2.0 anomaly detection and audit verification. When unset, tools use the built-in local z-score detector.",
+    keys: [
+      { name: "MASTERNEX_MCP_ENDPOINT", label: "MCP endpoint URL", secret: false, placeholder: "https://…/mcp" },
+      { name: "MASTERNEX_API_KEY", label: "MASTERNEX API key", secret: true },
+    ],
+  },
+  {
+    title: "TRACES-NT (EUDR B2G)",
+    note: "Server-side EUDR Due Diligence Statement relay (avoids browser CORS). Defaults to the EU TRACES-NT acceptance sandbox when unset.",
+    keys: [
+      { name: "TRACES_NT_ENDPOINT", label: "TRACES-NT DDS endpoint URL", secret: false, placeholder: "EU sandbox default" },
+      { name: "TRACES_NT_API_KEY", label: "TRACES-NT API key", secret: true },
     ],
   },
   {
@@ -697,12 +731,18 @@ function PlatformSection({ accent }: { accent: string }) {
   const hook = `${SUPABASE_URL}/functions/v1/stripe-webhook`;
   return (
     <Section title="PLATFORM KEYS — ADMINS ONLY" note="Saved encrypted in Supabase Vault and read only by AUCTUM's server functions. Values are never shown again — only whether each is set. A secret set with `supabase secrets set` takes precedence.">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">LIVE SERVICE STATUS</span>
+        <Btn accent={accent} onClick={() => { setMsg("TESTING CONNECTIONS…"); void load().then(() => setMsg("CONNECTION STATUS REFRESHED")); }}>
+          TEST CONNECTIONS
+        </Btn>
+      </div>
       {live && (
         <div className="mb-5 grid gap-2 sm:grid-cols-4">
           {Object.entries(live.services).map(([k, v]) => (
             <div key={k} className="border border-[var(--hairline)] p-2">
-              <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{k.replace("_", " ")}</p>
-              <p className="font-mono text-[11px] font-semibold uppercase" style={{ color: v === "ready" ? "var(--status-verified)" : v === "off" ? "var(--slate)" : "var(--status-review)" }}>{v}</p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{k.replace(/_/g, " ")}</p>
+              <p className="font-mono text-[11px] font-semibold uppercase" style={{ color: v.startsWith("ready") ? "var(--status-verified)" : v === "off" ? "var(--slate)" : "var(--status-review)" }}>{v}</p>
             </div>
           ))}
         </div>
@@ -805,9 +845,23 @@ export default function Settings() {
       {loading ? (
         <p className="mt-6 font-mono text-xs uppercase tracking-[0.18em] text-slate">OPENING…</p>
       ) : !user ? (
-        <p className="mt-6 text-sm text-slate"><Link to="/account?next=%2Fapp%2Fsettings" className="underline">Sign in</Link> to manage your settings.</p>
+        <div className="mt-6 space-y-6">
+          <p className="text-sm text-slate"><Link to="/account?next=%2Fapp%2Fsettings" className="underline">Sign in</Link> to manage your account settings. Browser display preferences below take effect immediately.</p>
+          <div className="max-w-3xl">
+            <Section title="CANVAS & FABRIC TEXTURE" note="Adjust the woven coffee-sack linen opacity across pages, modals, and drawers to balance readability with the tactile AUCTUM aesthetic.">
+              <FabricTextureControl accent={accent} />
+            </Section>
+          </div>
+        </div>
       ) : !account ? (
-        <p className="mt-6 text-sm text-slate">Loading your account…</p>
+        <div className="mt-6 space-y-6">
+          <p className="text-sm text-slate">Loading your account…</p>
+          <div className="max-w-3xl">
+            <Section title="CANVAS & FABRIC TEXTURE" note="Adjust the woven coffee-sack linen opacity across pages, modals, and drawers to balance readability with the tactile AUCTUM aesthetic.">
+              <FabricTextureControl accent={accent} />
+            </Section>
+          </div>
+        </div>
       ) : (
         <div className="mt-8 grid gap-6 lg:grid-cols-[220px_1fr]">
           <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto lg:flex-col">
@@ -822,9 +876,14 @@ export default function Settings() {
           <div className="min-w-0">
             {current === "profile" && <ProfileSection key={account.user_id + (profile?.id ?? "")} accent={accent} account={account} profile={profile} reload={() => void load()} />}
             {current === "appearance" && (
-              <Section title="APPEARANCE" note="Your cover, storefront background and loop video on your public profile.">
-                <AppearanceSettings key={profile?.id ?? "none"} accent={accent} persona={account.persona_tier} raw={profile?.appearance} handle={profile ? slugify(profile.display_name) : null} reload={() => void load()} />
-              </Section>
+              <div className="space-y-6">
+                <Section title="CANVAS & FABRIC TEXTURE" note="Adjust the woven coffee-sack linen opacity across pages, modals, and drawers to balance readability with the tactile AUCTUM aesthetic.">
+                  <FabricTextureControl accent={accent} />
+                </Section>
+                <Section title="PUBLIC PROFILE APPEARANCE" note="Your cover, storefront background and loop video on your public profile.">
+                  <AppearanceSettings key={profile?.id ?? "none"} accent={accent} persona={account.persona_tier} raw={profile?.appearance} handle={profile ? slugify(profile.display_name) : null} reload={() => void load()} />
+                </Section>
+              </div>
             )}
             {current === "contact" && <ContactSection accent={accent} account={account} reload={() => void load()} />}
             {current === "website" && <WebsiteSection key={profile?.id} accent={accent} profile={profile} reload={() => void load()} />}
@@ -835,7 +894,12 @@ export default function Settings() {
             {current === "plan" && <PlanSection accent={accent} />}
             {current === "pos" && <PosSection accent={accent} />}
             {current === "copartner" && <CopartnerSection accent={accent} />}
-            {current === "security" && <SecuritySection accent={accent} />}
+            {current === "security" && (
+              <>
+                <SecuritySection accent={accent} />
+                <DataPrivacySection accent={accent} />
+              </>
+            )}
             {current === "platform" && admin && <PlatformSection accent={accent} />}
           </div>
         </div>

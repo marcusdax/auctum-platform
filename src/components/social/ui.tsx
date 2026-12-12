@@ -95,18 +95,21 @@ export function Lightbox({ paths, index, onIndex }: { paths: string[]; index: nu
   return (
     <AnimatePresence>
       {index !== null && (
-        <motion.div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          onClick={() => onIndex(null)} data-lenis-prevent role="dialog" aria-label="Photo viewer">
-          <motion.img key={paths[index]} src={imageUrl(paths[index])} alt="" className="max-h-[90dvh] max-w-[94vw] object-contain"
-            initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} onClick={(e) => e.stopPropagation()}
-            drag="x" dragConstraints={{ left: 0, right: 0 }}
-            onDragEnd={(_, info) => { if (Math.abs(info.offset.x) > 60) onIndex((index + (info.offset.x < 0 ? 1 : -1) + paths.length) % paths.length); }} />
-          <button type="button" className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white" aria-label="Close" onClick={() => onIndex(null)}><X size={20} /></button>
+        <motion.div className="fixed inset-0 z-[80] flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          onClick={() => onIndex(null)} data-lenis-prevent role="dialog" aria-modal="true" aria-label="Photo viewer">
+          <div className="bg-fabric-parchment fixed inset-0 opacity-90 backdrop-blur-[2px]" aria-hidden="true" />
+          <div className="bg-fabric-parchment relative z-10 flex items-center justify-center border border-[var(--ink)]/25 p-2 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <motion.img key={paths[index]} src={imageUrl(paths[index])} alt="" className="max-h-[86dvh] max-w-[90vw] object-contain"
+              initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+              drag="x" dragConstraints={{ left: 0, right: 0 }}
+              onDragEnd={(_, info) => { if (Math.abs(info.offset.x) > 60) onIndex((index + (info.offset.x < 0 ? 1 : -1) + paths.length) % paths.length); }} />
+          </div>
+          <button type="button" className="bg-fabric-parchment absolute right-4 top-4 z-20 border border-[var(--ink)]/25 p-2 text-ink shadow-sm" aria-label="Close" onClick={() => onIndex(null)}><X size={20} /></button>
           {paths.length > 1 && (
             <>
-              <button type="button" className="absolute left-2 rounded-full bg-white/10 p-2 text-white" aria-label="Previous" onClick={(e) => { e.stopPropagation(); onIndex((index - 1 + paths.length) % paths.length); }}><ChevronLeft size={22} /></button>
-              <button type="button" className="absolute right-2 rounded-full bg-white/10 p-2 text-white" aria-label="Next" onClick={(e) => { e.stopPropagation(); onIndex((index + 1) % paths.length); }}><ChevronRight size={22} /></button>
-              <p className="absolute bottom-4 font-mono text-xs text-white/80">{index + 1} / {paths.length}</p>
+              <button type="button" className="bg-fabric-parchment absolute left-3 z-20 border border-[var(--ink)]/25 p-2 text-ink shadow-sm" aria-label="Previous" onClick={(e) => { e.stopPropagation(); onIndex((index - 1 + paths.length) % paths.length); }}><ChevronLeft size={22} /></button>
+              <button type="button" className="bg-fabric-parchment absolute right-3 z-20 border border-[var(--ink)]/25 p-2 text-ink shadow-sm" aria-label="Next" onClick={(e) => { e.stopPropagation(); onIndex((index + 1) % paths.length); }}><ChevronRight size={22} /></button>
+              <p className="bg-fabric-parchment absolute bottom-4 z-20 border border-[var(--hairline)] px-2.5 py-0.5 font-mono text-xs tabular-nums text-ink">{index + 1} / {paths.length}</p>
             </>
           )}
         </motion.div>

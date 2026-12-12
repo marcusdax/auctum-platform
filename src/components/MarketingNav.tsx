@@ -5,15 +5,20 @@ import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
 import { useAuth } from "@/lib/auth";
 
-const LINKS = [
+const PRIMARY_LINKS = [
   { to: "/foundry", label: "FLAVOR FOUNDRY" },
   { to: "/doors", label: "THE DOORS" },
   { to: "/trust", label: "TRUST" },
   { to: "/pricing", label: "PRICING" },
   { to: "/market", label: "MARKET" },
+  { to: "/learn", label: "LEARN" },
+  { to: "/cloud", label: "CLOUD AI" },
+];
+
+const ALL_LINKS = [
+  ...PRIMARY_LINKS,
   { to: "/funnel", label: "SALES FUNNEL" },
   { to: "/circles", label: "CIRCLES" },
-  { to: "/learn", label: "LEARN" },
   { to: "/download", label: "GET THE APP" },
 ];
 
@@ -23,36 +28,40 @@ const LINKS = [
  * Right: ghost button ENTER THE PLATFORM →. Mobile: full-parchment ledger menu.
  */
 export default function MarketingNav() {
-  const [open, setOpen] = useState(false);
+  const [openPath, setOpenPath] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const location = useLocation();
   const { user } = useAuth();
+  const open = openPath === location.pathname;
+  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    setOpenPath((prev) => {
+      const cur = prev === location.pathname;
+      const resolved = typeof next === "function" ? next(cur) : next;
+      return resolved ? location.pathname : null;
+    });
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 50);
     return () => clearTimeout(t);
   }, []);
 
-  useEffect(() => {
-    setOpen(false);
-  }, [location.pathname]);
-
   return (
     <nav
-      className={`sticky top-0 z-50 pt-safe border-b border-[var(--hairline)] bg-[var(--parchment)] transition-opacity duration-[400ms] ${
+      className={`bg-fabric-parchment sticky top-0 z-50 pt-safe border-b border-[var(--hairline)] transition-opacity duration-[400ms] ${
         mounted ? "opacity-100" : "opacity-0"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1296px] items-center justify-between gap-4 px-4 md:px-8">
-        {/* left: seal + wordmark */}
-        <Link to="/" className="flex items-center gap-3" aria-label="AUCTUM — home">
+        {/* left: seal + canonical mark */}
+        <Link to="/" className="flex shrink-0 items-center gap-3" aria-label="AUCTUM — auctum.coffee home">
           <WaxSeal variant="light" size={34} />
-          <span className="font-display text-xl font-semibold tracking-[0.04em] text-ink">AUCTUM.COFFEE</span>
+          <span className="whitespace-nowrap font-display text-xl font-semibold tracking-[0.02em] text-ink">AUCTUM.COFFEE</span>
         </Link>
 
-        {/* center: mono uppercase links */}
-        <div className="hidden items-center gap-5 xl:flex">
-          {LINKS.map((l) => (
+        {/* center: focused mono uppercase links (Hick's law — primary journeys visible at >=1024px) */}
+        <div className="hidden items-center gap-4 lg:flex xl:gap-5">
+          {PRIMARY_LINKS.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
@@ -70,16 +79,16 @@ export default function MarketingNav() {
         </div>
 
         {/* right: CTA + hamburger */}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <NavLink to="/account" className="hidden whitespace-nowrap font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink hover:text-oxblood md:inline">
             {user ? "ACCOUNT" : "SIGN IN"}
           </NavLink>
           <GhostButton to="/app" className="hidden whitespace-nowrap !px-4 !py-2 md:inline-flex">
-            {user ? "OPEN YOUR WORKSPACE" : "ENTER THE PLATFORM"}
+            {user ? "OPEN WORKSPACE" : "ENTER PLATFORM"}
           </GhostButton>
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center text-ink xl:hidden"
+            className="flex h-10 w-10 items-center justify-center text-ink lg:hidden"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((v) => !v)}
           >
@@ -90,8 +99,8 @@ export default function MarketingNav() {
 
       {/* mobile: full-parchment ink-typed ledger menu — sign-in/CTA pinned above a scrolling link list so neither is ever clipped off-screen */}
       {open && (
-        <div className="flex max-h-[calc(100dvh-4rem)] flex-col border-t border-[var(--hairline)] bg-[var(--parchment)] xl:hidden">
-          <div className="flex shrink-0 flex-col gap-2 border-b border-[var(--hairline)] bg-[var(--parchment)] px-5 py-4">
+        <div className="bg-fabric-parchment flex max-h-[calc(100dvh-4rem)] flex-col border-t border-[var(--hairline)] lg:hidden">
+          <div className="bg-fabric-parchment flex shrink-0 flex-col gap-2 border-b border-[var(--hairline)] px-5 py-4">
             <NavLink
               to="/account"
               className="block w-full py-2 text-center font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink hover:text-oxblood"
@@ -99,11 +108,11 @@ export default function MarketingNav() {
               {user ? "ACCOUNT" : "SIGN IN"}
             </NavLink>
             <GhostButton to="/app" className="w-full justify-center">
-              {user ? "OPEN YOUR WORKSPACE" : "ENTER THE PLATFORM"}
+              {user ? "OPEN WORKSPACE" : "ENTER PLATFORM"}
             </GhostButton>
           </div>
           <ul className="min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
-            {[{ to: "/", label: "HOME" }, ...LINKS].map((l, i) => (
+            {[{ to: "/", label: "HOME" }, ...ALL_LINKS].map((l, i) => (
               <li key={l.to} className="border-b border-[var(--hairline)] last:border-b-0">
                 <NavLink
                   to={l.to}
