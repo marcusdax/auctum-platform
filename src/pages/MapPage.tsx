@@ -15,21 +15,53 @@ import { PERSONA_PIN, fetchPins, parseFocus, resolveFocus, type MapPin } from "@
 import { MapFallback, PinCard } from "@/components/map/Location";
 import type { PersonaTier } from "@/lib/fallback-data";
 
+import GoogleMapsGuide from "@/components/map/GoogleMapsGuide";
+
 const MapView = lazy(() => import("@/components/map/MapView"));
 const PERSONAS: PersonaTier[] = ["farmer", "roaster", "shop", "consumer"];
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
 export default function MapPage() {
   const [tier, setTier] = usePersona();
+  const [engine, setEngine] = useState<"google" | "osm">("google");
+
   return (
     <AppSurface folio="12" section="THE MAP" pillar="market" tier={tier} onTier={setTier}>
       <header className="max-w-3xl">
-        <p className="kicker" style={{ color: "var(--c-farmer)" }}>THE MAP — WHERE THE CHAIN IS</p>
+        <p className="kicker" style={{ color: "var(--c-farmer)" }}>THE MAP — SENTINEL FIELD GUIDE &amp; ORIGIN LEDGER</p>
         <hr className="rule mt-3 mb-5" />
-        <h1 className="statement text-3xl text-ink md:text-5xl">Farms, roasteries, bars and the people who drink their coffee.</h1>
-        <p className="deck mt-3 text-lg">Gold rings mark farms whose origin is verified on the ledger. Every member chooses whether to appear, and how precisely.</p>
+        <h1 className="statement text-3xl text-ink md:text-5xl">Farms, roasteries, corridors and satellite field intelligence.</h1>
+        <p className="deck mt-3 text-lg">
+          Inspect verified direct-trade hubs with Google Maps Platform, Places API (New), Sentinel-2 NDVI/NDWI telemetry, and Gemini Maps Grounding — or switch to OSM / MapLibre for offline archival vectors.
+        </p>
       </header>
-      <MemberMap />
+
+      <div className="mt-6 mb-6 flex flex-wrap gap-2 border-b border-[var(--hairline)] pb-3">
+        <button
+          type="button"
+          onClick={() => setEngine("google")}
+          className={`border px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${
+            engine === "google"
+              ? "border-[var(--oxblood)] bg-[var(--oxblood)] text-[var(--parchment)]"
+              : "border-[var(--hairline)] text-ink hover:border-[var(--ink)]"
+          }`}
+        >
+          GOOGLE MAPS + SENTINEL-2 GUIDE
+        </button>
+        <button
+          type="button"
+          onClick={() => setEngine("osm")}
+          className={`border px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${
+            engine === "osm"
+              ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--parchment)]"
+              : "border-[var(--hairline)] text-ink hover:border-[var(--ink)]"
+          }`}
+        >
+          OSM / MAPLIBRE OFFLINE VECTOR
+        </button>
+      </div>
+
+      {engine === "google" ? <GoogleMapsGuide onSwitchToOsm={() => setEngine("osm")} /> : <MemberMap />}
     </AppSurface>
   );
 }
@@ -51,6 +83,7 @@ export function MemberMap() {
   const [verifiedOnly, setVerifiedOnly] = useState(params.get("verified") === "1");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<MapPin | null>(null);
+  const [dismissedFocusId, setDismissedFocusId] = useState<string | null>(null);
   const [near, setNear] = useState<MapPin[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
@@ -64,7 +97,7 @@ export function MemberMap() {
     const direct = resolveFocus(pins, f);
     return direct.length || !placeParam ? direct : resolveFocus(pins, { kind: "q", value: placeParam });
   }, [pins, focusParam, placeParam]);
-  useEffect(() => { if (focused.length === 1) setSel(focused[0]); }, [focused]);
+  const activePin = sel ?? (focused.length === 1 && focused[0].id !== dismissedFocusId ? focused[0] : null);
 
   const nearMe = () => {
     setNote(null);
@@ -108,18 +141,18 @@ export function MemberMap() {
       {focus && (
         <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
           SHOWING {focus.kind === "q" ? focus.value : focused[0]?.name ?? focus.value}{focused.length === 0 && pins ? " — NOBODY THERE HAS SHARED A LOCATION YET" : ""} ·{" "}
-          <button type="button" className="underline" onClick={() => { const n = new URLSearchParams(params); n.delete("focus"); setParams(n, { replace: true }); setSel(null); }}>SHOW EVERYONE</button>
+          <button type="button" className="underline" onClick={() => { const n = new URLSearchParams(params); n.delete("focus"); setParams(n, { replace: true }); setSel(null); setDismissedFocusId(null); }}>SHOW EVERYONE</button>
         </p>
       )}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {pins === null ? <MapFallback height={560} /> : (
           <Suspense fallback={<MapFallback height={560} />}>
-            <MapView pins={visible} focus={near ?? focused} height="min(68vh, 640px)" onSelect={setSel} selectedId={sel?.id} />
+            <MapView pins={visible} focus={near ?? focused} height="min(68vh, 640px)" onSelect={(p) => { setSel(p); setDismissedFocusId(null); }} selectedId={activePin?.id} />
           </Suspense>
         )}
         <aside className="space-y-3">
-          {sel && <PinCard pin={sel} onClose={() => setSel(null)} />}
+          {activePin && <PinCard pin={activePin} onClose={() => { setSel(null); if (focused.length === 1) setDismissedFocusId(focused[0].id); }} />}
           <div className="border border-[var(--hairline)]">
             <p className="border-b border-[var(--hairline)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
               {near ? "NEAREST TO YOU" : focused.length ? "HERE" : `${visible.length} ON THE MAP`}{!live && pins ? " · DEMO PINS" : ""}

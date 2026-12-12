@@ -36,7 +36,7 @@ export default function AppScaffold({
 }) {
   const [tier] = usePersona();
   return (
-    <div className="relative bg-[var(--parchment)]">
+    <div className="bg-fabric-parchment relative">
       <AppNav />
       <PersonaSwitcher className="absolute right-4 top-4 md:right-6 md:top-5" />
       {/* accent swap on persona change — layout stays identical (app.md S0) */}

@@ -1,16 +1,17 @@
 import type { ReactNode } from "react";
 import MarketingNav from "@/components/MarketingNav";
+import OfflineSyncBar from "@/components/app/OfflineSyncBar";
 import Footer from "@/components/Footer";
 
 /**
  * Marketing layout: MarketingNav (sticky, in normal flow — no page offset
- * bookkeeping) + content slot + Footer. Children pattern — App.tsx wraps
- * <Layout><Routes>…</Routes></Layout>.
+ * bookkeeping) + persistent OfflineSyncBar + content slot + Footer.
  */
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[var(--parchment)] text-ink">
+    <div className="bg-fabric-parchment flex min-h-[100dvh] flex-col text-ink">
       <MarketingNav />
+      <OfflineSyncBar />
       <main className="flex-1">{children}</main>
       <Footer />
     </div>

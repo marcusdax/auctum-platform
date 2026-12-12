@@ -1000,15 +1000,15 @@ function ArtifactDrawer({
       {item && (
         <>
           <motion.div
-            className="fixed inset-0 z-[60] bg-[rgb(23_35_29/0.25)]"
+            className="bg-fabric-parchment fixed inset-0 z-[60] backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            animate={{ opacity: 0.82 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
           />
           <motion.aside
-            className="fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--hairline)] bg-[var(--parchment)]"
+            className="bg-fabric-parchment fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--ink)]/20 shadow-[0_14px_40px_rgb(23_35_29/0.16)]"
             initial={{ x: 320 }}
             animate={{ x: 0 }}
             exit={{ x: 320 }}

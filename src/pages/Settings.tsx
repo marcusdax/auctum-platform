@@ -32,6 +32,7 @@ import { downloadText } from "@/lib/zip";
 import { Btn, Cap, Err, In, Lbl, Receipt, Sel, Table, fmtDate } from "@/components/oss/kit";
 import { DEFAULT_AFFILIATE_SETTINGS, affiliateUrlOk, canAddLink } from "@/lib/affiliate";
 import AppearanceSettings from "@/components/profile/AppearanceSettings";
+import { FabricTextureControl } from "@/components/settings/FabricTextureControl";
 import { isBusinessPersona, useIdentity, useIsPartner } from "@/lib/identity";
 import type { AffiliateLink, AffiliateProgram, AffiliateSettings } from "@/lib/affiliate";
 
@@ -844,9 +845,23 @@ export default function Settings() {
       {loading ? (
         <p className="mt-6 font-mono text-xs uppercase tracking-[0.18em] text-slate">OPENING…</p>
       ) : !user ? (
-        <p className="mt-6 text-sm text-slate"><Link to="/account?next=%2Fapp%2Fsettings" className="underline">Sign in</Link> to manage your settings.</p>
+        <div className="mt-6 space-y-6">
+          <p className="text-sm text-slate"><Link to="/account?next=%2Fapp%2Fsettings" className="underline">Sign in</Link> to manage your account settings. Browser display preferences below take effect immediately.</p>
+          <div className="max-w-3xl">
+            <Section title="CANVAS & FABRIC TEXTURE" note="Adjust the woven coffee-sack linen opacity across pages, modals, and drawers to balance readability with the tactile AUCTUM aesthetic.">
+              <FabricTextureControl accent={accent} />
+            </Section>
+          </div>
+        </div>
       ) : !account ? (
-        <p className="mt-6 text-sm text-slate">Loading your account…</p>
+        <div className="mt-6 space-y-6">
+          <p className="text-sm text-slate">Loading your account…</p>
+          <div className="max-w-3xl">
+            <Section title="CANVAS & FABRIC TEXTURE" note="Adjust the woven coffee-sack linen opacity across pages, modals, and drawers to balance readability with the tactile AUCTUM aesthetic.">
+              <FabricTextureControl accent={accent} />
+            </Section>
+          </div>
+        </div>
       ) : (
         <div className="mt-8 grid gap-6 lg:grid-cols-[220px_1fr]">
           <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto lg:flex-col">
@@ -861,9 +876,14 @@ export default function Settings() {
           <div className="min-w-0">
             {current === "profile" && <ProfileSection key={account.user_id + (profile?.id ?? "")} accent={accent} account={account} profile={profile} reload={() => void load()} />}
             {current === "appearance" && (
-              <Section title="APPEARANCE" note="Your cover, storefront background and loop video on your public profile.">
-                <AppearanceSettings key={profile?.id ?? "none"} accent={accent} persona={account.persona_tier} raw={profile?.appearance} handle={profile ? slugify(profile.display_name) : null} reload={() => void load()} />
-              </Section>
+              <div className="space-y-6">
+                <Section title="CANVAS & FABRIC TEXTURE" note="Adjust the woven coffee-sack linen opacity across pages, modals, and drawers to balance readability with the tactile AUCTUM aesthetic.">
+                  <FabricTextureControl accent={accent} />
+                </Section>
+                <Section title="PUBLIC PROFILE APPEARANCE" note="Your cover, storefront background and loop video on your public profile.">
+                  <AppearanceSettings key={profile?.id ?? "none"} accent={accent} persona={account.persona_tier} raw={profile?.appearance} handle={profile ? slugify(profile.display_name) : null} reload={() => void load()} />
+                </Section>
+              </div>
             )}
             {current === "contact" && <ContactSection accent={accent} account={account} reload={() => void load()} />}
             {current === "website" && <WebsiteSection key={profile?.id} accent={accent} profile={profile} reload={() => void load()} />}
