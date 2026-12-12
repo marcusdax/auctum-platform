@@ -75,7 +75,7 @@ function Studio({ spec, accent }: { spec: StudioSpec; accent: string }) {
       <hr className="rule mt-4" />
       <h1 className={`statement mt-8 text-[40px] leading-tight ${patron ? "text-[#efe6d4]" : "text-ink"}`}>{spec.title}</h1>
       <p className={`mt-3 max-w-2xl text-sm ${patron ? "text-[#a39684]" : "text-slate"}`}>{spec.line}</p>
-      <div className={`mt-8 ${patron ? "bg-[var(--parchment)] p-4 text-ink md:p-6" : ""}`}>
+      <div className={`mt-8 ${patron ? "bg-burlap-card p-4 text-ink md:p-6" : ""}`}>
         <ToolTabs accent={accent} tabs={tabs} />
       </div>
     </div>
@@ -155,7 +155,7 @@ function ScoreCard({ spec, accent, name, handle }: { spec: StudioSpec; accent: s
         </Sel>
       </Lbl>
       {row && (
-        <div className="border border-[var(--hairline)] bg-[#f4efe6] p-5" data-testid="scorecard-preview">
+        <div className="border border-[var(--hairline)] bg-burlap-card p-5" data-testid="scorecard-preview">
           <Cap>{credential}</Cap>
           <p className="mt-2 font-display text-2xl text-ink">{name || "Cupper"}</p>
           <p className="mt-1 text-sm text-slate">{row.lot}</p>

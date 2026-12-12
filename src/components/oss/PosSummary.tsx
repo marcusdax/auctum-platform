@@ -54,26 +54,26 @@ export function PosSummary() {
       <p className="mt-1 text-sm text-slate">Live view of the register. FloCafe-style metrics, shop colors, no extra screens.</p>
 
       <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="rounded-sm border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+        <div className="rounded-sm border border-[var(--hairline)] bg-burlap-card p-3">
           <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">Tickets</p>
           <p className="mt-1 font-mono text-2xl font-semibold" style={{ color: SHOP }}>{s.tickets}</p>
         </div>
-        <div className="rounded-sm border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+        <div className="rounded-sm border border-[var(--hairline)] bg-burlap-card p-3">
           <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">Total</p>
           <p className="mt-1 font-mono text-2xl font-semibold" style={{ color: SHOP }}>{money(s.total)}</p>
         </div>
-        <div className="rounded-sm border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+        <div className="rounded-sm border border-[var(--hairline)] bg-burlap-card p-3">
           <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">Cash</p>
           <p className="mt-1 font-mono text-xl font-semibold" style={{ color: VERIFIED }}>{money(s.cash)}</p>
         </div>
-        <div className="rounded-sm border border-[var(--hairline)] bg-[var(--parchment)] p-3">
+        <div className="rounded-sm border border-[var(--hairline)] bg-burlap-card p-3">
           <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">Card / Other</p>
           <p className="mt-1 font-mono text-xl font-semibold" style={{ color: SHOP }}>{money(s.card + s.other)}</p>
         </div>
       </div>
 
       {s.queued > 0 && (
-        <div className="mt-3 border border-[var(--status-review)] bg-[var(--parchment)] p-3">
+        <div className="mt-3 border border-[var(--status-review)] bg-burlap-card p-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: REVIEW }}>
             {s.queued} OFFLINE CHARGE{s.queued === 1 ? "" : "S"} WAITING TO SYNC
           </p>

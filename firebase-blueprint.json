@@ -2,12 +2,12 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "AUCTUM member profile synced with Firebase Auth",
+      "description": "Authenticated AUCTUM member profile isolated by UID.",
       "type": "object",
       "properties": {
-        "uid": { "type": "string", "description": "Firebase Auth UID" },
-        "email": { "type": "string", "format": "email" },
-        "displayName": { "type": "string" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 255 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 160 },
         "personaTier": { "type": "string", "enum": ["farmer", "roaster", "shop", "consumer"] },
         "currency": { "type": "string", "enum": ["USD", "VND", "BRL", "COP", "EUR", "CHF", "CNY"] },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -17,116 +17,289 @@
     },
     "OutboxMutation": {
       "title": "OutboxMutation",
-      "description": "Offline-first mutation synced from client sync_outbox to Firestore and Cloud SQL",
+      "description": "Offline-first field or steward queue entry synced via Idempotency-Key.",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "uid": { "type": "string" },
-        "entityType": { "type": "string", "enum": ["harvest_log", "farm_plot", "custody_event", "cupping_note", "fermentation_run"] },
-        "lotCode": { "type": "string" },
-        "summary": { "type": "string" },
-        "payloadJson": { "type": "string" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "entityType": {
+          "type": "string",
+          "enum": ["harvest_log", "farm_plot", "custody_event", "cupping_note", "fermentation_run"]
+        },
+        "lotCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "payloadJson": { "type": "string", "minLength": 2, "maxLength": 4096 },
         "status": { "type": "string", "enum": ["synced", "pending"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "uid", "entityType", "lotCode", "summary", "payloadJson", "status", "createdAt"]
     },
-    "AuditLogReconciliation": {
-      "title": "AuditLogReconciliation",
-      "description": "Offline provenance and AI audit log verified against Cloud SQL WORM ledger",
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only reconciled field/AI audit record.",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "uid": { "type": "string" },
-        "toolSlug": { "type": "string" },
-        "actionType": { "type": "string" },
-        "localHash": { "type": "string" },
-        "verifiedHash": { "type": "string" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "toolSlug": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "actionType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "localHash": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "verifiedHash": { "type": "string", "minLength": 8, "maxLength": 128 },
         "status": { "type": "string", "enum": ["verified", "pending"] },
-        "summary": { "type": "string" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 600 },
         "reconciledAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "uid", "toolSlug", "actionType", "localHash", "verifiedHash", "status", "summary", "reconciledAt"]
     },
-    "NdviHealthAlert": {
-      "title": "NdviHealthAlert",
-      "description": "Sentinel-2 NDVI crop health drop alert dispatched via FCM",
+    "NdviAlert": {
+      "title": "NdviAlert",
+      "description": "Sentinel-2 Canopy Watch NDVI alert queued for human review.",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "uid": { "type": "string" },
-        "plotCode": { "type": "string" },
-        "farmName": { "type": "string" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "plotCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "farmName": { "type": "string", "minLength": 1, "maxLength": 160 },
         "baselineNdvi": { "type": "number" },
         "currentNdvi": { "type": "number" },
         "ndviDelta": { "type": "number" },
         "severity": { "type": "string", "enum": ["CRITICAL", "WARNING", "WATCH"] },
-        "diagnosis": { "type": "string" },
+        "diagnosis": { "type": "string", "minLength": 1, "maxLength": 2000 },
         "acknowledged": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "uid", "plotCode", "farmName", "baselineNdvi", "currentNdvi", "ndviDelta", "severity", "diagnosis", "acknowledged", "createdAt"]
+      "required": [
+        "id",
+        "uid",
+        "plotCode",
+        "farmName",
+        "baselineNdvi",
+        "currentNdvi",
+        "ndviDelta",
+        "severity",
+        "diagnosis",
+        "acknowledged",
+        "createdAt"
+      ]
     },
-    "CustodyLedgerEntry": {
-      "title": "CustodyLedgerEntry",
-      "description": "6-Domain Chain of Custody and Tier 1-3 Exception record",
+    "CustodyEntry": {
+      "title": "CustodyEntry",
+      "description": "Immutable chain-of-custody handoff event.",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "uid": { "type": "string" },
-        "lotCode": { "type": "string" },
-        "domain": { "type": "string" },
-        "eventType": { "type": "string" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lotCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "domain": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 64 },
         "severityTier": { "type": "integer" },
-        "corridor": { "type": "string" },
-        "notes": { "type": "string" },
-        "leafHash": { "type": "string" },
+        "corridor": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "notes": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "leafHash": { "type": "string", "minLength": 16, "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "uid", "lotCode", "domain", "eventType", "severityTier", "corridor", "notes", "leafHash", "createdAt"]
     },
-    "SharedLotRecord": {
-      "title": "SharedLotRecord",
-      "description": "Zero-login consumer QR provenance record for verified coffee lots",
+    "IntakeRecord": {
+      "title": "IntakeRecord",
+      "description": "Append-only graded intake weighing record in integer grams.",
       "type": "object",
       "properties": {
-        "lotCode": { "type": "string" },
-        "ownerUid": { "type": "string" },
-        "originRegion": { "type": "string" },
-        "farmName": { "type": "string" },
-        "cultivar": { "type": "string" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lotId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "netGrams": { "type": "integer" },
+        "grade": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "packetRoot": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "lotId", "netGrams", "grade", "packetRoot", "createdAt"]
+    },
+    "OriginAuditRecord": {
+      "title": "OriginAuditRecord",
+      "description": "Immutable origin farm/mill audit seal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lotId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "outcome": { "type": "string", "enum": ["pass", "conditional", "fail"] },
+        "packetRoot": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "lotId", "outcome", "packetRoot", "createdAt"]
+    },
+    "PaymentAttestation": {
+      "title": "PaymentAttestation",
+      "description": "Immutable 4-decimal string farmgate payment proof ($3.0000 floor track).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lotId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "farmerCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "paidUsd": { "type": "string", "pattern": "^\\d+\\.\\d{4}$" },
+        "floorUsd": { "type": "string", "pattern": "^\\d+\\.\\d{4}$" },
+        "packetRoot": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "lotId", "farmerCode", "paidUsd", "floorUsd", "packetRoot", "createdAt"]
+    },
+    "ContainerSealRecord": {
+      "title": "ContainerSealRecord",
+      "description": "Sealed export container mass-balance and status record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "iso6346": { "type": "string", "minLength": 11, "maxLength": 11 },
+        "scaleGrams": { "type": "integer" },
+        "status": { "type": "string", "enum": ["open", "sealed", "submitted"] },
+        "sealRoot": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "iso6346", "scaleGrams", "status", "sealRoot", "createdAt", "updatedAt"]
+    },
+    "SharedLot": {
+      "title": "SharedLot",
+      "description": "Public zero-PII buyer verification proof summary.",
+      "type": "object",
+      "properties": {
+        "lotCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "originRegion": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "farmName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "cultivar": { "type": "string", "minLength": 2, "maxLength": 120 },
         "pricePerLbUsd": { "type": "number" },
         "eudrCleared": { "type": "boolean" },
-        "leafHash": { "type": "string" },
+        "leafHash": { "type": "string", "minLength": 16, "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["lotCode", "ownerUid", "originRegion", "farmName", "cultivar", "pricePerLbUsd", "eudrCleared", "leafHash", "createdAt"]
+    },
+    "CustodyExceptionRecord": {
+      "title": "CustodyExceptionRecord",
+      "description": "3-tier exception disposition record enforcing segregated reviewer and blind sample clearance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lotId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "supplierCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "tier": { "type": "integer" },
+        "code": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "OPEN",
+            "BLIND_PANEL_REQUIRED",
+            "QUARANTINE_HOLD",
+            "DISPOSED_RELEASED",
+            "DISPOSED_SORT_CLEAN",
+            "DISPOSED_DISCOUNT_ESCROW",
+            "DISPOSED_REJECT_RETURN"
+          ]
+        },
+        "detectedByActorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reviewedByActorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "blindSampleRef": { "type": "string", "minLength": 6, "maxLength": 64 },
+        "escrowDeltaUsd": { "type": "string", "pattern": "^\\d+\\.\\d{4}$" },
+        "reason": { "type": "string", "minLength": 8, "maxLength": 1000 },
+        "remedy": { "type": "string", "minLength": 8, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "uid",
+        "lotId",
+        "supplierCode",
+        "tier",
+        "code",
+        "status",
+        "detectedByActorId",
+        "escrowDeltaUsd",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RetainedSamplePullRecord": {
+      "title": "RetainedSamplePullRecord",
+      "description": "Immutable WORM cold-chain blind arbitration sample pull in integer grams.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lotId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "sealCode": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "panelBlindCode": { "type": "string", "pattern": "^BLIND-[A-Za-z0-9-]+$" },
+        "sampleWeightG": { "type": "integer" },
+        "storageTempC": { "type": "number" },
+        "relativeHumidityPct": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "uid",
+        "lotId",
+        "sealCode",
+        "panelBlindCode",
+        "sampleWeightG",
+        "storageTempC",
+        "relativeHumidityPct",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
-    "users/{userId}": {
+    "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Private member profile owned by userId"
+      "description": "Member profile documents (PII isolated to owner or verified admin)."
     },
-    "users/{userId}/outbox/{mutationId}": {
+    "/users/{userId}/outbox/{mutationId}": {
       "schema": { "$ref": "#/entities/OutboxMutation" },
-      "description": "User-scoped offline-first sync_outbox mutations synchronized to Firestore"
+      "description": "Offline-first outbox mutations synced from mobile/PWA devices."
     },
-    "users/{userId}/auditLogs/{logId}": {
-      "schema": { "$ref": "#/entities/AuditLogReconciliation" },
-      "description": "Reconciled offline provenance audit logs verified against Cloud SQL"
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable WORM reconciled audit log rows."
     },
-    "users/{userId}/ndviAlerts/{alertId}": {
-      "schema": { "$ref": "#/entities/NdviHealthAlert" },
-      "description": "Farmer NDVI crop health drop alerts synced with FCM"
+    "/users/{userId}/ndviAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/NdviAlert" },
+      "description": "Sentinel-2 Canopy Watch human review alerts."
     },
-    "users/{userId}/custody/{entryId}": {
-      "schema": { "$ref": "#/entities/CustodyLedgerEntry" },
-      "description": "User-scoped 6-Domain chain-of-custody entries"
+    "/users/{userId}/custody/{entryId}": {
+      "schema": { "$ref": "#/entities/CustodyEntry" },
+      "description": "Append-only chain of custody events."
     },
-    "sharedLots/{lotId}": {
-      "schema": { "$ref": "#/entities/SharedLotRecord" },
-      "description": "Publicly readable zero-login QR provenance records with owner-only writes"
+    "/users/{userId}/intakes/{intakeId}": {
+      "schema": { "$ref": "#/entities/IntakeRecord" },
+      "description": "Append-only graded intake weight packets."
+    },
+    "/users/{userId}/audits/{auditId}": {
+      "schema": { "$ref": "#/entities/OriginAuditRecord" },
+      "description": "Append-only origin audit verification seals."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentAttestation" },
+      "description": "Append-only floor payment attestations in 4-decimal USD strings."
+    },
+    "/users/{userId}/containers/{containerId}": {
+      "schema": { "$ref": "#/entities/ContainerSealRecord" },
+      "description": "Export container seal state locked upon submission."
+    },
+    "/users/{userId}/exceptions/{exceptionId}": {
+      "schema": { "$ref": "#/entities/CustodyExceptionRecord" },
+      "description": "3-tier custody exception workflow enforcing segregated reviewer & blind sample verification."
+    },
+    "/users/{userId}/retainedSamples/{sampleId}": {
+      "schema": { "$ref": "#/entities/RetainedSamplePullRecord" },
+      "description": "WORM append-only cold-chain blind arbitration sample pulls in integer grams."
+    },
+    "/sharedLots/{lotId}": {
+      "schema": { "$ref": "#/entities/SharedLot" },
+      "description": "Public zero-login QR verification summaries with $3.00/lb floor invariant."
     }
   }
 }

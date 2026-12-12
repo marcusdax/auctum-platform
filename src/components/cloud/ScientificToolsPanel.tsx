@@ -134,7 +134,7 @@ export default function ScientificToolsPanel({ initialTool }: { initialTool?: st
   const floorBenchmarkUsd = cupScore >= 80 ? 3.0 : cupScore >= 70 ? Number((cMarketUsd * 1.15).toFixed(2)) : cMarketUsd;
 
   return (
-    <section className="mt-6 space-y-6 border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+    <section className="mt-6 space-y-6 border border-[var(--hairline)] bg-burlap-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-3">
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
@@ -154,8 +154,8 @@ export default function ScientificToolsPanel({ initialTool }: { initialTool?: st
             onClick={() => setTool(t.id)}
             className={`border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] ${
               tool === t.id
-                ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--parchment)]"
-                : "border-[var(--hairline)] bg-[var(--parchment-deep)] text-ink"
+                ? "border-[var(--ink)] bg-fabric-ink text-[var(--parchment)]"
+                : "border-[var(--hairline)] bg-fabric-deep text-ink"
             }`}
           >
             {t.persona}: {t.label}
@@ -167,17 +167,17 @@ export default function ScientificToolsPanel({ initialTool }: { initialTool?: st
         <div className="grid gap-4 md:grid-cols-4 font-mono text-xs">
           <label className="block border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">ICE / Đắk Lắk Spot ($/lb)</span>
-            <input type="number" step="0.05" value={cMarketUsd} onChange={(e) => setCMarketUsd(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" step="0.05" value={cMarketUsd} onChange={(e) => setCMarketUsd(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
           <label className="block border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Verified Cup Score (CQI/SCA)</span>
-            <input type="number" step="0.5" value={cupScore} onChange={(e) => setCupScore(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" step="0.5" value={cupScore} onChange={(e) => setCupScore(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
           <label className="block border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">VND / USD FX Rate</span>
-            <input type="number" step="50" value={fxRate} onChange={(e) => setFxRate(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" step="50" value={fxRate} onChange={(e) => setFxRate(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
-          <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3">
+          <div className="border border-[var(--hairline)] bg-fabric-deep p-3">
             <p className="text-[10px] uppercase text-slate">AUCTUM GATE FLOOR ({cupScore >= 80 ? "80+ SPECIALTY" : "70–79 MKT+15%"})</p>
             <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--status-verified)]">
               ${floorBenchmarkUsd.toFixed(2)}/lb · {Math.round(floorBenchmarkUsd * 2.20462 * fxRate).toLocaleString()} VND/kg
@@ -206,13 +206,13 @@ export default function ScientificToolsPanel({ initialTool }: { initialTool?: st
               placeholder="Scheme (e.g. CQI Fine Robusta)"
               value={newCertName}
               onChange={(e) => setNewCertName(e.target.value)}
-              className="border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-xs"
+              className="border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-xs"
             />
             <input
               type="date"
               value={newCertDate}
               onChange={(e) => setNewCertDate(e.target.value)}
-              className="border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-xs"
+              className="border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-xs"
             />
             <button
               type="button"
@@ -224,7 +224,7 @@ export default function ScientificToolsPanel({ initialTool }: { initialTool?: st
                 ]);
                 setNewCertName("");
               }}
-              className="border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 text-[10px] uppercase text-[var(--parchment)]"
+              className="border border-[var(--ink)] bg-fabric-ink px-3 py-1.5 text-[10px] uppercase text-[var(--parchment)]"
             >
               ADD CERTIFICATE ✓
             </button>
@@ -237,13 +237,13 @@ export default function ScientificToolsPanel({ initialTool }: { initialTool?: st
           <div className="grid gap-3 md:grid-cols-3 font-mono text-xs">
             <label className="border border-[var(--hairline)] p-3">
               <span className="text-[10px] uppercase text-slate">First Crack (sec)</span>
-              <input type="number" value={fcTimeSec} onChange={(e) => setFcTimeSec(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+              <input type="number" value={fcTimeSec} onChange={(e) => setFcTimeSec(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
             </label>
             <label className="border border-[var(--hairline)] p-3">
               <span className="text-[10px] uppercase text-slate">Drop Time (sec)</span>
-              <input type="number" value={dropTimeSec} onChange={(e) => setDropTimeSec(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+              <input type="number" value={dropTimeSec} onChange={(e) => setDropTimeSec(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
             </label>
-            <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3">
+            <div className="border border-[var(--hairline)] bg-fabric-deep p-3">
               <p className="text-[10px] uppercase text-slate">DEVELOPMENT TIME RATIO (TARGET 14.5–17%)</p>
               <p className={`mt-1 text-xl font-semibold tabular-nums ${dtrPct >= 14.5 && dtrPct <= 17.5 ? "text-[var(--status-verified)]" : "text-[var(--status-review)]"}`}>
                 {dtrPct}% {dtrPct >= 14.5 && dtrPct <= 17.5 ? "✓ OPTIMAL" : "▲ ADJUST DROP"}
@@ -297,20 +297,20 @@ export default function ScientificToolsPanel({ initialTool }: { initialTool?: st
         <div className="grid gap-3 md:grid-cols-4 font-mono text-xs">
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Lot A Share (%) [Huila]</span>
-            <input type="number" min={0} max={100} value={pctA} onChange={(e) => setPctA(Math.max(0, Math.min(100, Number(e.target.value))))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" min={0} max={100} value={pctA} onChange={(e) => setPctA(Math.max(0, Math.min(100, Number(e.target.value))))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Lot A / B FOB ($/lb)</span>
             <div className="mt-1 flex gap-1">
-              <input type="number" step="0.1" value={fobA} onChange={(e) => setFobA(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-transparent px-1.5 py-1 tabular-nums" />
-              <input type="number" step="0.1" value={fobB} onChange={(e) => setFobB(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-transparent px-1.5 py-1 tabular-nums" />
+              <input type="number" step="0.1" value={fobA} onChange={(e) => setFobA(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-burlap-input px-1.5 py-1 tabular-nums" />
+              <input type="number" step="0.1" value={fobB} onChange={(e) => setFobB(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-burlap-input px-1.5 py-1 tabular-nums" />
             </div>
           </label>
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Wholesale Price ($/kg)</span>
-            <input type="number" step="0.5" value={wholesalePriceKg} onChange={(e) => setWholesalePriceKg(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" step="0.5" value={wholesalePriceKg} onChange={(e) => setWholesalePriceKg(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
-          <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3">
+          <div className="border border-[var(--hairline)] bg-fabric-deep p-3">
             <p className="text-[10px] uppercase text-slate">FLOOR-LOCKED ROASTED MARGIN</p>
             <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--status-verified)]">
               {blendMarginPct}% · COGS ${roastedCogsKg}/kg
@@ -342,20 +342,20 @@ export default function ScientificToolsPanel({ initialTool }: { initialTool?: st
         <div className="grid gap-3 md:grid-cols-4 font-mono text-xs">
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Batch Green (kg)</span>
-            <input type="number" value={batchGreenKg} onChange={(e) => setBatchGreenKg(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" value={batchGreenKg} onChange={(e) => setBatchGreenKg(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Gas / Elec (kWh)</span>
             <div className="mt-1 flex gap-1">
-              <input type="number" step="0.5" value={gasKwh} onChange={(e) => setGasKwh(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-transparent px-1.5 py-1 tabular-nums" />
-              <input type="number" step="0.5" value={elecKwh} onChange={(e) => setElecKwh(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-transparent px-1.5 py-1 tabular-nums" />
+              <input type="number" step="0.5" value={gasKwh} onChange={(e) => setGasKwh(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-burlap-input px-1.5 py-1 tabular-nums" />
+              <input type="number" step="0.5" value={elecKwh} onChange={(e) => setElecKwh(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-burlap-input px-1.5 py-1 tabular-nums" />
             </div>
           </label>
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Origin Shade Canopy (%)</span>
-            <input type="number" max={100} value={shadeTreeCoveragePct} onChange={(e) => setShadeTreeCoveragePct(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" max={100} value={shadeTreeCoveragePct} onChange={(e) => setShadeTreeCoveragePct(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
-          <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3">
+          <div className="border border-[var(--hairline)] bg-fabric-deep p-3">
             <p className="text-[10px] uppercase text-slate">NET INTENSITY (KG CO2e / KG ROASTED)</p>
             <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--status-verified)]">
               {scope12KgCo2PerKg.net} kg (gross {scope12KgCo2PerKg.gross})
@@ -368,17 +368,17 @@ export default function ScientificToolsPanel({ initialTool }: { initialTool?: st
         <div className="grid gap-3 md:grid-cols-4 font-mono text-xs">
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Dry Dose (g)</span>
-            <input type="number" step="0.5" value={doseG} onChange={(e) => setDoseG(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" step="0.5" value={doseG} onChange={(e) => setDoseG(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Beverage Yield (g)</span>
-            <input type="number" step="0.5" value={yieldG} onChange={(e) => setYieldG(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" step="0.5" value={yieldG} onChange={(e) => setYieldG(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Refractometer TDS (%)</span>
-            <input type="number" step="0.1" value={tdsPct} onChange={(e) => setTdsPct(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" step="0.1" value={tdsPct} onChange={(e) => setTdsPct(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
-          <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3">
+          <div className="border border-[var(--hairline)] bg-fabric-deep p-3">
             <p className="text-[10px] uppercase text-slate">EXTRACTION YIELD (SCA 18–22%)</p>
             <p className={`mt-1 text-xl font-semibold tabular-nums ${eyPct >= 18 && eyPct <= 22 ? "text-[var(--status-verified)]" : "text-[var(--status-review)]"}`}>
               {eyPct}% · Ratio 1:{(yieldG / Math.max(1, doseG)).toFixed(2)}
@@ -392,19 +392,19 @@ export default function ScientificToolsPanel({ initialTool }: { initialTool?: st
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Ca²⁺ / Mg²⁺ (ppm)</span>
             <div className="mt-1 flex gap-1">
-              <input type="number" value={caPpm} onChange={(e) => setCaPpm(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-transparent px-1.5 py-1 tabular-nums" />
-              <input type="number" value={mgPpm} onChange={(e) => setMgPpm(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-transparent px-1.5 py-1 tabular-nums" />
+              <input type="number" value={caPpm} onChange={(e) => setCaPpm(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-burlap-input px-1.5 py-1 tabular-nums" />
+              <input type="number" value={mgPpm} onChange={(e) => setMgPpm(Number(e.target.value))} className="w-1/2 border border-[var(--hairline)] bg-burlap-input px-1.5 py-1 tabular-nums" />
             </div>
           </label>
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Alkalinity HCO₃⁻ (ppm)</span>
-            <input type="number" value={hco3Ppm} onChange={(e) => setHco3Ppm(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" value={hco3Ppm} onChange={(e) => setHco3Ppm(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
           <label className="border border-[var(--hairline)] p-3">
             <span className="text-[10px] uppercase text-slate">Boiler Temp (°C)</span>
-            <input type="number" value={waterTempC} onChange={(e) => setWaterTempC(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-transparent px-2 py-1 tabular-nums" />
+            <input type="number" value={waterTempC} onChange={(e) => setWaterTempC(Number(e.target.value))} className="mt-1 w-full border border-[var(--hairline)] bg-burlap-input px-2 py-1 tabular-nums" />
           </label>
-          <div className="border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3">
+          <div className="border border-[var(--hairline)] bg-fabric-deep p-3">
             <p className="text-[10px] uppercase text-slate">GH / KH (SCA 50–80 / 30–40)</p>
             <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--status-verified)]">
               GH {waterMetrics.gh} · KH {waterMetrics.kh} ppm

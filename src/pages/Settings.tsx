@@ -36,6 +36,9 @@ import { FabricTextureControl } from "@/components/settings/FabricTextureControl
 import { isBusinessPersona, useIdentity, useIsPartner } from "@/lib/identity";
 import type { AffiliateLink, AffiliateProgram, AffiliateSettings } from "@/lib/affiliate";
 
+import { openThemeStudio } from "@/lib/fabricTheme";
+import { PERSONA_DESKS, deskById, useActiveDesk, type ActiveSpecialistDesk } from "@/lib/personaDesks";
+
 const errText = (e: { message?: string } | null) => e?.message?.replace(/^.*?:\s*/, "") ?? "unreachable";
 
 const SECTIONS: [string, string][] = [
@@ -59,7 +62,7 @@ type Profile = EditableProfile;
 
 function Section({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
   return (
-    <section className="border border-[var(--hairline)] p-5">
+    <section className="bg-burlap-card border border-[var(--hairline)] p-5">
       <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">{title}</p>
       {note && <p className="mt-1 text-sm text-slate">{note}</p>}
       <div className="mt-4">{children}</div>
@@ -113,12 +116,12 @@ function ImageUpload({ label, url, onUrl, accent, round }: { label: string; url:
   };
   return (
     <div className="flex items-center gap-3">
-      <div className={`flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden border border-[var(--hairline)] bg-[var(--parchment-deep)] ${round ? "rounded-full" : ""}`}>
+      <div className={`bg-fabric-deep flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden border border-[var(--hairline)] ${round ? "rounded-full" : ""}`}>
         {url ? <img src={url} alt="" className="h-full w-full object-cover" /> : <span className="font-mono text-[9px] uppercase text-slate">NONE</span>}
       </div>
       <div className="space-y-1">
         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">{label}</p>
-        <label className="inline-block cursor-pointer border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ borderColor: accent, color: accent }}>
+        <label className="bg-burlap-card inline-block cursor-pointer border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em]" style={{ borderColor: accent, color: accent }}>
           {busy ? "UPLOADING…" : "UPLOAD"}
           <input type="file" accept={`${IMAGE_ACCEPT},image/svg+xml`} className="hidden" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
@@ -134,8 +137,16 @@ function ProfileSection({ accent, account, profile, reload }: { accent: string; 
   const [f, setF] = useState({ display_name: account.display_name, business_name: account.business_name ?? "", certificate_name: account.certificate_name ?? "", bio: profile?.bio ?? "", location: profile?.location ?? "", country: profile?.country ?? "", avatar_url: profile?.avatar_url ?? null, logo_url: profile?.logo_url ?? null });
   const { entitlements } = useAuth();
   const identity = useIdentity();
+  const [activeDesk, setActiveDesk] = useActiveDesk();
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const effectiveDesk = deskById(
+    activeDesk === "collector"
+      ? "collector"
+      : activeDesk === "steward"
+        ? "steward"
+        : account.persona_tier,
+  );
   const save = async () => {
     setErr(null);
     setMsg(null);
@@ -165,12 +176,74 @@ function ProfileSection({ accent, account, profile, reload }: { accent: string; 
         <Lbl label="NAME ON CERTIFICATES"><In value={f.certificate_name} onChange={(e) => setF({ ...f, certificate_name: e.target.value })} placeholder={f.display_name} /></Lbl>
       </div>
       <Lbl label="ABOUT (SHOWN ON YOUR PUBLIC PAGE)">
-        <textarea value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} rows={3} maxLength={600} className="w-full border border-[var(--hairline)] bg-transparent p-2 text-sm text-ink" />
+        <textarea value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} rows={3} maxLength={600} className="bg-burlap-input w-full border border-[var(--hairline)] p-2 text-sm text-ink" />
       </Lbl>
       <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-        PERSONA: {identity ?? account.persona_tier.toUpperCase()} — FIXED AT SIGN-UP (CONTACT AUCTUM TO CHANGE) · PUBLIC PAGE: <Link to={`/p/${slugify(f.display_name)}`} className="underline">/p/{slugify(f.display_name)}</Link>
+        BASE TIER: {identity ?? account.persona_tier.toUpperCase()} · ACTIVE DESK: {effectiveDesk.name.toUpperCase()} · PUBLIC PAGE: <Link to={`/p/${slugify(f.display_name)}`} className="underline">/p/{slugify(f.display_name)}</Link>
       </p>
-      <div className="mt-3"><Btn accent={accent} solid onClick={() => void save()}>SAVE PROFILE</Btn></div>
+
+      <div className="bg-fabric-deep mt-5 border border-[var(--hairline)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
+              SPECIALIST DESK LENS &amp; SEVEN-DESK DIRECTORY
+            </p>
+            <p className="mt-1 text-xs text-slate">
+              Switch between your standard account desk, the Origin Collector Field Desk (80/20 split register), or Door 06: The Steward (EUDR &amp; 4-Ring Firewall).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openThemeStudio}
+            className="bg-burlap-card border border-[var(--hairline)] px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink hover:border-[var(--ink)]"
+          >
+            OPEN PALETTE &amp; WEAVE STUDIO →
+          </button>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {([
+            ["standard", "STANDARD ACCOUNT DESK"],
+            ["collector", "ORIGIN COLLECTOR DESK"],
+            ["steward", "DOOR 06: THE STEWARD"],
+          ] as [ActiveSpecialistDesk, string][]).map(([id, label]) => {
+            const on = activeDesk === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveDesk(id)}
+                className="border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em]"
+                style={{
+                  borderColor: on ? accent : "var(--hairline)",
+                  backgroundColor: on ? accent : undefined,
+                  color: on ? "var(--parchment)" : "var(--ink)",
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {PERSONA_DESKS.map((desk) => (
+            <Link
+              key={desk.id}
+              to={desk.route}
+              className="bg-burlap-card block border border-[var(--hairline)] p-2.5 transition-colors hover:border-[var(--ink)]"
+            >
+              <span className="block font-mono text-[9px] uppercase tracking-[0.12em]" style={{ color: desk.accent }}>
+                {desk.doorCode}
+              </span>
+              <span className="mt-0.5 block font-display text-sm text-ink">{desk.shortLabel}</span>
+              <span className="mt-0.5 block text-[11px] text-slate">{desk.audience}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Btn accent={accent} solid onClick={() => void save()}>SAVE PROFILE</Btn>
+      </div>
       <Receipt msg={msg} accent={accent} />
       <Err msg={err} />
     </Section>
@@ -370,7 +443,7 @@ function PaidSection({ accent, account, reload }: { accent: string; account: Acc
   return (
     <Section title="GETTING PAID" note="Buyers pay you by invoice — bank transfer, cash or mobile money, which you mark paid in Orders & Invoices — or by card once you connect Stripe below.">
       <Lbl label="PAYMENT INSTRUCTIONS ON YOUR INVOICES">
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={1000} placeholder={"Bank: Vietcombank · Account name: … · Account no.: …\nMoMo: 09…\nPlease quote the invoice number."} className="w-full border border-[var(--hairline)] bg-transparent p-2 text-sm text-ink" />
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={1000} placeholder={"Bank: Vietcombank · Account name: … · Account no.: …\nMoMo: 09…\nPlease quote the invoice number."} className="bg-burlap-input w-full border border-[var(--hairline)] p-2 text-sm text-ink" />
       </Lbl>
       <div className="mt-3"><Btn accent={accent} solid onClick={() => void save()}>SAVE</Btn></div>
       <Receipt msg={msg} accent={accent} />
@@ -468,7 +541,7 @@ function PosSection({ accent }: { accent: string }) {
       </div>
       <div className="mt-4">
         <Cap>ENDPOINT FOR YOUR POS OR INTEGRATOR</Cap>
-        <pre tabIndex={0} className="mt-1 overflow-x-auto border border-[var(--hairline)] bg-[var(--parchment-deep)] p-3 font-mono text-[11px] leading-relaxed text-ink">{example}</pre>
+        <pre tabIndex={0} className="bg-fabric-deep mt-1 overflow-x-auto border border-[var(--hairline)] p-3 font-mono text-[11px] leading-relaxed text-ink">{example}</pre>
         <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">UP TO 500 SALES PER REQUEST · QTY IS A WHOLE NUMBER · SKU OR BARCODE MUST MATCH A MENU ITEM · REPLY LISTS ANY SKIPPED LINES</p>
       </div>
     </Section>

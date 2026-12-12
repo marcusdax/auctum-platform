@@ -4,6 +4,8 @@
 - `users/{userId}`: Owner read/write only (`request.auth.uid == userId`), admin read via verified admin email (`wtpcollectivenexus@gmail.com`). No user-level listing of other accounts.
 - `users/{userId}/outbox/{mutationId}`: Owner read/create/update/delete only; immutable `id`, `uid`, `createdAt`.
 - `users/{userId}/custody/{entryId}`: Owner read/create only (WORM append-only custody ledger; updates and deletes denied to prevent tampering).
+- `users/{userId}/exceptions/{exceptionId}`: Verified owner create/update only; disposition updates enforce `reviewedByActorId != detectedByActorId` (segregation of duties), `updatedAt == request.time`, and WORM delete lock.
+- `users/{userId}/retainedSamples/{sampleId}`: Verified owner append-only cold-chain blind arbitration sample pulls (`sampleWeightG` integer grams, `^BLIND-` code); updates and deletes denied.
 - `sharedLots/{lotId}`: Public zero-login `get` and bounded `list` (`limit <= 50`) for consumer QR provenance scans; authenticated owner `create`/`update` only with `$3.00/lb` True Price Floor enforced (`pricePerLbUsd >= 3.0`).
 - `/{document=**}`: Default-deny catch-all (`allow read, write: if false`).
 
@@ -13,6 +15,7 @@
 - `affectedKeys().hasOnly([...])` locks immutable identity/timestamp fields on update.
 - `createdAt == request.time` and `updatedAt == request.time` prevent forged client timestamps.
 - `pricePerLbUsd >= 3.0` enforces AUCTUM's non-negotiable True Price Floor on `sharedLots`.
+- `reviewedByActorId != detectedByActorId` prevents self-approval of custody exceptions.
 - No `get()` or `exists()` inside `allow list`.
 
 ## 3. Dirty Dozen Negative Attack Vectors

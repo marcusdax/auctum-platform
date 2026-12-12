@@ -24,6 +24,7 @@ import ProfileHero, { StorefrontBackdrop } from "@/components/profile/ProfileHer
 import { readAppearance, readPersonaExtras } from "@/lib/appearance";
 import type { Appearance, PersonaExtras } from "@/lib/appearance";
 import { supabase } from "@/lib/supabase";
+import ProofLink from "@/pages/ProofLink";
 
 /* ---------------- featured plate / narrative config per handle ---------------- */
 
@@ -81,7 +82,7 @@ function TruePriceReceipt({ lot, badges, index }: { lot: Lot; badges: TrustBadge
 
   return (
     <motion.article
-      className="relative border border-[var(--hairline)] bg-[var(--parchment)]"
+      className="relative border border-[var(--hairline)] bg-burlap-card"
       initial={{ opacity: 0, y: 28, rotate: allVerified ? 1 : 0 }}
       whileInView={{ opacity: 1, y: 0, rotate: 0 }}
       viewport={{ once: true, amount: 0.3 }}
@@ -138,6 +139,13 @@ function TruePriceReceipt({ lot, badges, index }: { lot: Lot; badges: TrustBadge
 
 export default function ProfilePage() {
   const { handle = "" } = useParams();
+  if (handle.startsWith("prf_") || handle.startsWith("proof_")) {
+    return <ProofLink proofId={handle} />;
+  }
+  return <FarmerProfileView handle={handle} />;
+}
+
+function FarmerProfileView({ handle }: { handle: string }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [lots, setLots] = useState<Lot[]>([]);
   const [badges, setBadges] = useState<TrustBadge[]>([]);
@@ -195,18 +203,19 @@ export default function ProfilePage() {
   }, [handle]);
 
   /* member customization: backgrounds (profiles.appearance) and Persona brand / Brand kit (profiles.metadata) */
-  const [look, setLook] = useState<{ appearance: Appearance; extras: PersonaExtras } | null>(null);
+  const [lookState, setLookState] = useState<{ profileId: string; appearance: Appearance; extras: PersonaExtras } | null>(null);
   useEffect(() => {
-    setLook(null);
     if (!profile?.id) return;
     let alive = true;
-    void supabase.from("profiles").select("appearance,metadata").eq("id", profile.id).maybeSingle().then(({ data }) => {
-      if (alive && data) setLook({ appearance: readAppearance(data.appearance), extras: readPersonaExtras(data.metadata) });
+    const pid = profile.id;
+    void supabase.from("profiles").select("appearance,metadata").eq("id", pid).maybeSingle().then(({ data }) => {
+      if (alive && data) setLookState({ profileId: pid, appearance: readAppearance(data.appearance), extras: readPersonaExtras(data.metadata) });
     });
     return () => {
       alive = false;
     };
   }, [profile?.id]);
+  const look = lookState && lookState.profileId === profile?.id ? lookState : null;
   const extras = look?.extras;
   const appearance = look?.appearance;
   const hasCover = !!(appearance?.hero || appearance?.video);
@@ -485,7 +494,7 @@ export default function ProfilePage() {
             </div>
 
             <div className="lg:col-span-4">
-              <FadeUp className="border border-[var(--hairline)] bg-[var(--parchment)] p-6 text-ink lg:sticky lg:top-24">
+              <FadeUp className="border border-[var(--hairline)] bg-burlap-card p-6 text-ink lg:sticky lg:top-24">
                 <p className="kicker">WORM ARCHIVE</p>
                 <hr className="rule mt-3 mb-5" />
                 <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.12em] text-slate">
@@ -590,7 +599,7 @@ export default function ProfilePage() {
             </footer>
           </blockquote>
 
-          <FadeUp className="mx-auto mt-16 flex max-w-xl flex-col items-center gap-6 border border-[var(--hairline)] bg-[var(--parchment-deep)] p-8 text-center">
+          <FadeUp className="mx-auto mt-16 flex max-w-xl flex-col items-center gap-6 border border-[var(--hairline)] bg-fabric-deep p-8 text-center">
             <img src="/qr-card.svg" alt="QR card — scan to verify this profile" className="h-28 w-28" loading="lazy" />
             {featuredLot && (
               <Link

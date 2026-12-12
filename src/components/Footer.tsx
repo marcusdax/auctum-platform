@@ -2,13 +2,31 @@ import { Link } from "react-router-dom";
 import WaxSeal from "@/components/WaxSeal";
 import GhostButton from "@/components/GhostButton";
 import InstallPrompt from "@/components/InstallPrompt";
+import { openThemeStudio } from "@/lib/fabricTheme";
+import { useAuth } from "@/lib/auth";
 
 /**
  * §5.13 Footer — ink background, four columns + colophon.
  */
 export default function Footer() {
+  const { user } = useAuth();
+  const platformLinks: [string, string][] = [
+    ...(user ? [["CLOUD AI WORKBENCH", "/cloud"] as [string, string]] : []),
+    ["THE DOORS", "/doors"],
+    ["FLAVOR FOUNDRY", "/foundry"],
+    ["TRUST", "/trust"],
+    ["PRICING", "/pricing"],
+    ["MARKET", "/market"],
+    ["LEARN", "/learn"],
+    ["SALES FUNNEL", "/funnel"],
+    ["CIRCLES", "/circles"],
+    ["GET THE APP", "/download"],
+    ["USER GUIDES", "/guides"],
+    ["OUR STORY", "/story"],
+  ];
+
   return (
-    <footer className="bg-fabric-ink bg-[var(--ink)] text-parchment">
+    <footer className="bg-fabric-ink text-parchment">
       <div className="mx-auto max-w-[1296px] px-4 py-16 md:px-8 md:py-24">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
           {/* 1 — brand definition block */}
@@ -17,7 +35,7 @@ export default function Footer() {
             <ol className="mt-4 space-y-3">
               <li className="deck !text-[var(--sage)] text-base">
                 <span className="mr-2 font-mono text-xs not-italic text-parchment">1.</span>
-                A platform where farmers, roasters, shops, and drinkers write one ledger together.
+                A platform where farmers, collectors, roasters, shops, importers, and drinkers write one ledger together.
               </li>
               <li className="deck !text-[var(--sage)] text-base">
                 <span className="mr-2 font-mono text-xs not-italic text-parchment">2.</span>
@@ -31,19 +49,7 @@ export default function Footer() {
             <p className="kicker !text-[var(--sage)]">THE PLATFORM</p>
             <hr className="rule rule-dark mt-3 mb-5" />
             <ul className="space-y-2.5">
-              {[
-                ["FLAVOR FOUNDRY", "/foundry"],
-                ["FEED", "/app/feed"],
-                ["TRUST", "/trust"],
-                ["PRICING", "/pricing"],
-                ["MARKET", "/market"],
-                ["LEARN", "/learn"],
-                ["SALES FUNNEL", "/funnel"],
-                ["CIRCLES", "/circles"],
-                ["GET THE APP", "/download"],
-                ["USER GUIDES", "/guides"],
-                ["OUR STORY", "/story"],
-              ].map(([label, to]) => (
+              {platformLinks.map(([label, to]) => (
                 <li key={label}>
                   <Link
                     to={to}
@@ -63,11 +69,13 @@ export default function Footer() {
             <hr className="rule rule-dark mt-3 mb-5" />
             <ul className="space-y-2.5">
               {[
-                ["FARMER", "var(--c-farmer)", "/doors#farmer"],
-                ["ROASTER", "var(--c-roaster)", "/doors#roaster"],
-                ["SHOP", "var(--c-shop)", "/doors#shop"],
-                ["CUPPER / MEMBER", "var(--c-consumer)", "/doors#consumer"],
-                ["PATRON", "var(--c-patron)", "/patron"],
+                ["01 · FARMER", "var(--c-farmer)", "/doors#farmer"],
+                ["PARTNER · COLLECTOR DESK", "var(--c-farmer)", "/collector"],
+                ["02 · ROASTER", "var(--c-roaster)", "/doors#roaster"],
+                ["03 · SHOP / BAR", "var(--c-shop)", "/doors#shop"],
+                ["04 · CUPPER / MEMBER", "var(--c-consumer)", "/doors#consumer"],
+                ["05 · PATRON", "var(--c-patron)", "/patron"],
+                ["06 · THE STEWARD", "var(--c-steward)", "/steward"],
                 ["TRUST — THE HUB", "var(--sage)", "/trust"],
               ].map(([label, color, to]) => (
                 <li key={label}>
@@ -85,15 +93,24 @@ export default function Footer() {
 
           {/* 4 — CORRESPONDENCE */}
           <div>
-            <p className="kicker !text-[var(--sage)]">CORRESPONDENCE</p>
+            <p className="kicker !text-[var(--sage)]">{user ? "CORRESPONDENCE & SURFACE" : "CORRESPONDENCE"}</p>
             <hr className="rule rule-dark mt-3 mb-5" />
             <p className="text-sm leading-relaxed text-[var(--sage)]">
               Write to the registry. Every letter is answered in writing.
             </p>
-            <div className="mt-5">
+            <div className="mt-5 flex flex-wrap gap-3">
               <GhostButton href="/trust" variant="dark">
                 CONTACT THE REGISTRY
               </GhostButton>
+              {user && (
+                <button
+                  type="button"
+                  onClick={openThemeStudio}
+                  className="cursor-pointer border border-[var(--hairline-dark)] px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-parchment transition-colors hover:border-parchment hover:bg-white/5"
+                >
+                  PALETTE &amp; WEAVE →
+                </button>
+              )}
             </div>
           </div>
         </div>

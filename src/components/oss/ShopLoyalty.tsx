@@ -107,7 +107,7 @@ export function PunchCards() {
     if (!target) return setErr("TOKEN IS FOR A CARD THIS SHOP DOES NOT HOLD.");
     if (events.rows.some((e) => e.nonce === nonce)) return setErr("TOKEN ALREADY USED — ONE STAMP PER TOKEN.");
     if (!token || token.nonce !== nonce) return setErr("TOKEN WAS NOT MINTED AT THIS TILL.");
-    if ((Date.now() - token.issuedAt) / 1000 > TOKEN_TTL_S) return setErr("TOKEN EXPIRED — MINT A NEW ONE.");
+    if ((now - token.issuedAt) / 1000 > TOKEN_TTL_S) return setErr("TOKEN EXPIRED — MINT A NEW ONE.");
     await events.insert({ card_id: target.id, delta: 1, staff: "bar-1", nonce, created_at: new Date().toISOString() });
     let stamps = target.stamps + 1;
     let rewards = target.rewards_issued;

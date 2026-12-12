@@ -6,7 +6,7 @@ import { gateCopyFor, signupHref } from "@/lib/gate";
 
 const PUBLIC_PREVIEWS = [
   { to: "/market", label: "LIVE MARKETPLACE" },
-  { to: "/cloud", label: "CLOUD AI WORKBENCH" },
+  { to: "/foundry", label: "FLAVOR FOUNDRY" },
   { to: "/learn", label: "FREE COURSES" },
   { to: "/trust", label: "TRUST LEDGER" },
 ];

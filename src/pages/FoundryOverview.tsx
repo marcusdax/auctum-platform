@@ -75,7 +75,7 @@ export default function FoundryOverview() {
   return (
     <div>
       {/* hero */}
-      <section className="relative isolate overflow-hidden bg-ink text-parchment">
+      <section className="relative isolate overflow-hidden bg-fabric-ink text-parchment">
         <img src="/plate-drying-beds.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[var(--ink)] via-[var(--ink)]/80 to-transparent" />
         <div className="mx-auto max-w-[1296px] px-4 py-20 md:px-8 md:py-32">
@@ -88,7 +88,7 @@ export default function FoundryOverview() {
             It is built for buyers who intend to set records, in cup score and in price. AUCTUM does not promise a score or a price, and quotes no record it has not seen on the ledger. It provides the process: written, witnessed and public.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to={signupHref("/app/market?tab=foundry")} className={`${btn} bg-parchment text-ink`}>Begin a commission</Link>
+            <Link to={signupHref("/app/market?tab=foundry")} className={`${btn} bg-burlap-card text-ink`}>Begin a commission</Link>
             <a href={guide.href} target="_blank" rel="noopener" className={`${btn} border border-[var(--parchment-deep)]`}>Read the guide (PDF)</a>
             <Link to="/patron" className={`${btn} border border-[#d9b45a] text-[#d9b45a]`}>Apply for Patron access</Link>
           </div>
@@ -104,7 +104,7 @@ export default function FoundryOverview() {
           <p className="mt-3 max-w-[62ch] text-slate">Most green coffee is bought as it happens to be. A Foundry lot is authored: designed with the farm, fermented to a written process, judged by someone with no stake in the result, and recorded throughout. What you hold at the end is not only a coffee. It is a coffee with a provenance you can read.</p>
           <ol className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-3">
             {FEATURES.map(([t, d], i) => (
-              <li key={t} className="bg-[var(--parchment)] p-6">
+              <li key={t} className="bg-burlap-card p-6">
                 <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-oxblood">{String(i + 1).padStart(2, "0")} · {t}</p>
                 <p className="mt-3 text-[15px] text-ink">{d}</p>
               </li>
@@ -137,7 +137,7 @@ export default function FoundryOverview() {
           <h2 id="fo-pipe" className="statement mt-2 text-4xl text-ink md:text-6xl">Eight stages, each one witnessed.</h2>
           <ol className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] sm:grid-cols-2 lg:grid-cols-4">
             {LOT_STAGES.map((s, i) => (
-              <li key={s} className="bg-[var(--parchment)] p-5">
+              <li key={s} className="bg-burlap-card p-5">
                 <p className="font-mono text-[11px] uppercase tracking-[0.14em]" style={{ color: STAGE_ACTOR[s] === "farmer" ? "var(--c-farmer)" : "var(--c-roaster)" }}>
                   {String(i + 1).padStart(2, "0")} · {STAGE_LABEL[s]} · {STAGE_ACTOR[s]}
                 </p>
@@ -177,7 +177,7 @@ export default function FoundryOverview() {
           <h2 id="fo-find" className="statement mt-2 text-4xl text-ink md:text-6xl">Three ways to begin.</h2>
           <ul className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-3">
             {ROUTES.map(([t, d]) => (
-              <li key={t} className="bg-[var(--parchment)] p-6">
+              <li key={t} className="bg-burlap-card p-6">
                 <p className="statement text-2xl text-ink">{t}</p>
                 <p className="mt-3 text-[15px] text-ink">{d}</p>
               </li>
@@ -193,7 +193,7 @@ export default function FoundryOverview() {
           <h2 id="fo-ladder" className="statement mt-2 text-4xl text-ink md:text-6xl">Earned in lots, never bought.</h2>
           <ol className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] sm:grid-cols-2 lg:grid-cols-4">
             {LADDER_LEVELS.map((l, i) => (
-              <li key={l} className="bg-[var(--parchment)] p-5">
+              <li key={l} className="bg-burlap-card p-5">
                 <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--c-farmer)]">Step {i + 1}</p>
                 <p className="statement mt-1 text-2xl text-ink">{LEVEL_LABEL[l]}</p>
                 <p className="mt-2 text-sm text-ink">{LEVEL_MEANS[l]}</p>
@@ -213,7 +213,7 @@ export default function FoundryOverview() {
           <h2 id="fo-machine" className="statement mt-2 text-4xl text-ink md:text-6xl">Your recipe, in your roaster's own format.</h2>
           <ul className="mt-10 grid gap-px border border-[var(--hairline)] bg-[var(--hairline)] md:grid-cols-3">
             {MACHINES.map(([n, ext, st, d]) => (
-              <li key={n} className="bg-[var(--parchment)] p-6">
+              <li key={n} className="bg-burlap-card p-6">
                 <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate">{st}{ext ? ` · ${ext}` : ""}</p>
                 <p className="statement mt-1 text-2xl text-ink">{n}</p>
                 <p className="mt-2 text-sm text-ink">{d}</p>
@@ -241,7 +241,7 @@ export default function FoundryOverview() {
               ["Value Share", `After the coffee sells, the record shows an estimate of the lot's gross profit: AUCTUM ${VALUE_SHARE_PLATFORM_PCT}%, and the rest ${VALUE_SHARE_FARMER_PCT}/${VALUE_SHARE_ROASTER_PCT} between the farm and the roaster. It is shown for transparency only and is not charged.`],
               ["Plans", `Lot requests and the opportunity board are open to roasters on any plan. Verified relationships and De Novo lots require Roaster Business (${planPrice("roaster_business")}/mo) or higher.`],
             ].map(([t, d]) => (
-              <div key={t} className="bg-[var(--parchment)] p-5">
+              <div key={t} className="bg-burlap-card p-5">
                 <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-oxblood">{t}</dt>
                 <dd className="mt-2 text-[15px] text-ink">{d}</dd>
               </div>
@@ -273,13 +273,13 @@ export default function FoundryOverview() {
       </section>
 
       {/* CTA */}
-      <section className="bg-ink py-16 text-parchment md:py-24" aria-labelledby="fo-cta">
+      <section className="bg-fabric-ink py-16 text-parchment md:py-24" aria-labelledby="fo-cta">
         <div className="mx-auto max-w-[1296px] px-4 md:px-8">
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--parchment-deep)]">By commission</p>
           <h2 id="fo-cta" className="statement mt-2 text-4xl md:text-6xl">Begin with a written protocol.</h2>
           <p className="mt-3 max-w-[60ch] text-[var(--parchment-deep)]">Farmers and cuppers join free. Roasters choose a plan. Read the guide first if you would like the whole process set out.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to={signupHref("/app/market?tab=foundry")} className={`${btn} bg-parchment text-ink`}>Begin a commission</Link>
+            <Link to={signupHref("/app/market?tab=foundry")} className={`${btn} bg-burlap-card text-ink`}>Begin a commission</Link>
             <Link to="/pricing" className={`${btn} border border-[var(--parchment-deep)]`}>See all pricing</Link>
             <a href={guide.href} target="_blank" rel="noopener" className={`${btn} border border-[var(--parchment-deep)]`}>Flavor Foundry guide (PDF)</a>
           </div>

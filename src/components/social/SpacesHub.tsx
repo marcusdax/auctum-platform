@@ -33,7 +33,7 @@ const coverUrl = (c: string | null | undefined) => (!c ? null : /^https:\/\//.te
 function SpaceTile({ s, accent, onOpen }: { s: SpaceSummary; accent: string; onOpen: (slug: string) => void }) {
   const cover = coverUrl(s.cover);
   return (
-    <motion.button type="button" onClick={() => onOpen(s.slug)} whileHover={{ y: -2 }} className="flex w-full flex-col border border-[var(--hairline)] p-3 text-left transition-colors hover:border-[var(--ink)]">
+    <motion.button type="button" onClick={() => onOpen(s.slug)} whileHover={{ y: -2 }} className="flex w-full flex-col border border-[var(--hairline)] bg-burlap-card p-3 text-left transition-colors hover:border-[var(--ink)]">
       {cover && (
         <div className="relative -mx-3 -mt-3 mb-3 aspect-[3/1] overflow-hidden bg-[var(--ink)]">
           <img src={cover} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
@@ -63,15 +63,15 @@ function NewSpace({ accent, onCreated }: { accent: string; onCreated: (slug: str
   const [f, setF] = useState({ name: "", description: "", scope: "all" as "all" | "trade" | "farmer", policy: "open" as "open" | "invite" });
   const [err, setErr] = useState<string | null>(null);
   if (!open) return <Btn accent={accent} onClick={() => setOpen(true)}><span className="inline-flex items-center gap-1"><Plus size={12} /> NEW SPACE</span></Btn>;
-  const field = "w-full border-b border-[var(--hairline)] bg-transparent py-1.5 text-[15px] text-ink outline-none";
+  const field = "w-full border border-[var(--hairline)] bg-burlap-input px-2.5 py-1.5 text-[15px] text-ink outline-none";
   return (
-    <form className="w-full space-y-3 border border-[var(--hairline)] p-3" onSubmit={(e) => { e.preventDefault(); setErr(null); createSpace(f).then((slug) => { setOpen(false); onCreated(slug); }).catch((x) => setErr(x.message)); }}>
+    <form className="w-full space-y-3 border border-[var(--hairline)] bg-burlap-card p-3" onSubmit={(e) => { e.preventDefault(); setErr(null); createSpace(f).then((slug) => { setOpen(false); onCreated(slug); }).catch((x) => setErr(x.message)); }}>
       <Cap>NEW SPACE</Cap>
       <input required minLength={3} maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Name (e.g. Da Lat Growers Circle)" className={field} />
-      <textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={500} rows={2} placeholder="What is it for?" className="w-full border border-[var(--hairline)] bg-transparent p-2 text-[14px] text-ink" />
+      <textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={500} rows={2} placeholder="What is it for?" className="w-full border border-[var(--hairline)] bg-burlap-input p-2 text-[14px] text-ink" />
       <div className="flex flex-wrap gap-4 font-mono text-[10px] uppercase tracking-[0.1em] text-slate">
-        <label>WHO READS <select value={f.scope} onChange={(e) => setF({ ...f, scope: e.target.value as typeof f.scope })} className="ml-1 border border-[var(--hairline)] bg-transparent text-ink"><option value="all">EVERYONE</option><option value="trade">TRADE (NOT CONSUMERS)</option><option value="farmer">FARMERS ONLY</option></select></label>
-        <label>WHO JOINS <select value={f.policy} onChange={(e) => setF({ ...f, policy: e.target.value as typeof f.policy })} className="ml-1 border border-[var(--hairline)] bg-transparent text-ink"><option value="open">ANYONE WHO CAN READ</option><option value="invite">INVITE LINK ONLY</option></select></label>
+        <label>WHO READS <select value={f.scope} onChange={(e) => setF({ ...f, scope: e.target.value as typeof f.scope })} className="ml-1 border border-[var(--hairline)] bg-burlap-input text-ink"><option value="all">EVERYONE</option><option value="trade">TRADE (NOT CONSUMERS)</option><option value="farmer">FARMERS ONLY</option></select></label>
+        <label>WHO JOINS <select value={f.policy} onChange={(e) => setF({ ...f, policy: e.target.value as typeof f.policy })} className="ml-1 border border-[var(--hairline)] bg-burlap-input text-ink"><option value="open">ANYONE WHO CAN READ</option><option value="invite">INVITE LINK ONLY</option></select></label>
       </div>
       <div className="flex gap-2"><Btn type="submit" solid accent={accent}>CREATE</Btn><Btn onClick={() => setOpen(false)}>CANCEL</Btn></div>
       <Err msg={err} />
@@ -278,7 +278,7 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
       )}
 
       {/* stream chips */}
-      <div className="sticky top-14 z-20 -mx-4 mt-4 flex gap-1 overflow-x-auto border-y border-[var(--hairline)] bg-[var(--parchment)] px-4 py-2 md:mx-0 md:px-0">
+      <div className="sticky top-14 z-20 -mx-4 mt-4 flex gap-1 overflow-x-auto border-y border-[var(--hairline)] bg-fabric-parchment px-4 py-2 md:mx-0 md:px-0">
         {[{ slug: null as string | null, name: "All" }, ...space.streams.map((s) => ({ slug: s.slug as string | null, name: s.name }))].map((s) => {
           const on = (stream ?? null) === s.slug;
           return (
@@ -395,7 +395,7 @@ export default function SpacesHub({ accent }: { accent: string }) {
           <p className="kicker">DISCOVER</p>
           <label className="flex items-center gap-2 border-b border-[var(--hairline)] py-1">
             <Search size={14} className="text-slate" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search spaces" className="w-48 bg-transparent text-[15px] text-ink outline-none" aria-label="Search spaces" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search spaces" className="w-48 border border-[var(--hairline)] bg-burlap-input px-2.5 py-1 text-[15px] text-ink outline-none" aria-label="Search spaces" />
           </label>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

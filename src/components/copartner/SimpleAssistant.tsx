@@ -43,6 +43,14 @@ const TILES: Record<string, Record<"vi" | "en", Tile[]>> = {
     vi: [{ icon: "🔍", label: "Nguồn gốc", q: "Làm sao biết cà phê của tôi đến từ đâu?" }, { icon: "🏅", label: "Huy hiệu", q: "Các huy hiệu tin cậy trên AUCTUM nghĩa là gì?" }, { icon: "☕", label: "Pha ngon", q: "Pha cà phê phin ngon tại nhà thế nào?" }, { icon: "🤝", label: "Giá công bằng", q: "Bao nhiêu tiền đến được tay người nông dân?" }],
     en: [{ icon: "🔍", label: "Origin", q: "How can I see where my coffee came from?" }, { icon: "🏅", label: "Badges", q: "What do AUCTUM's trust badges mean?" }, { icon: "☕", label: "Brew better", q: "How do I brew great coffee at home?" }, { icon: "🤝", label: "Fair price", q: "How much of my coffee's price reaches the farmer?" }],
   },
+  collector: {
+    vi: [{ icon: "🧾", label: "Chia 80/20", q: "Biên nhận chia 80/20 cho nông dân hoạt động thế nào?" }, { icon: "📸", label: "Phân loại", q: "Chụp ảnh hạt cà phê xanh và quả chín trên bàn thu mua thế nào?" }],
+    en: [{ icon: "🧾", label: "80/20 split", q: "How does the 80/20 collector pass-through receipt work?" }, { icon: "📸", label: "Station grading", q: "How do I log RF-DETR green defects and cherry ripeness at the station?" }],
+  },
+  steward: {
+    vi: [{ icon: "🛡️", label: "EUDR DDS", q: "Cách xuất hồ sơ EUDR TRACES-NT không lộ giá nông trại?" }, { icon: "📦", label: "Cân bằng khối", q: "Quy tắc 2.6:1 cho cà phê hòa tan theo EUDR là gì?" }],
+    en: [{ icon: "🛡️", label: "EUDR & 4 rings", q: "How do I issue an EUDR TRACES-NT DDS without exposing Ring 4 farm prices?" }, { icon: "📦", label: "Soluble 2.6:1", q: "Explain the Dec 2027 2.6:1 soluble coffee mass-balance rule." }],
+  },
 };
 
 const UI = {
@@ -178,7 +186,7 @@ export default function SimpleAssistant({ persona, accent, onOpen, onExpert }: {
               {voiceOn ? <Volume2 size={22} /> : <VolumeX size={22} />}
             </button>
           )}
-          <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language" className="max-w-[120px] border border-[var(--hairline)] bg-transparent px-2 py-1.5 text-[14px] text-ink">
+          <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language" className="bg-burlap-input max-w-[120px] border border-[var(--hairline)] px-2 py-1.5 text-[14px] text-ink">
             {LANGS.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
           </select>
         </div>
@@ -189,7 +197,7 @@ export default function SimpleAssistant({ persona, accent, onOpen, onExpert }: {
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {tiles.map((t) => (
               <button key={t.label} type="button" onClick={() => void ask(t.q)} disabled={busy}
-                className="flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-[14px] border-2 border-[var(--hairline)] bg-[var(--parchment)] p-2 text-center transition-transform active:scale-95 disabled:opacity-50"
+                className="bg-burlap-card flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-[4px] border-2 border-[var(--hairline)] p-2 text-center transition-transform active:scale-95 disabled:opacity-50"
                 style={{ borderColor: `color-mix(in srgb, ${accent} 35%, var(--hairline))` }}>
                 <span className="text-4xl leading-none" aria-hidden="true">{t.icon}</span>
                 <span className="text-[15px] font-semibold leading-tight text-ink">{t.label}</span>
@@ -199,7 +207,7 @@ export default function SimpleAssistant({ persona, accent, onOpen, onExpert }: {
         )}
 
         {msgs.map((m, i) => {
-          if (m.role === "user") return <p key={i} className="my-3 ml-auto max-w-[85%] rounded-[16px] bg-[color-mix(in_srgb,var(--ink)_7%,transparent)] px-4 py-2.5 text-[17px] text-ink">{m.content}</p>;
+          if (m.role === "user") return <p key={i} className="bg-fabric-deep my-3 ml-auto max-w-[85%] rounded-[4px] border border-[var(--hairline)] px-4 py-2.5 text-[17px] text-ink">{m.content}</p>;
           const r = parseReply(m.content);
           return (
             <div key={i} className="my-3">

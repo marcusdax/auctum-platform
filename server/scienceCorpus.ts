@@ -193,6 +193,32 @@ export const SCIENCE_CORPUS: ScienceCorpusItem[] = [
     searchableText:
       "ETH-YRG-2608 Ethiopia Gedeb Yirgacheffe Worka Sakaro heirloom 74110 washed 2110m bergamot white peach honeysuckle floral 89.5 $5.20/lb",
   },
+  {
+    id: "nature-storage-aw-vocs",
+    source: "Nature.com",
+    category: "compliance",
+    title: "Green & Roasted Coffee Storage Conditions: Water Activity, FFAs & VOC Aging Kinetics",
+    citation: "Scientific Reports (Nature Portfolio, 2023) · PMID 37081041 · doi:10.1038/s41598-023-33609-x",
+    url: "https://pubmed.ncbi.nlm.nih.gov/37081041/",
+    summary:
+      "Storage at 20°C accelerates free fatty acid release and lipid oxidation ((E)-2-nonenal, hexanal) compared to 10°C/-10°C. Maintaining water activity aw in [0.45, 0.60] protects sensory longevity and prevents fungal germination (aw >= 0.85) and Ochratoxin A risk.",
+    metrics: ["Safe aw: 0.45–0.60", "Fungal Threshold: aw >= 0.85", "Optimal Temp: <=10–14°C", "EU 2023/915 OTA: 3.0 ug/kg roasted"],
+    searchableText:
+      "green coffee storage water activity aw free fatty acids FFA hexanal 2-nonenal lipid oxidation GrainPro jute ochratoxin A OTA shelf life Scientific Reports PMID 37081041",
+  },
+  {
+    id: "pubmed-nir-origin-isotope",
+    source: "K-Dense",
+    category: "roasting",
+    title: "Near-Infrared Reflectance Spectroscopy for Coffee Isotope, Origin & Green Acidity Traceability",
+    citation: "Food Chemistry (2023) PMID 37385064 & J. Sci. Food Agric. (2020) PMID 31960433 & Food Res. Int. (2018) PMC5886291",
+    url: "https://pubmed.ncbi.nlm.nih.gov/37385064/",
+    summary:
+      "Whole-bean FT-NIR with Savitzky-Golay 1st derivative + MSC + PLS-DA predicts geographical origin, isotope/elemental profiles, green pH/acidity, sucrose, caffeine, and trigonelline non-destructively, pairing with npj Science of Food (2025) N-caffeoyltyrosine markers to catch Arabica/Robusta adulteration.",
+    metrics: ["Band: 900–2500 nm", "O-H Moisture: 1925 nm", "GI Accuracy: up to 100%", "Robusta Marker: N-caffeoyltyrosine"],
+    searchableText:
+      "FT-NIR near infrared spectroscopy chemometrics PLS-DA Savitzky-Golay MSC origin traceability sucrose caffeine trigonelline green pH acidity adulteration Robusta Arabica PMID 37385064 PMC5886291",
+  },
 ];
 
 export function formatCorpusContext(limit = 6): string {
