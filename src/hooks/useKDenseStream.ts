@@ -1,11 +1,11 @@
 /**
- * AG-UI 1.0 SSE hook — streams from K-Dense BYOK via the kdense-proxy Supabase Edge Function.
- * EU AI Act Art. 12: optional auto-logging via useAIAuditLog when toolSlug + personaTier are provided.
+ * AG-UI 1.0 SSE hook — streams from AUCTUM's GCP /api/ai/kdense Gemini endpoint
+ * grounded in Nature.com, Hugging Face agronomy/pathology, K-Dense protocols, and Google Search.
  */
-import { useCallback, useRef, useState } from "react";
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from "@/lib/supabase";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fnv32Hex } from "@/lib/eudr";
 import { useAIAuditLog } from "@/hooks/useAIAuditLog";
+import { auth } from "@/lib/firebase";
 
 export type KDenseEvent =
   | { type: "text_delta"; delta: string }
@@ -40,7 +40,9 @@ export function useKDenseStream(opts: KDenseStreamOptions = {}) {
   });
   const abortRef = useRef<AbortController | null>(null);
   const optsRef = useRef(opts);
-  optsRef.current = opts;
+  useEffect(() => {
+    optsRef.current = opts;
+  }, [opts]);
   const { log: logAudit } = useAIAuditLog();
 
   const send = useCallback(
@@ -52,28 +54,29 @@ export function useKDenseStream(opts: KDenseStreamOptions = {}) {
 
       const currentOpts = optsRef.current;
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData.session?.access_token ?? SUPABASE_PUBLISHABLE_KEY;
+        const idToken = await auth.currentUser?.getIdToken().catch(() => null);
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (idToken) headers.Authorization = `Bearer ${idToken}`;
 
-        const res = await fetch(`${SUPABASE_URL}/functions/v1/kdense-proxy`, {
+        const res = await fetch("/api/ai/kdense", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            Authorization: `Bearer ${token}`,
-          },
+          headers,
           body: JSON.stringify({
-            message: userMessage,
-            skill: currentOpts.skill ?? "coffee-omni-expert",
-            context: context ?? {},
-            system_prompt_override: currentOpts.systemPromptOverride,
+            prompt: userMessage,
+            tool: currentOpts.toolSlug ?? currentOpts.skill ?? "coffee-omni-expert",
+            persona: currentOpts.personaTier ?? "coffee-operator",
+            model: currentOpts.model,
+            context: {
+              ...(context ?? {}),
+              ...(currentOpts.systemPromptOverride ? { guidance: currentOpts.systemPromptOverride } : {}),
+            },
           }),
           signal: ctrl.signal,
         });
 
         if (!res.ok) {
           const payload = (await res.json().catch(() => ({}))) as { error?: string };
-          const msg = payload.error ?? `K-Dense proxy error: ${res.status} ${res.statusText}`;
+          const msg = payload.error ?? `K-Dense service error: ${res.status} ${res.statusText}`;
           setState((s) => ({ ...s, streaming: false, error: msg }));
           currentOpts.onEvent?.({ type: "error", message: msg });
           return;
@@ -88,7 +91,7 @@ export function useKDenseStream(opts: KDenseStreamOptions = {}) {
         const decoder = new TextDecoder();
         let buffer = "";
         let fullText = "";
-        let provenanceToken: string | null = null;
+        let provenanceToken: string | null = `gcp-kdense-${Date.now().toString(36)}`;
 
         while (true) {
           const { done, value } = await reader.read();
@@ -99,20 +102,35 @@ export function useKDenseStream(opts: KDenseStreamOptions = {}) {
           for (const line of lines) {
             if (!line.startsWith("data: ")) continue;
             const raw = line.slice(6).trim();
-            if (raw === "[DONE]") continue;
+            if (!raw || raw === "[DONE]") continue;
             try {
-              const event = JSON.parse(raw) as KDenseEvent;
-              if (event.type === "text_delta") {
-                fullText += event.delta;
-                setState((s) => ({ ...s, text: s.text + event.delta }));
-              } else if (event.type === "done") {
-                provenanceToken = event.provenance_token;
-              } else if (event.type === "error") {
-                setState((s) => ({ ...s, error: event.message }));
+              const ev = JSON.parse(raw) as {
+                type: string;
+                delta?: string;
+                text?: string;
+                runId?: string;
+                provenance_token?: string | null;
+                message?: string;
+              };
+              if (ev.type === "RUN_STARTED" && ev.runId) {
+                provenanceToken = ev.runId;
+              } else if (ev.type === "TEXT_MESSAGE_CONTENT" || ev.type === "text_delta" || ev.type === "delta") {
+                const delta = ev.delta ?? ev.text ?? "";
+                if (delta) {
+                  fullText += delta;
+                  setState((s) => ({ ...s, text: s.text + delta }));
+                  currentOpts.onEvent?.({ type: "text_delta", delta });
+                }
+              } else if (ev.type === "RUN_FINISHED" || ev.type === "done") {
+                if (ev.provenance_token) provenanceToken = ev.provenance_token;
+                currentOpts.onEvent?.({ type: "done", provenance_token: provenanceToken });
+              } else if (ev.type === "RUN_ERROR" || ev.type === "error") {
+                const msg = ev.message ?? "K-Dense stream failed";
+                setState((s) => ({ ...s, error: msg }));
+                currentOpts.onEvent?.({ type: "error", message: msg });
               }
-              currentOpts.onEvent?.(event);
             } catch {
-              /* malformed SSE line */
+              /* skip malformed SSE frame */
             }
           }
         }
@@ -122,12 +140,12 @@ export function useKDenseStream(opts: KDenseStreamOptions = {}) {
           const receipt = await logAudit({
             tool_slug: currentOpts.toolSlug,
             persona_tier: currentOpts.personaTier,
-            model: currentOpts.model ?? currentOpts.skill ?? "k-dense-byok",
+            model: currentOpts.model ?? "gemini-4-hydrogen",
             prompt_hash: fnv32Hex(userMessage),
             response_hash: fnv32Hex(fullText),
             provenance_token: provenanceToken,
             decision_context: context ?? {},
-          });
+          }).catch(() => null);
           auditReceiptId = receipt?.id ?? null;
         }
 

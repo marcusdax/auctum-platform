@@ -88,8 +88,8 @@ export const EUDRComplianceCenter: FC<EUDRComplianceCenterProps> = ({
             {tier === "farmer"
               ? "Keep your farm records ready for export buyers and share a scannable proof link on every lot."
               : tier === "roaster"
-                ? "Verify supplier attestations, submit TRACES-NT due diligence statements, and validate blends before export."
-                : "Track supplier compliance status and publish scannable farm-to-cup proof badges on your bags and menu."}
+                ? "Verify supplier attestations, prepare TRACES-NT due diligence dossiers, and validate blends before export (EUDR: 30 Dec 2026 large/medium · 30 Jun 2027 micro/small · 30 Dec 2027 soluble; the EU importer stays legal Operator)."
+                : "Track supplier compliance status and publish scannable farm-to-cup proof badges on your bags and menu ahead of EUDR 30 Dec 2026 / 30 Jun 2027 / 30 Dec 2027."}
           </div>
         </div>
         <button

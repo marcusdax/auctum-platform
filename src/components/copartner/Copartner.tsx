@@ -200,8 +200,9 @@ function Reader({ text, onClose, accent }: { text: string; onClose: () => void; 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[90] flex bg-[rgb(23_35_29/0.45)] p-0 md:p-8" role="dialog" aria-modal="true" aria-label="Copartner answer, full view">
-      <div className="mx-auto flex h-full w-full max-w-[920px] flex-col border border-[var(--hairline)] bg-[var(--parchment)]">
+    <div className="fixed inset-0 z-[90] flex p-0 md:p-8" role="dialog" aria-modal="true" aria-label="Copartner answer, full view" onClick={onClose}>
+      <div className="bg-fabric-parchment fixed inset-0 opacity-85 backdrop-blur-[2px]" aria-hidden="true" />
+      <div className="bg-fabric-parchment relative z-10 mx-auto flex h-full w-full max-w-[920px] flex-col border border-[var(--ink)]/25 shadow-[0_14px_40px_rgb(23_35_29/0.16)]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-3">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>COPARTNER — FULL ANSWER</p>
           <div className="flex gap-3 font-mono text-[10px] uppercase tracking-[0.12em]">
@@ -307,7 +308,7 @@ export default function Copartner() {
         <button
           type="button"
           {...drag.handlers}
-          className={`fixed z-[75] flex cursor-grab select-none items-center gap-2 rounded-full border bg-[var(--parchment)] px-3.5 py-2.5 shadow-[0_8px_30px_rgb(23_35_29/0.18)] active:cursor-grabbing ${drag.dragging ? "scale-105 shadow-[0_14px_40px_rgb(23_35_29/0.28)]" : "transition-all duration-200"}`}
+          className={`bg-fabric-parchment fixed z-[75] flex cursor-grab select-none items-center gap-2 rounded-full border px-3.5 py-2.5 shadow-[0_8px_30px_rgb(23_35_29/0.18)] active:cursor-grabbing ${drag.dragging ? "scale-105 shadow-[0_14px_40px_rgb(23_35_29/0.28)]" : "transition-all duration-200"}`}
           style={{ borderColor: accent, ...drag.style }}
           aria-label="Open the AUCTUM Copartner (drag to move; arrow keys move it too)"
         >
@@ -322,7 +323,7 @@ export default function Copartner() {
       {open && (
         <section
           aria-label="AUCTUM Copartner"
-          className={`fixed z-[75] flex flex-col border border-[var(--hairline)] bg-[var(--parchment)] shadow-[0_18px_60px_rgb(23_35_29/0.25)] inset-0 md:inset-auto ${
+          className={`bg-fabric-parchment fixed z-[75] flex flex-col border border-[var(--ink)]/25 shadow-[0_18px_60px_rgb(23_35_29/0.25)] inset-0 md:inset-auto ${
             panel.at ? "" : `md:bottom-6 ${panelSide}`} ${wide && mode === "expert" ? "md:h-[88vh] md:w-[min(1040px,calc(100vw-120px))]" : "md:h-[min(720px,86vh)] md:w-[440px]"
           }`}
           style={panel.at ? { left: panel.at.x, top: panel.at.y } : undefined}

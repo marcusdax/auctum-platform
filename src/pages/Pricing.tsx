@@ -53,7 +53,7 @@ const FLOOR_LEDGER_ROWS: [string, string][] = [
 
 function FloorSection() {
   return (
-    <section className="border-b border-[var(--hairline)] bg-[var(--parchment-deep)]" aria-label="The True Price Floor">
+    <section className="bg-fabric-deep border-b border-[var(--hairline)]" aria-label="The True Price Floor">
       <div className="mx-auto max-w-[1296px] px-4 py-24 md:px-8 md:py-32">
         <p className="kicker">THE TRUE PRICE FLOOR</p>
         <hr className="rule mt-4 mb-8" />
@@ -177,7 +177,7 @@ function WorkedReceipt() {
         </h2>
 
         <motion.article
-          className="mx-auto mt-14 max-w-xl border border-[var(--hairline)] bg-[var(--parchment)]"
+          className="bg-fabric-parchment mx-auto mt-14 max-w-xl border border-[var(--hairline)]"
           initial={{ opacity: 0, y: 32 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
@@ -242,14 +242,14 @@ function WorkedReceipt() {
 const HIGHLIGHTS: Partial<Record<PlanCode, { flag?: string; features: string[] }>> = {
   consumer_free: { features: ["TRUST HOME", "SCAN-TO-STORY", "FOLLOW GRAPH", "FEED", "LEARN BASICS"] },
   cupper_pro: { flag: "FOR CERTIFIED CUPPERS", features: ["EVERYTHING IN CUPPER", "UP TO 3 SAMPLE PACKAGES / MONTH", "FROM ROASTERS + SHOPS ON AUCTUM", "REQUIRES A CUPPING CREDENTIAL — FREE IN LEARN"] },
-  roaster_pro: { features: ["10 ROASTER TOOLS", "INHERITED FARMER LAYER", "LOT VERIFICATION + INTAKE QC", "RECIPE VERSIONING + ARTISAN / KAFFELOGIC EXPORT", "ORDER PIPELINE + RFQ", "GROUP BUYING + ORDER CYCLES"] },
+  roaster_pro: { features: ["16 ROASTER TOOLS", "INHERITED 17-TOOL FARMER LAYER", "LOT VERIFICATION + INTAKE QC", "RECIPE VERSIONING + ARTISAN / KAFFELOGIC EXPORT", "EUDR ATTESTATION + AI PROCUREMENT ADVISOR", "ORDER PIPELINE + GROUP BUYING"] },
   roaster_business: { flag: "MOST ROASTERS", features: ["EVERYTHING IN PRO", "EMAIL CAMPAIGNS + AUTOMATIONS", "VERIFIED FARMER RELATIONSHIPS + DE NOVO LOTS", "LICENSE COMPLIANCE (DISTILLERS)", "MULTI-SEAT"] },
   roaster_scale: { flag: "MULTI-FACILITY", features: ["EVERYTHING IN BUSINESS", "SEVERAL FACILITIES, ONE ACCOUNT", "TEAM SEATS", "CUSTOM VOLUME"] },
-  roaster_founding: { flag: "FIRST 50 · 24 MONTHS", features: ["ROASTER BUSINESS AT HALF PRICE", "FOUNDING MEMBER BADGE", "FOUNDING MARKETPLACE RATE"] },
-  shop_pro: { features: ["ALL 14 SHOP TOOLS", "POS + INVENTORY", "ONLINE STORE + ORDERS", "MENU ENGINEERING + RECIPE COSTING", "LOYALTY, PUNCH CARDS, REFERRALS", "QR PRINT BATCHES + SEO"] },
+  roaster_founding: { flag: "FIRST 50 · 24 MONTHS", features: ["ROASTER BUSINESS AT HALF PRICE ($99.50/MO)", "FOUNDING MEMBER BADGE", "LOWER 1.25% SETTLED CARD FEE RATE"] },
+  shop_pro: { features: ["ALL 18 SHOP TOOLS", "POS + INVENTORY + ONLINE STORE", "MENU ENGINEERING + RECIPE COSTING", "LOYALTY, PUNCH CARDS, REFERRALS", "EUDR TRANSPARENCY BADGE + AI MENU COPY", "QR PRINT BATCHES + SEO + SCHEMA EXPORT"] },
   shop_business: { flag: "MOST SHOPS", features: ["EVERYTHING IN SHOP PRO", "EMAIL CAMPAIGNS", "AUTOMATIONS", "CRM", "MULTI-LOCATION"] },
   shop_scale: { flag: "GROUPS & FRANCHISES", features: ["EVERYTHING IN BUSINESS", "MULTI-SEAT TEAMS ACROSS LOCATIONS", "CUSTOM PRICING FROM 5 LOCATIONS"] },
-  shop_founding: { flag: "FIRST 50 · 24 MONTHS", features: ["SHOP BUSINESS AT HALF PRICE", "FOUNDING MEMBER BADGE", "FOUNDING MARKETPLACE RATE"] },
+  shop_founding: { flag: "FIRST 50 · 24 MONTHS", features: ["SHOP BUSINESS AT HALF PRICE ($89.50/LOC/MO)", "FOUNDING MEMBER BADGE", "LOWER 1.25% SETTLED CARD FEE RATE"] },
 };
 
 const ACCENT: Record<string, string> = { consumer: "var(--c-consumer)", roaster: "var(--c-roaster)", shop: "var(--c-shop)", farmer: "var(--c-farmer)" };
@@ -316,13 +316,60 @@ function PlansSection() {
           <WordReveal text="Tools, priced plainly." />
         </h2>
 
-        <div className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {/* Farmer Free Forever + Patron access anchor strip */}
+        <div className="mt-14 grid gap-4 md:grid-cols-2">
+          <div className="bg-fabric-parchment border border-[var(--hairline)] p-6" style={{ borderTopWidth: 2, borderTopColor: "var(--c-farmer)" }}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink">FARMER — FREE FOREVER</h3>
+              <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--c-farmer)" }}>
+                NO FEES · NEVER GATED
+              </span>
+            </div>
+            <p className="mt-3 font-mono text-4xl font-semibold text-ink">$0</p>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">ALL 17 FARMER TOOLS · $3.00/LB FLOOR PROTECTED</p>
+            <p className="mt-4 text-xs leading-relaxed text-slate">
+              Includes Fermentation Lab (K-Dense protocols), Sentinel-2 NDVI crop-health plots, harvest log with offline sync, buyers CRM, Marketing Studio, and EUDR export readiness.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("/account?mode=signup&persona=farmer")}
+              className="mt-5 inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.18em]"
+              style={{ color: "var(--c-farmer)" }}
+            >
+              START AS FARMER →
+            </button>
+          </div>
+
+          <div className="bg-fabric-parchment border border-[var(--hairline)] p-6" style={{ borderTopWidth: 2, borderTopColor: "var(--c-patron)" }}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink">PATRON — PRIVATE COMMISSIONS</h3>
+              <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--c-patron)" }}>
+                BY APPLICATION · $0 MEMBERSHIP
+              </span>
+            </div>
+            <p className="mt-3 font-mono text-4xl font-semibold text-ink">Per lot</p>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">FOUNDRY PROTOCOL DOSSIER + PATRON ATELIER</p>
+            <p className="mt-4 text-xs leading-relaxed text-slate">
+              Commission single House, Semi, or De Novo Foundry lots directly from verified roasters and farms. Patrons pay lot and cupper fees openly per brief — zero recurring subscription.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("/patron")}
+              className="mt-5 inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.18em]"
+              style={{ color: "var(--c-patron)" }}
+            >
+              APPLY FOR PATRON ACCESS →
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {CARDS.map((plan, i) => (
             <motion.button
               key={plan.code}
               type="button"
               onClick={() => navigate(plan.to)}
-              className="group relative border border-[var(--hairline)] bg-[var(--parchment)] text-left"
+              className="bg-fabric-parchment group relative border border-[var(--hairline)] text-left"
               initial={{ opacity: 0, y: 32 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
@@ -536,7 +583,7 @@ function FoundryBand() {
 
 function PartnerBand() {
   return (
-    <section className="border-b border-[var(--hairline)] bg-[var(--parchment-deep)]" aria-label="Refer a business">
+    <section className="bg-fabric-deep border-b border-[var(--hairline)]" aria-label="Refer a business">
       <div className="mx-auto flex max-w-[1296px] flex-col gap-4 px-4 py-12 md:flex-row md:items-center md:justify-between md:px-8">
         <div>
           <p className="kicker">NOT A PLAN · INCLUDED ON EVERY PLAN</p>

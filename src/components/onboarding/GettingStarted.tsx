@@ -15,7 +15,7 @@ function Card({ list, title, state }: { list: Checklist; title: string; state: P
   const s = statusFor(list, state);
   if (s.complete || view === "dismissed") return null;
   return (
-    <section data-testid={`getting-started-${list}`} aria-label={title} className="mb-10 border border-[var(--hairline)] bg-[var(--parchment)] p-5">
+    <section data-testid={`getting-started-${list}`} aria-label={title} className="bg-fabric-parchment mb-10 border border-[var(--hairline)] p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
           {title} — {s.done} OF {s.total}
