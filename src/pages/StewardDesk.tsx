@@ -6,6 +6,7 @@ import {
   FileCheck2,
   Lock,
   ShieldCheck,
+  Ship,
   XCircle,
 } from "lucide-react";
 import {
@@ -26,9 +27,11 @@ import {
   type StewardQueueLot,
 } from "@/components/steward/StewardData";
 import { DOOR06_BILLING_START, DOOR06_PLANS } from "@/lib/plans";
+import { Drawer } from "@/components/primitives/chrome";
 import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 import ScienceLabPanel from "@/components/steward/ScienceLabPanel";
 import LogisticsControlTowerPanel from "@/components/steward/LogisticsControlTowerPanel";
+import VesselContainerTracker from "@/components/steward/VesselContainerTracker";
 
 type StewardTab = "queue" | "seal" | "logistics" | "science" | "passthrough" | "offer" | "commercial";
 
@@ -48,6 +51,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
   const [queueFilter, setQueueFilter] = useState<"ALL" | "EXCEPTIONS" | "VERIFIED">("ALL");
   const [searchText, setSearchText] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [containerTrackerOpen, setContainerTrackerOpen] = useState(false);
   const filterInputRef = useRef<HTMLInputElement | null>(null);
 
   // Polygon overlap & False-Forest Appeal state
@@ -1556,6 +1560,14 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
+                      onClick={() => setContainerTrackerOpen(true)}
+                      className="inline-flex items-center gap-1.5 border border-[var(--ink)] bg-fabric-ink px-3 py-1.5 text-[10px] uppercase text-[var(--parchment)]"
+                    >
+                      <Ship size={12} />
+                      TRACK VESSEL &amp; CONTAINER (AIS) →
+                    </button>
+                    <button
+                      type="button"
                       disabled={filingBusy}
                       onClick={() => void draftContainerFiling()}
                       className="border border-[var(--c-steward)] bg-[var(--c-steward)] px-3 py-1.5 text-[10px] uppercase text-[var(--parchment)]"
@@ -2341,6 +2353,24 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
         {activeTab === "logistics" && <LogisticsControlTowerPanel />}
         {activeTab === "science" && <ScienceLabPanel />}
       </main>
+
+      <Drawer
+        open={containerTrackerOpen}
+        onClose={() => setContainerTrackerOpen(false)}
+        kicker={`AIS TRACKER · ${containerSummary?.container.id ?? "CNT-VN-2026-001"} (${containerSummary?.container.iso6346 ?? "MAEU8841209"})`}
+        accent="var(--c-steward)"
+      >
+        <VesselContainerTracker
+          accent="var(--c-steward)"
+          initialContainerId={containerSummary?.container.id ?? "CNT-VN-2026-001"}
+          initialIso={containerSummary?.container.iso6346 ?? "MAEU8841209"}
+          initialVesselName="MAERSK MC-KINNEY MOLLER"
+          initialMmsi="219023845"
+          initialImo="9632064"
+          initialMasterBl="HLCUSGN26019481"
+          initialLotCode="24-017"
+        />
+      </Drawer>
     </div>
   );
 }

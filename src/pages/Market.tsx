@@ -38,6 +38,12 @@ import LotRequestBoard from "@/components/foundry/LotRequests";
 import RelationshipsBoard from "@/components/foundry/Relationships";
 import OpportunityBoard from "@/components/foundry/Opportunities";
 import PayeeSetup from "@/components/foundry/PayeeSetup";
+import LotJourneyPathMap from "@/components/map/LotJourneyPathMap";
+import {
+  DEMO_VESSEL_TARGETS,
+  buildMaritimeProviderLinks,
+  resolveLotShippingJourney,
+} from "../../packages/domain/src/index.ts";
 
 type TabKey = "lots" | "products" | "group" | "cherry" | "foundry" | "community" | "groupsell" | "requests" | "commissions" | "opportunities" | "partners" | "payouts" | "brave" | "rfq" | "orders" | "map";
 
@@ -157,6 +163,55 @@ function LotDrawerBody({ lot, accent, onOffer }: { lot: MarketLot; accent: strin
           </li>
         ))}
       </ul>
+
+      {/* lot ledger journey path map (zero-PII origin province + maritime corridor) */}
+      {(() => {
+        const journey = resolveLotShippingJourney(lot.code);
+        const vesselTarget =
+          DEMO_VESSEL_TARGETS.find((t) => t.containerId === journey.containerId) ?? DEMO_VESSEL_TARGETS[0];
+        const links = buildMaritimeProviderLinks(vesselTarget);
+        const mtLink = links.find((l) => l.providerKey === "marinetraffic");
+        const shipsGoLink = links.find((l) => l.providerKey === "shipsgo");
+        return (
+          <div className="mt-6 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="caption">ORIGIN &amp; SHIPPING JOURNEY PATH</p>
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                {mtLink && (
+                  <a
+                    href={mtLink.externalUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="border border-[var(--hairline)] bg-fabric-deep px-2 py-0.5 uppercase tracking-[0.1em] text-[var(--c-steward)] hover:underline"
+                  >
+                    MARINETRAFFIC ↗
+                  </a>
+                )}
+                {shipsGoLink && (
+                  <a
+                    href={shipsGoLink.externalUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="border border-[var(--hairline)] bg-fabric-deep px-2 py-0.5 uppercase tracking-[0.1em] text-ink hover:underline"
+                  >
+                    SHIPSGO ({journey.iso6346}) ↗
+                  </a>
+                )}
+              </div>
+            </div>
+            <LotJourneyPathMap lotCode={lot.code} accent={accent} />
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--hairline)] bg-fabric-deep px-3 py-1.5 font-mono text-[10px] text-slate">
+              <span>
+                CONTAINER <strong className="text-ink">{journey.containerId}</strong> · MBL{" "}
+                <strong className="text-ink">{journey.masterBl}</strong>
+              </span>
+              <span>
+                VESSEL <strong className="text-ink">{journey.vesselName}</strong> (IMO {journey.imoNumber})
+              </span>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* hash chain */}
       <div className="mt-6">

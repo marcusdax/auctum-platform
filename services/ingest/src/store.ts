@@ -6,14 +6,20 @@ import {
   type SealedPacket,
 } from "../../../packages/chain/src/index.ts";
 import {
+  buildPortArrivalAndDemurrageAssessment,
+  DEMO_VESSEL_TARGETS,
   roundSixDecimals,
   validateEudrPlotGeometry,
   type CustodyExceptionItem,
+  type DemurrageGuardAlert,
   type DeskPairingPersona,
   type DeviceInboxTopic,
   type FieldActorRole,
   type FieldInstrumentMode,
   type KeyAttestationLevel,
+  type MaritimeSightingResult,
+  type PortArrivalLogEntry,
+  type VesselTrackingTarget,
   type Wgs84Coord,
 } from "../../../packages/domain/src/index.ts";
 import type { DeskToolFlag } from "../../../packages/contracts/src/index.ts";
@@ -259,7 +265,14 @@ export interface VaultLogisticsEvaluation {
   id: string;
   tenantId: string;
   subjectCode: string;
-  kind: "landed_cost" | "demurrage" | "corridor_carbon" | "customs_check" | "destination_route";
+  kind:
+    | "landed_cost"
+    | "demurrage"
+    | "corridor_carbon"
+    | "customs_check"
+    | "destination_route"
+    | "maritime_sighting"
+    | "port_arrival";
   formulaVersion: string;
   verdict: string;
   reasonCode: string;
@@ -290,6 +303,10 @@ export interface TenantState {
   passkeyChallenges: VaultPasskeyChallenge[];
   scienceEvaluations: VaultScienceEvaluation[];
   logisticsEvaluations: VaultLogisticsEvaluation[];
+  vesselTargets: Map<string, VesselTrackingTarget>;
+  portArrivalLogs: PortArrivalLogEntry[];
+  maritimeSightings: MaritimeSightingResult[];
+  demurrageAlerts: DemurrageGuardAlert[];
   voiceCheckins: Array<{
     id: string;
     tenantId: string;
@@ -754,6 +771,104 @@ function seedDefaultTenant(): TenantState {
     passkeyChallenges: [],
     scienceEvaluations: [],
     logisticsEvaluations: [],
+    vesselTargets: new Map(
+      DEMO_VESSEL_TARGETS.map((v) => [v.containerId ?? v.iso6346 ?? v.vesselName, { ...v }])
+    ),
+    portArrivalLogs: (() => {
+      const a1 = buildPortArrivalAndDemurrageAssessment({
+        tenantId: DEFAULT_TENANT_ID,
+        voyageId: "voy-cnt-vn-2026-001",
+        containerId: "CNT-VN-2026-001",
+        iso6346: "MAEU8841209",
+        vesselName: "MAERSK MC-KINNEY MOLLER",
+        imoNumber: "9632064",
+        mmsiNumber: "219023845",
+        carrierName: "Maersk AE7 String",
+        portUnlocode: "NLRTM",
+        eventType: "EXPECTED_ARRIVAL",
+        plannedEtaIso: "2026-12-18T14:00:00Z",
+        observedEtaOrAtaIso: "2026-12-20T18:00:00Z",
+        delayHours: 52,
+        portCongestionIndex: 62,
+        freeDaysAllocated: 5,
+        baseDaysInsideTerminal: 2,
+        customsCleared: true,
+        adapterMode: "HYBRID_AIS_SIMULATED",
+        triggerSource: "SEED_WATCHDOG",
+        recordedAt: now,
+      });
+      const a2 = buildPortArrivalAndDemurrageAssessment({
+        tenantId: DEFAULT_TENANT_ID,
+        voyageId: "voy-cnt-vn-2026-003",
+        containerId: "CNT-VN-2026-003",
+        iso6346: "MSCU9103442",
+        vesselName: "MSC GULSUN",
+        imoNumber: "9839430",
+        mmsiNumber: "354218000",
+        carrierName: "MSC Pearl Pacific Loop",
+        portUnlocode: "USOAK",
+        eventType: "PILOT_BOARDED",
+        plannedEtaIso: "2026-12-21T08:00:00Z",
+        observedEtaOrAtaIso: "2026-12-26T20:00:00Z",
+        delayHours: 132,
+        portCongestionIndex: 82,
+        freeDaysAllocated: 4,
+        baseDaysInsideTerminal: 2,
+        customsCleared: false,
+        adapterMode: "HYBRID_AIS_SIMULATED",
+        triggerSource: "SEED_WATCHDOG",
+        recordedAt: now,
+      });
+      return [a2.arrivalLog, a1.arrivalLog];
+    })(),
+    maritimeSightings: [],
+    demurrageAlerts: (() => {
+      const a1 = buildPortArrivalAndDemurrageAssessment({
+        tenantId: DEFAULT_TENANT_ID,
+        voyageId: "voy-cnt-vn-2026-001",
+        containerId: "CNT-VN-2026-001",
+        iso6346: "MAEU8841209",
+        vesselName: "MAERSK MC-KINNEY MOLLER",
+        imoNumber: "9632064",
+        mmsiNumber: "219023845",
+        carrierName: "Maersk AE7 String",
+        portUnlocode: "NLRTM",
+        eventType: "EXPECTED_ARRIVAL",
+        plannedEtaIso: "2026-12-18T14:00:00Z",
+        observedEtaOrAtaIso: "2026-12-20T18:00:00Z",
+        delayHours: 52,
+        portCongestionIndex: 62,
+        freeDaysAllocated: 5,
+        baseDaysInsideTerminal: 2,
+        customsCleared: true,
+        adapterMode: "HYBRID_AIS_SIMULATED",
+        triggerSource: "SEED_WATCHDOG",
+        recordedAt: now,
+      });
+      const a2 = buildPortArrivalAndDemurrageAssessment({
+        tenantId: DEFAULT_TENANT_ID,
+        voyageId: "voy-cnt-vn-2026-003",
+        containerId: "CNT-VN-2026-003",
+        iso6346: "MSCU9103442",
+        vesselName: "MSC GULSUN",
+        imoNumber: "9839430",
+        mmsiNumber: "354218000",
+        carrierName: "MSC Pearl Pacific Loop",
+        portUnlocode: "USOAK",
+        eventType: "PILOT_BOARDED",
+        plannedEtaIso: "2026-12-21T08:00:00Z",
+        observedEtaOrAtaIso: "2026-12-26T20:00:00Z",
+        delayHours: 132,
+        portCongestionIndex: 82,
+        freeDaysAllocated: 4,
+        baseDaysInsideTerminal: 2,
+        customsCleared: false,
+        adapterMode: "HYBRID_AIS_SIMULATED",
+        triggerSource: "SEED_WATCHDOG",
+        recordedAt: now,
+      });
+      return [a2.alert, a1.alert];
+    })(),
     voiceCheckins: [],
     outbox: [],
     auditLog: [],
@@ -873,6 +988,10 @@ function seedSecondaryTenant(): TenantState {
     passkeyChallenges: [],
     scienceEvaluations: [],
     logisticsEvaluations: [],
+    vesselTargets: new Map(),
+    portArrivalLogs: [],
+    maritimeSightings: [],
+    demurrageAlerts: [],
     voiceCheckins: [],
     outbox: [],
     auditLog: [],
@@ -912,6 +1031,10 @@ export function getTenantVault(tenantId: string = DEFAULT_TENANT_ID): TenantStat
     passkeyChallenges: [],
     scienceEvaluations: [],
     logisticsEvaluations: [],
+    vesselTargets: new Map(),
+    portArrivalLogs: [],
+    maritimeSightings: [],
+    demurrageAlerts: [],
     voiceCheckins: [],
     outbox: [],
     auditLog: [],

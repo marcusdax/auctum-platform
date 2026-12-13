@@ -70,7 +70,9 @@ function shouldInspectJsx(node: unknown): boolean {
 export default defineConfig(({ command }) => ({
   // absolute: deep links (/app/learn, /scan/<lot> from a QR code) must load /assets, not /app/assets
   base: "/",
-  plugins: command === "serve" ? [inspectAttr({ predicate: shouldInspectJsx }), react()] : [react(), copyPublicTrimmed()],
+  plugins: [
+    ...(command === "serve" ? [inspectAttr({ predicate: shouldInspectJsx }), react()] : [react(), copyPublicTrimmed()]),
+  ],
   server: {
     port: 3000,
   },
@@ -80,6 +82,7 @@ export default defineConfig(({ command }) => ({
   // module workers (the map renderer, the offline assistant) are bundled as ES modules
   worker: { format: "es" },
   build: {
+    cssMinify: "esbuild",
     copyPublicDir: false,
     reportCompressedSize: false,
     sourcemap: false,

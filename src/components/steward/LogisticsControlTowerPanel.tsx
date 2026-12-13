@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import {
+  buildPortArrivalAndDemurrageAssessment,
   evaluateCorridorEmissionsAndDisruption,
   evaluateCustomsAndTradeReadiness,
   evaluateDemurrageAndDetention,
@@ -21,6 +22,7 @@ import {
   type BillOfLadingType,
   type CorridorId,
   type CustomsJurisdiction,
+  type DemurrageGuardAlert,
   type DisruptionScenario,
   type DutyRegime,
   type FreightMode,
@@ -28,6 +30,7 @@ import {
   type MarineFuelClass,
   type MarineInsuranceClause,
 } from "../../../packages/domain/src/index.ts";
+import VesselContainerTracker from "@/components/steward/VesselContainerTracker";
 
 const AXIS_STYLE = { fontSize: 10, fontFamily: "IBM Plex Mono, monospace", fill: "#536056" };
 const GRID_COLOR = "rgba(23, 35, 29, 0.12)";
@@ -186,7 +189,7 @@ const LITERACY_DRILLS = [
   },
 ];
 
-type TowerSection = "landed_dd" | "carbon_customs" | "corridor_literacy";
+type TowerSection = "landed_dd" | "carbon_customs" | "corridor_literacy" | "vessel_tracking";
 
 export default function LogisticsControlTowerPanel() {
   const incotermTipId = useId();
@@ -236,6 +239,31 @@ export default function LogisticsControlTowerPanel() {
   const [sealBusy, setSealBusy] = useState<string | null>(null);
   const [sealMsg, setSealMsg] = useState<string | null>(null);
   const [receipts, setReceipts] = useState<SealedLogisticsReceipt[]>([]);
+
+  // 7. Automated Demurrage Guard Alerts from AIS & Port Arrival Watchdog
+  const [demurrageAlerts, setDemurrageAlerts] = useState<DemurrageGuardAlert[]>(() => [
+    buildPortArrivalAndDemurrageAssessment({
+      tenantId: "11111111-1111-4111-8111-111111111111",
+      voyageId: "voy-cnt-vn-2026-001",
+      containerId: "CNT-VN-2026-001",
+      iso6346: "MAEU8841209",
+      vesselName: "MAERSK MC-KINNEY MOLLER",
+      imoNumber: "9632064",
+      mmsiNumber: "219023845",
+      carrierName: "Maersk AE7 String",
+      portUnlocode: "NLRTM",
+      eventType: "EXPECTED_ARRIVAL",
+      plannedEtaIso: "2026-12-18T14:00:00Z",
+      observedEtaOrAtaIso: "2026-12-20T18:00:00Z",
+      delayHours: 52,
+      portCongestionIndex: 62,
+      freeDaysAllocated: 5,
+      baseDaysInsideTerminal: 2,
+      customsCleared: true,
+      adapterMode: "HYBRID_AIS_SIMULATED",
+      triggerSource: "SEED_WATCHDOG",
+    }).alert,
+  ]);
 
   const carbon = useMemo(
     () =>
@@ -334,10 +362,20 @@ export default function LogisticsControlTowerPanel() {
 
   const loadReceipts = useCallback(async () => {
     try {
-      const res = await fetch("/v1/logistics/evaluations");
-      if (!res.ok) return;
-      const json = (await res.json()) as { evaluations?: SealedLogisticsReceipt[] };
-      if (Array.isArray(json.evaluations)) setReceipts(json.evaluations.slice(0, 8));
+      const [evalRes, vesselsRes] = await Promise.all([
+        fetch("/v1/logistics/evaluations"),
+        fetch("/v1/logistics/tracking/vessels"),
+      ]);
+      if (evalRes.ok) {
+        const json = (await evalRes.json()) as { evaluations?: SealedLogisticsReceipt[] };
+        if (Array.isArray(json.evaluations)) setReceipts(json.evaluations.slice(0, 8));
+      }
+      if (vesselsRes.ok) {
+        const vJson = (await vesselsRes.json()) as { demurrageAlerts?: DemurrageGuardAlert[] };
+        if (Array.isArray(vJson.demurrageAlerts) && vJson.demurrageAlerts.length > 0) {
+          setDemurrageAlerts(vJson.demurrageAlerts);
+        }
+      }
     } catch {
       /* offline preview fallback */
     }
@@ -346,6 +384,27 @@ export default function LogisticsControlTowerPanel() {
   useEffect(() => {
     void loadReceipts();
   }, [loadReceipts]);
+
+  const acknowledgeAlert = async (alertId: string) => {
+    setDemurrageAlerts((prev) =>
+      prev.map((a) => (a.id === alertId ? { ...a, acknowledged: true } : a))
+    );
+    try {
+      await fetch(`/v1/logistics/tracking/alerts/${encodeURIComponent(alertId)}/ack`, {
+        method: "POST",
+      });
+    } catch {
+      /* optimistic ack maintained locally */
+    }
+  };
+
+  const applyAlertToClock = (al: DemurrageGuardAlert) => {
+    setPortCode(al.portUnlocode);
+    setDaysInTerminal(Math.min(14, Math.max(1, al.projectedDaysInTerminal)));
+    setCongestionIdx(Math.min(95, Math.max(10, al.congestionIndex)));
+    setDemFreeDays(Math.min(10, Math.max(3, al.freeDaysAllocated)));
+    setSection("landed_dd");
+  };
 
   const sealEvaluation = async (kind: "landed" | "demurrage" | "carbon" | "customs") => {
     setSealBusy(kind);
@@ -480,6 +539,7 @@ export default function LogisticsControlTowerPanel() {
               { id: "landed_dd", label: "1. Landed Cost & Demurrage" },
               { id: "carbon_customs", label: "2. GLEC Carbon, Disruptions & Customs" },
               { id: "corridor_literacy", label: "3. Drayage Corridor, Drills & Ledger" },
+              { id: "vessel_tracking", label: "4. Live Vessel AIS, Maps & Arrivals" },
             ] as Array<{ id: TowerSection; label: string }>
           ).map((t) => (
             <button
@@ -521,8 +581,77 @@ export default function LogisticsControlTowerPanel() {
           >
             CUSTOMS: {customs.verdict}
           </span>
+          <button
+            type="button"
+            onClick={() => setSection("vessel_tracking")}
+            className="border border-[var(--c-steward)] bg-fabric-deep px-2.5 py-1 font-semibold text-[var(--c-steward)] hover:bg-[var(--c-steward)] hover:text-[var(--parchment)]"
+          >
+            AIS ALERTS: {demurrageAlerts.filter((a) => !a.acknowledged && a.riskTier !== "ON_TRACK").length} →
+          </button>
         </div>
       </div>
+
+      {/* Automated Demurrage Guard Alert Watchdog Strip */}
+      {demurrageAlerts.filter((a) => !a.acknowledged && a.riskTier !== "ON_TRACK").length > 0 && (
+        <div
+          className="border border-[var(--status-alert)] bg-burlap-card p-3.5 space-y-2"
+          data-testid="automated-demurrage-alerts"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--status-alert)]">
+              AUTOMATED DEMURRAGE GUARD ALERTS ({demurrageAlerts.filter((a) => !a.acknowledged && a.riskTier !== "ON_TRACK").length} ACTIVE FROM AIS PORT ARRIVAL FEED)
+            </span>
+            <button
+              type="button"
+              onClick={() => setSection("vessel_tracking")}
+              className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink underline"
+            >
+              OPEN MARINETRAFFIC TRACKER &amp; ARRIVALS →
+            </button>
+          </div>
+          <div className="grid gap-2 md:grid-cols-2">
+            {demurrageAlerts
+              .filter((a) => !a.acknowledged && a.riskTier !== "ON_TRACK")
+              .slice(0, 2)
+              .map((al) => (
+                <div
+                  key={al.id}
+                  className="flex flex-col justify-between gap-2 border border-[var(--hairline)] bg-fabric-deep p-2.5 font-mono text-[10px]"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex items-center justify-between gap-2 font-semibold text-ink">
+                      <span>
+                        [{al.riskTier}] {al.iso6346} · {al.vesselName}
+                      </span>
+                      <span className="tabular-nums text-[var(--status-alert)]">
+                        7d Proj: ${al.projected7dUsd}
+                      </span>
+                    </div>
+                    <p className="text-slate">
+                      {al.portUnlocode} (+{al.delayHours}h slip · {al.projectedDaysInTerminal}d / {al.freeDaysAllocated}d free) — {al.reason}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => applyAlertToClock(al)}
+                      className="border border-[var(--c-steward)] bg-[var(--c-steward)] px-2 py-1 text-[9px] uppercase text-[var(--parchment)]"
+                    >
+                      SIMULATE IN BURN CLOCK
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void acknowledgeAlert(al.id)}
+                      className="border border-[var(--hairline)] px-2 py-1 text-[9px] uppercase text-slate hover:text-ink"
+                    >
+                      ACKNOWLEDGE
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
       {/* SECTION 1: Total Landed Cost & Demurrage / Carrier Scorecard */}
       {section === "landed_dd" && (
@@ -1369,6 +1498,28 @@ export default function LogisticsControlTowerPanel() {
             </div>
           </section>
         </div>
+      )}
+
+      {/* SECTION 4: Live Vessel AIS, Multi-Map Tracker & Port Arrival Sync */}
+      {section === "vessel_tracking" && (
+        <VesselContainerTracker
+          accent="var(--c-steward)"
+          initialContainerId="CNT-VN-2026-001"
+          initialIso="MAEU8841209"
+          initialVesselName="MAERSK MC-KINNEY MOLLER"
+          initialMmsi="219023845"
+          initialImo="9632064"
+          initialMasterBl="HLCUSGN26019481"
+          initialLotCode="24-017"
+          onSyncDemurrage={(payload) => {
+            setPortCode(payload.portUnlocode);
+            setDaysInTerminal(Math.min(14, Math.max(1, payload.projectedDaysInsideTerminal)));
+            setCongestionIdx(Math.min(95, Math.max(10, payload.congestionIndex)));
+            if (payload.alert) {
+              setDemurrageAlerts((prev) => [payload.alert!, ...prev.filter((x) => x.id !== payload.alert!.id)]);
+            }
+          }}
+        />
       )}
 
       {sealMsg && (
