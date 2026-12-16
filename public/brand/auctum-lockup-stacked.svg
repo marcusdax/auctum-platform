@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 250" width="920" height="500" fill="none">
+  <g transform="translate(170, 12)" stroke="#17231D" stroke-width="1.2" fill="none">
+    <circle cx="60" cy="60" r="56" stroke-dasharray="4 5"/>
+    <circle cx="60" cy="60" r="45" stroke-dasharray="2 4"/>
+    <path id="sArc-slight" d="M 60,60 m -37,0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0" fill="none" stroke="none"/>
+    <text font-family="'IBM Plex Mono', monospace" font-size="6.9" font-weight="500" letter-spacing="1.25" fill="#17231D" stroke="none">
+      <textPath href="#sArc-slight" startOffset="2%">AUCTUM · VERIFIED ORIGIN · AUCTUM ·</textPath>
+    </text>
+    <g stroke-linecap="round">
+      <line x1="60" y1="38" x2="60" y2="82"/>
+      <line x1="38" y1="60" x2="82" y2="60"/>
+      <line x1="45" y1="45" x2="75" y2="75" stroke-width="0.8"/>
+      <line x1="75" y1="45" x2="45" y2="75" stroke-width="0.8"/>
+    </g>
+    <path d="M60 30 L64 54 L60 60 L56 54 Z" fill="#17231D" stroke="none"/>
+    <path d="M60 90 L56 66 L60 60 L64 66 Z" stroke="#17231D" fill="none"/>
+    <circle cx="60" cy="60" r="4"/>
+  </g>
+  <line x1="120" y1="150" x2="340" y2="150" stroke="#8C2F22" stroke-width="1" stroke-opacity="0.75"/>
+  <text x="230" y="196" text-anchor="middle" font-family="'Fraunces', Georgia, serif" font-size="38" font-weight="600" letter-spacing="3.5" fill="#17231D">AUCTUM.COFFEE</text>
+  <text x="230" y="226" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="500" letter-spacing="3.4" fill="#536056">VERIFIED, FROM ORIGIN</text>
+</svg>

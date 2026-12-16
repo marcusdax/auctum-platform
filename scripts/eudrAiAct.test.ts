@@ -163,7 +163,7 @@ test("Phase 2-4 roaster and shop tools are wired across data.ts, tool registries
   const roasterSrc = readFileSync(new URL("../src/components/primitives/roastertools.tsx", import.meta.url), "utf8");
   const shopSrc = readFileSync(new URL("../src/components/primitives/shoptools.tsx", import.meta.url), "utf8");
   const extSrc = readFileSync(new URL("../src/components/oss/extensions.tsx", import.meta.url), "utf8");
-  const bizSrc = readFileSync(new URL("../src/pages/Biz.tsx", import.meta.url), "utf8");
+  const spineSrc = readFileSync(new URL("../src/components/biz/SharedSpine.tsx", import.meta.url), "utf8");
 
   const roasterPro = planByCode("roaster_pro")!;
   for (const slug of ["procurement-advisor", "roast-cost-calculator", "market-intelligence"]) {
@@ -182,6 +182,6 @@ test("Phase 2-4 roaster and shop tools are wired across data.ts, tool registries
   for (const extSlug of ["price-benchmark", "income-guarantee-tracker", "sensor-monitor", "field-intelligence", "margin-dashboard", "counterparty-score", "marketing-composer"]) {
     assert.ok(extSrc.includes(`"${extSlug}"`), `${extSlug} wired in extensions.tsx`);
   }
-  assert.ok(bizSrc.includes("<EUDRComplianceCenter"), "EUDRComplianceCenter mounted in Biz.tsx");
+  assert.ok(spineSrc.includes("<EUDRComplianceCenter"), "EUDRComplianceCenter mounted in SharedSpine.tsx");
 });
 

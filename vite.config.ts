@@ -26,6 +26,9 @@ function copyPublicTrimmed(): Plugin {
           if (relBase === "assets/aistudio" && !ALLOWED_AISTUDIO_ASSETS.has(entry.name)) {
             continue;
           }
+          if (rel.startsWith("guides") || rel.startsWith("campaign") || rel.startsWith("assets/aistudio")) {
+            continue;
+          }
           const srcPath = path.join(from, entry.name);
           const dstPath = path.join(to, entry.name);
           if (entry.isDirectory()) {

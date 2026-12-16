@@ -31,6 +31,7 @@ import MapPage from "@/pages/MapPage";
 import DigitalLink from "@/pages/DigitalLink";
 import Download from "@/pages/Download";
 import Guides from "@/pages/Guides";
+import BrandKit from "@/pages/BrandKit";
 import FoundryOverview from "@/pages/FoundryOverview";
 import Patron from "@/pages/Patron";
 import Legal from "@/pages/Legal";
@@ -81,6 +82,8 @@ export default function App() {
         <Route path="/stack" element={<Navigate to="/" replace />} />
         <Route path="/download" element={<Download />} />
         <Route path="/guides" element={<Guides />} />
+        <Route path="/brand" element={<BrandKit />} />
+        <Route path="/press" element={<Navigate to="/brand" replace />} />
         <Route path="/account" element={<Account />} />
         <Route path="/app" element={<RequireMember><AppHome /></RequireMember>} />
         {/* In-app routes are member-gated like their siblings; the public

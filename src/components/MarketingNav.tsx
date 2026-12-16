@@ -18,6 +18,8 @@ const ALL_LINKS = [
   { to: "/learn", label: "LEARN" },
   { to: "/collector", label: "COLLECTOR DESK" },
   { to: "/steward", label: "DOOR 06 · STEWARD" },
+  { to: "/guides", label: "USER GUIDES" },
+  { to: "/brand", label: "BRAND & PRESS KIT" },
   { to: "/funnel", label: "SALES FUNNEL" },
   { to: "/circles", label: "CIRCLES" },
   { to: "/download", label: "GET THE APP" },
@@ -25,7 +27,7 @@ const ALL_LINKS = [
 
 /**
  * §5.1 MarketingNav — sticky top, parchment, hairline bottom border.
- * Left: rotating compass seal + AUCTUM wordmark. Center: 5 buyer-journey mono uppercase tabs.
+ * Left: rotating compass seal + AUCTUM.COFFEE wordmark. Center: 5 buyer-journey mono uppercase tabs.
  * Right: sign-in + ghost button ENTER PLATFORM →. Mobile: full-parchment ledger menu.
  */
 export default function MarketingNav() {
@@ -53,10 +55,10 @@ export default function MarketingNav() {
         mounted ? "opacity-100" : "opacity-0"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1296px] items-center justify-between gap-4 px-4 md:px-8">
-        {/* left: seal + canonical mark */}
-        <Link to="/" className="flex shrink-0 items-center gap-3" aria-label="AUCTUM — auctum.coffee home">
-          <WaxSeal variant="light" size={34} />
+      <div className="mx-auto flex h-16 max-w-[1296px] items-center justify-between gap-8 px-4 md:px-8">
+        {/* left: official ink compass seal + canonical AUCTUM.COFFEE mark */}
+        <Link to="/" className="flex shrink-0 items-center gap-3 whitespace-nowrap" aria-label="AUCTUM — auctum.coffee home">
+          <WaxSeal variant="ink" size={34} />
           <span className="whitespace-nowrap font-display text-xl font-semibold tracking-[0.02em] text-ink">AUCTUM.COFFEE</span>
         </Link>
 
