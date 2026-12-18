@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { CheckCircle2, QrCode, Radio, RefreshCw, Send, ShieldAlert, ShieldCheck, Smartphone, X } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { CheckCircle2, QrCode, Radio, RefreshCw, Send, ShieldAlert, Smartphone, X } from "lucide-react";
 
 export type DeskPairingPersona =
   | "steward_admin"
@@ -27,12 +28,20 @@ interface PairedDeviceRow {
   allowedModes?: string[];
   regionShard?: string;
   keyAttestationLevel?: string;
-  publicKeyMlDsa?: string | null;
+  appVersion?: string | null;
   pairedAt: string;
   revokedAt: string | null;
+  lastHeartbeatAt?: string | null;
   lastSyncLatencyMs?: number | null;
   outboxPendingCount?: number;
+  packetCount?: number;
+  pendingInbox?: number;
 }
+
+/** Every refusal from the field functions carries code, reason and remedy. */
+type Refusal = { ok: false; code: string; reason: string; remedy: string };
+const refusalText = (r: Partial<Refusal> | null | undefined, fallback: string) =>
+  r?.reason ? `${r.reason} ${r.remedy ?? ""}`.trim() : fallback;
 
 interface MintedPairingCode {
   code: string;
@@ -103,7 +112,7 @@ const PERSONA_CONFIG: Record<
 };
 
 const ROLE_LABELS: Record<FieldActorRole, { title: string; modes: string[] }> = {
-  collector: { title: "Origin Collector (Plot Walk + Harvest)", modes: ["PLOT_WALK", "HARVEST"] },
+  collector: { title: "Origin Collector (Plot Walk, Harvest, Intake QC)", modes: ["PLOT_WALK", "HARVEST", "INTAKE_QC"] },
   auditor: { title: "Origin Auditor (EUDR & Fair-Pay Audit)", modes: ["ORIGIN_AUDIT", "PLOT_WALK"] },
   qc: { title: "Warehouse / Mill QC Station (Intake + NIR)", modes: ["INTAKE_QC", "SPECLAB_NIR"] },
   logistics: { title: "Stuffing Supervisor (Container Seal)", modes: ["CONTAINER_STUFF"] },
@@ -159,16 +168,10 @@ export default function FieldPairingDrawer({
   }, [activePersona, actorRole]);
 
   const loadDevices = useCallback(async () => {
-    try {
-      const res = await fetch("/v1/devices");
-      if (!res.ok) return;
-      const json = await res.json();
-      if (Array.isArray(json.devices)) {
-        setDevices(json.devices);
-      }
-    } catch {
-      /* offline-tolerant */
-    }
+    const { data, error } = await supabase.rpc("my_field_fleet");
+    if (error || !data) return;
+    const fleet = data as { devices?: PairedDeviceRow[] };
+    if (Array.isArray(fleet.devices)) setDevices(fleet.devices);
   }, []);
 
   useEffect(() => {
@@ -260,84 +263,33 @@ export default function FieldPairingDrawer({
     setBusy(true);
     setStatusNotice(null);
     try {
-      const res = await fetch("/v1/pairing-codes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          createdBy: `${activePersona}-desk`,
-          issuedByPersona: activePersona,
-          actorRole,
-          allowedModes: ROLE_LABELS[actorRole].modes,
-          regionShard,
-          deviceLabel,
-          ttlMinutes: 15,
-        }),
+      const { data, error } = await supabase.rpc("issue_field_pairing_code", {
+        p_persona: activePersona,
+        p_role: actorRole,
+        p_region: regionShard,
+        p_label: deviceLabel,
+        p_ttl_minutes: 15,
       });
-      const json = await res.json();
-      if (!res.ok) {
+      const r = data as (MintedPairingCode & { ok: true }) | Refusal | null;
+      if (error || !r || !r.ok) {
         setStatusNotice({
           kind: "err",
-          text: `${json.code || "PAIR_ERROR"}: ${json.detail || "Unable to issue pairing code."} Remedy: ${json.remedy || "Check persona permissions."}`,
+          text: refusalText(r && !r.ok ? r : null, "Could not issue a pairing code. Check you are signed in and online, then try again."),
         });
         return;
       }
       setMinted({
-        code: json.code,
-        qrUri: json.qrUri,
-        actorRole: json.actorRole,
-        allowedModes: json.allowedModes,
-        regionShard: json.regionShard,
-        expiresAt: json.expiresAt,
+        code: r.code,
+        qrUri: r.qrUri,
+        actorRole: r.actorRole,
+        allowedModes: r.allowedModes,
+        regionShard: r.regionShard,
+        expiresAt: r.expiresAt,
       });
       setStatusNotice({
         kind: "ok",
-        text: `Issued single-use pairing code ${json.code} for role "${actorRole}" (${regionShard}).`,
+        text: `Code ${r.code} is ready for a ${actorRole} handset. On the phone, open AUCTUM Field → Connect to AUCTUM and scan or type it. It works once, for 15 minutes.`,
       });
-    } catch {
-      setStatusNotice({
-        kind: "err",
-        text: "Network unreachable — start the AUCTUM server to mint live pairing codes.",
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const simulateHandsetScan = async () => {
-    if (!minted) return;
-    setBusy(true);
-    setStatusNotice(null);
-    try {
-      const deviceId =
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `cccccccc-cccc-4ccc-8ccc-${Date.now().toString().slice(-12)}`;
-      const res = await fetch("/v1/devices/pair", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          pairingCode: minted.code,
-          deviceId,
-          label: deviceLabel,
-          publicKeyEd25519: `-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA${deviceId.replace(/-/g, "").slice(0, 28)}\n-----END PUBLIC KEY-----`,
-          publicKeyMlDsa: `mldsa87:${deviceId.replace(/-/g, "")}`,
-          keyAttestationLevel: "strongbox",
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setStatusNotice({
-          kind: "err",
-          text: `${json.code || "PAIR_FAILED"}: ${json.detail} Remedy: ${json.remedy || ""}`,
-        });
-        return;
-      }
-      setMinted(null);
-      setStatusNotice({
-        kind: "ok",
-        text: `Handset ${deviceId.slice(0, 8)}… paired with Android StrongBox Ed25519+ML-DSA-87 cert (${String(json.deviceCert?.certSha256 || "").slice(0, 12)}…).`,
-      });
-      await loadDevices();
     } finally {
       setBusy(false);
     }
@@ -347,24 +299,21 @@ export default function FieldPairingDrawer({
     const topic = cfg.topics[0] ?? "register.updated.v1";
     setBusy(true);
     try {
-      const res = await fetch(`/v1/devices/${encodeURIComponent(devId)}/inbox`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-actor-uid": `${activePersona}-desk` },
-        body: JSON.stringify({
-          topic,
-          payload: {
-            sourcePersona: activePersona,
-            issuedAt: new Date().toISOString(),
-            note: `Synchronized ${topic} directive from ${cfg.label}`,
-          },
-        }),
+      const { data, error } = await supabase.rpc("push_field_device_inbox", {
+        p_device: devId,
+        p_topic: topic,
+        p_payload: { sourcePersona: activePersona, issuedAt: new Date().toISOString() },
       });
-      if (res.ok) {
-        setStatusNotice({
-          kind: "ok",
-          text: `Queued return-path command ${topic} for handset ${devId.slice(0, 8)}… (delivered on next 2G heartbeat).`,
-        });
+      const r = data as { ok: true } | Refusal | null;
+      if (error || !r || !r.ok) {
+        setStatusNotice({ kind: "err", text: refusalText(r && !r.ok ? r : null, "Could not queue the directive. Try again.") });
+        return;
       }
+      setStatusNotice({
+        kind: "ok",
+        text: `Queued ${topic} for handset ${devId.slice(0, 8)}…. It arrives on the phone's next sync.`,
+      });
+      await loadDevices();
     } finally {
       setBusy(false);
     }
@@ -373,21 +322,17 @@ export default function FieldPairingDrawer({
   const revokeDevice = async (devId: string) => {
     setBusy(true);
     try {
-      const res = await fetch(`/v1/devices/${encodeURIComponent(devId)}/revoke`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-actor-uid": `${activePersona}-desk` },
-        body: JSON.stringify({
-          reasonCode: "lost_device",
-          note: `Revoked from ${cfg.label} pairing console`,
-        }),
-      });
-      if (res.ok) {
-        setStatusNotice({
-          kind: "ok",
-          text: `Revoked handset ${devId.slice(0, 8)}…. Future packets rejected; historical Merkle proofs remain intact.`,
-        });
-        await loadDevices();
+      const { data, error } = await supabase.rpc("revoke_field_device", { p_device: devId, p_reason: "lost_device" });
+      const r = data as { ok: true } | Refusal | null;
+      if (error || !r || !r.ok) {
+        setStatusNotice({ kind: "err", text: refusalText(r && !r.ok ? r : null, "Could not revoke the handset. Try again.") });
+        return;
       }
+      setStatusNotice({
+        kind: "ok",
+        text: `Revoked handset ${devId.slice(0, 8)}…. It can no longer send records; records it already sent stay on file.`,
+      });
+      await loadDevices();
     } finally {
       setBusy(false);
     }
@@ -542,7 +487,7 @@ export default function FieldPairingDrawer({
                   onClick={mintCode}
                   className="w-full border border-[var(--c-steward)] bg-[var(--c-steward)] px-3 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--parchment)] disabled:opacity-60"
                 >
-                  {busy ? "MINTING…" : "MINT SIGNED QR & BASE32 CODE"}
+                  {busy ? "MINTING…" : "ISSUE 15-MINUTE PAIRING CODE"}
                 </button>
 
                 {minted && (
@@ -563,15 +508,9 @@ export default function FieldPairingDrawer({
                         <p className="truncate text-[10px] text-slate">{minted.qrUri}</p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={simulateHandsetScan}
-                      className="w-full inline-flex items-center justify-center gap-1.5 border border-[var(--status-verified)] bg-[var(--status-verified)] px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white"
-                    >
-                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                      SIMULATE HANDSET SCAN &amp; KEYSTORE PAIR
-                    </button>
+                    <p className="font-mono text-[10px] text-slate">
+                      On the handset: AUCTUM Field → Connect to AUCTUM → scan this QR or type the code. Single use, 15 minutes.
+                    </p>
                   </div>
                 )}
               </div>
@@ -620,7 +559,10 @@ export default function FieldPairingDrawer({
                             <th scope="row" className="px-3 py-2.5 font-semibold text-ink">
                               <div>{d.label}</div>
                               <div className="text-[10px] font-normal text-slate">
-                                {d.id.slice(0, 8)}… · {d.lastSyncLatencyMs ? `${d.lastSyncLatencyMs}ms` : "paired"}
+                                {d.id.slice(0, 8)}… ·{" "}
+                                {d.lastHeartbeatAt
+                                  ? `last sync ${new Date(d.lastHeartbeatAt).toLocaleString()} · ${d.packetCount ?? 0} records · ${d.outboxPendingCount ?? 0} waiting`
+                                  : "paired, not synced yet"}
                               </div>
                             </th>
                             <td data-label="Role & Shard" className="px-3 py-2.5">
@@ -634,7 +576,7 @@ export default function FieldPairingDrawer({
                                 }`}
                               >
                                 <Radio className="h-3 w-3" aria-hidden="true" />
-                                {revoked ? "REVOKED" : `${d.keyAttestationLevel || "keystore"} · ${d.publicKeyMlDsa ? "ML-DSA" : "ED25519"}`}
+                                {revoked ? "REVOKED" : `${d.keyAttestationLevel || "software"} key${d.appVersion ? ` · v${d.appVersion}` : ""}`}
                               </span>
                             </td>
                             <td data-label="Actions" className="px-3 py-2.5 text-right">

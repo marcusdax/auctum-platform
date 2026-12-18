@@ -440,3 +440,7 @@ verify_jwt = false
 # External POS systems authenticate with a per-link token (hashed in pos_links), not a Supabase JWT.
 [functions.pos-ingest]
 verify_jwt = false
+
+# AUCTUM Field handsets authenticate with a device token (hashed in field_devices), not a Supabase JWT.
+[functions.field-sync]
+verify_jwt = false
