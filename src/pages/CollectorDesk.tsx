@@ -386,27 +386,29 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                   </p>
                 </div>
               </div>
-              <h1 className="pt-1 font-display text-3xl text-ink md:text-[42px]" style={{ textWrap: "balance" }}>
+              <h1 className="statement pt-1 text-3xl text-ink md:text-5xl" style={{ textWrap: "balance" }}>
                 Keep your buyer. Pay before Tết.
               </h1>
-              <p className="max-w-2xl text-sm text-slate md:text-base">
+              <p className="deck max-w-2xl text-lg">
                 Sunlit offline-first intake workbench separating coffee proceeds from fertilizer advances, enforcing{" "}
                 <strong className="text-ink">≥80% farmer share</strong>, and validating WGS84 plots prior to acceptance.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            <div className="grid w-full grid-cols-2 gap-2 font-mono text-[11px] sm:flex sm:w-auto sm:flex-wrap sm:items-center [&>*]:justify-center [&>*]:text-center sm:[&>*]:justify-start">
               <button
                 type="button"
                 onClick={() => setOutdoorMode((v) => !v)}
-                className={`${btnTarget} border border-[var(--hairline)] bg-fabric-deep uppercase tracking-[0.12em] whitespace-nowrap`}
+                aria-pressed={outdoorMode}
+                className={`${btnTarget} border border-[var(--hairline)] bg-fabric-deep uppercase tracking-[0.12em] sm:whitespace-nowrap`}
               >
                 {outdoorMode ? "SUNLIT FIELD MODE: ON" : "SUNLIT FIELD MODE: OFF"}
               </button>
               <button
                 type="button"
                 onClick={() => setOfflineSim((v) => !v)}
-                className={`${btnTarget} inline-flex items-center gap-1.5 border border-[var(--hairline)] uppercase tracking-[0.12em] whitespace-nowrap ${
+                aria-pressed={offlineSim}
+                className={`${btnTarget} inline-flex items-center gap-1.5 border border-[var(--hairline)] uppercase tracking-[0.12em] sm:whitespace-nowrap ${
                   offlineSim ? "bg-[var(--status-review)] text-[var(--parchment)]" : "bg-burlap-card text-ink"
                 }`}
               >
@@ -416,19 +418,19 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
               <FieldPairingDrawer
                 deskPersona="collector"
                 triggerLabel="PAIR HANDSET (QR)"
-                triggerClassName={`${btnTarget} inline-flex items-center gap-1.5 border border-[var(--c-farmer)] bg-burlap-card uppercase tracking-[0.12em] text-ink whitespace-nowrap`}
+                triggerClassName={`${btnTarget} inline-flex items-center gap-1.5 border border-[var(--c-farmer)] bg-burlap-card uppercase tracking-[0.12em] text-ink sm:whitespace-nowrap`}
               />
               {embedded ? (
                 <Link
                   to="/app/collector"
-                  className={`${btnTarget} inline-flex items-center border border-[var(--hairline)] bg-burlap-card uppercase tracking-[0.12em] text-ink whitespace-nowrap hover:border-[var(--ink)]`}
+                  className={`${btnTarget} inline-flex items-center border border-[var(--hairline)] bg-burlap-card uppercase tracking-[0.12em] text-ink sm:whitespace-nowrap hover:border-[var(--ink)]`}
                 >
                   FULL SCREEN FIELD DESK →
                 </Link>
               ) : (
                 <Link
                   to="/steward"
-                  className={`${btnTarget} inline-flex items-center border border-[var(--c-steward)] bg-burlap-card uppercase tracking-[0.12em] text-[var(--c-steward)] whitespace-nowrap`}
+                  className={`${btnTarget} inline-flex items-center border border-[var(--c-steward)] bg-burlap-card uppercase tracking-[0.12em] text-[var(--c-steward)] sm:whitespace-nowrap`}
                 >
                   DOOR 06 STEWARD →
                 </Link>
@@ -509,6 +511,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
           <button
             type="button"
             onClick={() => setTab("zalo")}
+            aria-pressed={tab === "zalo"}
             className={`${btnTarget} flex items-center justify-center gap-2 border font-mono text-xs uppercase tracking-[0.12em] ${
               tab === "zalo"
                 ? "border-[var(--c-farmer)] bg-[var(--c-farmer)] text-[var(--parchment)]"
@@ -521,6 +524,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
           <button
             type="button"
             onClick={() => setTab("plot")}
+            aria-pressed={tab === "plot"}
             className={`${btnTarget} flex items-center justify-center gap-2 border font-mono text-xs uppercase tracking-[0.12em] ${
               tab === "plot"
                 ? "border-[var(--c-farmer)] bg-[var(--c-farmer)] text-[var(--parchment)]"
@@ -533,6 +537,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
           <button
             type="button"
             onClick={() => setTab("grade")}
+            aria-pressed={tab === "grade"}
             className={`${btnTarget} flex items-center justify-center gap-2 border font-mono text-xs uppercase tracking-[0.12em] ${
               tab === "grade"
                 ? "border-[var(--c-farmer)] bg-[var(--c-farmer)] text-[var(--parchment)]"
@@ -647,7 +652,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
               </button>
             </div>
 
-            <div className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
+            <div className="space-y-4 self-start border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-2xl text-ink">Zalo Settlement Receipt</h3>
                 <ShieldCheck className="h-5 w-5 text-[var(--c-farmer)]" />
@@ -693,7 +698,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                   </div>
                 </div>
               ) : (
-                <p className="py-10 font-mono text-xs text-slate">
+                <p className="border border-dashed border-[var(--hairline)] p-4 font-mono text-xs leading-relaxed text-slate">
                   Tap <strong>ISSUE BILINGUAL ZALO / SMS RECEIPT</strong> to compute net farm payout separated from fertilizer
                   advances and record a Sovereign Shield outbox packet.
                 </p>
