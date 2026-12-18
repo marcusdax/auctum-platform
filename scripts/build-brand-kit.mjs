@@ -158,7 +158,13 @@ function makeStackedLockupSvg({ primary, secondary, accent, idSuffix }) {
 `;
 }
 
+/** Badge text goes inside SVG/XML: a bare "&" or "<" makes browsers reject the whole image. */
+const xmlEscape = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 function makePersonaBadgeSvg({ kicker, title, sub, accentHex }) {
+  kicker = xmlEscape(kicker);
+  title = xmlEscape(title);
+  sub = xmlEscape(sub);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 112" width="840" height="224" fill="none">
   <rect x="1" y="1" width="418" height="110" fill="#F1F2EA" stroke="#17231D" stroke-opacity="0.18" stroke-width="1.2"/>

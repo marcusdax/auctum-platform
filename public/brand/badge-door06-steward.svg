@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 112" width="840" height="224" fill="none">
   <rect x="1" y="1" width="418" height="110" fill="#F1F2EA" stroke="#17231D" stroke-opacity="0.18" stroke-width="1.2"/>
   <rect x="1" y="1" width="9" height="110" fill="#4A3728"/>
-  <text x="28" y="34" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" letter-spacing="2.4" fill="#4A3728">DOOR 06 · IMPORTER & EXPORTER DESK</text>
+  <text x="28" y="34" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" letter-spacing="2.4" fill="#4A3728">DOOR 06 · IMPORTER &amp; EXPORTER DESK</text>
   <text x="28" y="68" font-family="'Fraunces', Georgia, serif" font-size="26" font-weight="600" fill="#17231D">The Steward</text>
   <text x="28" y="92" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="400" letter-spacing="1.4" fill="#536056">AUCTUM.COFFEE · 4-RING SOVEREIGN SHIELD</text>
 </svg>
