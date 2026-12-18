@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { gramsToKgString } from "../../packages/domain/src/index.ts";
 import { Link } from "react-router-dom";
 import { Camera, CheckCircle2, Inbox, MapPin, Mic, RefreshCw, ShieldCheck, Volume2, Wifi, WifiOff } from "lucide-react";
 import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
@@ -72,6 +73,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
   const [grossCoffeeUsd, setGrossCoffeeUsd] = useState(3500);
   const [fertilizerAdvanceUsd, setFertilizerAdvanceUsd] = useState(180);
   const [collectorSharePct, setCollectorSharePct] = useState(14);
+  const [marketBench, setMarketBench] = useState("");
   const [voiceConsent, setVoiceConsent] = useState(true);
   const [voiceTranscript, setVoiceTranscript] = useState(
     "Thu mua 453.6 kg Robusta chín đỏ từ hộ nông dân Plot #14 Đắk Lắk, SĐT +84 912 345 678, chuyển khoản MoMo:0912345678, tách riêng tạm ứng phân bón $180."
@@ -79,10 +81,13 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
   const [zaloBusy, setZaloBusy] = useState(false);
   const [zaloResult, setZaloResult] = useState<{
     receiptId: string;
-    netCashToFarmerUsd: number;
-    farmerSharePct: number;
-    collectorFeeUsd: number;
+    netGrams: number;
+    netCashToFarmerUsd: string;
+    farmerSharePct: string;
+    collectorFeeUsd: string;
     splitCompliant: boolean;
+    reasons?: Array<{ code: string; reason: string; remedy: string }>;
+    decisionNeeded?: string | null;
     shieldRedactions: number;
     sanitizedTranscript: string;
     zaloMessageVi: string;
@@ -274,37 +279,41 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
   const submitZaloCheckin = async () => {
     setZaloBusy(true);
     try {
-      const [res, vcRes] = await Promise.all([
-        fetch("/api/collector/zalo-receipt", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            farmerAlias,
-            collectorHandle: "Karmic Circle Collector #01",
-            coffeeKg,
-            cupScore,
-            grossCoffeeUsd,
-            fertilizerAdvanceUsd,
-            collectorSharePct,
-            voiceTranscript,
-          }),
+      const res = await fetch("/api/collector/zalo-receipt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          farmerAlias,
+          collectorHandle: "Karmic Circle Collector #01",
+          coffeeKg,
+          cupScore,
+          grossCoffeeUsd: String(grossCoffeeUsd),
+          fertilizerAdvanceUsd: String(fertilizerAdvanceUsd),
+          collectorSharePct: String(collectorSharePct),
+          marketBenchUsdPerLb: marketBench.trim() === "" ? null : marketBench.trim(),
+          voiceTranscript,
         }),
-        fetch("/v1/voice-checkins", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            farmerCode: "FC-DL-014",
-            lotId: "VN-DL-2701",
-            consentGranted: voiceConsent,
-            volumeKg: coffeeKg.toFixed(4),
-            paidUsd: Math.max(0, grossCoffeeUsd - fertilizerAdvanceUsd).toFixed(4),
-            transcriptText: voiceTranscript,
-            language: sopLang,
-          }),
-        }),
-      ]);
+      });
       const json = await res.json();
+      if (!res.ok) {
+        setZaloResult(null);
+        setSyncMsg(`Receipt blocked [${json.code}]: ${json.remedy}`);
+        return;
+      }
       setZaloResult(json);
+      const vcRes = await fetch("/v1/voice-checkins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          farmerCode: "FC-DL-014",
+          lotId: "VN-DL-2701",
+          consentGranted: voiceConsent,
+          volumeKg: gramsToKgString(Number(json.netGrams)),
+          paidUsd: String(json.netCashToFarmerUsd),
+          transcriptText: voiceTranscript,
+          language: sopLang,
+        }),
+      });
       if (!vcRes.ok) {
         const problem = await vcRes.json();
         setSyncMsg(`Voice Check blocked [${problem.code}]: ${problem.remedy}`);
@@ -621,6 +630,17 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                     />
                   </div>
                 </label>
+                <label className="block sm:col-span-2">
+                  <span className="text-[10px] uppercase text-slate">C-market bench (USD/lb) · needed below cup score 80</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="e.g. 2.6000"
+                    value={marketBench}
+                    onChange={(e) => setMarketBench(e.target.value)}
+                    className="mt-1 min-h-[44px] w-full border border-[var(--hairline)] bg-burlap-input px-3 py-2 tabular-nums"
+                  />
+                </label>
               </div>
 
               <label className="block font-mono text-xs">
@@ -663,13 +683,13 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                     <div>
                       <p className="text-[10px] uppercase text-slate">NET TO FARMER</p>
                       <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--status-verified)]">
-                        ${zaloResult.netCashToFarmerUsd.toFixed(2)}
+                        ${Number(zaloResult.netCashToFarmerUsd).toFixed(2)}
                       </p>
                     </div>
                     <div>
                       <p className="text-[10px] uppercase text-slate">PASS-THROUGH</p>
                       <p className="mt-1 text-lg font-semibold tabular-nums text-ink">
-                        {zaloResult.farmerSharePct}% ({zaloResult.splitCompliant ? "PASS ✓" : "FLAG ▲"})
+                        {Number(zaloResult.farmerSharePct)}% ({zaloResult.splitCompliant ? "PASS ✓" : "FLAG ▲"})
                       </p>
                     </div>
                     <div>
@@ -680,6 +700,17 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                     </div>
                   </div>
 
+                  {(zaloResult.reasons?.length ?? 0) > 0 && (
+                    <ul className="space-y-2" aria-label="Settlement checks needing action">
+                      {zaloResult.reasons!.map((r) => (
+                        <li key={r.code} className="border border-[var(--status-review)] p-3">
+                          <p className="text-[10px] font-semibold uppercase text-[var(--status-review)]">{r.code}</p>
+                          <p className="mt-1 text-ink">{r.reason}</p>
+                          <p className="mt-1 text-slate">→ {r.remedy}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   <div>
                     <p className="text-[10px] uppercase text-slate">VIETNAMESE ZALO RECEIPT</p>
                     <p className="mt-1 border border-[var(--hairline)] bg-fabric-deep p-3 leading-relaxed text-ink">

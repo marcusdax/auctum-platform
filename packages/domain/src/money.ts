@@ -91,3 +91,18 @@ export function computePayoutFromGramsAndRate(netGrams: number, ratePerLbUsd: st
     formulaVersion: "money-v1.0",
   };
 }
+
+/**
+ * Price per lb implied by a USD total over integer grams, rounded half-up to 4 dp.
+ * Exact integer math: rate = total * 45359237 / (grams * 100000).
+ */
+export function ratePerLbFromTotal(totalUsd: string, netGrams: number): DecimalString {
+  const g = BigInt(Math.trunc(netGrams));
+  if (g <= 0n) {
+    throw new Error(`netGrams must be a positive integer; received ${netGrams}`);
+  }
+  const num = parseMoneyToScaled(totalUsd) * GRAMS_PER_LB_NUM;
+  const den = g * GRAMS_PER_LB_DEN;
+  const rounded = num >= 0n ? (num + den / 2n) / den : (num - den / 2n) / den;
+  return formatScaledToMoney(rounded);
+}

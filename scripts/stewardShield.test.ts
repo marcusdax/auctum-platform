@@ -139,9 +139,9 @@ test("generateCollectorZaloReceipt separates fertilizer advance, enforces >=80% 
     collectorSharePct: 14,
     voiceTranscript: "Hộ ông An SĐT +84 912 345 678 ví MoMo:0912345678",
   });
-  assert.equal(rec.farmerSharePct, 86);
+  assert.equal(rec.farmerSharePct, "86.0000");
   assert.equal(rec.splitCompliant, true);
-  assert.equal(rec.netCashToFarmerUsd, 2830);
+  assert.equal(rec.netCashToFarmerUsd, "2830.0000");
   assert.ok(!rec.sanitizedTranscript.includes("0912345678"));
   assert.ok(rec.zaloMessageVi.includes("Xác nhận thu mua"));
 });

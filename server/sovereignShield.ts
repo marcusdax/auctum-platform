@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { recordFlightRecorderEvent, sha256Hex } from "./masternex.ts";
+import { computeCollectorSettlement, kgToIntegerGrams } from "../packages/domain/src/index.ts";
 
 export interface RedactionReport {
   sanitizedText: string;
@@ -427,41 +428,61 @@ export function computeTimesFmOfferForecast(input: {
 
 /**
  * ThunderPhone VI Voice Intake → Bilingual Zalo/SMS Settlement Receipt Generator.
- * Runs transcript through Sovereign Shield, separates coffee proceeds from fertilizer advances,
- * verifies >=80% farmer share / <=20% collector split, and seals a deterministic outbox receipt.
+ * Runs the transcript through Sovereign Shield, then settles with the deterministic
+ * @auctum/domain rules: decimal-string money, integer grams, $3.00/lb (80+) or
+ * Market + 15% (70-79) floors, >=80% farmer share, and DecisionNeeded when a sub-80
+ * lot has no market bench. Inputs and formulaVersion travel with the receipt.
  */
 export function generateCollectorZaloReceipt(input: {
   farmerAlias: string;
   collectorHandle: string;
-  coffeeKg: number;
+  coffeeKg?: number;
+  coffeeGrams?: number;
   cupScore: number;
-  grossCoffeeUsd: number;
-  fertilizerAdvanceUsd: number;
-  collectorSharePct: number;
+  grossCoffeeUsd: number | string;
+  fertilizerAdvanceUsd: number | string;
+  collectorSharePct: number | string;
+  marketBenchUsdPerLb?: number | string | null;
   voiceTranscript: string;
   userId?: number | null;
 }) {
   const shield = redactForAiEgress(input.voiceTranscript);
-  const weightLb = Number((Math.max(1, Number(input.coffeeKg)) * 2.20462).toFixed(1));
-  const safeCollectorPct = Math.max(0, Math.min(100, Number(input.collectorSharePct)));
-  const farmerSharePct = Number((100 - safeCollectorPct).toFixed(1));
-  const gross = Math.max(0, Number(input.grossCoffeeUsd));
-  const advance = Math.max(0, Number(input.fertilizerAdvanceUsd));
-  const collectorFeeUsd = Number(((gross * safeCollectorPct) / 100).toFixed(2));
-  const netCashToFarmerUsd = Number(Math.max(0, gross - collectorFeeUsd - advance).toFixed(2));
-  const effectiveFarmerUsdPerLb = Number(((gross - collectorFeeUsd) / Math.max(1, weightLb)).toFixed(2));
-  const requiredFloorPerLb = Number(input.cupScore) >= 80 ? 3.0 : Number(input.cupScore) >= 70 ? 1.7 : 1.48;
-  const splitCompliant = farmerSharePct >= 80 && effectiveFarmerUsdPerLb + 0.005 >= requiredFloorPerLb;
+  const netGrams =
+    input.coffeeGrams !== undefined && input.coffeeGrams !== null
+      ? Math.trunc(Number(input.coffeeGrams))
+      : kgToIntegerGrams(Number(input.coffeeKg ?? 0));
+  const bench =
+    input.marketBenchUsdPerLb === undefined || input.marketBenchUsdPerLb === null || String(input.marketBenchUsdPerLb).trim() === ""
+      ? null
+      : String(input.marketBenchUsdPerLb);
+
+  const settlement = computeCollectorSettlement({
+    netGrams,
+    cupScore: Number(input.cupScore),
+    grossCoffeeUsd: String(input.grossCoffeeUsd),
+    fertilizerAdvanceUsd: String(input.fertilizerAdvanceUsd),
+    collectorSharePct: String(input.collectorSharePct),
+    marketBenchUsdPerLb: bench,
+  });
+
+  const kg = gramsToKgDisplay(netGrams);
+  const money = (v: string) => `$${Number(v).toFixed(2)}`;
+  const pct = (v: string) => String(Number(v));
 
   const receiptId = `ZL-${sha256Hex({
     f: input.farmerAlias,
     c: input.collectorHandle,
-    kg: input.coffeeKg,
-    net: netCashToFarmerUsd,
+    g: netGrams,
+    net: settlement.netCashToFarmerUsd,
   }).slice(0, 10).toUpperCase()}`;
 
-  const zaloMessageVi = `[AUCTUM · ${receiptId}] Xác nhận thu mua ${input.coffeeKg}kg (${input.cupScore}đ CQI). Tiền cà phê: $${gross.toFixed(2)} | Phí thu gom (${safeCollectorPct}%): -$${collectorFeeUsd.toFixed(2)} | Tạm ứng phân bón: -$${advance.toFixed(2)} → Thực nhận nông hộ: $${netCashToFarmerUsd.toFixed(2)} (${farmerSharePct}% phần chia, ${splitCompliant ? "Đạt sàn ✓" : "Cần kiểm tra ▲"}). Giải ngân trong 3-7 ngày làm việc.`;
-  const zaloMessageEn = `[AUCTUM · ${receiptId}] Intake confirmed: ${input.coffeeKg}kg (${input.cupScore} CQI). Coffee value: $${gross.toFixed(2)} | Collector split (${safeCollectorPct}%): -$${collectorFeeUsd.toFixed(2)} | Fertilizer advance: -$${advance.toFixed(2)} → Net farmer payout: $${netCashToFarmerUsd.toFixed(2)} (${farmerSharePct}% pass-through, ${splitCompliant ? "Floor Compliant ✓" : "Review Flagged ▲"}). Settlement SLA: 3-7 business days.`;
+  const statusVi = settlement.compliant ? "Đạt sàn ✓" : settlement.decisionNeeded ? "Chờ giá thị trường ▲" : "Cần kiểm tra ▲";
+  const statusEn = settlement.compliant ? "Floor Compliant ✓" : settlement.decisionNeeded ? "Market Price Needed ▲" : "Review Flagged ▲";
+  const carryVi = settlement.advanceCarriedForwardUsd !== "0.0000" ? ` | Tạm ứng chuyển kỳ sau: ${money(settlement.advanceCarriedForwardUsd)}` : "";
+  const carryEn = settlement.advanceCarriedForwardUsd !== "0.0000" ? ` | Advance carried forward: ${money(settlement.advanceCarriedForwardUsd)}` : "";
+
+  const zaloMessageVi = `[AUCTUM · ${receiptId}] Xác nhận thu mua ${kg}kg (${input.cupScore}đ CQI). Tiền cà phê: ${money(settlement.grossCoffeeUsd)} | Phí thu gom (${pct(settlement.collectorSharePct)}%): -${money(settlement.collectorFeeUsd)} | Tạm ứng phân bón: -${money(settlement.fertilizerAdvanceUsd)} → Thực nhận nông hộ: ${money(settlement.netCashToFarmerUsd)} (${pct(settlement.farmerSharePct)}% phần chia, ${statusVi})${carryVi}. Giải ngân trong 3-7 ngày làm việc.`;
+  const zaloMessageEn = `[AUCTUM · ${receiptId}] Intake confirmed: ${kg}kg (${input.cupScore} CQI). Coffee value: ${money(settlement.grossCoffeeUsd)} | Collector split (${pct(settlement.collectorSharePct)}%): -${money(settlement.collectorFeeUsd)} | Fertilizer advance: -${money(settlement.fertilizerAdvanceUsd)} → Net farmer payout: ${money(settlement.netCashToFarmerUsd)} (${pct(settlement.farmerSharePct)}% pass-through, ${statusEn})${carryEn}. Settlement SLA: 3-7 business days.`;
 
   void recordFlightRecorderEvent({
     userId: input.userId ?? null,
@@ -471,11 +492,12 @@ export function generateCollectorZaloReceipt(input: {
     promptText: shield.sanitizedText,
     responseText: receiptId,
     scalarMeta: {
-      coffeeKg: input.coffeeKg,
+      netGrams,
       cupScore: input.cupScore,
-      farmerSharePct,
-      splitCompliant,
+      farmerSharePct: settlement.farmerSharePct,
+      splitCompliant: settlement.compliant,
       shieldRedactions: shield.redactedCount,
+      formulaVersion: settlement.working.formulaVersion,
     },
   });
 
@@ -483,23 +505,32 @@ export function generateCollectorZaloReceipt(input: {
     receiptId,
     collectorHandle: input.collectorHandle,
     farmerAlias: input.farmerAlias,
-    weightLb,
-    grossCoffeeUsd: Number(gross.toFixed(2)),
-    collectorFeeUsd,
-    fertilizerAdvanceUsd: Number(advance.toFixed(2)),
-    netCashToFarmerUsd,
-    effectiveFarmerUsdPerLb,
-    requiredFloorPerLb,
-    farmerSharePct,
-    collectorSharePct: safeCollectorPct,
-    splitCompliant,
+    netGrams,
+    grossCoffeeUsd: settlement.grossCoffeeUsd,
+    collectorFeeUsd: settlement.collectorFeeUsd,
+    fertilizerAdvanceUsd: settlement.fertilizerAdvanceUsd,
+    netCashToFarmerUsd: settlement.netCashToFarmerUsd,
+    advanceCarriedForwardUsd: settlement.advanceCarriedForwardUsd,
+    effectiveFarmerUsdPerLb: settlement.effectiveFarmerUsdPerLb,
+    track: settlement.track,
+    requiredFloorPerLb: settlement.requiredFloorUsdPerLb,
+    farmerSharePct: settlement.farmerSharePct,
+    collectorSharePct: settlement.collectorSharePct,
+    splitCompliant: settlement.compliant,
+    reasons: settlement.reasons,
+    decisionNeeded: settlement.decisionNeeded,
+    working: settlement.working,
     slaWindowDays: "3–7 business days (Pre-Tết)",
     shieldRedactions: shield.redactedCount,
     sanitizedTranscript: shield.sanitizedText,
     zaloMessageVi,
     zaloMessageEn,
-    outboxSha256: sha256Hex({ receiptId, netCashToFarmerUsd, sanitized: shield.sanitizedText }),
+    outboxSha256: sha256Hex({ receiptId, netCashToFarmerUsd: settlement.netCashToFarmerUsd, sanitized: shield.sanitizedText }),
   };
+}
+
+function gramsToKgDisplay(grams: number): string {
+  return String(Number((grams / 1000).toFixed(3)));
 }
 
 /**

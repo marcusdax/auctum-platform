@@ -1954,24 +1954,36 @@ async function startServer() {
       farmerAlias?: string;
       collectorHandle?: string;
       coffeeKg?: number;
+      coffeeGrams?: number;
       cupScore?: number;
-      grossCoffeeUsd?: number;
-      fertilizerAdvanceUsd?: number;
-      collectorSharePct?: number;
+      grossCoffeeUsd?: number | string;
+      fertilizerAdvanceUsd?: number | string;
+      collectorSharePct?: number | string;
+      marketBenchUsdPerLb?: number | string | null;
       voiceTranscript?: string;
     };
-    const result = generateCollectorZaloReceipt({
-      farmerAlias: body.farmerAlias || "Household Plot #14 (Cư M'gar)",
-      collectorHandle: body.collectorHandle || "Karmic Circle Collector #01",
-      coffeeKg: Number(body.coffeeKg ?? 453.6),
-      cupScore: Number(body.cupScore ?? 82.75),
-      grossCoffeeUsd: Number(body.grossCoffeeUsd ?? 3500),
-      fertilizerAdvanceUsd: Number(body.fertilizerAdvanceUsd ?? 180),
-      collectorSharePct: Number(body.collectorSharePct ?? 14),
-      voiceTranscript: String(body.voiceTranscript ?? ""),
-      userId: null,
-    });
-    res.json(result);
+    try {
+      const result = generateCollectorZaloReceipt({
+        farmerAlias: body.farmerAlias || "Household Plot #14 (Cư M'gar)",
+        collectorHandle: body.collectorHandle || "Karmic Circle Collector #01",
+        coffeeGrams: body.coffeeGrams === undefined ? undefined : Number(body.coffeeGrams),
+        coffeeKg: Number(body.coffeeKg ?? 453.6),
+        cupScore: Number(body.cupScore ?? 82.75),
+        grossCoffeeUsd: String(body.grossCoffeeUsd ?? "3500"),
+        fertilizerAdvanceUsd: String(body.fertilizerAdvanceUsd ?? "180"),
+        collectorSharePct: String(body.collectorSharePct ?? "14"),
+        marketBenchUsdPerLb: body.marketBenchUsdPerLb ?? null,
+        voiceTranscript: String(body.voiceTranscript ?? ""),
+        userId: null,
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(422).json({
+        code: "SETTLEMENT_INPUT_INVALID",
+        reason: err instanceof Error ? err.message : "Settlement inputs could not be read.",
+        remedy: "Enter weight as a positive number and money as plain decimals such as 3500 or 2.6000, then re-issue.",
+      });
+    }
   });
 
   app.post("/api/collector/green-grade", (req, res) => {
