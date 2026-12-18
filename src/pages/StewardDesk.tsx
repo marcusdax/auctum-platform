@@ -32,6 +32,8 @@ import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 import ScienceLabPanel from "@/components/steward/ScienceLabPanel";
 import LogisticsControlTowerPanel from "@/components/steward/LogisticsControlTowerPanel";
 import VesselContainerTracker from "@/components/steward/VesselContainerTracker";
+import { DESK_BADGES } from "@/lib/auctumBrandAssets";
+import { GUIDES } from "@/lib/guides";
 
 type StewardTab = "queue" | "seal" | "logistics" | "science" | "passthrough" | "offer" | "commercial";
 
@@ -856,14 +858,34 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
       <header className="border-b border-[var(--hairline)] bg-burlap-card">
         <div className={embedded ? "px-4 py-6 md:px-6" : "mx-auto max-w-[1296px] px-4 py-8 md:px-8"}>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--c-steward)]">
-                DOOR 06 — THE STEWARD · IMPORTER&apos;S LEDGER
-              </p>
-              <h1 className="statement mt-2 text-3xl text-ink md:text-5xl">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <img
+                  src={DESK_BADGES.steward.svgHref}
+                  alt={DESK_BADGES.steward.title}
+                  width={260}
+                  height={69}
+                  className="h-14 w-auto border border-[var(--hairline)]"
+                />
+                <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+                  <p className="font-semibold text-[var(--c-steward)]">IMPORTER&apos;S LEDGER · EUDR OPERATOR</p>
+                  <p className="mt-1 flex flex-wrap gap-3">
+                    <a href={GUIDES.steward.href} target="_blank" rel="noopener" className="text-ink underline underline-offset-4 hover:text-oxblood">
+                      Guide 09 (PDF) ↗
+                    </a>
+                    <a href={GUIDES.onePagerSteward.href} target="_blank" rel="noopener" className="text-ink underline underline-offset-4 hover:text-oxblood">
+                      1-Pager (PDF) ↗
+                    </a>
+                    <a href={GUIDES.collectorStewardBrochure.href} target="_blank" rel="noopener" className="text-ink underline underline-offset-4 hover:text-oxblood">
+                      Corridor Brochure (PDF) ↗
+                    </a>
+                  </p>
+                </div>
+              </div>
+              <h1 className="statement pt-1 text-3xl text-ink md:text-5xl">
                 Proof without exposure.
               </h1>
-              <p className="deck mt-2 max-w-2xl text-lg">
+              <p className="deck max-w-2xl text-lg">
                 AUCTUM publishes the proof, never the importer&apos;s map. Designed to isolate supplier rosters, collector
                 routes, and FOB margins inside Ring 3 while keeping Ring 1 fairness and EUDR Art. 9 proofs verifiable.
               </p>

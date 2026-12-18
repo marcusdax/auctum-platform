@@ -34,7 +34,8 @@ import { defaultScores, totalOf, type ScoreState } from "@/lib/social/scorecard"
 import CuppingScoreCard from "@/components/social/CuppingScoreCard";
 import ToolEmpty from "@/components/app/ToolEmpty";
 import GuideLink from "@/components/app/GuideLink";
-import { guideForTier } from "@/lib/guides";
+import { guideForDesk } from "@/lib/guides";
+import { getActiveDesk } from "@/lib/personaDesks";
 import { CuppingLog } from "@/components/oss/CuppingLog";
 import { CupperProSessions } from "@/components/oss/CupperPro";
 import { CupperBrandHeader, CupperProBadge } from "@/components/oss/CupperBrand";
@@ -1328,7 +1329,7 @@ export default function Feed() {
                     what="Your feed shows harvest logs, cuppings and stories from the farms, roasters and shops you follow, and posts in your spaces. Follow a few to fill it."
                     action="Find producers to follow"
                     to="/app/map"
-                    extra={<GuideLink guide={guideForTier(tier)} />}
+                    extra={<GuideLink guide={guideForDesk(getActiveDesk(), tier)} />}
                   />
                 )}
               </motion.div>
