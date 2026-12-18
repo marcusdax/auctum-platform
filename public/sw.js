@@ -7,9 +7,9 @@
  * Supabase requests are never cached here; the app's own offline queues
  * handle writes.
  */
-// v4: drops v3 caches poisoned with index.html stored under image URLs (SPA fallback for files
-// that were not yet deployed, e.g. /brand/*.svg and /assets/aistudio/*).
-const SHELL = "auctum-shell-v4";
+// v5: drops caches holding the malformed /brand/badge-door06-steward.svg (bare "&") and, from v3,
+// index.html stored under image URLs. Unhashed images now refresh in the background.
+const SHELL = "auctum-shell-v5";
 const LEARN = "auctum-learn-v1";
 
 self.addEventListener("install", (event) => {
@@ -71,20 +71,28 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.pathname.startsWith("/assets/") || /\.(png|jpe?g|webp|svg|woff2?|alog)$/.test(url.pathname)) {
+    // only cache real files: a missing file comes back as the SPA's index.html with a 200
+    const refresh = () =>
+      fetch(req).then((res) => {
+        const type = res.headers.get("content-type") || "";
+        if (res.ok && !type.includes("text/html")) {
+          const copy = res.clone();
+          caches.open(SHELL).then((c) => c.put(req, copy));
+        }
+        return res;
+      });
+    // /assets/* names carry a content hash, so a cached copy can never be stale: cache first.
+    // Other files (/brand, /openbox, ...) keep their name when edited: answer from cache for
+    // speed and offline use, but refresh in the background so a fixed file replaces an old one.
+    const hashed = url.pathname.startsWith("/assets/");
     event.respondWith(
-      caches.match(req).then(
-        (hit) =>
-          hit ||
-          fetch(req).then((res) => {
-            // only cache real files: a missing file comes back as the SPA's index.html with a 200
-            const type = res.headers.get("content-type") || "";
-            if (res.ok && !type.includes("text/html")) {
-              const copy = res.clone();
-              caches.open(SHELL).then((c) => c.put(req, copy));
-            }
-            return res;
-          })
-      )
+      caches.match(req).then((hit) => {
+        if (hit && hashed) return hit;
+        const fresh = refresh();
+        if (!hit) return fresh;
+        event.waitUntil(fresh.catch(() => undefined));
+        return hit;
+      })
     );
   }
 });
