@@ -61,7 +61,27 @@ import {
   upsertFcmSubscription,
 } from "./src/db/ledger.ts";
 
-const PORT = Number(process.env.PORT) || 3000;
+function resolvePort(): number {
+  const portIdx = process.argv.indexOf("--port");
+  if (portIdx !== -1 && process.argv[portIdx + 1]) {
+    const cliPort = Number(process.argv[portIdx + 1]);
+    if (Number.isFinite(cliPort) && cliPort > 0) return cliPort;
+  }
+  for (const arg of process.argv) {
+    if (arg.startsWith("--port=")) {
+      const cliPort = Number(arg.slice("--port=".length));
+      if (Number.isFinite(cliPort) && cliPort > 0) return cliPort;
+    }
+  }
+  const envPort = Number(process.env.PORT);
+  const nginxPort = Number(process.env.NGINX_PORT);
+  if (Number.isFinite(envPort) && envPort > 0 && envPort !== nginxPort) {
+    return envPort;
+  }
+  return Number(process.env.DEFAULT_APP_PORT) || 3000;
+}
+
+const PORT = resolvePort();
 const IS_PROD = process.env.NODE_ENV === "production";
 
 // In-memory embedding cache for SCIENCE_CORPUS using gemini-embedding-2

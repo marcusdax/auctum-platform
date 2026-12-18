@@ -9,11 +9,14 @@ import {
 import {
   authenticateNirSample,
   buildFilingGeoJsonFeatureCollection,
+  buildMaritimeProviderLinks,
+  buildPortArrivalAndDemurrageAssessment,
   classifyExceptionTier,
   compareMoney,
   computeAdaptiveSupplierScorecard,
   computeCanephoraRtdEconomics,
   computePayoutFromGramsAndRate,
+  DEMO_VESSEL_TARGETS,
   disambiguateCanopySeries,
   evaluateContainerMassBalance,
   evaluateCorridorEmissionsAndDisruption,
@@ -22,14 +25,17 @@ import {
   evaluateDualSidedGreenGrade,
   evaluateExceptionDisposition,
   evaluateLotGate,
+  evaluateMaritimeSighting,
   evaluateShelfLifeAndOta,
   evaluateTotalLandedCost,
   GLOBAL_HUB_COMPLIANCE_MATRIX,
   gramsToKgString,
   INCOTERMS_2020_MATRIX,
   PERSONA_PAIRING_POLICIES,
+  resolveLotShippingJourney,
   simulateDifferentialExposure,
   validateEudrPlotGeometry,
+  validateIso6346,
   validateIso6346ContainerId,
   type BillOfLadingType,
   type CorridorId,
@@ -45,7 +51,10 @@ import {
   type KeyAttestationLevel,
   type MarineFuelClass,
   type MarineInsuranceClause,
+  type PortArrivalLogEntry,
+  type VesselMilestoneStatus,
 } from "../../../packages/domain/src/index.ts";
+import { fetchMarineTrafficVesselTelemetry } from "./maritimeAdapter.ts";
 import {
   DecisionCreateRequestSchema,
   DeskToolFlagSchema,
@@ -188,6 +197,14 @@ export function createDeskApiRouter() {
         "/v1/logistics/corridor-carbon": { post: { summary: "Compute GLEC v3 / ISO 14083 Scope 3 WTW/TTW emissions, EU ETS 2026 surcharge, and disruption crisis playbook" } },
         "/v1/logistics/customs-check": { post: { summary: "Run ISF 10+2, EU ICS2 ENS, EUDR TRACES-NT, EU 2023/915 OTA, and UCP 600 L/C readiness gate" } },
         "/v1/logistics/destination-route": { post: { summary: "Geo-compliant destination port-to-roastery drayage route proxy (Prohibited Territories gated to OSM/MapLibre)" } },
+        "/v1/logistics/tracking/vessels": { get: { summary: "List tenant tracked vessels, containers, automated port arrival logs, and demurrage alerts" } },
+        "/v1/logistics/tracking/resolve": { get: { summary: "Resolve MarineTraffic AIS telemetry, hybrid map embeds, arrival logs, and ISO 6346 check" } },
+        "/v1/logistics/tracking/arrivals/sync": { post: { summary: "Poll MarineTraffic adapter to log port arrival event and auto-evaluate Demurrage Guard risk" } },
+        "/v1/logistics/tracking/sightings": {
+          get: { summary: "List operator-sealed vessel & container sightings" },
+          post: { summary: "Seal immutable SHA-256 vessel/container sighting with containerId XOR lotId invariant" },
+        },
+        "/v1/logistics/lot-journey/{lotCode}": { get: { summary: "Zero-PII origin + maritime shipping path coordinates and active vessel position" } },
         "/v1/logistics/evaluations": { get: { summary: "List tenant-scoped insert-only logistics evaluation receipts" } },
         "/v1/packets": { post: { summary: "Idempotent signed field evidence packet ingest (Idempotency-Key)" } },
         "/v1/register/plots": { get: { summary: "Query Network Register plots & boundary overlaps" } },
@@ -2530,6 +2547,355 @@ export function createDeskApiRouter() {
       tenantId: tenant.tenantId,
       count: evaluations.length,
       evaluations,
+    });
+  });
+
+  // Live Maritime AIS, Container Tracking, Automated Port Arrival Logs & Demurrage Alerts
+  router.get("/logistics/tracking/vessels", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const vessels = Array.from(tenant.vesselTargets.values());
+    res.json({
+      tenantId: tenant.tenantId,
+      vessels,
+      arrivalLogs: tenant.portArrivalLogs,
+      demurrageAlerts: tenant.demurrageAlerts,
+      sightings: tenant.maritimeSightings,
+    });
+  });
+
+  router.get("/logistics/tracking/resolve", async (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const isoQuery = req.query.iso6346 ? String(req.query.iso6346).trim().toUpperCase() : "";
+    const mmsiQuery = req.query.mmsi ? String(req.query.mmsi).trim() : "";
+    const imoQuery = req.query.imo ? String(req.query.imo).trim() : "";
+    const vesselQuery = req.query.vesselName ? String(req.query.vesselName).trim().toUpperCase() : "";
+    const blQuery = req.query.masterBl ? String(req.query.masterBl).trim() : "";
+
+    if (isoQuery) {
+      const check = validateIso6346(isoQuery);
+      if (!check.validFormat) {
+        sendProblem(res, {
+          type: "https://auctum.coffee/problems/iso6346-invalid",
+          title: "Invalid ISO 6346 Container Code",
+          status: 400,
+          detail: check.reason || "Invalid ISO 6346 container identifier.",
+          code: check.code || "ISO6346_FORMAT_INVALID",
+          remedy: check.remedy || "Provide a standard 11-character ISO 6346 container code.",
+        });
+        return;
+      }
+    }
+
+    const baseTarget =
+      Array.from(tenant.vesselTargets.values()).find(
+        (v) =>
+          (isoQuery && v.iso6346 === isoQuery) ||
+          (mmsiQuery && v.mmsiNumber === mmsiQuery) ||
+          (imoQuery && v.imoNumber === imoQuery)
+      ) ?? DEMO_VESSEL_TARGETS[0];
+
+    const resolvedTarget = {
+      ...baseTarget,
+      iso6346: isoQuery || baseTarget.iso6346,
+      mmsiNumber: mmsiQuery || baseTarget.mmsiNumber,
+      imoNumber: imoQuery || baseTarget.imoNumber,
+      vesselName: vesselQuery || baseTarget.vesselName,
+      masterBl: blQuery || baseTarget.masterBl,
+    };
+
+    const telemetry = await fetchMarineTrafficVesselTelemetry(resolvedTarget);
+    const mergedTarget = {
+      ...resolvedTarget,
+      currentLat: telemetry.lat,
+      currentLng: telemetry.lng,
+      speedKnots: telemetry.speedKnots,
+      courseDeg: telemetry.courseDeg,
+      navStatus: telemetry.navStatus,
+      observedEtaIso: telemetry.observedEtaIso,
+      portCongestionIndex: telemetry.portCongestionIndex,
+      lastAisUpdateIso: telemetry.observedAt,
+    };
+
+    const providers = buildMaritimeProviderLinks(mergedTarget);
+    const isoValidation = validateIso6346(mergedTarget.iso6346 || "MAEU8841209");
+
+    res.json({
+      tenantId: tenant.tenantId,
+      target: mergedTarget,
+      telemetry,
+      isoValidation,
+      providers,
+      arrivalLogs: tenant.portArrivalLogs.filter(
+        (a) => !isoQuery || a.iso6346 === isoQuery
+      ),
+      demurrageAlerts: tenant.demurrageAlerts.filter(
+        (al) => !isoQuery || al.iso6346 === isoQuery
+      ),
+    });
+  });
+
+  router.post("/logistics/tracking/arrivals/sync", async (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const actorUid = String(req.header("x-actor-uid") || "steward-logistics");
+    const body = (req.body ?? {}) as {
+      containerId?: string;
+      iso6346?: string;
+      vesselName?: string;
+      imoNumber?: string;
+      mmsiNumber?: string;
+      portUnlocode?: string;
+      eventType?: PortArrivalLogEntry["eventType"];
+      injectDelayHours?: number;
+      injectCongestionIndex?: number;
+      freeDaysAllocated?: number;
+      customsCleared?: boolean;
+    };
+
+    const baseTarget =
+      Array.from(tenant.vesselTargets.values()).find(
+        (v) =>
+          (body.containerId && v.containerId === body.containerId) ||
+          (body.iso6346 && v.iso6346 === body.iso6346.toUpperCase())
+      ) ?? DEMO_VESSEL_TARGETS[0];
+
+    const telemetry = await fetchMarineTrafficVesselTelemetry(
+      {
+        ...baseTarget,
+        iso6346: body.iso6346?.toUpperCase() || baseTarget.iso6346,
+        vesselName: body.vesselName?.toUpperCase() || baseTarget.vesselName,
+        imoNumber: body.imoNumber || baseTarget.imoNumber,
+        mmsiNumber: body.mmsiNumber || baseTarget.mmsiNumber,
+        destinationUnlocode: body.portUnlocode?.toUpperCase() || baseTarget.destinationUnlocode,
+      },
+      {
+        injectDelayHours: body.injectDelayHours,
+        injectCongestionIndex: body.injectCongestionIndex,
+      }
+    );
+
+    const containerId = body.containerId || baseTarget.containerId || "CNT-VN-2026-001";
+    const iso6346 = (body.iso6346 || baseTarget.iso6346 || "MAEU8841209").toUpperCase();
+    const portUnlocode = (body.portUnlocode || baseTarget.destinationUnlocode || "NLRTM").toUpperCase();
+    const freeDaysAllocated = Number(body.freeDaysAllocated ?? baseTarget.freeDaysAllocated ?? 5);
+
+    const assessment = buildPortArrivalAndDemurrageAssessment({
+      tenantId: tenant.tenantId,
+      voyageId: `voy-${containerId.toLowerCase()}`,
+      containerId,
+      iso6346,
+      vesselName: telemetry.vesselName,
+      imoNumber: telemetry.imoNumber,
+      mmsiNumber: telemetry.mmsiNumber,
+      carrierName: baseTarget.carrierName || "Maersk AE7 String",
+      portUnlocode,
+      eventType: body.eventType || "EXPECTED_ARRIVAL",
+      plannedEtaIso: baseTarget.plannedEtaIso,
+      observedEtaOrAtaIso: telemetry.observedEtaIso,
+      delayHours: telemetry.delayHours,
+      portCongestionIndex: telemetry.portCongestionIndex,
+      freeDaysAllocated,
+      baseDaysInsideTerminal: baseTarget.daysInsideTerminal ?? 2,
+      customsCleared: body.customsCleared ?? true,
+      adapterMode: telemetry.adapterMode,
+      triggerSource: "AIS_ARRIVAL_SYNC",
+    });
+
+    const updatedTarget = {
+      ...baseTarget,
+      containerId,
+      iso6346,
+      vesselName: telemetry.vesselName,
+      imoNumber: telemetry.imoNumber,
+      mmsiNumber: telemetry.mmsiNumber,
+      destinationUnlocode: portUnlocode,
+      observedEtaIso: telemetry.observedEtaIso,
+      currentLat: telemetry.lat,
+      currentLng: telemetry.lng,
+      speedKnots: telemetry.speedKnots,
+      courseDeg: telemetry.courseDeg,
+      navStatus: telemetry.navStatus,
+      portCongestionIndex: telemetry.portCongestionIndex,
+      daysInsideTerminal: assessment.arrivalLog.projectedDaysInsideTerminal,
+      lastAisUpdateIso: telemetry.observedAt,
+    };
+    tenant.vesselTargets.set(containerId, updatedTarget);
+    tenant.portArrivalLogs.unshift(assessment.arrivalLog);
+    tenant.demurrageAlerts.unshift(assessment.alert);
+
+    const receipt = recordLogisticsEvaluation(tenant, {
+      subjectCode: iso6346,
+      kind: "port_arrival",
+      formulaVersion: "maritime-arrival-demurrage-v1.0",
+      verdict: `${assessment.alert.riskTier} (+${telemetry.delayHours}h / $${assessment.demurrage.totalAccruedUsd})`,
+      reasonCode: assessment.arrivalLog.code,
+      payload: assessment.arrivalLog,
+      evaluatedBy: actorUid,
+    });
+
+    appendAuditRow(tenant, {
+      action: "logistics.port_arrival_synced",
+      actorUid,
+      targetId: iso6346,
+      payload: {
+        arrivalId: assessment.arrivalLog.id,
+        alertId: assessment.alert.id,
+        riskTier: assessment.alert.riskTier,
+        delayHours: telemetry.delayHours,
+        adapterMode: telemetry.adapterMode,
+      },
+    });
+
+    res.json({
+      target: updatedTarget,
+      telemetry,
+      arrivalLog: assessment.arrivalLog,
+      demurrage: assessment.demurrage,
+      demurrageAlert: assessment.alert,
+      evaluationReceipt: receipt,
+    });
+  });
+
+  router.post("/logistics/tracking/alerts/:id/ack", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const alert = tenant.demurrageAlerts.find((a) => a.id === req.params.id);
+    if (!alert) {
+      sendProblem(res, {
+        type: "https://auctum.coffee/problems/alert-not-found",
+        title: "Demurrage Alert Not Found",
+        status: 404,
+        detail: `No demurrage alert "${req.params.id}" exists for this tenant.`,
+        code: "DEMURRAGE_ALERT_NOT_FOUND",
+        remedy: "Refresh the Steward Control Tower alert queue.",
+      });
+      return;
+    }
+    alert.acknowledged = true;
+    res.json({ alert });
+  });
+
+  router.get("/logistics/tracking/sightings", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const iso = req.query.iso6346 ? String(req.query.iso6346).toUpperCase() : null;
+    res.json({
+      tenantId: tenant.tenantId,
+      sightings: tenant.maritimeSightings.filter((s) => !iso || s.iso6346 === iso),
+    });
+  });
+
+  router.post("/logistics/tracking/sightings", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const actorUid = String(req.header("x-actor-uid") || "steward-logistics");
+    const body = (req.body ?? {}) as {
+      containerId?: string | null;
+      lotId?: string | null;
+      iso6346?: string;
+      imoNumber?: string;
+      mmsiNumber?: string;
+      providerSource?: string;
+      milestoneStatus?: VesselMilestoneStatus;
+      etaDeltaHours?: number;
+      observedAt?: string;
+    };
+
+    const rawContainer = body.containerId?.trim() || null;
+    const rawLot = body.lotId?.trim() || null;
+    if (rawContainer && rawLot) {
+      sendProblem(res, {
+        type: "https://auctum.coffee/problems/sighting-target-xor",
+        title: "Sighting Target Violation",
+        status: 400,
+        detail: "Sighting cannot target both containerId and lotId simultaneously (exclusive XOR required).",
+        code: "SIGHTING_TARGET_XOR_REQUIRED",
+        remedy: "Provide either containerId or lotId, never both on the same sighting event.",
+      });
+      return;
+    }
+    const containerId = rawContainer ?? (rawLot ? null : "CNT-VN-2026-001");
+    const lotId = rawContainer ? null : rawLot;
+    if ((containerId === null) === (lotId === null)) {
+      sendProblem(res, {
+        type: "https://auctum.coffee/problems/sighting-target-xor",
+        title: "Sighting Target Violation",
+        status: 400,
+        detail: "Sighting must specify either containerId OR lotId (exclusive XOR).",
+        code: "SIGHTING_TARGET_XOR_REQUIRED",
+        remedy: "Provide a valid containerId (or lotId without containerId).",
+      });
+      return;
+    }
+
+    const milestoneStatus: VesselMilestoneStatus = body.milestoneStatus || "IN_TRANSIT";
+    const etaDeltaHours = Number(body.etaDeltaHours ?? 0);
+    const iso6346 = String(body.iso6346 || "MAEU8841209").toUpperCase();
+
+    const canonical = JSON.stringify({
+      tenantId: tenant.tenantId,
+      containerId,
+      lotId,
+      iso6346,
+      imoNumber: body.imoNumber || "9632064",
+      mmsiNumber: body.mmsiNumber || "219023845",
+      providerSource: body.providerSource || "MARINETRAFFIC",
+      milestoneStatus,
+      etaDeltaHours,
+      observedAt: body.observedAt || new Date().toISOString(),
+    });
+
+    const sighting = evaluateMaritimeSighting(
+      {
+        tenantId: tenant.tenantId,
+        containerId,
+        lotId,
+        iso6346,
+        imoNumber: body.imoNumber,
+        mmsiNumber: body.mmsiNumber,
+        providerSource: String(body.providerSource || "MARINETRAFFIC").toUpperCase(),
+        milestoneStatus,
+        etaDeltaHours,
+        observedAt: body.observedAt || new Date().toISOString(),
+        actorId: actorUid,
+      },
+      canonical
+    );
+
+    tenant.maritimeSightings.unshift(sighting);
+
+    const receipt = recordLogisticsEvaluation(tenant, {
+      subjectCode: iso6346,
+      kind: "maritime_sighting",
+      formulaVersion: sighting.formulaVersion,
+      verdict: `${sighting.computedDemurrageRiskTier} (${sighting.milestoneStatus})`,
+      reasonCode: sighting.reasonCode,
+      payload: sighting,
+      evaluatedBy: actorUid,
+    });
+
+    appendAuditRow(tenant, {
+      action: "logistics.maritime_sighting_sealed",
+      actorUid,
+      targetId: iso6346,
+      payload: {
+        sightingId: sighting.id,
+        payloadSha256: sighting.payloadSha256,
+        riskTier: sighting.computedDemurrageRiskTier,
+      },
+    });
+
+    res.status(201).json({
+      sighting,
+      evaluationReceipt: receipt,
+    });
+  });
+
+  // Zero-PII Lot Journey Path endpoint (returns province-level origin + sea corridor + vessel position)
+  router.get("/logistics/lot-journey/:lotCode", (req, res) => {
+    const tenant = getTenantVault(resolveTenantId(req));
+    const vessels = Array.from(tenant.vesselTargets.values());
+    const journey = resolveLotShippingJourney(req.params.lotCode, vessels.length ? vessels : DEMO_VESSEL_TARGETS);
+    res.json({
+      ...journey,
+      zeroPiiProtected: true,
+      note: "Province-level origin centroid & maritime leg only — farmer name, phone, and exact parcel boundaries stay sealed inside Ring 2/4.",
     });
   });
 

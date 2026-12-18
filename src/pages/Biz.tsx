@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import AppSurface, { CountUp, Drawer, FullCanvas, Modal, WordReveal } from "@/components/primitives/chrome";
 import {
   TIER_COLOR,
@@ -51,6 +52,7 @@ import {
   type DeskTabId,
 } from "@/lib/bizArchitecture";
 import { DeskSwitcher } from "@/components/biz/DeskSwitcher";
+import { DashboardBarista } from "@/components/biz/DashboardBarista";
 import { SharedSpine } from "@/components/biz/SharedSpine";
 import CollectorDesk from "@/pages/CollectorDesk";
 import StewardDesk from "@/pages/StewardDesk";
@@ -284,37 +286,34 @@ function ToolCard({
   tool,
   accent,
   categoryLabel,
-  index,
   onOpen,
   lockedBy = null,
 }: {
   tool: DeskTool;
   accent: string;
   categoryLabel: string;
-  index: number;
   onOpen: (t: DeskTool) => void;
   lockedBy?: string | null;
 }) {
-  const [dealt, setDealt] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setDealt(true), Math.min(280, 40 + index * 25));
-    return () => clearTimeout(t);
-  }, [index]);
   const isShared = isSharedSpineSlug(tool.slug);
   const metaParts = [tool.slug, categoryLabel];
   if (isShared) metaParts.push("SHARED SPINE");
   if (tool.tag) metaParts.push(tool.tag);
 
   return (
-    <button
+    <motion.button
+      layout
       type="button"
       onClick={() => onOpen(tool)}
-      className="bg-burlap-card group relative flex min-h-[148px] flex-col justify-between overflow-hidden border border-[var(--hairline)] p-4 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-ink md:p-5"
-      style={{
-        opacity: dealt ? 1 : 0,
-        transform: dealt ? "translateY(0)" : "translateY(8px)",
-        transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)",
+      initial={{ opacity: 0, scale: 0.96, y: 8 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.94, y: -6 }}
+      transition={{
+        layout: { type: "spring", stiffness: 360, damping: 32, mass: 0.8 },
+        opacity: { duration: 0.16 },
+        scale: { duration: 0.18 },
       }}
+      className="bg-burlap-card group relative flex min-h-[148px] flex-col justify-between overflow-hidden border border-[var(--hairline)] p-4 text-left transition-colors hover:border-ink md:p-5"
     >
       <span
         className="absolute inset-x-0 top-0 h-0.5 transition-opacity group-hover:opacity-100"
@@ -333,7 +332,7 @@ function ToolCard({
           {lockedBy ? `UNLOCK WITH ${lockedBy.toUpperCase()} →` : "OPEN TOOL →"}
         </span>
       </p>
-    </button>
+    </motion.button>
   );
 }
 
@@ -731,7 +730,16 @@ export default function Biz() {
         </div>
       )}
 
-      {/* 2. Pinned Top Shared Cross-Chain Tools Spine */}
+      {/* 2. Dashboard Barista — Option C Progressive Hybrid Composable Workspace */}
+      <DashboardBarista
+        activeDesk={activeDesk}
+        scopeId={user?.id ?? "demo"}
+        can={can}
+        onOpenToolSlug={(slug, targetDesk) => handleQuickOpenTool(targetDesk, slug)}
+        onSwitchDesk={handleSelectDesk}
+      />
+
+      {/* 3. Pinned Top Shared Cross-Chain Tools Spine */}
       <SharedSpine
         activeDesk={activeDesk}
         b2bTier={b2bTier}
@@ -857,39 +865,58 @@ export default function Biz() {
               />
             </div>
 
-            <div className="mt-6 space-y-9">
-              {filteredClusters.map((cluster) => {
-                const categoryShort = cluster.spec.title.split(",")[0];
-                return (
-                  <div key={cluster.spec.id} aria-label={cluster.spec.title}>
-                    <div className="bg-fabric-deep flex flex-wrap items-baseline justify-between gap-2 border border-[var(--hairline)] px-4 py-3">
-                      <div>
-                        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: TIER_COLOR[b2bTier] }}>
-                          CLUSTER {cluster.spec.order} · {cluster.spec.title}
-                        </p>
-                        <p className="mt-0.5 text-xs text-slate">{cluster.spec.subtitle}</p>
-                      </div>
-                      <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-slate">
-                        {cluster.tools.length} TOOLS
-                      </span>
-                    </div>
-                    <div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
-                      {cluster.tools.map((t, i) => (
-                        <ToolCard
-                          key={t.slug}
-                          tool={t}
-                          accent={TIER_COLOR[b2bTier]}
-                          categoryLabel={categoryShort}
-                          index={i}
-                          onOpen={handleOpenTool}
-                          lockedBy={lockedPlan(t.slug)?.name ?? null}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <MotionConfig reducedMotion="user">
+              <div className="mt-6 space-y-9">
+                <AnimatePresence mode="popLayout">
+                  {filteredClusters.map((cluster) => {
+                    const categoryShort = cluster.spec.title.split(",")[0];
+                    return (
+                      <motion.div
+                        key={cluster.spec.id}
+                        layout
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{
+                          layout: { type: "spring", stiffness: 340, damping: 32 },
+                          opacity: { duration: 0.18 },
+                        }}
+                        aria-label={cluster.spec.title}
+                      >
+                        <div className="bg-fabric-deep flex flex-wrap items-baseline justify-between gap-2 border border-[var(--hairline)] px-4 py-3">
+                          <div>
+                            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: TIER_COLOR[b2bTier] }}>
+                              CLUSTER {cluster.spec.order} · {cluster.spec.title}
+                            </p>
+                            <p className="mt-0.5 text-xs text-slate">{cluster.spec.subtitle}</p>
+                          </div>
+                          <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-slate">
+                            {cluster.tools.length} TOOLS
+                          </span>
+                        </div>
+                        <motion.div
+                          layout
+                          className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-4 lg:grid-cols-3"
+                        >
+                          <AnimatePresence mode="popLayout">
+                            {cluster.tools.map((t) => (
+                              <ToolCard
+                                key={t.slug}
+                                tool={t}
+                                accent={TIER_COLOR[b2bTier]}
+                                categoryLabel={categoryShort}
+                                onOpen={handleOpenTool}
+                                lockedBy={lockedPlan(t.slug)?.name ?? null}
+                              />
+                            ))}
+                          </AnimatePresence>
+                        </motion.div>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
+              </div>
+            </MotionConfig>
 
             {filteredClusters.length === 0 && (
               <p className="bg-burlap-card mt-4 border border-[var(--hairline)] p-4 font-mono text-xs uppercase tracking-[0.14em] text-slate">

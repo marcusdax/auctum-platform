@@ -1,9 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#17231D" stroke-width="1.2">
   <circle cx="60" cy="60" r="56" stroke-dasharray="4 5"/>
-  <circle cx="60" cy="60" r="44" stroke-dasharray="2 4"/>
-  <path id="sealTextArc" d="M 60,60 m -36,0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0" fill="none" stroke="none"/>
-  <text font-family="'IBM Plex Mono',monospace" font-size="8.5" letter-spacing="2.2" fill="#17231D" stroke="none">
-    <textPath href="#sealTextArc" startOffset="0">AUCTUM · VERIFIED ORIGIN · AUCTUM ·</textPath>
+  <circle cx="60" cy="60" r="45" stroke-dasharray="2 4"/>
+  <path id="sealTextArc" d="M 60,60 m -37,0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0" fill="none" stroke="none"/>
+  <text font-family="'IBM Plex Mono', monospace" font-size="6.9" font-weight="500" letter-spacing="1.25" fill="#17231D" stroke="none">
+    <textPath href="#sealTextArc" startOffset="2%">AUCTUM · VERIFIED ORIGIN · AUCTUM ·</textPath>
   </text>
   <g stroke-linecap="round">
     <line x1="60" y1="38" x2="60" y2="82"/>

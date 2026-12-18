@@ -3,11 +3,13 @@ import TrustStrip from "@/components/TrustStrip";
 import WaxSeal from "@/components/WaxSeal";
 import type { Lot, TrustBadge } from "@/lib/fallback-data";
 import { LocationLink } from "@/components/map/Location";
+import LotJourneyPathMap from "@/components/map/LotJourneyPathMap";
 
 interface ReceiptLotCardProps {
   lot: Lot;
   badges: TrustBadge[];
   onOpenLedger?: (lot: Lot) => void;
+  showJourneyPath?: boolean;
   className?: string;
 }
 
@@ -16,7 +18,13 @@ interface ReceiptLotCardProps {
  * data component fed by Supabase `lots` + `trust_badges`.
  * Gold-foil seal only when 5/5 badges verified.
  */
-export default function ReceiptLotCard({ lot, badges, onOpenLedger, className = "" }: ReceiptLotCardProps) {
+export default function ReceiptLotCard({
+  lot,
+  badges,
+  onOpenLedger,
+  showJourneyPath = true,
+  className = "",
+}: ReceiptLotCardProps) {
   const [hover, setHover] = useState(false);
   const lotBadges = badges.filter((b) => b.lot_id === lot.id);
   const allVerified = lotBadges.length === 5 && lotBadges.every((b) => b.status === "verified");
@@ -79,8 +87,11 @@ export default function ReceiptLotCard({ lot, badges, onOpenLedger, className = 
         </div>
       </div>
 
+      {/* compact zero-PII origin-to-port journey path strip */}
+      {showJourneyPath && <LotJourneyPathMap lotCode={lot.lot_code} variant="compact" />}
+
       {/* boxed oxblood footer */}
-      <footer className="mx-3 mb-3 border border-[var(--oxblood)] px-3 py-2 text-center">
+      <footer className="mx-3 mb-3 mt-3 border border-[var(--oxblood)] px-3 py-2 text-center">
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-oxblood">
           AUCTUM RECEIPT — VERIFIED, FROM ORIGIN
         </span>

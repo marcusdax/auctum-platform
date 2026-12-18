@@ -9,8 +9,19 @@ import {
   useMap,
   useMapsLibrary,
 } from "@vis.gl/react-google-maps";
-import { Compass, ExternalLink, Layers, MapPin, Navigation, Satellite, Search, Sparkles } from "lucide-react";
+import { Compass, ExternalLink, Layers, MapPin, Navigation, Satellite, Search, Ship, Sparkles } from "lucide-react";
 import { enqueueOutboxMutation } from "@/lib/syncOutbox";
+import {
+  DEMO_VESSEL_TARGETS,
+  type VesselTrackingTarget,
+} from "../../../packages/domain/src/index.ts";
+
+function isPermittedForGmp(lat?: number, lng?: number): boolean {
+  if (typeof lat !== "number" || typeof lng !== "number") return false;
+  // Vietnam bounding box guard (never dispatch VN coordinates to Google Maps)
+  if (lat >= 8.0 && lat <= 23.5 && lng >= 102.0 && lng <= 110.0) return false;
+  return true;
+}
 
 export interface CoffeeHubPin {
   id: string;
@@ -322,6 +333,28 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
   const [mapRuntimeError, setMapRuntimeError] = useState<string | null>(null);
   const [mapType, setMapType] = useState<"roadmap" | "satellite" | "hybrid" | "terrain">("hybrid");
   const [showNdviBand, setShowNdviBand] = useState(true);
+  const [showVesselOverlays, setShowVesselOverlays] = useState(true);
+  const [vessels, setVessels] = useState<VesselTrackingTarget[]>(DEMO_VESSEL_TARGETS);
+  const [selectedVessel, setSelectedVessel] = useState<VesselTrackingTarget | null>(DEMO_VESSEL_TARGETS[0]);
+
+  useEffect(() => {
+    void fetch("/v1/logistics/tracking/vessels")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { vessels?: VesselTrackingTarget[] } | null) => {
+        if (json?.vessels?.length) {
+          setVessels(json.vessels);
+          setSelectedVessel(json.vessels[0]);
+        }
+      })
+      .catch(() => {
+        /* retain seeded vessels */
+      });
+  }, []);
+
+  const permittedVessels = useMemo(
+    () => vessels.filter((v) => isPermittedForGmp(v.currentLat, v.currentLng)),
+    [vessels]
+  );
 
   // Places API (New) search state
   const [placeQuery, setPlaceQuery] = useState("specialty coffee roastery");
@@ -436,6 +469,17 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
             >
               <Layers size={10} /> NDVI/NDWI {showNdviBand ? "ON" : "OFF"}
             </button>
+            <button
+              type="button"
+              onClick={() => setShowVesselOverlays((v) => !v)}
+              className={`inline-flex items-center gap-1 border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${
+                showVesselOverlays
+                  ? "border-[#1a6666] bg-[#1a6666]/10 text-[#1a6666]"
+                  : "border-[var(--hairline)] text-slate"
+              }`}
+            >
+              <Ship size={10} /> AIS VESSELS ({permittedVessels.length})
+            </button>
           </div>
         </div>
 
@@ -538,6 +582,25 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
                     );
                   })}
 
+                  {showVesselOverlays &&
+                    permittedVessels.map((v) => (
+                      <AdvancedMarker
+                        key={v.containerId ?? v.iso6346}
+                        position={{ lat: v.currentLat!, lng: v.currentLng! }}
+                        title={`${v.vesselName} (${v.iso6346})`}
+                        onClick={() => setSelectedVessel(v)}
+                      >
+                        <div
+                          className="flex h-5 w-5 items-center justify-center border-2 border-[#F1F2EA] shadow-sm"
+                          style={{
+                            backgroundColor:
+                              v.milestoneStatus === "AT_ANCHOR" ? "#8C2F22" : "#1a6666",
+                            transform: "rotate(45deg)",
+                          }}
+                        />
+                      </AdvancedMarker>
+                    ))}
+
                   {placeResults.map((p) => (
                     <AdvancedMarker
                       key={p.id}
@@ -592,6 +655,52 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
                   className="border border-[var(--ink)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
                 >
                   SWITCH TO OSM / MAPLIBRE →
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Live Vessel & Container AIS Overlay HUD */}
+          {showVesselOverlays && selectedVessel && (
+            <div
+              className="pointer-events-auto absolute bottom-3 right-3 max-w-xs border border-[var(--hairline)] bg-burlap-card/95 p-3 shadow-sm"
+              data-testid="sentinel-ais-hud"
+            >
+              <div className="flex items-center justify-between gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#1a6666]">
+                <span className="inline-flex items-center gap-1">
+                  <Ship size={11} /> LIVE VESSEL OVERLAY
+                </span>
+                <span className="text-ink">{selectedVessel.iso6346}</span>
+              </div>
+              <p className="mt-1 font-display text-sm font-semibold text-ink">{selectedVessel.vesselName}</p>
+              <p className="mt-0.5 font-mono text-[10px] text-slate">
+                {selectedVessel.originUnlocode} → {selectedVessel.destinationUnlocode} ·{" "}
+                {selectedVessel.currentLat?.toFixed(2)}°, {selectedVessel.currentLng?.toFixed(2)}° ·{" "}
+                {selectedVessel.speedKnots ?? 18.4} kn
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {vessels.map((v) => (
+                  <button
+                    key={v.containerId ?? v.iso6346}
+                    type="button"
+                    onClick={() => setSelectedVessel(v)}
+                    className={`border px-1.5 py-0.5 font-mono text-[9px] ${
+                      v.iso6346 === selectedVessel.iso6346
+                        ? "border-ink bg-fabric-ink text-[var(--parchment)]"
+                        : "border-[var(--hairline)] bg-fabric-deep text-ink"
+                    }`}
+                  >
+                    {v.iso6346}
+                  </button>
+                ))}
+              </div>
+              {onSwitchToOsm && (
+                <button
+                  type="button"
+                  onClick={onSwitchToOsm}
+                  className="mt-2 w-full border border-[var(--ink)] px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
+                >
+                  VIEW FULL VN ORIGIN &amp; SEA LANES IN MAPLIBRE →
                 </button>
               )}
             </div>

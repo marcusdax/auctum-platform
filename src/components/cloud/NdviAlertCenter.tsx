@@ -226,17 +226,21 @@ export default function NdviAlertCenter() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-4">
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
-            FIREBASE CLOUD MESSAGING (FCM) · COPERNICUS SENTINEL-2 VEGETATION GUARD
+            CANOPY WATCH · SENTINEL-2 2019→PRESENT &amp; 31 DEC 2020 CUTOFF
           </p>
           <h2 className="mt-1 font-display text-2xl text-ink">
             Automated NDVI Crop-Health Drop Alert Center
           </h2>
           <p className="mt-1 text-xs text-slate">
-            Monitors registered WGS84 coffee parcels for abrupt Sentinel-2 NDVI/NDWI drops, runs Gemini agronomy triage, records alerts to Cloud SQL &amp; Firestore, and dispatches FCM push alerts to farmers.
+            Monitors registered WGS84 coffee parcels against multi-year Sentinel-2 baselines (2019→present) with strict enforcement of the EUDR 31 Dec 2020 deforestation cutoff.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* 2σ Seasonal Shade-Pruning Ribbon */}
+          <div className="border border-[var(--status-review)] bg-[var(--status-review)]/10 px-3 py-1.5 font-mono text-[10px] text-ink">
+            <strong className="uppercase text-[var(--status-review)]">2σ Shade-Pruning Ribbon:</strong> Isolates benign agroforestry maintenance from forest clearing (review queue only — never auto-holds).
+          </div>
           <label className="inline-flex items-center gap-2 border border-[var(--hairline)] bg-burlap-card px-2.5 py-1.5 font-mono text-[10px] text-ink">
             <span>DROP THRESHOLD:</span>
             <select

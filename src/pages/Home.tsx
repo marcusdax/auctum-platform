@@ -11,6 +11,8 @@ import { DOORS, DOOR_INFO, parseDoor, homeRoute, hasStoredSession, signupHref, s
 import { GUIDES } from "@/lib/guides";
 import { NewOnAuctum } from "@/components/NewFeatures";
 import ReferralClaim from "@/components/ReferralClaim";
+import PlatformOverviewBand from "@/components/home/PlatformOverviewBand";
+import { DESK_BADGES } from "@/lib/auctumBrandAssets";
 import { PERSONA_DESKS, deskById, type PersonaDeskId } from "@/lib/personaDesks";
 
 const IMG: Record<Door | "hero", string> = { hero: "hero-sacks", farmer: "farmer-portrait", roaster: "roaster-cellar", shop: "shop-bar", cupper: "consumer-cup" };
@@ -156,6 +158,22 @@ function BoxContents({ door }: { door: Door }) {
 
 function SpecialistDeskPanel({ specialistId }: { specialistId: PersonaDeskId }) {
   const active = deskById(specialistId);
+  const badge = specialistId === "collector" || specialistId === "steward" ? DESK_BADGES[specialistId] : null;
+  const specialistGuideHref =
+    specialistId === "collector"
+      ? GUIDES.collector.href
+      : specialistId === "steward"
+        ? GUIDES.steward.href
+        : specialistId === "patron"
+          ? GUIDES.patron.href
+          : null;
+  const specialistOnePagerHref =
+    specialistId === "collector"
+      ? GUIDES.onePagerCollector.href
+      : specialistId === "steward"
+        ? GUIDES.onePagerSteward.href
+        : null;
+
   return (
     <motion.div
       key={active.id}
@@ -168,15 +186,26 @@ function SpecialistDeskPanel({ specialistId }: { specialistId: PersonaDeskId }) 
       style={{ borderTopColor: active.accent }}
       className="bg-burlap-card mt-6 border border-[var(--hairline)] border-t-2 p-5 md:p-8"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: active.accent }}>
-          {active.doorCode} — {active.name.toUpperCase()}
-        </p>
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-          {active.inheritsFrom}
-        </span>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: active.accent }}>
+            {active.doorCode} — {active.name.toUpperCase()}
+          </p>
+          <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            {active.inheritsFrom}
+          </span>
+        </div>
+        {badge && (
+          <img
+            src={badge.svgHref}
+            alt={badge.title}
+            width={240}
+            height={64}
+            className="h-14 w-auto border border-[var(--hairline)]"
+          />
+        )}
       </div>
-      <h3 className="statement mt-2 text-2xl text-ink md:text-4xl">{active.tagline}</h3>
+      <h3 className="statement mt-3 text-2xl text-ink md:text-4xl">{active.tagline}</h3>
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-ink">{active.description}</p>
       <ul className="mt-5 grid gap-2 sm:grid-cols-2">
         {active.keyTools.map((tool) => (
@@ -205,6 +234,26 @@ function SpecialistDeskPanel({ specialistId }: { specialistId: PersonaDeskId }) 
         >
           Sign up as {active.shortLabel}
         </Link>
+        {specialistGuideHref && (
+          <a
+            href={specialistGuideHref}
+            target="_blank"
+            rel="noopener"
+            className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate underline underline-offset-4 hover:text-ink"
+          >
+            {active.shortLabel} guide (PDF)
+          </a>
+        )}
+        {specialistOnePagerHref && (
+          <a
+            href={specialistOnePagerHref}
+            target="_blank"
+            rel="noopener"
+            className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate underline underline-offset-4 hover:text-ink"
+          >
+            One-pager (PDF)
+          </a>
+        )}
         <Link to="/doors" className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate underline underline-offset-4 hover:text-ink">
           Inspect all doors
         </Link>
@@ -466,7 +515,22 @@ function Close({
             <Link to={ctaHref} className={`${btn} bg-fabric-parchment font-semibold text-ink`} data-testid="close-signup">
               Create {labelName} account →
             </Link>
-            {!activeSpecialist && (
+            {activeSpecialist ? (
+              <a
+                href={
+                  activeSpecialist.id === "collector"
+                    ? GUIDES.collector.href
+                    : activeSpecialist.id === "steward"
+                      ? GUIDES.steward.href
+                      : GUIDES.patron.href
+                }
+                target="_blank"
+                rel="noopener"
+                className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--parchment-deep)] underline underline-offset-4 hover:text-parchment"
+              >
+                {labelName} guide (PDF)
+              </a>
+            ) : (
               <a href={`/guides/${door}.pdf`} target="_blank" rel="noopener" className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--parchment-deep)] underline underline-offset-4 hover:text-parchment">
                 {DOOR_INFO[door].name} guide (PDF)
               </a>
@@ -481,6 +545,7 @@ function Close({
             <li><Link className="underline hover:text-parchment" to="/steward">Door 06: The Steward</Link></li>
             <li><Link className="underline hover:text-parchment" to="/download">Install app</Link></li>
             <li><Link className="underline hover:text-parchment" to="/guides">User guides</Link></li>
+            <li><Link className="underline hover:text-parchment" to="/brand">Brand &amp; Press Kit</Link></li>
           </ul>
         </div>
         <div className="flex flex-col items-start gap-3">
@@ -524,6 +589,7 @@ export function OpenBox() {
       <Hero onOpen={openPicker} />
       <div className="mx-auto max-w-[1296px] px-4 md:px-8"><ReferralClaim /></div>
       <Picker door={door} specialistId={specialistId} onSelectDoor={selectDoor} onSelectSpecialist={selectSpecialist} />
+      <PlatformOverviewBand />
       <BetterTogether />
       <Proof />
       <NewOnAuctum />

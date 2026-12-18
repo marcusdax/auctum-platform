@@ -22,6 +22,7 @@ export default function Footer() {
     ["CIRCLES", "/circles"],
     ["GET THE APP", "/download"],
     ["USER GUIDES", "/guides"],
+    ["BRAND & PRESS KIT", "/brand"],
     ["OUR STORY", "/story"],
   ];
 
@@ -29,8 +30,17 @@ export default function Footer() {
     <footer className="bg-fabric-ink text-parchment">
       <div className="mx-auto max-w-[1296px] px-4 py-16 md:px-8 md:py-24">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
-          {/* 1 — brand definition block */}
+          {/* 1 — official inverse lockup + brand definition block */}
           <div>
+            <Link to="/" className="mb-5 inline-block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" aria-label="AUCTUM.COFFEE home">
+              <img
+                src="/brand/auctum-lockup-horizontal-inverse.svg"
+                alt="AUCTUM.COFFEE — Verified, from origin"
+                width={260}
+                height={57}
+                className="h-auto w-[250px] max-w-full"
+              />
+            </Link>
             <p className="font-mono text-xs text-[var(--sage)]">/ˈôk-təm/ — n. [L., fr. augēre, to make greater]</p>
             <ol className="mt-4 space-y-3">
               <li className="deck !text-[var(--sage)] text-base">

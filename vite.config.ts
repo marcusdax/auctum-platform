@@ -26,6 +26,9 @@ function copyPublicTrimmed(): Plugin {
           if (relBase === "assets/aistudio" && !ALLOWED_AISTUDIO_ASSETS.has(entry.name)) {
             continue;
           }
+          if (rel.startsWith("guides") || rel.startsWith("campaign") || rel.startsWith("assets/aistudio")) {
+            continue;
+          }
           const srcPath = path.join(from, entry.name);
           const dstPath = path.join(to, entry.name);
           if (entry.isDirectory()) {
@@ -70,7 +73,9 @@ function shouldInspectJsx(node: unknown): boolean {
 export default defineConfig(({ command }) => ({
   // absolute: deep links (/app/learn, /scan/<lot> from a QR code) must load /assets, not /app/assets
   base: "/",
-  plugins: command === "serve" ? [inspectAttr({ predicate: shouldInspectJsx }), react()] : [react(), copyPublicTrimmed()],
+  plugins: [
+    ...(command === "serve" ? [inspectAttr({ predicate: shouldInspectJsx }), react()] : [react(), copyPublicTrimmed()]),
+  ],
   server: {
     port: 3000,
   },
@@ -80,6 +85,7 @@ export default defineConfig(({ command }) => ({
   // module workers (the map renderer, the offline assistant) are bundled as ES modules
   worker: { format: "es" },
   build: {
+    cssMinify: "esbuild",
     copyPublicDir: false,
     reportCompressedSize: false,
     sourcemap: false,
