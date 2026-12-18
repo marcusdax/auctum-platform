@@ -46,6 +46,32 @@ export interface LotGateEvaluation {
   };
 }
 
+export type PriceTrack = "SPECIALTY_FLOOR_80_PLUS" | "QUALITY_PREMIUM_70_79" | "BULK_UNDER_70";
+
+/**
+ * Farmgate price floor by cup score: $3.00/lb for 80+, Market + 15% for 70-79, market for <70.
+ * The 80+ floor needs no market data; below 80 a missing bench returns null so callers raise
+ * DecisionNeeded instead of assuming a number (House Rule 6).
+ */
+export function priceFloorForCupScore(
+  cupScore: number,
+  marketBenchUsdPerLb: string | null,
+): { track: PriceTrack; requiredFloorUsdPerLb: string | null } {
+  const track: PriceTrack =
+    cupScore >= 80 ? "SPECIALTY_FLOOR_80_PLUS" : cupScore >= 70 ? "QUALITY_PREMIUM_70_79" : "BULK_UNDER_70";
+  if (track === "SPECIALTY_FLOOR_80_PLUS") return { track, requiredFloorUsdPerLb: "3.0000" };
+  if (marketBenchUsdPerLb === null || marketBenchUsdPerLb === undefined || String(marketBenchUsdPerLb).trim() === "") {
+    return { track, requiredFloorUsdPerLb: null };
+  }
+  return {
+    track,
+    requiredFloorUsdPerLb:
+      track === "QUALITY_PREMIUM_70_79"
+        ? mulMoneyPct(marketBenchUsdPerLb, "115.0000")
+        : formatScaledToMoney(parseMoneyToScaled(marketBenchUsdPerLb)),
+  };
+}
+
 /**
  * Deterministic Ship / Hold gate evaluator.
  * Models never override this verdict; every blocked state includes code, reason, and remedy.
@@ -54,19 +80,9 @@ export function evaluateLotGate(facts: LotFacts): LotGateEvaluation {
   const reasons: GateReason[] = [];
   let decisionNeeded: string | null = null;
 
-  const track =
-    facts.cupScore >= 80
-      ? "SPECIALTY_FLOOR_80_PLUS"
-      : facts.cupScore >= 70
-      ? "QUALITY_PREMIUM_70_79"
-      : "BULK_UNDER_70";
-
-  const requiredFloorUsdPerLb =
-    track === "SPECIALTY_FLOOR_80_PLUS"
-      ? "3.0000"
-      : track === "QUALITY_PREMIUM_70_79"
-      ? mulMoneyPct(facts.marketBenchUsdPerLb, "115.0000")
-      : formatScaledToMoney(parseMoneyToScaled(facts.marketBenchUsdPerLb));
+  const floor = priceFloorForCupScore(facts.cupScore, facts.marketBenchUsdPerLb);
+  const track = floor.track;
+  const requiredFloorUsdPerLb = floor.requiredFloorUsdPerLb as string;
 
   const upsideSharePct =
     facts.cupScore >= 86
