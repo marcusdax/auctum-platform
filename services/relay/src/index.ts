@@ -1,5 +1,5 @@
 import { sha256Hex } from "../../../packages/chain/src/index.ts";
-import { redactForAiEgress } from "../../../server/sovereignShield.ts";
+import { guardForEgress, redactForAiEgress } from "../../../supabase/functions/_shared/pii-redact.ts";
 
 export interface RelayGuardResult {
   allowed: boolean;
@@ -20,26 +20,21 @@ export function prepareRelayPrompt(
   rawPrompt: string,
   options?: { preserveRoughPriceBand?: boolean }
 ): RelayGuardResult {
-  const report = redactForAiEgress(rawPrompt, options);
-  const residualPii = /\b(?:0\d{9,11}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/.test(
-    report.sanitizedText
-  );
-
-  if (residualPii) {
+  const guard = guardForEgress(rawPrompt, options);
+  if (!guard.allowed) {
     return {
       allowed: false,
       sanitizedPrompt: "",
-      redactedCount: report.redactedCount,
-      promptSha256: sha256Hex(report.sanitizedText),
-      blockReason: "Residual personal identifier detected after Sovereign Shield pass.",
-      remedy: "Replace farmer phone/email/national ID with register farmerCode before calling the AI relay.",
+      redactedCount: guard.redactedCount,
+      promptSha256: sha256Hex(redactForAiEgress(rawPrompt, options).sanitizedText),
+      blockReason: guard.block.reason,
+      remedy: guard.block.remedy,
     };
   }
-
   return {
     allowed: true,
-    sanitizedPrompt: report.sanitizedText,
-    redactedCount: report.redactedCount,
-    promptSha256: sha256Hex(report.sanitizedText),
+    sanitizedPrompt: guard.sanitizedText,
+    redactedCount: guard.redactedCount,
+    promptSha256: sha256Hex(guard.sanitizedText),
   };
 }

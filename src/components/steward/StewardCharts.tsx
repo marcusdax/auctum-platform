@@ -214,7 +214,7 @@ export function TimesFmOfferFanChart({
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="h-60 w-full">
         <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-          TimesFM 90-Day Offer Price Corridor (P10 / P50 / P90 $/lb)
+          90-Day Offer Price Band, illustrative formula (P10 / P50 / P90 $/lb)
         </p>
         <ResponsiveContainer width="100%" height="90%">
           <ComposedChart data={series} margin={{ top: 8, right: 14, bottom: 6, left: -8 }}>

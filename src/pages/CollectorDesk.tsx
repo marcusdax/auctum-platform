@@ -110,7 +110,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
     floorTrack: string;
     moistureInSpec: boolean;
     moistureSpecBand: string;
-    calibration: { model: string; cohensKappa: number; blandAltmanMeanDeltaEq: number; agreementLoaBounds: string };
+    calibration: { model: string; status?: string; cohensKappa: number | null; blandAltmanMeanDeltaEq: number | null; agreementLoaBounds: string | null; note?: string };
   } | null>(null);
 
   const pendingCount = useMemo(() => outbox.filter((o) => !o.synced).length, [outbox]);
@@ -905,8 +905,10 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                     </div>
                   </div>
                   <p className="text-[11px] text-slate">
-                    Model: {gradeResult.calibration.model} · Cohen&apos;s κ = {gradeResult.calibration.cohensKappa} · Bland-Altman{" "}
-                    {gradeResult.calibration.agreementLoaBounds}
+                    Model: {gradeResult.calibration.model} ·{" "}
+                    {gradeResult.calibration.cohensKappa === null
+                      ? gradeResult.calibration.note ?? "Agreement with a human grader not measured yet."
+                      : `Cohen's κ = ${gradeResult.calibration.cohensKappa} · Bland-Altman ${gradeResult.calibration.agreementLoaBounds ?? ""}`}
                   </p>
                 </div>
               ) : (

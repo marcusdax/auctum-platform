@@ -34,6 +34,7 @@ import { knowledgeBlock, searchKnowledge } from "../_shared/knowledge-search.ts"
 import { COPARTNER_TOOLS } from "../_shared/copartner-tools.ts";
 import { claudeUnavailable, fallbackConfig, fallbackTurn, type FallbackConfig } from "../_shared/copartner-fallback.ts";
 import { loadSettings, setting } from "../_shared/settings.ts";
+import { guardForEgress, redactDeep, redactForAiEgress } from "../_shared/pii-redact.ts";
 
 type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 const MODEL = Deno.env.get("COPARTNER_MODEL") ?? "claude-sonnet-5-5";
@@ -122,6 +123,18 @@ const TOOLS = [
   { type: "web_search_20260209", name: "web_search", max_uses: 5 },
 ] as unknown as Anthropic.Beta.BetaToolUnion[];
 
+/** Privacy door (AGENTS.md rule 7): strip phones, IDs, emails, accounts and plot coordinates from
+ * every text and tool result before the conversation reaches Claude or the backup model. */
+function redactContent(content: Anthropic.Beta.BetaMessageParam["content"]): Anthropic.Beta.BetaMessageParam["content"] {
+  const opts = { preserveRoughPriceBand: true };
+  if (typeof content === "string") return redactForAiEgress(content, opts).sanitizedText;
+  return content.map((b) => {
+    if (b.type === "text") return { ...b, text: redactForAiEgress(b.text, opts).sanitizedText };
+    if (b.type === "tool_result") return { ...b, content: redactDeep(b.content, opts) };
+    return b;
+  }) as Anthropic.Beta.BetaMessageParam["content"];
+}
+
 function sanitize(raw: unknown): Anthropic.Beta.BetaMessageParam[] | string {
   if (!Array.isArray(raw) || raw.length === 0) return "messages required";
   if (raw.length > 400) return "conversation too long — start a new one";
@@ -130,7 +143,7 @@ function sanitize(raw: unknown): Anthropic.Beta.BetaMessageParam[] | string {
   for (const m of raw as { role?: string; content?: unknown }[]) {
     if (m?.role !== "user" && m?.role !== "assistant") return "only user and assistant turns";
     if (typeof m.content !== "string" && !Array.isArray(m.content)) return "bad message content";
-    out.push({ role: m.role, content: m.content as Anthropic.Beta.BetaMessageParam["content"] });
+    out.push({ role: m.role, content: redactContent(m.content as Anthropic.Beta.BetaMessageParam["content"]) });
   }
   if (out[0].role !== "user") return "the first turn must be the member's";
   return out;
@@ -152,6 +165,8 @@ Deno.serve(async (req) => {
   const body = (await req.json().catch(() => ({}))) as { messages?: unknown; deep?: boolean; persona?: string };
   const clean = sanitize(body.messages);
   if (typeof clean === "string") return json({ error: clean }, 400);
+  const lastGuard = guardForEgress(questionOf(clean[clean.length - 1]), { preserveRoughPriceBand: true });
+  if (!lastGuard.allowed) return json({ error: lastGuard.block.reason, blocked: lastGuard.block }, 422);
   const persona = ["farmer", "roaster", "shop", "consumer"].includes(String(body.persona)) ? String(body.persona) : "roaster";
   const { messages, block: knowledge } = withKnowledge(clean, persona);
   const deep = body.deep === true;

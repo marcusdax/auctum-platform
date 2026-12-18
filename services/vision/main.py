@@ -1,18 +1,17 @@
 """AUCTUM Vision Service — RF-DETR Dual-Sided Green Grade Calibration & Shipping OCR Reference."""
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from typing import Any
 
 
 MODEL_MANIFEST = {
     "model_id": "auctum-green-rfdetr-nano-int8-v2",
-    "weights_sha256": hashlib.sha256(
-        b"auctum-green-rfdetr-nano-int8-v2:dual-sided:calibration-2026Q4"
-    ).hexdigest(),
-    "cohens_kappa_min": 0.85,
-    "bland_altman_loa_95": "[-1.4, +1.1] defect eq / 350g",
+    # No trained weights are registered and no agreement study with human graders has been run,
+    # so there is no weights hash, kappa or Bland-Altman figure to report yet.
+    "weights_sha256": None,
+    "agreement_study": "not_run",
+    "cohens_kappa_min_required": 0.85,
     "inspection_protocol": "dual_sided_350g_flip_v2",
 }
 
@@ -24,7 +23,7 @@ class GreenGradePrediction:
     cat2_defects: float
     total_defect_equivalents: float
     hidden_recovered_on_flip: float
-    cohens_kappa: float
+    cohens_kappa: float | None  # None until an agreement study with human graders is run
     advisory_only: bool = True
 
 
@@ -36,7 +35,7 @@ def score_green_sample(sample_code: str, cat1: int, cat2: float) -> GreenGradePr
         cat2_defects=float(cat2),
         total_defect_equivalents=total_eq,
         hidden_recovered_on_flip=0.0,
-        cohens_kappa=0.86,
+        cohens_kappa=None,
         advisory_only=True,
     )
 
@@ -64,7 +63,7 @@ def score_dual_sided_tray(
         cat2_defects=dual_cat2,
         total_defect_equivalents=total_eq,
         hidden_recovered_on_flip=round(max(0.0, total_eq - single_total), 2),
-        cohens_kappa=0.91,
+        cohens_kappa=None,
         advisory_only=True,
     )
 

@@ -7,7 +7,11 @@
 // languages, SEA-LION v4 (Gemma, AI Singapore) for Southeast Asian languages, Whisper for voice.
 // Anyone may ask (no sign-in); each address is rate limited. Expert answers stay in the
 // Copartner (Claude, signed-in members).
+// Privacy door (AGENTS.md rule 7): phones, ID numbers, emails, account numbers and exact plot
+// coordinates are stripped from every message before it reaches a model; a question that still
+// carries one is refused with a code, a reason and a remedy.
 import { knowledgeBlock, searchKnowledge } from "../supabase/functions/_shared/knowledge-search.ts";
+import { guardForEgress, redactForAiEgress } from "../supabase/functions/_shared/pii-redact.ts";
 
 interface Env {
   ASSETS: { fetch: (req: Request) => Promise<Response> };
@@ -77,6 +81,12 @@ async function assist(req: Request, env: Env, origin: string | null) {
   const messages = raw.filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
   if (!messages.length || messages[messages.length - 1].role !== "user") return jsonRes({ error: "ask a question" }, 400, origin);
+  const guard = guardForEgress(messages[messages.length - 1].content, { preserveRoughPriceBand: true });
+  if (!guard.allowed) return jsonRes({ error: guard.block.reason, blocked: guard.block }, 422, origin);
+  for (let i = 0; i < messages.length - 1; i++) {
+    messages[i] = { ...messages[i], content: redactForAiEgress(messages[i].content, { preserveRoughPriceBand: true }).sanitizedText };
+  }
+  messages[messages.length - 1] = { ...messages[messages.length - 1], content: guard.sanitizedText };
   const lang = /^[a-z]{2,3}$/.test(body?.lang ?? "") ? body!.lang! : "en";
   const persona = ["farmer", "roaster", "shop", "consumer"].includes(body?.persona ?? "") ? body!.persona! : "farmer";
   const question = messages[messages.length - 1].content;

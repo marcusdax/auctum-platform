@@ -14,6 +14,7 @@
 //   - { traces_dds }         -> Server-side TRACES-NT DDS submission (avoids browser CORS)
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { loadSettings, setting } from "../_shared/settings.ts";
+import { guardForEgress, redactDeep } from "../_shared/pii-redact.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -288,9 +289,17 @@ serve(async (req: Request) => {
   }
 
   // --- AG-UI SSE stream route (with automatic Gemini / Anthropic / Fallback AI cascade) ---
-  const message = String(body.message ?? "");
-  const context = (body.context && typeof body.context === "object" ? body.context : {}) as Record<string, unknown>;
-  const systemPrompt = String(body.system_prompt_override || DEFAULT_SYSTEM_PROMPT);
+  // Privacy door (AGENTS.md rule 7): strip personal data from the message and every string in the
+  // context before any provider sees it; refuse when something personal still survives.
+  const guard = guardForEgress(String(body.message ?? ""), { preserveRoughPriceBand: true });
+  if (!guard.allowed) return jsonRes({ error: guard.block.reason, blocked: guard.block }, 422);
+  const message = guard.sanitizedText;
+  const context = redactDeep(
+    (body.context && typeof body.context === "object" ? body.context : {}) as Record<string, unknown>,
+    { preserveRoughPriceBand: true },
+  );
+  const override = body.system_prompt_override ? redactDeep(String(body.system_prompt_override), { preserveRoughPriceBand: true }) : null;
+  const systemPrompt = override || DEFAULT_SYSTEM_PROMPT;
 
   const aguiEndpoint = setting("KDENSE_AGUI_ENDPOINT");
   const aguiKey = setting("KDENSE_API_KEY");
@@ -307,7 +316,7 @@ serve(async (req: Request) => {
           message,
           skill: body.skill ?? "coffee-omni-expert",
           context,
-          system_prompt_override: body.system_prompt_override ?? null,
+          system_prompt_override: override,
         }),
       });
       if (upstream.ok && upstream.body) {
