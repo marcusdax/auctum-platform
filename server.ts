@@ -521,7 +521,8 @@ async function startServer() {
             const triageRes = await ai.models.generateContent({
               model: GEMINI_MODELS.CHAT_HYDROGEN,
               contents:
-                `Sentinel-2 satellite alert for coffee plot ${p.plotCode} (${p.farmName}, cultivar: ${p.cultivar || "Arabica"}, corridor: ${p.corridor || "Origin"}). ` +
+                // farm name stays out of the prompt (it is often the farmer's own name)
+                `Sentinel-2 satellite alert for coffee plot ${p.plotCode} (cultivar: ${p.cultivar || "Arabica"}, corridor: ${p.corridor || "Origin"}). ` +
                 `Baseline NDVI: ${p.baselineNdvi.toFixed(2)}, Current NDVI: ${p.currentNdvi.toFixed(2)} (Delta: ${delta.toFixed(2)}), Current NDWI: ${ndwi.toFixed(2)}. ` +
                 `Provide a concise 2-sentence agronomic diagnosis referencing likely stressors (Hemileia vastatrix leaf rust, moisture deficit, or heat stress) and the immediate 48-hour field scouting & IPM action.`,
               config: {
@@ -618,7 +619,7 @@ async function startServer() {
               },
               {
                 text:
-                  `Classify this coffee leaf photo (${body.plotName ? `Plot: ${body.plotName}` : "field capture"}) using the Hugging Face ixrbhii/coffee-disease-convnext 7-class taxonomy: ` +
+                  `Classify this coffee leaf photo (${body.plotName ? `Plot: ${redactForAiEgress(String(body.plotName)).sanitizedText}` : "field capture"}) using the Hugging Face ixrbhii/coffee-disease-convnext 7-class taxonomy: ` +
                   `Healthy, Coffee Leaf Rust, Cercospora Leaf Spot, Phoma Leaf Spot, Leaf Miner, Red Spider Mite, or Sooty Mold. ` +
                   `Return ONLY valid JSON with keys: "class" (string), "severity" ("none"|"low"|"moderate"|"high"), "confidence" (number 0..1), "notes" (string), "ipmAction" (string), "citation" (string).`,
               },
@@ -1334,7 +1335,7 @@ async function startServer() {
           },
         });
       }
-      parts.push({ text: prompt });
+      parts.push({ text: redactForAiEgress(prompt, { preserveRoughPriceBand: true }).sanitizedText });
 
       const config: Record<string, unknown> = {
         responseModalities: ["IMAGE", "TEXT"],
@@ -1434,7 +1435,7 @@ async function startServer() {
 
       const response = await ai.models.generateContent({
         model: GEMINI_MODELS.CHAT_HYDROGEN,
-        contents: query,
+        contents: redactForAiEgress(query, { preserveRoughPriceBand: true }).sanitizedText,
         config,
       });
 

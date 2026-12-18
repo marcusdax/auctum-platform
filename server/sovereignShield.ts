@@ -2,83 +2,10 @@ import crypto from "node:crypto";
 import { recordFlightRecorderEvent, sha256Hex } from "./masternex.ts";
 import { computeCollectorSettlement, kgToIntegerGrams } from "../packages/domain/src/index.ts";
 
-export interface RedactionReport {
-  sanitizedText: string;
-  redactedCount: number;
-  categories: {
-    phoneNumbers: number;
-    emails: number;
-    bankOrWalletIds: number;
-    gpsCoordinates: number;
-    nationalIds: number;
-    contractPrices: number;
-  };
-}
-
-/**
- * MASTERNEX Sovereign Shield PII & Commercial-Secret Redactor:
- * Strips farmer/supplier personal data, coordinates, bank rails, and private
- * importer FOB/margin figures BEFORE text or OCR transcripts reach external AI vendors.
- */
-export function redactForAiEgress(rawText: string, options?: { preserveRoughPriceBand?: boolean }): RedactionReport {
-  let text = String(rawText ?? "");
-  const categories = {
-    phoneNumbers: 0,
-    emails: 0,
-    bankOrWalletIds: 0,
-    gpsCoordinates: 0,
-    nationalIds: 0,
-    contractPrices: 0,
-  };
-
-  // 1. Email addresses
-  text = text.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, () => {
-    categories.emails += 1;
-    return "[REDACTED_EMAIL]";
-  });
-
-  // 2. Bank / wallet accounts prefixed by account cues (before generic phone regex)
-  text = text.replace(/\b(?:acct|account|stk|bank|momo|zalopay|iban)\s*[:#-]?\s*[A-Z0-9-]{6,24}\b/gi, () => {
-    categories.bankOrWalletIds += 1;
-    return "[REDACTED_PAYMENT_ACCOUNT]";
-  });
-
-  // 3. Vietnam CCCD (12-digit national IDs) before phone regex
-  text = text.replace(/\b0\d{11}\b/g, () => {
-    categories.nationalIds += 1;
-    return "[REDACTED_NATIONAL_ID]";
-  });
-
-  // 4. Phone numbers (VN +84 / international / local mobile formats)
-  text = text.replace(/(?:\+\d{1,3}[\s.-]?(?:\(0\)\s*)?|\b0)\d{2,3}[\s.-]?\d{3}[\s.-]?\d{3,4}\b/g, () => {
-    categories.phoneNumbers += 1;
-    return "[REDACTED_PHONE]";
-  });
-
-  // 5. Exact GPS coordinates (4-8 decimal lat/lng pairs)
-  text = text.replace(/(-?\d{1,2}\.\d{4,8})\s*[,;\s]\s*(-?\d{1,3}\.\d{4,8})/g, () => {
-    categories.gpsCoordinates += 1;
-    return "[REDACTED_PLOT_COORDS]";
-  });
-
-  // 5. Private importer FOB / landed / margin price lines when shielding Ring 3 commercial books
-  if (!options?.preserveRoughPriceBand) {
-    text = text.replace(/\b(?:FOB|CIF|landed_cost|margin_usd|importer_buy)\s*[:=]?\s*\$?\d+(?:\.\d{1,2})?(?:\/(?:lb|kg))?/gi, () => {
-      categories.contractPrices += 1;
-      return "[REDACTED_COMMERCIAL_PRICE]";
-    });
-  }
-
-  const redactedCount =
-    categories.phoneNumbers +
-    categories.emails +
-    categories.bankOrWalletIds +
-    categories.gpsCoordinates +
-    categories.nationalIds +
-    categories.contractPrices;
-
-  return { sanitizedText: text, redactedCount, categories };
-}
+// The redactor lives in one runtime-neutral file shared with the Worker and edge functions.
+import { redactForAiEgress } from "../supabase/functions/_shared/pii-redact.ts";
+export { redactForAiEgress };
+export type { RedactionReport } from "../supabase/functions/_shared/pii-redact.ts";
 
 /**
  * Deterministic Producer Economics & Floor Gate Evaluator (no LLM guesswork):
@@ -380,8 +307,9 @@ export async function issueSealedOfferProof(input: {
 }
 
 /**
- * Deterministic TimesFM-style Quantile Corridor & Counterparty VaR Engine
- * (scientific-agent-skills/timesfm-forecasting + statsmodels parity).
+ * Illustrative offer-price band and counterparty VaR scenarios.
+ * This is a fixed volatility formula (spot x drift, spread = spot x vol x sqrt(t)), not a
+ * TimesFM or other trained forecast model. Inputs and formulaVersion travel with the result.
  */
 export function computeTimesFmOfferForecast(input: {
   origin: "Vietnam Robusta 80+" | "Vietnam Arabica 80+" | "Vietnam Robusta 75-79" | "Colombia Huila 84+";
@@ -420,6 +348,10 @@ export function computeTimesFmOfferForecast(input: {
 
   return {
     origin: input.origin,
+    method: "illustrative-volatility-band",
+    isModelForecast: false,
+    formulaVersion: "offer-band-v0.1",
+    inputs: { ...input, baseVol },
     series,
     varScenarios,
     recommendedMinimumOfferUsdPerLb: Number(Math.max(input.floorCommitmentUsdPerLb + 0.55, series[3].p50 + 0.35).toFixed(2)),
@@ -567,7 +499,6 @@ export function evaluateGreenGradeScan(input: {
   }
 
   const floorTrack = gradeBand.startsWith("80+") ? "$3.00/lb Specialty Floor" : gradeBand.startsWith("70") ? "Market + 15% Track" : "Bulk Spot Only";
-  const humanBaselineEq = Number(Math.max(0, totalDefectEq + (quakers % 2 === 0 ? -0.3 : 0.4)).toFixed(1));
 
   return {
     sampleCode: input.sampleCode || "VN-350G-SCAN",
@@ -581,11 +512,14 @@ export function evaluateGreenGradeScan(input: {
     predictedCupScore,
     gradeBand,
     floorTrack,
+    // No agreement study against human graders has been run yet, so no agreement figures are shown.
     calibration: {
       model: "RF-DETR nano WASM v1.4",
-      cohensKappa: 0.86,
-      blandAltmanMeanDeltaEq: Number((totalDefectEq - humanBaselineEq).toFixed(2)),
-      agreementLoaBounds: "±1.4 defect eq (95% LoA)",
+      status: "NOT_MEASURED" as const,
+      cohensKappa: null,
+      blandAltmanMeanDeltaEq: null,
+      agreementLoaBounds: null,
+      note: "Agreement with a licensed Q grader has not been measured yet. Treat this grade as advice.",
     },
   };
 }
