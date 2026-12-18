@@ -76,8 +76,8 @@ export default function FoundryOverview() {
     <div>
       {/* hero */}
       <section className="relative isolate overflow-hidden bg-fabric-ink text-parchment">
-        <img src="/plate-drying-beds.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[var(--ink)] via-[var(--ink)]/80 to-transparent" />
+        <img src="/plate-drying-beds.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-[rgb(var(--ink-rgb)/0.72)] md:bg-transparent md:bg-gradient-to-r md:from-[rgb(var(--ink-rgb)/0.96)] md:via-[rgb(var(--ink-rgb)/0.78)] md:to-[rgb(var(--ink-rgb)/0.15)]" />
         <div className="mx-auto max-w-[1296px] px-4 py-20 md:px-8 md:py-32">
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--parchment-deep)]">Flavor Foundry · private commissions</p>
           <h1 className="statement mt-4 max-w-3xl text-5xl leading-[1.02] md:text-7xl">Commission the lot. <span className="text-[#e0a090]">Set the standard.</span></h1>

@@ -42,7 +42,7 @@ const DOOR_INHERITS: Record<Door, string> = {
 function Hero({ onOpen }: { onOpen: () => void }) {
   return (
     <section aria-labelledby="ob-hero" className="bg-fabric-ink relative overflow-hidden border-b border-[var(--hairline)] text-parchment">
-      <img {...src("hero")} sizes="100vw" alt="Stacked green-coffee sacks with origin tags" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover opacity-35" />
+      <img {...src("hero")} sizes="100vw" alt="Stacked green-coffee sacks with origin tags" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-r from-[var(--ink)] via-[var(--ink)]/85 to-[var(--ink)]/45" aria-hidden="true" />
       <div className="relative mx-auto max-w-[1296px] px-4 py-16 md:px-8 md:py-28">
         <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--parchment-deep)]">
