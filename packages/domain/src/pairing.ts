@@ -47,7 +47,7 @@ export interface PersonaPairingPolicy {
 }
 
 export const FIELD_ROLE_DEFAULT_MODES: Record<FieldActorRole, FieldInstrumentMode[]> = {
-  collector: ["PLOT_WALK", "HARVEST"],
+  collector: ["PLOT_WALK", "HARVEST", "INTAKE_QC"], // buying-station weigh-in and grading
   auditor: ["ORIGIN_AUDIT", "PLOT_WALK"],
   qc: ["INTAKE_QC", "SPECLAB_NIR"],
   logistics: ["CONTAINER_STUFF"],
