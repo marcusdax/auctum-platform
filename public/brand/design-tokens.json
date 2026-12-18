@@ -1,0 +1,160 @@
+{
+  "brand": {
+    "name": "AUCTUM",
+    "fullMark": "AUCTUM.COFFEE",
+    "domain": "auctum.coffee",
+    "tagline": "VERIFIED, FROM ORIGIN",
+    "brandLine": "AUCTUM.COFFEE · VERIFIED, FROM ORIGIN",
+    "entityLine": "© 2026 AUCTUM.COFFEE · AUCTUM Inc. · Engineered by ODASI Technologies Inc.",
+    "subLine": "AUCTUM — THE TRUST ENGINE COMPANY",
+    "correspondenceEmail": "marcus@auctum.coffee",
+    "registryUrl": "https://auctum.coffee/trust",
+    "pronunciation": "/ˈôk-təm/ — n. [L., fr. augēre, to make greater]",
+    "definition1": "A platform where farmers, collectors, roasters, shops, importers, and drinkers write one ledger together.",
+    "definition2": "Verified, from origin — verification is a procedure, not a promise."
+  },
+  "colors": {
+    "ground": {
+      "parchment": "#F1F2EA",
+      "parchmentDeep": "#D5DAC6",
+      "printWhite": "#FFFFFF",
+      "ink": "#17231D",
+      "navy": "#1F2E33"
+    },
+    "accent": {
+      "oxblood": "#8C2F22",
+      "oxbloodHover": "#A83B2B",
+      "sage": "#526055",
+      "slate": "#536056",
+      "gold": "#6D592D"
+    },
+    "personaLadder": {
+      "farmer": {
+        "label": "01 · FARMER",
+        "hex": "#315C26"
+      },
+      "collector": {
+        "label": "PARTNER · COLLECTOR DESK",
+        "hex": "#315C26"
+      },
+      "roaster": {
+        "label": "02 · ROASTER",
+        "hex": "#1A6666"
+      },
+      "shop": {
+        "label": "03 · SHOP / BAR",
+        "hex": "#1A3A6B"
+      },
+      "cupper": {
+        "label": "04 · CUPPER / MEMBER",
+        "hex": "#5B3A8B"
+      },
+      "patron": {
+        "label": "05 · PATRON",
+        "hex": "#7A5C14"
+      },
+      "steward": {
+        "label": "06 · THE STEWARD",
+        "hex": "#4A3728"
+      },
+      "trust": {
+        "label": "TRUST — THE HUB",
+        "hex": "#0F2244"
+      }
+    },
+    "status": {
+      "verified": "#27693B",
+      "review": "#7E5415",
+      "flagged": "#8C2F22"
+    }
+  },
+  "typography": {
+    "display": {
+      "family": "Fraunces",
+      "weights": [
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "italicAccent": true
+    },
+    "body": {
+      "family": "Archivo",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ]
+    },
+    "mono": {
+      "family": "IBM Plex Mono",
+      "weights": [
+        400,
+        500,
+        600
+      ],
+      "trackingUppercase": "0.14em"
+    }
+  },
+  "contrastPairsWcagAA": [
+    {
+      "foreground": "#17231D",
+      "background": "#F1F2EA",
+      "ratio": "14.4:1",
+      "rating": "AAA"
+    },
+    {
+      "foreground": "#8C2F22",
+      "background": "#F1F2EA",
+      "ratio": "6.4:1",
+      "rating": "AA+"
+    },
+    {
+      "foreground": "#315C26",
+      "background": "#F1F2EA",
+      "ratio": "7.2:1",
+      "rating": "AAA"
+    },
+    {
+      "foreground": "#4A3728",
+      "background": "#F1F2EA",
+      "ratio": "10.3:1",
+      "rating": "AAA"
+    },
+    {
+      "foreground": "#F1F2EA",
+      "background": "#17231D",
+      "ratio": "14.4:1",
+      "rating": "AAA"
+    },
+    {
+      "foreground": "#536056",
+      "background": "#F1F2EA",
+      "ratio": "5.7:1",
+      "rating": "AA"
+    }
+  ],
+  "printSpecs": {
+    "guidesAndBrochures": {
+      "size": "US Letter",
+      "widthIn": 8.5,
+      "heightIn": 11,
+      "marginIn": 0.65
+    },
+    "letterheadUs": {
+      "size": "US Letter",
+      "widthIn": 8.5,
+      "heightIn": 11,
+      "marginIn": 0.75
+    },
+    "letterheadA4": {
+      "size": "A4",
+      "widthMm": 210,
+      "heightMm": 297,
+      "marginMm": 19
+    }
+  }
+}

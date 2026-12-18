@@ -30,6 +30,7 @@ import type { TipRail } from "@/components/app/communityWrites";
 import type { BadgeType, CuppingScore, Lot, TrustBadge } from "@/lib/fallback-data";
 import { LocationLink } from "@/components/map/Location";
 import { ShapleyWaterfallChart } from "@/components/steward/StewardCharts";
+import LotJourneyPathMap from "@/components/map/LotJourneyPathMap";
 
 /* ---------------- constants ---------------- */
 
@@ -935,6 +936,15 @@ export default function ScanPage() {
       <ProvenanceSection lot={lot} dualConsentActive={dualConsentActive} />
       <PeopleSection lot={lot} badges={orderedBadges} dualConsentActive={dualConsentActive} />
       {dualConsentActive && <LotPlots lotId={lot.id} />}
+      <section className="mt-8 space-y-3" aria-label="Shipping journey path">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
+            ZERO-PII ORIGIN &amp; MARITIME CORRIDOR
+          </p>
+          <span className="font-mono text-[10px] text-slate">PROVINCE CENTROID → OCEAN AIS → DESTINATION PORT</span>
+        </div>
+        <LotJourneyPathMap lotCode={lot.lot_code} accent="var(--c-steward)" />
+      </section>
       <LotJourneyTimeline lotId={lot.id} />
       <CuppingResultsSection lot={lot} />
       <CupLotSection lot={lot} />

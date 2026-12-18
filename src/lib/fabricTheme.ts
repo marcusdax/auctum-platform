@@ -200,32 +200,6 @@ export interface ColorPalette {
 
 export const COLOR_PALETTES: ColorPalette[] = [
   {
-    id: "archival-flax",
-    name: "Archival Flax & Oxblood",
-    subtitle: "Signature AUCTUM parchment, forest ink & warm oxblood seal",
-    parchment: "#F1F2EA",
-    parchmentRgb: "241 242 234",
-    parchmentDeep: "#D5DAC6",
-    parchmentDeepRgb: "213 218 198",
-    ink: "#17231D",
-    inkRgb: "23 35 29",
-    navy: "#1F2E33",
-    oxblood: "#8C2F22",
-    sage: "#526055",
-    slate: "#536056",
-    gold: "#6D592D",
-    cFarmer: "#315C26",
-    cRoaster: "#1A6666",
-    cShop: "#1A3A6B",
-    cConsumer: "#5B3A8B",
-    cPatron: "#7A5C14",
-    cTrust: "#0F2244",
-    cSteward: "#4A3728",
-    defaultPrimaryWeave: "natural-flax",
-    defaultDeepWeave: "golden-wheat",
-    defaultDarkWeave: "espresso-umber",
-  },
-  {
     id: "harvest-wheat",
     name: "Harvest Wheat & Walnut",
     subtitle: "Warm golden jute ground with roasted terracotta accents",
@@ -250,6 +224,32 @@ export const COLOR_PALETTES: ColorPalette[] = [
     defaultPrimaryWeave: "raw-hessian",
     defaultDeepWeave: "golden-wheat",
     defaultDarkWeave: "roasted-walnut",
+  },
+  {
+    id: "archival-flax",
+    name: "Archival Flax & Oxblood",
+    subtitle: "Signature AUCTUM parchment, forest ink & warm oxblood seal",
+    parchment: "#F1F2EA",
+    parchmentRgb: "241 242 234",
+    parchmentDeep: "#D5DAC6",
+    parchmentDeepRgb: "213 218 198",
+    ink: "#17231D",
+    inkRgb: "23 35 29",
+    navy: "#1F2E33",
+    oxblood: "#8C2F22",
+    sage: "#526055",
+    slate: "#536056",
+    gold: "#6D592D",
+    cFarmer: "#315C26",
+    cRoaster: "#1A6666",
+    cShop: "#1A3A6B",
+    cConsumer: "#5B3A8B",
+    cPatron: "#7A5C14",
+    cTrust: "#0F2244",
+    cSteward: "#4A3728",
+    defaultPrimaryWeave: "natural-flax",
+    defaultDeepWeave: "golden-wheat",
+    defaultDarkWeave: "espresso-umber",
   },
   {
     id: "highland-olive",
@@ -409,10 +409,10 @@ export const COLOR_PALETTES: ColorPalette[] = [
   },
 ];
 
-export const DEFAULT_PALETTE_ID = "archival-flax";
-export const DEFAULT_WEAVE_PRIMARY_ID = "natural-flax";
+export const DEFAULT_PALETTE_ID = "harvest-wheat";
+export const DEFAULT_WEAVE_PRIMARY_ID = "raw-hessian";
 export const DEFAULT_WEAVE_DEEP_ID = "golden-wheat";
-export const DEFAULT_WEAVE_DARK_ID = "espresso-umber";
+export const DEFAULT_WEAVE_DARK_ID = "roasted-walnut";
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -454,7 +454,11 @@ function readLastNonZero(): number {
 }
 
 export function findPalette(id: string | null | undefined): ColorPalette {
-  return COLOR_PALETTES.find((p) => p.id === id) ?? COLOR_PALETTES[0];
+  return (
+    COLOR_PALETTES.find((p) => p.id === id) ??
+    COLOR_PALETTES.find((p) => p.id === DEFAULT_PALETTE_ID) ??
+    COLOR_PALETTES[0]
+  );
 }
 
 export function findSwatch(id: string | null | undefined, fallbackId = DEFAULT_WEAVE_PRIMARY_ID): BurlapSwatch {

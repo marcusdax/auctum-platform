@@ -107,6 +107,18 @@ function AuthForms() {
 
   return (
     <div className="mx-auto max-w-2xl">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--hairline)] pb-5">
+        <img
+          src="/brand/auctum-lockup-horizontal.svg"
+          alt="AUCTUM.COFFEE — Verified, from origin"
+          width={240}
+          height={52}
+          className="h-12 w-auto"
+        />
+        <Link to="/guides" className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate underline underline-offset-4 hover:text-oxblood">
+          User Guides (PDF) →
+        </Link>
+      </div>
       <div className="bg-fabric-deep mb-6 border border-[var(--hairline)] p-5">
         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
           GOOGLE CLOUD &amp; FIREBASE SINGLE SIGN-ON

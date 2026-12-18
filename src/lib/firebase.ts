@@ -5,24 +5,43 @@ import {
   getDocFromServer,
   getFirestore,
   initializeFirestore,
+  memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
+  type FirestoreSettings,
 } from "firebase/firestore";
 import firebaseConfig from "../../firebase-applet-config.json";
 
 export const firebaseApp = initializeApp(firebaseConfig);
 
+const isBrowser = typeof window !== "undefined";
+const isEmbeddedIframe = (() => {
+  if (!isBrowser) return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+})();
+
 function createDb() {
   try {
-    return initializeFirestore(
-      firebaseApp,
-      {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
-      },
-      firebaseConfig.firestoreDatabaseId
-    );
+    const settings: FirestoreSettings = {
+      ignoreUndefinedProperties: true,
+    };
+
+    if (isEmbeddedIframe) {
+      // Partitioned iframe storage & proxies can stall IndexedDB multi-tab leases and streaming WebChannel
+      settings.localCache = memoryLocalCache();
+      settings.experimentalForceLongPolling = true;
+    } else if (isBrowser) {
+      settings.localCache = persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      });
+      settings.experimentalAutoDetectLongPolling = true;
+    }
+
+    return initializeFirestore(firebaseApp, settings, firebaseConfig.firestoreDatabaseId);
   } catch {
     return getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId);
   }
@@ -91,19 +110,58 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export async function testFirestoreConnection(): Promise<boolean> {
+async function probeFirestoreRestReachability(): Promise<boolean> {
+  if (typeof fetch === "undefined") return false;
   try {
-    await getDocFromServer(doc(db, "test", "connection"));
-    return true;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (message.includes("the client is offline")) {
-      console.error("Firebase Firestore appears offline or misconfigured.");
-      return false;
-    }
-    // Permission-denied on non-existent probe doc still confirms online server reachability
-    return true;
+    const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      firebaseConfig.projectId
+    )}/databases/${encodeURIComponent(firebaseConfig.firestoreDatabaseId)}/documents/test/connection?key=${encodeURIComponent(
+      firebaseConfig.apiKey
+    )}`;
+    const res = await fetch(endpoint, { method: "GET" });
+    // 200 (doc exists) or 403 (rules evaluated -> permission denied) both prove DB exists & is online
+    return res.status === 200 || res.status === 403;
+  } catch {
+    return false;
   }
 }
 
-void testFirestoreConnection();
+export async function testFirestoreConnection(): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return false;
+  }
+
+  const attemptProbe = async () => {
+    try {
+      await getDocFromServer(doc(db, "test", "connection"));
+      return { ok: true as const, offline: false };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes("the client is offline") || message.includes("Could not reach Cloud Firestore")) {
+        return { ok: false as const, offline: true };
+      }
+      // Permission-denied on non-existent probe doc confirms online server reachability
+      return { ok: true as const, offline: false };
+    }
+  };
+
+  const first = await attemptProbe();
+  if (first.ok) return true;
+
+  // Brief retry for WebChannel long-polling negotiation warmup
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  const retry = await attemptProbe();
+  if (retry.ok) return true;
+
+  const restReachable = await probeFirestoreRestReachability();
+  if (restReachable) {
+    return true;
+  }
+
+  console.error("Firebase Firestore appears offline or misconfigured.");
+  return false;
+}
+
+if (isBrowser) {
+  void testFirestoreConnection();
+}

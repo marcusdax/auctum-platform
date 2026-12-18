@@ -12,6 +12,8 @@ import { fetchTools } from "@/lib/supabase";
 import { FALLBACK_TOOLS } from "@/lib/fallback-data";
 import type { Tool } from "@/lib/fallback-data";
 import { DoorNew } from "@/components/NewFeatures";
+import { DESK_BADGES } from "@/lib/auctumBrandAssets";
+import { GUIDES } from "@/lib/guides";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -675,10 +677,20 @@ function CollectorPartnerDoor() {
           <GhostButton to="/account?mode=signup&persona=farmer&desk=collector" accent={c}>
             SIGN UP AS COLLECTOR
           </GhostButton>
+          <GhostButton href={GUIDES.collector.href} accent={c}>
+            GUIDE 08 (PDF)
+          </GhostButton>
         </div>
       </div>
       <div className="lg:col-span-6">
         <div className="bg-burlap-card border border-[var(--hairline)] p-6">
+          <img
+            src={DESK_BADGES.collector.svgHref}
+            alt={DESK_BADGES.collector.title}
+            width={420}
+            height={112}
+            className="mb-5 h-auto w-full max-w-[360px] border border-[var(--hairline)]"
+          />
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: c }}>
             THE 80/20 REGISTER RULE — SETTLEMENT INTEGRITY
           </p>
@@ -697,6 +709,14 @@ function CollectorPartnerDoor() {
               </li>
             ))}
           </ul>
+          <p className="mt-4 flex flex-wrap gap-4 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+            <a href={GUIDES.onePagerCollector.href} target="_blank" rel="noopener" className="underline hover:text-ink">
+              Collector One-Pager (PDF) →
+            </a>
+            <a href={GUIDES.collectorStewardBrochure.href} target="_blank" rel="noopener" className="underline hover:text-ink">
+              Collector &amp; Steward Brochure (PDF) →
+            </a>
+          </p>
         </div>
       </div>
     </ChapterShell>
@@ -726,6 +746,9 @@ function StewardDoor() {
           <GhostButton to="/account?mode=signup&persona=roaster&desk=steward" accent={c}>
             SIGN UP AS STEWARD
           </GhostButton>
+          <GhostButton href={GUIDES.steward.href} accent={c}>
+            GUIDE 09 (PDF)
+          </GhostButton>
           <GhostButton to="/scan/lot-001?ring=sealed" accent={c}>
             INSPECT RING 2 SEALED QR
           </GhostButton>
@@ -733,6 +756,13 @@ function StewardDoor() {
       </div>
       <div className="lg:col-span-6">
         <div className="bg-burlap-card border border-[var(--hairline)] p-6">
+          <img
+            src={DESK_BADGES.steward.svgHref}
+            alt={DESK_BADGES.steward.title}
+            width={420}
+            height={112}
+            className="mb-5 h-auto w-full max-w-[360px] border border-[var(--hairline)]"
+          />
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: c }}>
             4-RING CRYPTOGRAPHIC RELATIONSHIP FIREWALL
           </p>
@@ -753,6 +783,14 @@ function StewardDoor() {
           </div>
           <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
             DOOR 06 LADDER: EXPORTER $499/MO · IMPORT HOUSE $1,499/MO · MASTERNEX $2,000/MO — BILLING OFF UNTIL APRIL 1, 2027 (M4)
+          </p>
+          <p className="mt-3 flex flex-wrap gap-4 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+            <a href={GUIDES.onePagerSteward.href} target="_blank" rel="noopener" className="underline hover:text-ink">
+              Steward One-Pager (PDF) →
+            </a>
+            <a href={GUIDES.collectorStewardBrochure.href} target="_blank" rel="noopener" className="underline hover:text-ink">
+              Collector &amp; Steward Brochure (PDF) →
+            </a>
           </p>
         </div>
       </div>

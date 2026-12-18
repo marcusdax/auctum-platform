@@ -4,12 +4,10 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { inspectAttr } from "plugin-inspect-react-code";
 
-const ALLOWED_AISTUDIO_ASSETS = new Set(["coffeebackground_29773a2d.jpeg"]);
-
 /**
- * Copies public/ into dist/ while skipping unreferenced multi-MB attachment
- * uploads under public/assets/aistudio/ so Cloud Run's in-memory tmpfs stays
- * well below the container RAM limit.
+ * Copies public/ into dist/ (copyPublicDir is off). Everything is copied: the app links to
+ * /guides/*.pdf, /campaign/*.png and /assets/aistudio/* textures, and none of them are large
+ * (no file is near Cloudflare's 25 MiB static asset limit).
  */
 function copyPublicTrimmed(): Plugin {
   return {
@@ -23,9 +21,6 @@ function copyPublicTrimmed(): Plugin {
       const copyRecursive = (from: string, to: string, relBase: string) => {
         for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
           const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
-          if (relBase === "assets/aistudio" && !ALLOWED_AISTUDIO_ASSETS.has(entry.name)) {
-            continue;
-          }
           const srcPath = path.join(from, entry.name);
           const dstPath = path.join(to, entry.name);
           if (entry.isDirectory()) {
@@ -70,7 +65,9 @@ function shouldInspectJsx(node: unknown): boolean {
 export default defineConfig(({ command }) => ({
   // absolute: deep links (/app/learn, /scan/<lot> from a QR code) must load /assets, not /app/assets
   base: "/",
-  plugins: command === "serve" ? [inspectAttr({ predicate: shouldInspectJsx }), react()] : [react(), copyPublicTrimmed()],
+  plugins: [
+    ...(command === "serve" ? [inspectAttr({ predicate: shouldInspectJsx }), react()] : [react(), copyPublicTrimmed()]),
+  ],
   server: {
     port: 3000,
   },
@@ -80,6 +77,7 @@ export default defineConfig(({ command }) => ({
   // module workers (the map renderer, the offline assistant) are bundled as ES modules
   worker: { format: "es" },
   build: {
+    cssMinify: "esbuild",
     copyPublicDir: false,
     reportCompressedSize: false,
     sourcemap: false,

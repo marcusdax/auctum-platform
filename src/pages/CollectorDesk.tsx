@@ -7,6 +7,8 @@ import {
   sendHandsetHeartbeat,
   type HandsetHeartbeatResult,
 } from "../../packages/chain/src/pairingClient.ts";
+import { DESK_BADGES } from "@/lib/auctumBrandAssets";
+import { GUIDES } from "@/lib/guides";
 
 const DEFAULT_DEMO_DEVICE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
@@ -360,14 +362,34 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
       <header className="border-b border-[var(--hairline)] bg-burlap-band">
         <div className={embedded ? "px-4 py-6 md:px-6" : "mx-auto max-w-[1296px] px-4 py-8 md:px-8"}>
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--c-farmer)]">
-                COLLECTOR PARTNER DESK · KARMIC CIRCLE VIETNAM FIELD INSTRUMENT
-              </p>
-              <h1 className="mt-2 font-display text-3xl text-ink md:text-[42px]" style={{ textWrap: "balance" }}>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <img
+                  src={DESK_BADGES.collector.svgHref}
+                  alt={DESK_BADGES.collector.title}
+                  width={260}
+                  height={69}
+                  className="h-14 w-auto border border-[var(--hairline)]"
+                />
+                <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+                  <p className="font-semibold text-[var(--c-farmer)]">ORIGIN COLLECTOR FIELD INSTRUMENT</p>
+                  <p className="mt-1 flex flex-wrap gap-3">
+                    <a href={GUIDES.collector.href} target="_blank" rel="noopener" className="text-ink underline underline-offset-4 hover:text-oxblood">
+                      Guide 08 (PDF) ↗
+                    </a>
+                    <a href={GUIDES.onePagerCollector.href} target="_blank" rel="noopener" className="text-ink underline underline-offset-4 hover:text-oxblood">
+                      1-Pager (PDF) ↗
+                    </a>
+                    <a href={GUIDES.collectorStewardBrochure.href} target="_blank" rel="noopener" className="text-ink underline underline-offset-4 hover:text-oxblood">
+                      Corridor Brochure (PDF) ↗
+                    </a>
+                  </p>
+                </div>
+              </div>
+              <h1 className="pt-1 font-display text-3xl text-ink md:text-[42px]" style={{ textWrap: "balance" }}>
                 Keep your buyer. Pay before Tết.
               </h1>
-              <p className="mt-2 max-w-2xl text-sm text-slate md:text-base">
+              <p className="max-w-2xl text-sm text-slate md:text-base">
                 Sunlit offline-first intake workbench separating coffee proceeds from fertilizer advances, enforcing{" "}
                 <strong className="text-ink">≥80% farmer share</strong>, and validating WGS84 plots prior to acceptance.
               </p>

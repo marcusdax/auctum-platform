@@ -1,8 +1,8 @@
-import { memo } from "react";
+import { memo, useId } from "react";
 
 interface WaxSealProps {
-  /** light = oxblood on parchment; dark = parchment on dark; gold = earned verification foil */
-  variant?: "light" | "dark" | "gold";
+  /** light = oxblood on parchment; dark = parchment on dark; ink = forest ink on parchment; gold = earned verification foil */
+  variant?: "light" | "dark" | "gold" | "ink";
   size?: number;
   spinning?: boolean;
   className?: string;
@@ -12,37 +12,41 @@ const COLORS = {
   light: "var(--oxblood)",
   dark: "var(--parchment)",
   gold: "var(--gold)",
+  ink: "var(--ink)",
 } as const;
 
 /**
- * §5.7 WaxSeal — circular dashed-border compass seal.
- * seal-spin 60s. Gold only for 5/5 verified artifacts.
+ * §5.7 WaxSeal — circular dashed-border compass seal harmonized with AUCTUM Brand Logo Kit.
+ * seal-spin 60s. Gold strictly reserved for 5/5 verified provenance profiles.
  */
 function WaxSeal({ variant = "light", size = 64, spinning = true, className = "" }: WaxSealProps) {
   const c = COLORS[variant];
+  const uid = useId().replace(/:/g, "");
+  const arcId = `seal-arc-${variant}-${uid}`;
   return (
     <span
-      className={`inline-block ${spinning ? "animate-seal-spin" : ""} ${className}`}
+      className={`inline-block shrink-0 ${spinning ? "animate-seal-spin" : ""} ${className}`}
       style={{ width: size, height: size, color: c }}
       aria-hidden="true"
     >
       <svg viewBox="0 0 120 120" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.2">
         <circle cx="60" cy="60" r="56" strokeDasharray="4 5" />
-        <circle cx="60" cy="60" r="44" strokeDasharray="2 4" />
+        <circle cx="60" cy="60" r="45" strokeDasharray="2 4" />
         <path
-          id={`seal-arc-${variant}`}
-          d="M 60,60 m -36,0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"
+          id={arcId}
+          d="M 60,60 m -37,0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
           fill="none"
           stroke="none"
         />
         <text
-          fontFamily="'IBM Plex Mono',monospace"
-          fontSize="8.5"
-          letterSpacing="2.2"
+          fontFamily="'IBM Plex Mono', monospace"
+          fontSize="6.9"
+          fontWeight="500"
+          letterSpacing="1.25"
           fill="currentColor"
           stroke="none"
         >
-          <textPath href={`#seal-arc-${variant}`} startOffset="0">
+          <textPath href={`#${arcId}`} startOffset="2%">
             AUCTUM · VERIFIED ORIGIN · AUCTUM ·
           </textPath>
         </text>

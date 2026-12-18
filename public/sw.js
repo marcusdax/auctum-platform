@@ -7,7 +7,9 @@
  * Supabase requests are never cached here; the app's own offline queues
  * handle writes.
  */
-const SHELL = "auctum-shell-v3";
+// v4: drops v3 caches poisoned with index.html stored under image URLs (SPA fallback for files
+// that were not yet deployed, e.g. /brand/*.svg and /assets/aistudio/*).
+const SHELL = "auctum-shell-v4";
 const LEARN = "auctum-learn-v1";
 
 self.addEventListener("install", (event) => {
@@ -74,7 +76,9 @@ self.addEventListener("fetch", (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            if (res.ok) {
+            // only cache real files: a missing file comes back as the SPA's index.html with a 200
+            const type = res.headers.get("content-type") || "";
+            if (res.ok && !type.includes("text/html")) {
               const copy = res.clone();
               caches.open(SHELL).then((c) => c.put(req, copy));
             }

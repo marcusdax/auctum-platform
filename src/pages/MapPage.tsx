@@ -6,7 +6,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { LocateFixed, Search, ShieldCheck } from "lucide-react";
+import { LocateFixed, Search, ShieldCheck, Ship, ExternalLink } from "lucide-react";
 import AppSurface from "@/components/primitives/chrome";
 import { usePersona } from "@/components/app/persona";
 import DemoPill from "@/components/app/DemoPill";
@@ -14,6 +14,11 @@ import { useAuth } from "@/lib/auth";
 import { PERSONA_PIN, fetchPins, parseFocus, resolveFocus, type MapPin } from "@/lib/map";
 import { MapFallback, PinCard } from "@/components/map/Location";
 import type { PersonaTier } from "@/lib/fallback-data";
+import {
+  buildMaritimeProviderLinks,
+  DEMO_VESSEL_TARGETS,
+  type VesselTrackingTarget,
+} from "../../packages/domain/src/index.ts";
 
 import GoogleMapsGuide from "@/components/map/GoogleMapsGuide";
 
@@ -86,8 +91,27 @@ export function MemberMap() {
   const [dismissedFocusId, setDismissedFocusId] = useState<string | null>(null);
   const [near, setNear] = useState<MapPin[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [vessels, setVessels] = useState<VesselTrackingTarget[]>(DEMO_VESSEL_TARGETS);
+  const [showVessels, setShowVessels] = useState(true);
+  const [selectedVessel, setSelectedVessel] = useState<VesselTrackingTarget | null>(DEMO_VESSEL_TARGETS[0]);
 
-  useEffect(() => { void fetchPins().then((r) => { setPins(r.pins); setLive(r.live); }); }, []);
+  useEffect(() => {
+    void fetchPins().then((r) => {
+      setPins(r.pins);
+      setLive(r.live);
+    });
+    void fetch("/v1/logistics/tracking/vessels")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { vessels?: VesselTrackingTarget[] } | null) => {
+        if (json?.vessels?.length) {
+          setVessels(json.vessels);
+          setSelectedVessel(json.vessels[0]);
+        }
+      })
+      .catch(() => {
+        /* keep DEMO_VESSEL_TARGETS */
+      });
+  }, []);
 
   const visible = useMemo(() => (pins ?? []).filter((p) => show[p.persona] && (!verifiedOnly || p.verified)
     && (!q.trim() || fold(`${p.name} ${p.place} ${p.lots.map((l) => l.name).join(" ")}`).includes(fold(q.trim())))), [pins, show, verifiedOnly, q]);
@@ -128,6 +152,19 @@ export function MemberMap() {
           style={verifiedOnly ? { borderColor: "var(--gold)", color: "var(--gold)" } : { borderColor: "var(--hairline)", color: "var(--slate)" }}>
           <ShieldCheck size={13} /> VERIFIED ORIGIN ONLY
         </button>
+        <button
+          type="button"
+          aria-pressed={showVessels}
+          onClick={() => setShowVessels((v) => !v)}
+          className="inline-flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em]"
+          style={
+            showVessels
+              ? { borderColor: "var(--c-steward)", backgroundColor: "rgba(26, 102, 102, 0.08)", color: "var(--c-steward)" }
+              : { borderColor: "var(--hairline)", color: "var(--slate)" }
+          }
+        >
+          <Ship size={13} /> LIVE VESSELS &amp; CONTAINERS · {vessels.length}
+        </button>
         <label className="ml-auto flex items-center gap-2 border-b border-[var(--hairline)] py-1">
           <Search size={14} className="text-slate" aria-hidden="true" />
           <input value={q} onChange={(e) => { setQ(e.target.value); setNear(null); }} placeholder="Search a farm, town or lot" aria-label="Search the map"
@@ -148,11 +185,68 @@ export function MemberMap() {
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {pins === null ? <MapFallback height={560} /> : (
           <Suspense fallback={<MapFallback height={560} />}>
-            <MapView pins={visible} focus={near ?? focused} height="min(68vh, 640px)" onSelect={(p) => { setSel(p); setDismissedFocusId(null); }} selectedId={activePin?.id} />
+            <MapView
+              pins={visible}
+              focus={near ?? focused}
+              height="min(68vh, 640px)"
+              onSelect={(p) => { setSel(p); setDismissedFocusId(null); }}
+              selectedId={activePin?.id}
+              vessels={showVessels ? vessels : []}
+              onSelectVessel={(v) => setSelectedVessel(v)}
+              selectedVesselId={selectedVessel?.containerId ?? selectedVessel?.iso6346 ?? null}
+            />
           </Suspense>
         )}
         <aside className="space-y-3">
           {activePin && <PinCard pin={activePin} onClose={() => { setSel(null); if (focused.length === 1) setDismissedFocusId(focused[0].id); }} />}
+          {showVessels && selectedVessel && (
+            <div className="border border-[var(--c-steward)] bg-burlap-card p-3 space-y-2" data-testid="sentinel-vessel-overlay-card">
+              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em]">
+                <span className="font-semibold text-[var(--c-steward)]">LIVE VESSEL &amp; CONTAINER</span>
+                <span className="text-ink">{selectedVessel.iso6346}</span>
+              </div>
+              <p className="font-display text-base text-ink">{selectedVessel.vesselName}</p>
+              <p className="font-mono text-[10px] text-slate">
+                {selectedVessel.originUnlocode} → {selectedVessel.destinationUnlocode} ·{" "}
+                {selectedVessel.currentLat?.toFixed(2)}°, {selectedVessel.currentLng?.toFixed(2)}° ·{" "}
+                {selectedVessel.speedKnots ?? 18} kn
+              </p>
+              <p className="font-mono text-[10px] text-ink">
+                Lots: {selectedVessel.linkedLotCodes.join(", ")} · {selectedVessel.milestoneStatus.replace(/_/g, " ")}
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-1 font-mono text-[9px]">
+                {vessels.map((v) => (
+                  <button
+                    key={v.containerId ?? v.iso6346}
+                    type="button"
+                    onClick={() => setSelectedVessel(v)}
+                    className={`border px-2 py-0.5 uppercase ${
+                      v.iso6346 === selectedVessel.iso6346
+                        ? "border-ink bg-fabric-ink text-[var(--parchment)]"
+                        : "border-[var(--hairline)] bg-fabric-deep text-ink"
+                    }`}
+                  >
+                    {v.iso6346}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2 border-t border-[var(--hairline)] pt-2 font-mono text-[10px]">
+                {buildMaritimeProviderLinks(selectedVessel)
+                  .filter((l) => l.providerKey === "marinetraffic" || l.providerKey === "shipsgo")
+                  .map((l) => (
+                    <a
+                      key={l.providerKey}
+                      href={l.externalUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-oxblood underline"
+                    >
+                      {l.providerName.split(" ")[0]} <ExternalLink size={10} />
+                    </a>
+                  ))}
+              </div>
+            </div>
+          )}
           <div className="border border-[var(--hairline)]">
             <p className="border-b border-[var(--hairline)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
               {near ? "NEAREST TO YOU" : focused.length ? "HERE" : `${visible.length} ON THE MAP`}{!live && pins ? " · DEMO PINS" : ""}
