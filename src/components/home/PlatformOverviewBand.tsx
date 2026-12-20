@@ -18,11 +18,6 @@ const BRIEF_SECTIONS: { title: string; subtitle: string; keys: (keyof typeof GUI
     subtitle: "Origin wet-mill 80/20 register split, EUDR Art. 9 compliance, 4-ring cryptographic privacy, and maritime AIS tracking.",
     keys: ["collector", "steward", "foundry", "patron", "partner"],
   },
-  {
-    title: "04 · Brand Identity & Press Kit",
-    subtitle: "Official seal geometry, color tokens, typography rules, marketing playbooks, and A4/US Letter letterheads.",
-    keys: ["onePagerCollector", "onePagerSteward", "brandGuidelines", "narrativesPlaybook"],
-  },
 ];
 
 export default function PlatformOverviewBand() {
