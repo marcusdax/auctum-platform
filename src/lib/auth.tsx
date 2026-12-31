@@ -351,4 +351,5 @@ export const BILLING_ERRORS: Record<string, string> = {
   unknown_plan: "That plan isn't available.",
   founding_full: "All 50 founding seats are taken — the standing plans are open.",
   price_mismatch: "Checkout for this plan is being updated to the new price — try again shortly.",
+  arl_consent_required: "Please confirm the recurring billing and 1-click cancellation terms before continuing to checkout.",
 };

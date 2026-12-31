@@ -48,6 +48,9 @@ export const REQUIRED_ATTESTATION_SLUGS = [
   { slug: "us_ofac_stripe_kyc", jurisdiction: "US/GLOBAL", title: "Stripe Connect Direct-Charge & OFAC/KYC Controls" },
   { slug: "origin_pdpd_consent", jurisdiction: "ORIGINS", title: "Origin Plain-Language Consent (Vietnam PDPD & Smallholder)" },
   { slug: "dr_backup_drill", jurisdiction: "GLOBAL", title: "Quarterly Backup Restore & 72h Breach Runbook Drill" },
+  { slug: "us_ca_sb122_salt", jurisdiction: "US-CA", title: "California SB 122 / CDTFA Emergency Regs (1502.2, 1600-1600.3) Nexus & Taxability Signoff" },
+  { slug: "us_ca_arl_ab2863", jurisdiction: "US-CA", title: "California Automatic Renewal Law (AB 2863) Consent, Notice & Click-to-Cancel Audit" },
+  { slug: "us_ca_cppa_2027", jurisdiction: "US-CA", title: "California CPPA 2027 ADMT, Risk Assessment & Service Provider Cooperation Review" },
 ] as const;
 
 export interface SubprocessorEntry {
