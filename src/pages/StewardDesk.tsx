@@ -32,6 +32,7 @@ import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
 import ScienceLabPanel from "@/components/steward/ScienceLabPanel";
 import LogisticsControlTowerPanel from "@/components/steward/LogisticsControlTowerPanel";
 import VesselContainerTracker from "@/components/steward/VesselContainerTracker";
+import StewardTabGuide from "@/components/steward/StewardTabGuide";
 import { DESK_BADGES } from "@/lib/auctumBrandAssets";
 import { GUIDES } from "@/lib/guides";
 
@@ -1030,6 +1031,8 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
       </header>
 
       <main className={embedded ? "space-y-8 px-4 pt-6 md:px-6" : "mx-auto max-w-[1296px] space-y-8 px-4 pt-8 md:px-8"}>
+        <StewardTabGuide activeTab={activeTab} />
+
         {/* TAB 1: QUEUE & NETWORK REGISTER */}
         {activeTab === "queue" && (
           <>
