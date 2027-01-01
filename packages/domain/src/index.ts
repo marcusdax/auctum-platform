@@ -15,3 +15,4 @@ export * from "./customsCompliance.ts";
 export * from "./maritimeTracking.ts";
 export * from "./collectorSettlement.ts";
 export * from "./caTax2027.ts";
+export * from "./warehousePartner.ts";

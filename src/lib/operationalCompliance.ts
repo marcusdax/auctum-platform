@@ -51,6 +51,7 @@ export const REQUIRED_ATTESTATION_SLUGS = [
   { slug: "us_ca_sb122_salt", jurisdiction: "US-CA", title: "California SB 122 / CDTFA Emergency Regs (1502.2, 1600-1600.3) Nexus & Taxability Signoff" },
   { slug: "us_ca_arl_ab2863", jurisdiction: "US-CA", title: "California Automatic Renewal Law (AB 2863) Consent, Notice & Click-to-Cancel Audit" },
   { slug: "us_ca_cppa_2027", jurisdiction: "US-CA", title: "California CPPA 2027 ADMT, Risk Assessment & Service Provider Cooperation Review" },
+  { slug: "us_ca_warehouse_affiliate_nexus", jurisdiction: "US-CA", title: "California Warehouse Opt-In Track 2 Affiliate Nexus & Bailment Boundary Signoff" },
 ] as const;
 
 export interface SubprocessorEntry {
