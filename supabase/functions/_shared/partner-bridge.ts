@@ -118,6 +118,40 @@ export function parseX12(tenantId: string, raw: string): ParseResult {
   };
 }
 
+const realDay = (s: unknown): s is string => {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};
+const code80 = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= 80;
+
+/** The checks every message passes, whichever format it arrived in. */
+export function checkEvent(e: PartnerEvent): Block | null {
+  if (!code80(e.controlNumber) || !code80(e.reference) || !realDay(e.occurredOn)) return block("EVENT_FIELD_INVALID", "The message key, reference or date is missing, too long or not a real date.", "Send a key and reference of 1 to 80 characters and a date as YYYY-MM-DD.");
+  if (!e.items.length || e.items.some((i) => !code80(i.productId) || !code80(i.uom))) return block("EVENT_FIELD_INVALID", "A line has no product code or no unit of measure.", "Give every line a productId and a uom, such as BG for bags.");
+  if (!Number.isSafeInteger(e.totalUnits) || e.totalUnits <= 0 || e.items.some((i) => !Number.isSafeInteger(i.units) || i.units <= 0)) return block("UNITS_INVALID", "Units must be whole numbers above zero.", "Send counted units only. To undo a message, send the opposite movement.");
+  const counted = e.items.reduce((n, i) => n + i.units, 0);
+  if (counted !== e.totalUnits) return block("COUNT_MISMATCH", `Lines count ${counted} units but the total says ${e.totalUnits}.`, "Hold the lot and ask the warehouse to recount.");
+  // Long digit runs are normal here (SSCC, PO numbers), so only phone-shaped text is refused.
+  const phone = /\+\d[\d\s().-]{7,}|\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/;
+  for (const v of [e.controlNumber, e.reference, ...e.items.flatMap((i) => [i.productId, i.uom])]) if (EMAIL.test(v) || phone.test(v)) return block("PII_IN_EVENT", "A code contains an email address or phone number.", "Use the pseudonymous code instead.");
+  return null;
+}
+
+/** Read a JSON event. Nothing is coerced: a unit sent as text is refused, not guessed. */
+export function parseJsonEvent(tenantId: string, idempotencyKey: string | null, body: unknown): ParseResult {
+  const b = body as Partial<PartnerEvent> | null;
+  if (!idempotencyKey) return { ok: false, block: block("IDEMPOTENCY_KEY_MISSING", "The Idempotency-Key header is missing.", "Send a key that is unique to this message, so a retry is never counted twice.") };
+  if (!b || typeof b !== "object" || (b.kind !== "stock.received" && b.kind !== "stock.shipped")) return { ok: false, block: block("INVALID_KIND", "kind must be stock.received or stock.shipped.", "Send one of the two supported event kinds.") };
+  if (!Array.isArray(b.items) || b.items.some((i) => !i || typeof i !== "object")) return { ok: false, block: block("EVENT_FIELD_INVALID", "items must be a list of lines.", "Send at least one line with productId, units and uom.") };
+  const event = {
+    tenantId, source: "api", controlNumber: idempotencyKey, kind: b.kind, reference: b.reference, occurredOn: b.occurredOn,
+    items: b.items.map((i) => ({ productId: i.productId, units: i.units, uom: i.uom })), totalUnits: b.totalUnits,
+  } as PartnerEvent;
+  const bad = checkEvent(event);
+  return bad ? { ok: false, block: bad } : { ok: true, event };
+}
+
 /** Units received minus units shipped can never be negative. */
 export function unitsOnHand(events: PartnerEvent[], productId: string): { onHand: number; block: Block | null } {
   const count = (kind: PartnerEvent["kind"]) => events.filter((e) => e.kind === kind).flatMap((e) => e.items).filter((i) => i.productId === productId).reduce((n, i) => n + i.units, 0);

@@ -19,7 +19,7 @@ interface DemoSplitPoolRow {
 
 const INITIAL_POOLS: DemoSplitPoolRow[] = [
   {
-    poolId: "POOL-OAK-01",
+    poolId: "POOL-01",
     lotCode: "LOT-ETH-5521",
     importerAccount: "Importer A (withheld from buyers)",
     bayCode: "BAY-04 · R2",
@@ -32,7 +32,7 @@ const INITIAL_POOLS: DemoSplitPoolRow[] = [
     floorCheckNote: null,
   },
   {
-    poolId: "POOL-OAK-02",
+    poolId: "POOL-02",
     lotCode: "LOT-KEN-5533",
     importerAccount: "Importer C (withheld from buyers)",
     bayCode: "BAY-01 · R1",
@@ -189,7 +189,7 @@ export default function SplitPackQueuePanel({
               .filter((p) => p.status === "open")
               .map((p) => (
                 <div key={p.poolId} className="border border-[var(--hairline)] bg-fabric-parchment p-3 font-mono text-xs">
-                  <p className="font-semibold text-ink">Oakland CA · {p.packLabel} ({p.packGrams.toLocaleString()} g)</p>
+                  <p className="font-semibold text-ink">{p.packLabel} ({p.packGrams.toLocaleString()} g)</p>
                   <p className="mt-0.5 text-slate">
                     Packs left: {p.packsPossible - p.packsReserved} of {p.packsPossible} · Fee: $
                     {Number(p.feePerPackUsd).toFixed(2)}

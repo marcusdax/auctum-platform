@@ -38,7 +38,7 @@ Every offer below leaves the partner's **customer, screen, and price** alone. Ea
 
 | Partner | What they keep | What AUCTUM adds | Proposed charge | Partner share | First step |
 |---|---|---|---|---|---|
-| **Warehouse / 3PL** | Its stock system, its floor process, its importer accounts | Sealed intake counts, seal photos, and a record importers can check without calling; fewer disputes | $1,500/month per site + $250 per container | 20% of evidence fees | 90-day read-only shadow run on ~500 lots |
+| **Warehouse / 3PL** | Its stock system, its floor process, its importer accounts | Sealed intake counts, seal photos, and a record importers can check without calling; fewer disputes | Basic desk free; branded release portal $1,500/month per site; $250 per container | 20% of evidence fees | 90-day read-only shadow run on ~500 lots |
 | **Green importer / exporter** | Supplier list, buy prices, customers | Plot, weight, and quality evidence per lot; supplier names held back from buyers | $0.05/lb ≈ $2,100 per 42,000 lb container; first container free | — | One container of 84+ washed Arabica |
 | **Coffee software (SaaS)** | The screen, the login, the billing, the customer | Evidence by API, shown inside its own product under its own name | $500/month minimum + $0.25 per accepted record | 25% of usage fees | One roaster workflow |
 | **Online marketplace** | Its buyers, its listings, its ranking | A proof panel on each listing and a fee split both sides can see | Part of the trade fee | 25% of the fee | Ten listed lots |
@@ -147,6 +147,6 @@ The raise opens only when **all four gates** are met:
 | Platform (`auctum-platform`) | Live on demo data, billing off; 486 tests pass on `main` |
 | Evidence kit | Built on a branch: receipts, trust stack, warehouse messages, open exports, plot disputes; 497 tests pass |
 | Partner tables | Tested on Postgres: tenants isolated, rows append-only, rollback works |
-| Partners | **0 signed.** Covoya asked for one 84+ container; Continental Terminals Annex is a target; neither has a pilot letter |
+| Partners | **0 signed.** Covoya asked for one 84+ container; no warehouse is chosen and the offer is the same for any of them; no pilot letter is signed |
 
 *See also:* [platform-engine.md](platform-engine.md) (the technical engine) · [protocol-transparency.md](protocol-transparency.md) (protocol-not-policy and transparency in every click) · `_inputs/blueprint.txt` (the full working paper) · `_inputs/operating_model.txt` (the model).

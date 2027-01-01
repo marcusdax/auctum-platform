@@ -110,7 +110,7 @@ export function DemurrageCoupledAlert({
         {
           iso6346,
           portUnlocode: "USOAK",
-          carrierName: "Maersk Oakland Terminal",
+          carrierName: "Port terminal",
           demurrageFreeDays,
           detentionFreeDays: 5,
           daysInsideTerminal,

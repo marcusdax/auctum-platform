@@ -25,52 +25,9 @@ import CycleCountLedgerPanel from "@/components/warehouse/CycleCountLedgerPanel"
 import DeskTabGuide from "@/components/shared/DeskTabGuide";
 import TermExplain from "@/components/shared/TermExplain";
 import ScienceCitationDrawer from "@/components/shared/ScienceCitationDrawer";
-import type { ReleaseEvent } from "../../packages/domain/src/index.ts";
+import { SAMPLE_NOW_ISO, SAMPLE_SLI_EVENTS } from "@/lib/warehouseSample";
 
 const CameraCapture = lazy(() => import("@/components/camera/CameraCapture"));
-
-const PILOT_NOW_ISO = "2027-01-05T18:00:00.000Z";
-const PILOT_SLI_EVENTS: ReleaseEvent[] = [
-  {
-    releaseId: "DO-4101",
-    times: { requested: "2027-01-04T08:00:00.000Z", signed: "2027-01-04T10:00:00.000Z", loaded: "2027-01-05T06:00:00.000Z" },
-    blocks: [],
-  },
-  {
-    releaseId: "DO-4102",
-    times: { requested: "2027-01-04T12:00:00.000Z", signed: "2027-01-04T14:00:00.000Z", loaded: "2027-01-05T11:00:00.000Z" },
-    blocks: [],
-  },
-  {
-    releaseId: "DO-4103",
-    times: { requested: "2027-01-04T02:00:00.000Z", signed: "2027-01-04T06:00:00.000Z" },
-    blocks: [],
-  },
-  {
-    releaseId: "DO-4104",
-    times: { requested: "2027-01-03T10:00:00.000Z" },
-    blocks: [
-      {
-        code: "MISSING_QC_ATTESTATION",
-        owner: "quality",
-        reason: "Awaiting cupping and water-activity attestation before release.",
-        remedy: "Complete lab attestation in Tab 03.",
-      },
-    ],
-  },
-  {
-    releaseId: "DO-4105",
-    times: { requested: "2027-01-04T16:00:00.000Z" },
-    blocks: [
-      {
-        code: "UNSIGNED_RELEASE",
-        owner: "importer",
-        reason: "Importer release authorization has not been signed.",
-        remedy: "Request digital signature in the Release Portal.",
-      },
-    ],
-  },
-];
 
 type WarehouseMode = "floor" | "desk" | "audit";
 type WarehouseTab = "release" | "receiving" | "storage" | "waves" | "splits" | "audit";
@@ -172,7 +129,7 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-oxblood">
-                AUCTUM.COFFEE · PARTNER DESK · ANNEX-CLASS WAREHOUSE OPERATIONS
+                AUCTUM.COFFEE · PARTNER DESK · WAREHOUSE OPERATIONS
               </p>
               <h1 className="mt-1 font-display text-3xl text-ink md:text-4xl">
                 Warehouse Desk &amp; 48-Hour Release Gate
@@ -221,7 +178,7 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
                     : "border-[var(--oxblood)] bg-[var(--oxblood)] text-parchment"
                 }`}
               >
-                {outbox.online ? "ONLINE · SHADOW PILOT" : "OFFLINE · QUEUING TO INDEXEDDB"}
+                {outbox.online ? "ONLINE" : "OFFLINE · QUEUING TO INDEXEDDB"}
               </span>
               <span className="text-slate">
                 Outbox queued: <strong className="text-ink">{outbox.pendingCount}</strong>
@@ -264,7 +221,13 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
           </div>
         </header>
 
-        {/* Commercial Review Telemetry (Dual KPI Stack, Lot-State Machine, 5 Streams & Non-Negotiables) */}
+        {/* Stays on screen in every mode and tab: everything below runs on invented records */}
+        <p role="note" className="border-l-4 border-[var(--oxblood)] bg-burlap-card px-4 py-3 text-sm text-ink">
+          <strong>Sample data.</strong> Every lot, importer, count and result on this desk is invented so you can try it.
+          None of it comes from a real warehouse. Proof links are the exception, and only an approved warehouse can make one.
+        </p>
+
+        {/* Commercial Review: what the desk tracks */}
         {mode === "desk" && <WarehouseCommercialOverview />}
 
         {/* Persistent Mobile Floor Scan & Voice Bar */}
@@ -399,10 +362,10 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
             <DemurrageCoupledAlert
               iso6346="MSKU9070323"
               requestedAt="2027-01-03T14:00:00.000Z"
-              nowIso={PILOT_NOW_ISO}
+              nowIso={SAMPLE_NOW_ISO}
               daysInsideTerminal={5}
             />
-            <ReleaseSliAttributionChart events={PILOT_SLI_EVENTS} nowIso={PILOT_NOW_ISO} />
+            <ReleaseSliAttributionChart events={SAMPLE_SLI_EVENTS} nowIso={SAMPLE_NOW_ISO} />
             <ReleaseDeskPanel
               floorMode={floorMode}
               scannedCode={activeScanCode}
@@ -480,7 +443,7 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
               whatItDoes={
                 <>
                   Manages <TermExplain id="split_pack_governance">importer-initiated split packs</TermExplain> and issues{" "}
-                  <TermExplain id="expiring_proof_link">expiring HMAC proof links</TermExplain> for printed box labels.
+                  <TermExplain id="expiring_proof_link">expiring proof links</TermExplain> for printed box labels.
                 </>
               }
               nextStep="Verify importer authorization and integer-gram weights, pack the split, and issue a time-limited QR proof link below."

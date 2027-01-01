@@ -564,7 +564,7 @@ export const DESK_CLASSIFICATIONS: Record<DeskTabId, DeskClassificationSpec> = {
     classId: "institutional",
     classLabel: "Warehouse & Release Gate",
     capacityLabel: "6 Floor Engines · 48h Clock",
-    workflowType: "Annex Floor & Split Desk",
+    workflowType: "Warehouse Floor & Split Desk",
   },
 };
 
