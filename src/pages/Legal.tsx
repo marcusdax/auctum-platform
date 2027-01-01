@@ -89,6 +89,18 @@ export default function Legal() {
               To the maximum extent permitted by applicable law, AUCTUM provides the service on an as-is basis and limits aggregate liability to fees paid by the commercial customer in the twelve months preceding a claim. Disputes are governed by applicable United States federal and state law, subject to mandatory consumer or data-protection rights in the European Union, United Kingdom, and origin jurisdictions.
             </p>
           </section>
+
+          <section className="space-y-2 border border-[var(--hairline)] p-4">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em]">
+              5. CALIFORNIA 2027 TAXES (SB 122) &amp; AUTOMATIC RENEWAL (AB 2863)
+            </h2>
+            <p>
+              Commercial SaaS prices are stated exclusive of applicable sales, use, and district taxes unless expressly labeled tax-inclusive. Where AUCTUM has an active California collection obligation under SB 122 and CDTFA Emergency Regulations 1502.2 and 1600–1600.3, tax is sourced billing-address-first and calculated only on taxable prewritten software line items; separately stated human support, custom software, digital infrastructure, trade-facilitation fees, and exempt food samples are invoiced separately where applicable. Multi-state customers may submit Blanket Multiple Points of Use (MPU) certificates (Reg. 1600.2), Out-of-State Use Safe Harbor certificates, or Use Tax Direct Payment Exemption Certificates (Reg. 1600.1 for single-purchaser annual taxable purchases above $5,000,000).
+            </p>
+            <p>
+              Paid recurring subscriptions renew automatically at the disclosed billing cadence until canceled. Before enrollment, AUCTUM discloses renewal terms and cancellation instructions, records affirmative renewal consent for at least three years (or one year after termination, whichever is later), sends 7–30 days advance notice before fee or tax-driven price changes and 15–45 days notice before annual renewals, and provides unobstructed online cancellation at any time via Account → Manage Billing.
+            </p>
+          </section>
         </article>
       )}
 
@@ -127,6 +139,15 @@ export default function Legal() {
             </h2>
             <p>
               Integration keys are stored encrypted in Supabase Vault, database access is enforced with Row-Level Security, and payment card numbers are isolated within PCI-DSS Level 1 Stripe infrastructure. In the event of a confirmed personal-data breach, AUCTUM notifies relevant supervisory authorities within 72 hours as required under GDPR and notifies affected members promptly.
+            </p>
+          </section>
+
+          <section className="space-y-2 border border-[var(--hairline)] p-4">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em]">
+              5. CALIFORNIA CPPA 2027 RISK ASSESSMENTS, ADMT BOUNDARY &amp; AI PROVENANCE (SB 942 / AB 853)
+            </h2>
+            <p>
+              AUCTUM acts as a CCPA/CPRA Service Provider for commercial roaster, shop, and importer accounts and cooperates with covered customers on 2027 CPPA privacy risk assessments and cybersecurity audit documentation. Automated compliance verdicts rely on deterministic, inspectable rule engines rather than opaque AI models; AI tools remain strictly advisory and never make sole significant decisions affecting employment, lending, housing, healthcare, or legal status. AI-assisted imagery generated in Marketing Studio, Table Kit, or Patron Atelier is labeled as AI-assisted and preserves available content-provenance metadata in alignment with California SB 942 and AB 853.
             </p>
           </section>
         </article>

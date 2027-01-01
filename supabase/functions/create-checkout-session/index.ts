@@ -1,7 +1,20 @@
-// POST { plan_code, origin?, locations? } -> { url } — Stripe Checkout for a subscription plan.
-// Shop plans are priced per location (quantity, adjustable in Checkout). Founding plans close at seat_limit.
+// POST { plan_code, origin?, locations?, arl_consent_accepted?, arl_disclosure_version? } -> { url }
+// Stripe Checkout for a subscription plan. Shop plans are priced per location (quantity, adjustable in Checkout).
+// Founding plans close at seat_limit.
+// California 2027 compliance:
+// - CDTFA Reg. 1600 (SB 122): always collect billing address (billing-address-first sourcing) and sync to Stripe customer.
+// - Feature-flagged Stripe Tax (`STRIPE_TAX_ENABLED=true`) enables automatic_tax & tax_id_collection when CA/state nexus is active.
+// - CA ARL (AB 2863, Bus. & Prof. Code §§ 17600-17606): enforces Stripe terms consent and logs separate affirmative renewal consent
+//   (3-year+ immutable proof with hashed IP/UA, zero raw PII) when supplied or when `CA_ARL_ENFORCE_CHECKOUT=true`.
 import { admin, allowedOrigin, corsHeaders, ensureCustomer, json, stripeOrNull, userFromRequest } from "../_shared/billing.ts";
-import { loadSettings } from "../_shared/settings.ts";
+import { loadSettings, setting } from "../_shared/settings.ts";
+
+async function sha256Hex(raw: string | null): Promise<string | null> {
+  if (!raw) return null;
+  const bytes = new TextEncoder().encode(raw);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 Deno.serve(async (req) => {
   await loadSettings();
@@ -11,7 +24,13 @@ Deno.serve(async (req) => {
   const user = await userFromRequest(req);
   if (!user) return json({ error: "sign_in_required" }, 401);
 
-  let body: { plan_code?: string; origin?: string; locations?: number };
+  let body: {
+    plan_code?: string;
+    origin?: string;
+    locations?: number;
+    arl_consent_accepted?: boolean;
+    arl_disclosure_version?: string;
+  };
   try {
     body = await req.json();
   } catch {
@@ -22,6 +41,21 @@ Deno.serve(async (req) => {
   const { data: plan } = await db.from("billing_plans").select("code, persona_tier, amount_cents, stripe_price_id, active, seat_limit").eq("code", body.plan_code ?? "").maybeSingle();
   if (!plan || !plan.active) return json({ error: "unknown_plan" }, 400);
   if (plan.amount_cents === 0) return json({ error: "free_plan_needs_no_checkout" }, 400);
+
+  // CA ARL (AB 2863): reject explicit refusal or missing affirmative consent when strict enforcement is enabled
+  const enforceArl = setting("CA_ARL_ENFORCE_CHECKOUT") === "true";
+  const disclosureVersion = (body.arl_disclosure_version ?? "2027-ca-arl-v1").trim() || "2027-ca-arl-v1";
+  if (body.arl_consent_accepted === false || (enforceArl && body.arl_consent_accepted !== true)) {
+    return json(
+      {
+        error: "arl_consent_required",
+        code: "CA_ARL_CONSENT_REQUIRED",
+        reason: "California Automatic Renewal Law (AB 2863) requires separate affirmative consent to recurring billing terms before checkout.",
+        remedy: "Confirm the recurring renewal and 1-click cancellation disclosure before proceeding to Stripe Checkout.",
+      },
+      400,
+    );
+  }
 
   const stripe = stripeOrNull();
   if (!stripe || !plan.stripe_price_id) return json({ error: "billing_not_configured" }, 503);
@@ -46,6 +80,25 @@ Deno.serve(async (req) => {
   if (!price.active || price.unit_amount !== plan.amount_cents || price.currency !== "usd") return json({ error: "price_mismatch" }, 503);
   const perLocation = plan.persona_tier === "shop";
   const locations = perLocation ? Math.max(1, Math.min(Math.floor(Number(body.locations) || 1), 99)) : 1;
+
+  // Record immutable 3-year ARL consent proof when separate affirmative consent is submitted (zero raw PII)
+  if (body.arl_consent_accepted === true) {
+    const acceptedAt = new Date();
+    const retainUntil = new Date(acceptedAt.getTime());
+    retainUntil.setUTCFullYear(retainUntil.getUTCFullYear() + 3);
+    const forwardedIp = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || null;
+    const [ipHash, uaHash] = await Promise.all([sha256Hex(forwardedIp), sha256Hex(req.headers.get("user-agent"))]);
+    await db.from("billing_arl_consents").insert({
+      tenant_id: user.id,
+      user_id: user.id,
+      plan_code: plan.code,
+      disclosure_version: disclosureVersion,
+      accepted_at: acceptedAt.toISOString(),
+      retain_until: retainUntil.toISOString().slice(0, 10),
+      ip_sha256: ipHash,
+      user_agent_sha256: uaHash,
+    });
+  }
 
   const customer = await ensureCustomer(stripe, user.id, user.email);
   const origin = allowedOrigin(body.origin ?? req.headers.get("origin"));
@@ -73,13 +126,26 @@ Deno.serve(async (req) => {
     }
   }
 
+  const stripeTaxEnabled = setting("STRIPE_TAX_ENABLED") === "true";
+
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer,
     client_reference_id: user.id,
+    billing_address_collection: "required",
+    customer_update: { address: "auto" },
+    consent_collection: { terms_of_service: "required" },
+    ...(stripeTaxEnabled ? { automatic_tax: { enabled: true }, tax_id_collection: { enabled: true } } : {}),
     line_items: [{ price: plan.stripe_price_id, quantity: locations, ...(perLocation ? { adjustable_quantity: { enabled: true, minimum: 1, maximum: 99 } } : {}) }],
     ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
-    subscription_data: { metadata: { supabase_user_id: user.id, plan_code: plan.code } },
+    subscription_data: {
+      metadata: {
+        supabase_user_id: user.id,
+        plan_code: plan.code,
+        arl_disclosure_version: disclosureVersion,
+        ca_sourcing_rule: "cdtfa_reg_1600_billing_first",
+      },
+    },
     success_url: `${origin}/account?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/account?checkout=cancelled`,
   });
