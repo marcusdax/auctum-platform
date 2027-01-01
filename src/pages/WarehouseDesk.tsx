@@ -33,12 +33,24 @@ const PILOT_NOW_ISO = "2027-01-05T18:00:00.000Z";
 const PILOT_SLI_EVENTS: ReleaseEvent[] = [
   {
     releaseId: "DO-4101",
-    times: { requested: "2027-01-04T08:00:00.000Z", signed: "2027-01-04T10:00:00.000Z", loaded: "2027-01-05T06:00:00.000Z" },
+    times: {
+      requested: "2027-01-04T08:00:00.000Z",
+      signed: "2027-01-04T10:00:00.000Z",
+      picked: "2027-01-04T16:00:00.000Z",
+      staged: "2027-01-05T02:00:00.000Z",
+      loaded: "2027-01-05T06:00:00.000Z",
+    },
     blocks: [],
   },
   {
     releaseId: "DO-4102",
-    times: { requested: "2027-01-04T12:00:00.000Z", signed: "2027-01-04T14:00:00.000Z", loaded: "2027-01-05T11:00:00.000Z" },
+    times: {
+      requested: "2027-01-04T12:00:00.000Z",
+      signed: "2027-01-04T14:00:00.000Z",
+      picked: "2027-01-04T20:00:00.000Z",
+      staged: "2027-01-05T07:00:00.000Z",
+      loaded: "2027-01-05T11:00:00.000Z",
+    },
     blocks: [],
   },
   {
