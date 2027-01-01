@@ -10,8 +10,17 @@ import {
   sha256Hex,
 } from "../../../packages/evidence/src/index.ts";
 import { enqueueOutboxMutation } from "@/lib/syncOutbox";
+import PaperReaderDrawer from "@/components/warehouse/PaperReaderDrawer";
 
 type Phase = 1 | 2 | 3 | 4;
+
+const PAPER_CANDIDATES = [
+  { key: "iso6346_container_id", label: "ISO 6346 Container ID", value: "MSKU9070323", confidence: 0.97 },
+  { key: "ico_mark", label: "ICO / ICO Mark", value: "014/0974/0231", confidence: 0.91 },
+  { key: "bag_count", label: "Bag Count (BOL)", value: "275", confidence: 0.94 },
+  { key: "net_weight_kg", label: "Net Weight (kg)", value: "18975", confidence: 0.89 },
+  { key: "port_of_loading", label: "Port of Loading", value: "VNSGN", confidence: 0.96 },
+] as const;
 
 /**
  * Fieldwright-inspired 4-phase mobile devanning wizard producing a sealed Container Evidence Receipt
@@ -36,6 +45,7 @@ export default function ContainerReceivingPanel({
   const [daysInTerminal, setDaysInTerminal] = useState(3);
   const [photoCount, setPhotoCount] = useState(4);
   const [sealedHash, setSealedHash] = useState<string | null>(null);
+  const [paperOpen, setPaperOpen] = useState(false);
 
   const isoCheck = useMemo(() => validateIso6346(containerId), [containerId]);
   const demurrage = useMemo(
@@ -242,6 +252,13 @@ export default function ContainerReceivingPanel({
               />
             </label>
           </div>
+          <button
+            type="button"
+            onClick={() => setPaperOpen(true)}
+            className={`${btnMinH} cursor-pointer border border-[var(--ink)] px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-ink`}
+          >
+            Read Shipping Paper (OCR)
+          </button>
           <button
             type="button"
             onClick={() => setPhase(2)}

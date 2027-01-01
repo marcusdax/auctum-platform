@@ -17,3 +17,5 @@ public/third-party-notices.txt
 
 # signed Android APK served from the site (see README "App download")
 !public/downloads/*.apk
+
+__pycache__/
