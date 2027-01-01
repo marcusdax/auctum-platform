@@ -25,7 +25,7 @@ const INITIAL_ORDERS: DemoReleaseOrder[] = [
     wrNumber: "WR-5521",
     doNumber: "DO-9041",
     bayCode: "BAY-04 · R2",
-    importerLabel: "Importer A (Oakland)",
+    importerLabel: "Importer A",
     destination: "Portland, OR",
     gateInput: {
       lotId: "LOT-ETH-5521",
@@ -51,7 +51,7 @@ const INITIAL_ORDERS: DemoReleaseOrder[] = [
     wrNumber: "WR-5524",
     doNumber: "DO-9044",
     bayCode: "BAY-02 · R1",
-    importerLabel: "Importer B (San Leandro)",
+    importerLabel: "Importer B",
     destination: "Denver, CO",
     gateInput: {
       lotId: "LOT-COL-5524",
@@ -75,7 +75,7 @@ const INITIAL_ORDERS: DemoReleaseOrder[] = [
     wrNumber: "WR-5529",
     doNumber: "DO-9049",
     bayCode: "BAY-07 · R3",
-    importerLabel: "Importer C (Oakland)",
+    importerLabel: "Importer C",
     destination: "Seattle, WA",
     gateInput: {
       lotId: "LOT-GUA-5529",
@@ -98,7 +98,7 @@ const INITIAL_ORDERS: DemoReleaseOrder[] = [
     wrNumber: "WR-5533",
     doNumber: "DO-9052",
     bayCode: "BAY-01 · DOCK-06",
-    importerLabel: "Importer A (Oakland)",
+    importerLabel: "Importer A",
     destination: "San Francisco, CA",
     gateInput: {
       lotId: "LOT-KEN-5533",
@@ -245,7 +245,7 @@ export default function ReleaseDeskPanel({
         <div className="border border-[var(--hairline)] bg-burlap-card p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">ACTIVE RELEASES</p>
           <p className="mt-1 font-display text-3xl tabular-nums text-ink">{counts.total}</p>
-          <p className="mt-0.5 font-mono text-[10px] text-slate">Annex 10:00 AM PST DO cutoff</p>
+          <p className="mt-0.5 font-mono text-[10px] text-slate">Cutoff 10:00 AM local time</p>
         </div>
         <div className="border border-[var(--hairline)] bg-burlap-card p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">CLEAR TO RELEASE</p>

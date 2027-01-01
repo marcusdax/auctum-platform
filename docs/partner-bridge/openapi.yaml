@@ -1,13 +1,14 @@
 openapi: 3.1.0
 info:
   title: AUCTUM Partner Bridge
-  version: 0.1.0
+  version: 0.2.0
   description: >
     Draft contract. A partner sends what already happened in its own system and gets back
     evidence and a receipt. There is no endpoint that releases stock, moves money or
-    changes the partner's records. Not deployed.
+    changes the partner's records. Writing events needs the operator or admin role. Only
+    AUCTUM can issue a receipt.
 servers:
-  - url: https://api.example.test/v1
+  - url: https://mgibqeyjobhbuepxnoam.supabase.co/functions/v1/partner-bridge
 security:
   - partnerKey: []
 paths:
@@ -28,21 +29,22 @@ paths:
         '422': { $ref: '#/components/responses/Blocked' }
   /receipts:
     post:
-      summary: Build a Value Receipt
+      summary: Issue a Value Receipt. AUCTUM's own service only; members get 403.
       responses:
         '201': { description: Issued }
+        '403': { $ref: '#/components/responses/Blocked' }
         '422': { $ref: '#/components/responses/Blocked' }
   /receipts/{id}:
     get:
       summary: Read one receipt
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
-        - { name: format, in: query, schema: { type: string, enum: [json, epcis, credential], default: json } }
+        - { name: format, in: query, schema: { type: string, enum: [json, credential], default: json } }
       responses:
         '200': { description: The receipt in the format asked for }
   /receipts/{id}/proof:
     get:
-      summary: Inclusion proof against a signed tree head. Public, so it works without an account.
+      summary: Inclusion proof against the receipt tree. Public, so it works without an account.
       security: []
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -60,7 +62,7 @@ components:
     Blocked:
       description: Refused, with what to do next
       content:
-        application/problem+json:
+        application/json:
           schema:
             type: object
             required: [code, reason, remedy]
@@ -76,7 +78,7 @@ components:
         kind: { type: string, enum: [stock.received, stock.shipped] }
         reference: { type: string }
         occurredOn: { type: string, format: date }
-        totalUnits: { type: integer, minimum: 0 }
+        totalUnits: { type: integer, minimum: 1 }
         items:
           type: array
           minItems: 1
@@ -85,7 +87,7 @@ components:
             required: [productId, units, uom]
             properties:
               productId: { type: string }
-              units: { type: integer, minimum: 0 }
+              units: { type: integer, minimum: 1 }
               uom: { type: string }
     Recorded:
       type: object

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { coupleReleaseToDemurrage } from "../packages/domain/src/warehouseReleaseClock.ts";
 import { evaluateReleaseSli, type ReleaseEvent } from "../packages/domain/src/warehouseReleaseSli.ts";
-import { signExpiringProofLink, verifyExpiringProofLink } from "../packages/domain/src/expiringProofLink.ts";
+import { SAMPLE_NOW_ISO, SAMPLE_SLI_EVENTS } from "../src/lib/warehouseSample.ts";
 
 const demurrage = {
   iso6346: "MSKU9070323", portUnlocode: "USOAK", carrierName: "Maersk",
@@ -45,13 +45,8 @@ test("A2: release SLI separates held releases and attributes late ones by owner"
   assert.equal(s.byOwner.buyer.held, 1);
 });
 
-test("A3: a proof link verifies, rejects a forgery, and expires", async () => {
-  const now = 1_700_000_000;
-  const link = await signExpiringProofLink("wh-secret", "WR-5521", now + 3600);
-  assert.equal((await verifyExpiringProofLink("wh-secret", link, now)).valid, true);
-  assert.equal((await verifyExpiringProofLink("other-secret", link, now)).valid, false);
-  assert.equal((await verifyExpiringProofLink("wh-secret", { ...link, subject: "WR-9999" }, now)).valid, false);
-  const expired = await verifyExpiringProofLink("wh-secret", link, now + 7200);
-  assert.equal(expired.valid, false);
-  if (!expired.valid) assert.equal(expired.code, "EXPIRED");
+test("the releases shown on the public desk pass the real clock, so the page can't crash on them", () => {
+  const s = evaluateReleaseSli(SAMPLE_SLI_EVENTS, SAMPLE_NOW_ISO);
+  assert.equal(s.total, SAMPLE_SLI_EVENTS.length);
+  assert.equal(s.held, 2);
 });

@@ -268,14 +268,14 @@ export const GLOSSARY: Record<GlossaryTermId, GlossaryEntry> = {
   expiring_proof_link: {
     id: "expiring_proof_link",
     domain: "warehouse-ops",
-    term: "Expiring HMAC Proof Link",
-    plainLabel: "Time-limited zero-PII QR verification link",
+    term: "Expiring Proof Link",
+    plainLabel: "Time-limited QR link that shows who issued a label",
     whatItDoes:
-      "Signs a WR#, DO#, or split-box subject plus an expiration timestamp with HMAC-SHA-256 so drivers and buyers can verify authenticity without an AUCTUM account.",
+      "Gives a printed label a random code that only the approved warehouse can issue. Anyone who scans it sees the issuing warehouse, the code and the expiry, with no account needed.",
     nextStep:
-      "Generate a fresh link (24h or 72h) when printing labels; reissue if a delayed pickup causes the link to expire.",
+      "Make a link for 24 hours, 3 days or 7 days when you print the label. Make a new one if a pickup is delayed past the expiry.",
     whyItAddsValue:
-      "Prevents lost or photographed paper labels from leaking shipment records permanently while keeping zero personal data on the label.",
+      "An invented label fails the check, a label moved to another box shows the wrong code, and a lost label stops working on its own. Importer, price and buyer are never shown.",
     guideHref: "/guides/warehouse.pdf",
   },
   edi_940_945_shadow: {

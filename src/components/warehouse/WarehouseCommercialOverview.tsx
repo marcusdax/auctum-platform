@@ -1,54 +1,53 @@
 /**
  * Commercial Review Overview for the AUCTUM Warehouse Partner Desk.
- * Renders the Annex-class Dual KPI Stack (Physical/Quality, Warehouse Operations,
- * Commercial Interface), Lot-State Machine, 5 Joint Revenue Streams, and
- * Inventory Integrity Non-Negotiables when operating in Commercial Review mode.
+ * Explains what the desk tracks: lot states, the measures a pilot would record, revenue streams
+ * and inventory rules. It shows no results, because no warehouse has run a pilot yet.
  */
 
 const LOT_STATE_FLOW = [
-  { code: "IN_TRANSIT", label: "Vessel / Port Drayage", count: 3 },
-  { code: "RECEIVED_PENDING_QC", label: "Devanning & Moisture", count: 2 },
-  { code: "AVAILABLE", label: "QC Verified · FIFO", count: 14 },
-  { code: "RELEASE_PENDING", label: "DO Received · Gate Check", count: 4 },
-  { code: "RELEASED", label: "Gate Cleared", count: 6 },
-  { code: "CONSOLIDATION_STAGED", label: "Multi-Importer Wave", count: 2 },
-  { code: "OUTBOUND_STAGED", label: "Dock-High Door Staged", count: 3 },
-  { code: "SHIPPED", label: "BOL Signed & Closed", count: 19 },
+  { code: "IN_TRANSIT", label: "Vessel / Port Drayage" },
+  { code: "RECEIVED_PENDING_QC", label: "Devanning & Moisture" },
+  { code: "AVAILABLE", label: "QC Verified · FIFO" },
+  { code: "RELEASE_PENDING", label: "DO Received · Gate Check" },
+  { code: "RELEASED", label: "Gate Cleared" },
+  { code: "CONSOLIDATION_STAGED", label: "Multi-Importer Wave" },
+  { code: "OUTBOUND_STAGED", label: "Dock-High Door Staged" },
+  { code: "SHIPPED", label: "BOL Signed & Closed" },
 ] as const;
 
 const EXCEPTION_STATES = [
-  { code: "CLAIM_HOLD", count: 1, detail: "Count or liner variance — dual sign-off required" },
-  { code: "REVERIFY", count: 1, detail: "Moisture >= 13.0% or ERH >= 75% quality ceiling" },
-  { code: "DOWNGRADE_PENDING", count: 0, detail: "Commercial review for off-spec disposition" },
-  { code: "TAIL_LOT_MARKETPLACE", count: 2, detail: "Partial pallet routed to Stream 1 splits" },
+  { code: "CLAIM_HOLD", detail: "Count or liner variance — dual sign-off required" },
+  { code: "REVERIFY", detail: "Moisture >= 13.0% or ERH >= 75% quality ceiling" },
+  { code: "DOWNGRADE_PENDING", detail: "Commercial review for off-spec disposition" },
+  { code: "TAIL_LOT_MARKETPLACE", detail: "Partial pallet routed to Stream 1 splits" },
 ] as const;
 
 const DUAL_KPI_GROUPS = [
   {
     group: "PHYSICAL & QUALITY KPIS",
     metrics: [
-      { label: "Moisture 10–12% Band", value: "94.2%", note: "Trigger hold at >=13.0% wet basis" },
-      { label: "ERH < 75% Ceiling", value: "97.8%", note: "Quality ceiling (mold risk rises at >=80% RH)" },
-      { label: "50–75°F / 50–70% RH", value: "98.6%", note: "Rack-stratified multi-sensor coverage" },
-      { label: "Retained-Sample Audit", value: "100%", note: "Dual-verified reseal photo SHA-256" },
+      { label: "Moisture 10–12% Band", note: "Trigger hold at >=13.0% wet basis" },
+      { label: "ERH < 75% Ceiling", note: "Quality ceiling (mold risk rises at >=80% RH)" },
+      { label: "50–75°F / 50–70% RH", note: "Rack-stratified multi-sensor coverage" },
+      { label: "Retained-Sample Audit", note: "Dual-verified reseal photo SHA-256" },
     ],
   },
   {
     group: "WAREHOUSE OPERATIONS KPIS",
     metrics: [
-      { label: "48h Buffer Attainment", value: "91.5%", note: "DO receipt to dock-ready outbound" },
-      { label: "Dock-to-Stock (Median)", value: "11.4 h", note: ">20 dock-high doors · Annex-class velocity" },
-      { label: "Cycle-Count Accuracy", value: "99.7%", note: "Zero silent fix-ups; variance triggers root-cause" },
-      { label: "Tail-Lot Disposition", value: "14 d", note: "Median days from remainder flag to split/wave" },
+      { label: "48h Buffer Attainment", note: "DO receipt to dock-ready outbound" },
+      { label: "Dock-to-Stock (Median)", note: "Truck at the dock to bag in its bay" },
+      { label: "Cycle-Count Accuracy", note: "Zero silent fix-ups; variance triggers root-cause" },
+      { label: "Tail-Lot Disposition", note: "Median days from remainder flag to split/wave" },
     ],
   },
   {
     group: "COMMERCIAL-INTERFACE KPIS",
     metrics: [
-      { label: "QC Attestation Coverage", value: "96.0%", note: "AVAILABLE lots with current cryptographic QC" },
-      { label: "Consolidation Fill Rate", value: "88.0%", note: "Consent-gated multi-importer pallet build" },
-      { label: "Portal–Floor Mismatch", value: "1 open", note: "Target: zero unresolved exceptions at shift close" },
-      { label: "Stream 1 Split Conversion", value: "64.0%", note: "Tail lots cleared via 22 / 25 / 50 lb pools" },
+      { label: "QC Attestation Coverage", note: "AVAILABLE lots with current cryptographic QC" },
+      { label: "Consolidation Fill Rate", note: "Consent-gated multi-importer pallet build" },
+      { label: "Portal–Floor Mismatch", note: "Portal and floor counts that disagree at shift close" },
+      { label: "Stream 1 Split Conversion", note: "Tail lots cleared via 22 / 25 / 50 lb pools" },
     ],
   },
 ] as const;
@@ -91,13 +90,13 @@ const NON_NEGOTIABLES = [
 export default function WarehouseCommercialOverview() {
   return (
     <section
-      aria-label="Annex-class commercial review and dual KPI stack"
+      aria-label="What the Warehouse Desk tracks"
       className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--hairline)] pb-3">
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-oxblood">
-            COMMERCIAL REVIEW · ANNEX-CLASS FACILITY TELEMETRY (~140,000 SQ FT · 4 BAYS · &gt;20 DOCK-HIGH DOORS)
+            COMMERCIAL REVIEW · HOW THE DESK WORKS
           </p>
           <h2 className="mt-1 font-display text-2xl text-ink">
             Physical condition and commercial releasability in one state machine
@@ -111,7 +110,7 @@ export default function WarehouseCommercialOverview() {
       {/* Lot-State Machine Pipeline */}
       <div>
         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate">
-          LOT-STATE MACHINE (ILLUSTRATIVE FACILITY SNAPSHOT)
+          THE STATES A LOT MOVES THROUGH
         </p>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
           {LOT_STATE_FLOW.map((stage) => (
@@ -119,7 +118,6 @@ export default function WarehouseCommercialOverview() {
               <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-ink">
                 {stage.code.replace(/_/g, " ")}
               </p>
-              <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-ink">{stage.count}</p>
               <p className="mt-0.5 text-[10px] leading-snug text-slate">{stage.label}</p>
             </div>
           ))}
@@ -128,23 +126,20 @@ export default function WarehouseCommercialOverview() {
           {EXCEPTION_STATES.map((ex) => (
             <div
               key={ex.code}
-              className={`border px-3 py-2 text-xs ${
-                ex.count > 0
-                  ? "border-[var(--oxblood)] bg-fabric-parchment"
-                  : "border-[var(--hairline)] bg-fabric-deep"
-              }`}
+              className="border border-[var(--hairline)] bg-fabric-parchment px-3 py-2 text-xs"
             >
-              <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase">
-                <span className={ex.count > 0 ? "text-oxblood" : "text-slate"}>{ex.code.replace(/_/g, " ")}</span>
-                <span className="tabular-nums text-ink">{ex.count}</span>
-              </div>
+              <p className="font-mono text-[10px] font-semibold uppercase text-oxblood">{ex.code.replace(/_/g, " ")}</p>
               <p className="mt-0.5 text-[11px] text-slate">{ex.detail}</p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Dual KPI Stack */}
+      {/* Measures, without values: nothing has been measured yet */}
+      <div>
+        <h3 className="font-display text-xl text-ink">What a pilot would measure</h3>
+        <p className="mt-1 text-sm text-slate">No warehouse has run a pilot yet, so there are no results to show.</p>
+      </div>
       <div className="grid gap-3 lg:grid-cols-3">
         {DUAL_KPI_GROUPS.map((g) => (
           <div key={g.group} className="border border-[var(--hairline)] bg-fabric-parchment p-3.5">
@@ -152,11 +147,8 @@ export default function WarehouseCommercialOverview() {
             <dl className="mt-2.5 divide-y divide-[var(--hairline)] text-xs">
               {g.metrics.map((m) => (
                 <div key={m.label} className="py-2 first:pt-0 last:pb-0">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <dt className="font-medium text-ink">{m.label}</dt>
-                    <dd className="font-mono font-semibold tabular-nums text-ink">{m.value}</dd>
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-slate">{m.note}</p>
+                  <dt className="font-medium text-ink">{m.label}</dt>
+                  <dd className="mt-0.5 text-[11px] text-slate">{m.note}</dd>
                 </div>
               ))}
             </dl>

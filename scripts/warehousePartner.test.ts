@@ -14,7 +14,7 @@ import {
 test("warehouse opt-in allows Track 1 credits cleanly and gates California Track 2 cash payouts on CPA sign-off", () => {
   // California warehouse opting into Track 1 (non-cash SaaS credits + split handling fees)
   const caTrack1 = evaluateWarehouseOptIn({
-    facilityName: "Oakland Port Coffee Annex",
+    facilityName: "Sample Coffee Warehouse",
     facilityState: "CA",
     incentiveTrack: "track1_credits",
     acceptedOptInTerms: true,
@@ -28,7 +28,7 @@ test("warehouse opt-in allows Track 1 credits cleanly and gates California Track
 
   // California warehouse opting into Track 2 cash bounty without CPA clearance or CDTFA registration -> blocked
   const caTrack2Blocked = evaluateWarehouseOptIn({
-    facilityName: "Oakland Port Coffee Annex",
+    facilityName: "Sample Coffee Warehouse",
     facilityState: "CA",
     incentiveTrack: "track2_cash_bounty",
     acceptedOptInTerms: true,
@@ -42,7 +42,7 @@ test("warehouse opt-in allows Track 1 credits cleanly and gates California Track
 
   // Once CPA clears affiliate nexus or AUCTUM is CDTFA-registered -> Track 2 passes
   const caTrack2Cleared = evaluateWarehouseOptIn({
-    facilityName: "Oakland Port Coffee Annex",
+    facilityName: "Sample Coffee Warehouse",
     facilityState: "CA",
     incentiveTrack: "track2_cash_bounty",
     acceptedOptInTerms: true,

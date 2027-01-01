@@ -51,7 +51,7 @@ The remote `feat/warehouse-premier-group-buy` branch was already ahead of the lo
 |---|---|---|
 | A1 | Demurrage-coupled release clock (`demurrageGuard.ts` + `measureReleaseClock`) | Phase 3 |
 | A2 | Release SLI attribution ("who holds the ball" per `evaluateReleaseGate` owner) — enabled by `warehouse_release_events` | Phase 3 |
-| A3 | Expiring HMAC proof links on printed WR#/split-box labels | Phase 2 |
+| A3 | Expiring proof links (random code issued by the database) on printed WR#/split-box labels | Phase 2 |
 | A4 | Cycle-count drift ledger (attributable shrink; ties to `COUNT_MISMATCH` dual sign-off) | Phase 2 |
 | A7 | Bay/rack heat-map chart (top-rack vs floor stratification) | Phase 2 |
 | A8 | Paper-reader cross-document reconciliation (BOL vs WR# vs DO#) | Phase 2 |

@@ -13,13 +13,16 @@ import {
 import WarehousePartnerShowcase from "./WarehousePartnerShowcase";
 
 const SAMPLE_X12_944 =
-  "ISA*00*          *00*          *ZZ*ANNEX-OAKLAND  *ZZ*AUCTUM         *270105*0900*U*00401*000000108*0*T*>~" +
-  "GS*RE*ANNEX-OAKLAND*AUCTUM*20270105*0900*108*X*004010~" +
+  "ISA*00*          *00*          *ZZ*WAREHOUSE-A    *ZZ*AUCTUM         *270105*0900*U*00401*000000108*0*T*>~" +
+  "GS*RE*WAREHOUSE-A*AUCTUM*20270105*0900*108*X*004010~" +
   "ST*944*0001~W17*F*20270105*WR-5521*PO-88~W07*275*BG**VN*LOT-ETH-5521~W14*275~SE*5*0001~GE*1*108~IEA*1*000000108~";
+
+/** First line of every download, so a brief can't be passed around as a real report. */
+const SAMPLE_BRIEF_NOTICE = "> SAMPLE DATA. Every figure and lot in this brief is invented. It does not describe a real warehouse.\n\n";
 
 const INITIAL_SAMPLES: SampleDrawRecord[] = [
   {
-    sampleId: "SMP-OAK-101",
+    sampleId: "SMP-101",
     lotCode: "LOT-ETH-5521",
     purpose: "arrival_qc",
     gramsDrawn: 350,
@@ -27,12 +30,12 @@ const INITIAL_SAMPLES: SampleDrawRecord[] = [
     drawnByRole: "warehouse_qc_clerk",
     recipientRole: "importer_cupping_lab",
     drawnAtIso: "2027-01-04T15:20:00Z",
-    resealPhotoSha256: sha256Hex("reseal-smp-oak-101"),
+    resealPhotoSha256: sha256Hex("reseal-smp-101"),
     sealIntact: true,
     cupScoreRef: "CUP-2027-0441 (86.25)",
   },
   {
-    sampleId: "SMP-OAK-102",
+    sampleId: "SMP-102",
     lotCode: "LOT-ETH-5521",
     purpose: "roaster_evaluation",
     gramsDrawn: 300,
@@ -40,7 +43,7 @@ const INITIAL_SAMPLES: SampleDrawRecord[] = [
     drawnByRole: "warehouse_qc_clerk",
     recipientRole: "roaster_buyer",
     drawnAtIso: "2027-01-05T10:15:00Z",
-    resealPhotoSha256: sha256Hex("reseal-smp-oak-102"),
+    resealPhotoSha256: sha256Hex("reseal-smp-102"),
     sealIntact: true,
     cupScoreRef: null,
   },
@@ -53,7 +56,7 @@ export default function WarehouseAuditPanel({ floorMode }: { floorMode: boolean 
   const sampleAudit = useMemo(() => reconcileSampleCustody("LOT-ETH-5521", 69_000, samples), [samples]);
 
   const bridgeEval = useMemo(() => {
-    const parsed = parseX12("annex-oakland", x12Input);
+    const parsed = parseX12("sample-warehouse", x12Input);
     if (!parsed.ok) return { parsed, inboxOutcome: null, stock: null, epcis: null };
     const inbox = new BridgeInbox();
     const first = inbox.accept(parsed.event);
@@ -61,7 +64,7 @@ export default function WarehouseAuditPanel({ floorMode }: { floorMode: boolean 
     const epcis = toEpcisEvent(parsed.event, {
       eventTime: "2027-01-05T17:00:00.000Z",
       offset: "-08:00",
-      locationUri: "urn:auctum:warehouse:annex-oakland",
+      locationUri: "urn:auctum:warehouse:sample-warehouse",
       productUri: (id) => `urn:auctum:lot:${id}`,
     });
     return { parsed, inboxOutcome: first, stock, epcis };
@@ -235,7 +238,7 @@ export default function WarehouseAuditPanel({ floorMode }: { floorMode: boolean 
                   "Route verified remainder to Stream 1 split marketplace or importer disposition memo",
                 ],
                 [
-                  "Consolidation wave infeasible before 10:00 AM PST cutoff",
+                  "Consolidation wave infeasible before 10:00 AM local time cutoff",
                   "Missed shared freight savings; community composition breaks",
                   "Split wave or move non-consented principal to solo pallet; alert affected importers before cutoff",
                 ],
@@ -257,7 +260,7 @@ export default function WarehouseAuditPanel({ floorMode }: { floorMode: boolean 
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
             OPERATIONAL DELIVERABLES · LOT-SCOPED &amp; STATE-TAGGED EXPORTS
           </p>
-          <h3 className="mt-1 font-display text-2xl text-ink">Download Annex-class SOP &amp; audit briefs</h3>
+          <h3 className="mt-1 font-display text-2xl text-ink">Download SOP &amp; audit briefs</h3>
           <p className="mt-1 text-xs text-slate">
             Generate structured Markdown briefs ready for importers, cupping labs, and shift handoffs without copying
             data out of your WMS.
@@ -270,7 +273,7 @@ export default function WarehouseAuditPanel({ floorMode }: { floorMode: boolean 
                 id: "daily-dashboard",
                 title: "Daily Quality & Release Dashboard",
                 detail: "Moisture/ERH holds, 48h buffer attainment, portal-to-floor exceptions, and tail-lot aging.",
-                content: `# Daily Warehouse Quality & Release Dashboard\n- Facility: Annex-Class Port Hub (~140,000 sq ft, 4 bays, >20 dock-high doors)\n- Release Buffer Attainment: 91.5% (Target >= 95%)\n- Moisture 10-12% Band: 94.2% | ERH < 75% Ceiling: 97.8%\n- Sample Custody Status (${sampleAudit.lotCode}): ${sampleAudit.custodyStatus} (${sampleAudit.reconciledNetGrams} g net)\n- Active Portal-Floor Exceptions: 1 (WR-5524 dual-sign recount queued)\n`,
+                content: `# Daily Warehouse Quality & Release Dashboard\n- Release Buffer Attainment: not measured yet\n- Moisture 10-12% Band and ERH < 75% Ceiling: not measured yet\n- Sample Custody Status (${sampleAudit.lotCode}): ${sampleAudit.custodyStatus} (${sampleAudit.reconciledNetGrams} g net)\n- Active Portal-Floor Exceptions: 1 (WR-5524 dual-sign recount queued)\n`,
               },
               {
                 id: "disposition-memo",
@@ -282,13 +285,13 @@ export default function WarehouseAuditPanel({ floorMode }: { floorMode: boolean 
                 id: "buffer-rca",
                 title: "48-Hour Buffer Root-Cause Analysis",
                 detail: "Stage-by-stage cycle-time decomposition across discharge, QC, authorization, and dock loading.",
-                content: `# 48-Hour Release Buffer Root-Cause Analysis\n- Pipeline: Discharge -> Piece Tally -> Moisture/a_w Screen -> System Lot -> Importer DO -> Dock Appointment -> Load\n- Bottleneck Stage: Importer DO Authorization + Moisture Recheck\n- Corrective Action: Enforce 10:00 AM PST next-day cutoff and pre-stage QC samples on devanning day\n`,
+                content: `# 48-Hour Release Buffer Root-Cause Analysis\n- Pipeline: Discharge -> Piece Tally -> Moisture/a_w Screen -> System Lot -> Importer DO -> Dock Appointment -> Load\n- Bottleneck Stage: Importer DO Authorization + Moisture Recheck\n- Corrective Action: Enforce 10:00 AM local time next-day cutoff and pre-stage QC samples on devanning day\n`,
               },
               {
                 id: "wave-plan",
                 title: "Consolidation Wave Plan",
                 detail: "Pallet-level composition across consenting principals, dock door assignment, and cutoff check.",
-                content: `# Multi-Importer Consolidation Wave Plan\n- Corridor: Oakland Bay -> Pacific Northwest Roasters\n- Consent Rule: Importer A and Importer B explicit sharingAllowed = true; non-consented lots kept solo\n- Dock Doors: Doors 14-16 staged before 10:00 AM PST carrier appointment\n`,
+                content: `# Multi-Importer Consolidation Wave Plan\n- Corridor: Warehouse -> Regional roasters\n- Consent Rule: Importer A and Importer B explicit sharingAllowed = true; non-consented lots kept solo\n- Dock Doors: Doors 14-16 staged before 10:00 AM local time carrier appointment\n`,
               },
               {
                 id: "sample-integrity",
@@ -300,7 +303,7 @@ export default function WarehouseAuditPanel({ floorMode }: { floorMode: boolean 
                 id: "capacity-velocity",
                 title: "Capacity & Velocity Model",
                 detail: "Occupancy by lot state, dock-door utilization forecast, and tail-lot accumulation trajectory.",
-                content: `# Warehouse Capacity & Velocity Model\n- Reference Class: ~140,000 sq ft North Warehouse (4 Bays, >20 Dock-High Doors)\n- Lot States: 14 AVAILABLE, 4 RELEASE_PENDING, 2 TAIL_LOT_MARKETPLACE, 1 CLAIM_HOLD\n- Tail-Lot Action: Convert verified 69 kg remainders into 6 x 25 lb boxes ($7.77/box break-even, $43.40/bag net margin before overhead)\n`,
+                content: `# Warehouse Capacity & Velocity Model\n- Lot States: 14 AVAILABLE, 4 RELEASE_PENDING, 2 TAIL_LOT_MARKETPLACE, 1 CLAIM_HOLD\n- Tail-Lot Action: Convert verified 69 kg remainders into 6 x 25 lb boxes ($7.77/box break-even, $43.40/bag net margin before overhead)\n`,
               },
             ] as const
           ).map((artifact) => (
@@ -317,7 +320,7 @@ export default function WarehouseAuditPanel({ floorMode }: { floorMode: boolean 
               <button
                 type="button"
                 onClick={() => {
-                  const blob = new Blob([artifact.content], { type: "text/markdown;charset=utf-8" });
+                  const blob = new Blob([SAMPLE_BRIEF_NOTICE + artifact.content], { type: "text/markdown;charset=utf-8" });
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement("a");
                   a.href = url;
@@ -327,7 +330,7 @@ export default function WarehouseAuditPanel({ floorMode }: { floorMode: boolean 
                 }}
                 className="mt-3 min-h-[36px] cursor-pointer border border-[var(--ink)] bg-burlap-card px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink hover:bg-[var(--ink)] hover:text-parchment"
               >
-                Download Brief (.md) ↓
+                Download Sample Brief (.md) ↓
               </button>
             </div>
           ))}

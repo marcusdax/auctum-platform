@@ -35,7 +35,7 @@ export default function ContainerReceivingPanel({
 }) {
   const [phase, setPhase] = useState<Phase>(1);
   const [containerId, setContainerId] = useState("MSKU9070323");
-  const [sealNumber, setSealNumber] = useState("SEAL-OAK-88412");
+  const [sealNumber, setSealNumber] = useState("SEAL-88412");
   const [expectedBags, setExpectedBags] = useState(275);
   const [actualBags, setActualBags] = useState(275);
   const [noHooksConfirmed, setNoHooksConfirmed] = useState(true);
@@ -53,7 +53,7 @@ export default function ContainerReceivingPanel({
       evaluateDemurrageAndDetention({
         iso6346: containerId,
         portUnlocode: "USOAK",
-        carrierName: "Maersk Oakland Terminal",
+        carrierName: "Port terminal",
         demurrageFreeDays: 4,
         detentionFreeDays: 5,
         daysInsideTerminal: daysInTerminal,
@@ -85,8 +85,8 @@ export default function ContainerReceivingPanel({
   const valueReceipt = useMemo(() => {
     return buildValueReceipt({
       receiptId: `VR-CONT-${containerId.toUpperCase()}`,
-      tenantId: "oakland-annex-pilot",
-      partnerId: "wh-annex-oak",
+      tenantId: "sample-warehouse",
+      partnerId: "sample-warehouse",
       action: "Container devanning evidence sealed (pilot fee waived until April 1, 2027)",
       lotId: null,
       containerId: containerId.toUpperCase(),
@@ -144,7 +144,7 @@ export default function ContainerReceivingPanel({
           {
             layer: "identity",
             claim: "Site operator role verified by facility admin",
-            subjectPartyId: "wh-annex-oak",
+            subjectPartyId: "sample-warehouse",
             acceptedByPartyId: "facility-admin-oak",
             evidenceSha256: sha256Hex("id-oak"),
             expiresAt: null,
@@ -152,7 +152,7 @@ export default function ContainerReceivingPanel({
           {
             layer: "evidence",
             claim: "Seal, count, and arrival meter photos hashed",
-            subjectPartyId: "wh-annex-oak",
+            subjectPartyId: "sample-warehouse",
             acceptedByPartyId: "importer-a",
             evidenceSha256: valueReceipt.leafHash,
             expiresAt: null,
@@ -160,7 +160,7 @@ export default function ContainerReceivingPanel({
           {
             layer: "custody",
             claim: "Devanning tally accepted by consignee importer",
-            subjectPartyId: "wh-annex-oak",
+            subjectPartyId: "sample-warehouse",
             acceptedByPartyId: countVariance === 0 ? "importer-a" : null,
             evidenceSha256: valueReceipt.leafHash,
             expiresAt: null,
@@ -364,7 +364,7 @@ export default function ContainerReceivingPanel({
       {phase === 3 && (
         <div className="border border-[var(--hairline)] bg-burlap-card p-5 space-y-4">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
-            PHASE 3 · ARRIVAL QUALITY GATE &amp; PORT OF OAKLAND DEMURRAGE GUARD
+            PHASE 3 · ARRIVAL QUALITY GATE &amp; PORT DEMURRAGE GUARD
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="block text-xs">
@@ -420,7 +420,7 @@ export default function ContainerReceivingPanel({
               }`}
             >
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink">
-                DEMURRAGE GUARD (USOAK) · {demurrage.riskTier}
+                DEMURRAGE GUARD · {demurrage.riskTier}
               </p>
               <p className="mt-1.5 text-ink">{demurrage.reason}</p>
               <p className="mt-1 text-slate">

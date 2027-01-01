@@ -6,12 +6,13 @@
 
 ## 1. Category Positioning: Why Warehouses Opt In
 
-Specialty green-coffee warehouses (Oakland, San Francisco, Los Angeles/Long Beach, San Diego, Seattle, Portland, Houston, and New York/New Jersey) face two structural margin limits:
+Specialty green-coffee warehouses face two structural margin limits:
 1. **Commoditized pallet storage** (replace the illustrative tariff in the calculator with each facility's own published monthly bag rate) with low differentiation and minimal switching cost.
 2. **Manual split-lot friction:** Micro-roasters, cafes, and community cupping circles want 22 lb, 25 lb, or 50 lb splits of high-scoring micro-lots, not full 69 kg jute/GrainPro bags. Splitting bags manually creates paperwork, broken provenance, and small-buyer accounts-receivable risk.
 
 **The AUCTUM Premier Value Proposition:**
 - **\$0 Basic Desk to Opt In:** Warehouses receive the AUCTUM Basic Warehouse Desk (`evaluateReleaseGate`, 48-hour release clock, `demurrageGuard`, `shelfLife` moisture/water-activity log, `summarizeStorageRecord`, and `triageTailLot`) at \$0 software cost; branded multi-importer release portals (\$1,500/mo/site) and Container Evidence Receipts (\$250/container, 20% warehouse share) remain off until April 1, 2027.
+- **Paid Branded Release Portal:** A release portal under the warehouse's own name, for several importers, is \$1,500/month per site. It is optional, it is not built yet, and billing stays off until April 1, 2027. The basic desk never requires it.
 - **Pre-Funded Fractional Group-Buy Revenue (Track 3):** Importers propose Fractional Spot Pools on stored bags (`warehouse_split_pools`), and the warehouse physically checks the bag before opening the pool (`open_split_pool`). Micro-roasters and shops reserve whole boxes until filled. On six 25 lb boxes at \$15/box (\$90 gross), break-even after timed setup/packing labor and cartons is **\$7.77/box**, leaving **\$43.40/bag** before rent, insurance, and overhead (40 bags/mo is roughly \$1,736; time five real splits at the pilot site before quoting final rates).
 - **Opt-In Vendor Subscription Incentives (Tracks 1 & 2):** Warehouses embed their unique AUCTUM referral code (`partners.kind = 'warehouse'`) on digital Warehouse Receipts (`WR#`), Delivery Orders (`DO#`), and storage statements, earning Track 1 subscription credits (credits only in California until written California tax adviser sign-off) while giving referred vendors **15% off Month 1**.
 - **Retention Moat for Stored Clients:** Every AUCTUM.COFFEE feature (4-Ring Sovereign Shield, EUDR Art. 9 inheritance, `.alog` roast versioning, shop margin/QR tools, and consumer Scan-to-Story) rides directly on stored lots, turning the warehouse into an irreplaceable logistics partner.

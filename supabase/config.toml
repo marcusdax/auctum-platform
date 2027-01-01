@@ -444,3 +444,7 @@ verify_jwt = false
 # AUCTUM Field handsets authenticate with a device token (hashed in field_devices), not a Supabase JWT.
 [functions.field-sync]
 verify_jwt = false
+
+# The receipt proof is public, and every other route checks its caller and their role itself.
+[functions.partner-bridge]
+verify_jwt = false

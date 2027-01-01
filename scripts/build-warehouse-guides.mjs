@@ -76,7 +76,7 @@ function buildWarehouseGuideHtml() {
       <p class="kicker" style="color:${SPINE};margin-top:6px;">FOR PORT-ADJACENT GREEN COFFEE WAREHOUSES &amp; 3PL CONSOLIDATION HUBS</p>
       <h1 class="display" style="font-size:35pt;margin-top:8px;">Warehouse Partner <em>Desk</em></h1>
       <p class="deck" style="margin-top:12px;max-width:6.3in;">
-        Operational manual for Annex-class coffee storage facilities: fail-closed 48-hour release gating, multi-sensor moisture and ERH rack monitoring, retained-sample custody, multi-importer pallet consolidation, and pre-funded fractional bag splits.
+        Operational manual for green coffee warehouses: fail-closed 48-hour release gating, multi-sensor moisture and ERH rack monitoring, retained-sample custody, multi-importer pallet consolidation, and pre-funded fractional bag splits.
       </p>
 
       <div class="figure" style="margin-top:16px;">
@@ -111,17 +111,17 @@ function buildWarehouseGuideHtml() {
       </footer>
     </section>`,
 
-    // P2: ANNEX ARCHETYPE & 48-HOUR RELEASE GATE
+    // P2: WAREHOUSE OPERATIONS & 48-HOUR RELEASE GATE
     pageChrome({
       docLabel: DOC,
       pageNum: 2,
       totalPages: TOTAL,
       spineColor: SPINE,
       bodyHtml: `
-      <p class="kicker" style="color:${SPINE};">CHAPTER 01 · ANNEX-CLASS OPERATIONS &amp; 48-HOUR RELEASE GATE</p>
+      <p class="kicker" style="color:${SPINE};">CHAPTER 01 · WAREHOUSE OPERATIONS &amp; 48-HOUR RELEASE GATE</p>
       <h2 class="sec-h">Physical state and commercial releasability are one fact</h2>
       <p>
-        Port-adjacent green coffee facilities modeled on the Oakland Annex archetype (~140,000 sq ft, four warehouse bays, &gt;20 dock-high loading doors, shared multi-importer storage) face two simultaneous pressures: protecting green coffee stability while hitting a 48-hour release buffer after Delivery Order (DO) receipt.
+        Green coffee warehouses that store for several importers face two simultaneous pressures: protecting green coffee stability while hitting a 48-hour release buffer after Delivery Order (DO) receipt.
       </p>
       <p>
         The AUCTUM Warehouse Partner Desk (<code>/warehouse</code>) operates as a non-disruptive read-only shadow overlay beside your existing WMS. It never requires replacing dock scheduling or inventory software; instead, it pairs physical floor verification with Door 06 Steward release authorizations.
@@ -576,7 +576,7 @@ function buildUpdatedGuidesIndexHtml() {
 }
 
 const browser = await chromium.launch({
-  executablePath: "/usr/bin/google-chrome",
+  executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome",
   headless: true,
   args: ["--no-sandbox", "--disable-setuid-sandbox"],
 });

@@ -40,6 +40,7 @@ import StewardDesk from "@/pages/StewardDesk";
 import CollectorDesk from "@/pages/CollectorDesk";
 import WarehouseDesk from "@/pages/WarehouseDesk";
 import ProofLink from "@/pages/ProofLink";
+import LabelCheck from "@/pages/LabelCheck";
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
 function useLenis() {
@@ -119,6 +120,7 @@ export default function App() {
         <Route path="/warehouse" element={<WarehouseDesk />} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
         <Route path="/proof/:proofId" element={<ProofLink />} />
+        <Route path="/label/:token" element={<LabelCheck />} />
         <Route path="/p/:handle" element={<Profile />} />
         <Route path="/legal" element={<Navigate to="/legal/terms" replace />} />
         <Route path="/legal/:doc" element={<Legal />} />
