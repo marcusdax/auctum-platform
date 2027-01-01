@@ -48,7 +48,8 @@ export interface CloudEngineLink {
     | "audio"
     | "images"
     | "custody"
-    | "sci";
+    | "sci"
+    | "map";
   label: string;
   detail: string;
   to: string;
@@ -179,6 +180,69 @@ export const CLOUD_ENGINE_GROUPS: readonly CloudEngineGroup[] = [
       { tab: "images", label: "Visual Studio", detail: "Botanical plates & editorial packaging briefs", to: "/app/cloud?tab=images" },
     ],
   },
+];
+
+/**
+ * Desk-scoped Cloud & Science Toolbox: maps the former global GCP toolbar tools
+ * directly into each persona's Biz toolbox. Brand & 56-Tool Audits stay Admin-only.
+ */
+export const DESK_CLOUD_TOOLBOX: Record<DeskTabId, readonly CloudEngineLink[]> = {
+  farmer: [
+    { tab: "ndvi", label: "Sentinel-2 NDVI Alerts", detail: "Canopy & hydric stress alerts + plot warnings", to: "/app/cloud?tab=ndvi" },
+    { tab: "fermentation", label: "K-Dense Fermentation Lab", detail: "VOC, pH, temperature & a_w bioprocess twins", to: "/app/cloud?tab=fermentation" },
+    { tab: "curriculum", label: "Omni-Expert Agronomy Lab", detail: "Cultivation, drying & post-harvest protocols", to: "/app/cloud?tab=curriculum" },
+    { tab: "audio", label: "Live Bilingual Field Voice", detail: "VI / EN / ES voice notes & translation", to: "/app/cloud?tab=audio" },
+    { tab: "map", label: "Sentinel Plot Map", detail: "Plot polygons, elevation & boundary verification", to: "/map" },
+  ],
+  collector: [
+    { tab: "docs", label: "Document & Receipt OCR", detail: "Parse buying receipts, weigh-slips & intake logs", to: "/app/cloud?tab=docs" },
+    { tab: "audio", label: "Live Bilingual Field Voice", detail: "Hands-free buying-station voice logging", to: "/app/cloud?tab=audio" },
+    { tab: "custody", label: "6-Domain Custody & SQL", detail: "Farm-to-lot custody chain & Merkle receipts", to: "/app/cloud?tab=custody" },
+    { tab: "map", label: "Sentinel Plot Map", detail: "Verify grower parcel locations at buying time", to: "/map" },
+  ],
+  roaster: [
+    { tab: "sci", label: "8 Scientific Calculators", detail: "C-Market FX, .alog curves, blends, COGS & carbon", to: "/app/cloud?tab=sci" },
+    { tab: "fermentation", label: "K-Dense Fermentation Lab", detail: "Origin processing profiles & cup-score impact", to: "/app/cloud?tab=fermentation" },
+    { tab: "docs", label: "Document & COA Analyzer", detail: "Parse green specs, moisture sheets & COAs", to: "/app/cloud?tab=docs" },
+    { tab: "images", label: "Visual Studio", detail: "Origin bag cards & packaging briefs", to: "/app/cloud?tab=images" },
+    { tab: "chat", label: "Scientific Copartner", detail: "Citation-backed roasting & green coffee Q&A", to: "/app/cloud?tab=chat" },
+  ],
+  steward: [
+    { tab: "decisions", label: "Decisions Gate (EUDR)", detail: "Calibrated Art. 9 EUDR & Tier 1-3 exception triage", to: "/app/cloud?tab=decisions" },
+    { tab: "docs", label: "Document & BOL Analyzer", detail: "Parse Bills of Lading, phyto & ICO certificates", to: "/app/cloud?tab=docs" },
+    { tab: "custody", label: "6-Domain Custody & SQL", detail: "End-to-end lot custody & compliance audit logs", to: "/app/cloud?tab=custody" },
+    { tab: "masternex", label: "MASTERNEX Attribution", detail: "SHA-256 chain & multi-actor settlement proof", to: "/app/cloud?tab=masternex" },
+    { tab: "search", label: "Corpus & Evidence Search", detail: "FAO, ICO, SCA & peer-reviewed trade standards", to: "/app/cloud?tab=search" },
+  ],
+  warehouse: [
+    { tab: "docs", label: "BOL / WR / DO Analyzer", detail: "Extract container, seal & bag counts for confirmation", to: "/app/cloud?tab=docs" },
+    { tab: "decisions", label: "Tier 1-3 Exception Gate", detail: "48h release clock & quality-hold triage", to: "/app/cloud?tab=decisions" },
+    { tab: "custody", label: "6-Domain Custody & SQL", detail: "Append-only receiving, split & release ledger", to: "/app/cloud?tab=custody" },
+    { tab: "masternex", label: "MASTERNEX Attribution", detail: "Multi-importer wave & fee-share proof ledger", to: "/app/cloud?tab=masternex" },
+    { tab: "map", label: "Port & Terminal Map", detail: "Port-adjacent drayage & facility context", to: "/map" },
+  ],
+  shop: [
+    { tab: "images", label: "Visual Studio", detail: "Seasonal menu cards, table kits & origin signage", to: "/app/cloud?tab=images" },
+    { tab: "sci", label: "Espresso & Margin Calculators", detail: "Extraction yield, recipe cost & bar margin", to: "/app/cloud?tab=sci" },
+    { tab: "search", label: "Corpus & Origin Search", detail: "Brewing science & verified lot stories for staff", to: "/app/cloud?tab=search" },
+    { tab: "chat", label: "Scientific Copartner", detail: "Dial-in, water chemistry & menu Q&A", to: "/app/cloud?tab=chat" },
+  ],
+  consumer: [
+    { tab: "search", label: "Origin & Cupping Library", detail: "Explore verified origins, varieties & brew guides", to: "/app/cloud?tab=search" },
+    { tab: "chat", label: "Coffee Copartner", detail: "Tasting notes, brewing ratios & lot provenance", to: "/app/cloud?tab=chat" },
+    { tab: "map", label: "Origin Map", detail: "Follow verified lots back to the growing region", to: "/map" },
+  ],
+  patron: [
+    { tab: "images", label: "Patron Visual Studio", detail: "Editorial atelier plates & commission covers", to: "/app/cloud?tab=images" },
+    { tab: "masternex", label: "Attribution Ledger", detail: "Transparent royalty & artist credit provenance", to: "/app/cloud?tab=masternex" },
+    { tab: "search", label: "Origin Research Search", detail: "Botanical & terroir references for commissions", to: "/app/cloud?tab=search" },
+  ],
+};
+
+/** Admin-only workbench audits (never shown to regular members). */
+export const ADMIN_CLOUD_TOOLS: readonly CloudEngineLink[] = [
+  { tab: "brand", label: "Brand Conformance Audit", detail: "Token & copy compliance check (Admin only)", to: "/app/cloud?tab=brand" },
+  { tab: "audit", label: "56-Tool Registry Audit", detail: "Live readiness & wiring across every desk (Admin only)", to: "/app/cloud?tab=audit" },
 ];
 
 /** Functional clusters per B2B tier — 100% partition of LOCKED_TOOLS (17 Farmer, 19 Roaster, 20 Shop = 56). */

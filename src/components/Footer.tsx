@@ -9,9 +9,8 @@ import { useAuth } from "@/lib/auth";
  * §5.13 Footer — ink background, four columns + colophon.
  */
 export default function Footer() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const platformLinks: [string, string][] = [
-    ...(user ? [["CLOUD AI WORKBENCH", "/cloud"] as [string, string]] : []),
     ["THE DOORS", "/doors"],
     ["FLAVOR FOUNDRY", "/foundry"],
     ["TRUST", "/trust"],
@@ -22,8 +21,13 @@ export default function Footer() {
     ["CIRCLES", "/circles"],
     ["GET THE APP", "/download"],
     ["USER GUIDES", "/guides"],
-    ["BRAND & PRESS KIT", "/brand"],
     ["OUR STORY", "/story"],
+    ...(isAdmin
+      ? [
+          ["OFFICIAL BRAND & PRESS KIT", "/brand"] as [string, string],
+          ["CLOUD WORKBENCH", "/cloud"] as [string, string],
+        ]
+      : []),
   ];
 
   return (

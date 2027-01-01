@@ -54,6 +54,7 @@ import {
 import { DeskSwitcher } from "@/components/biz/DeskSwitcher";
 import { DashboardBarista } from "@/components/biz/DashboardBarista";
 import { SharedSpine } from "@/components/biz/SharedSpine";
+import DeskCloudToolbox from "@/components/biz/DeskCloudToolbox";
 import CollectorDesk from "@/pages/CollectorDesk";
 import StewardDesk from "@/pages/StewardDesk";
 import WarehouseDesk from "@/pages/WarehouseDesk";
@@ -526,7 +527,7 @@ export default function Biz() {
   const [params, setParams] = useSearchParams();
   const deskParam = params.get("desk");
 
-  const { user, can, entitlements } = useAuth();
+  const { user, isAdmin, can, entitlements } = useAuth();
   const [previewDesk, setPreviewDesk] = useState<DeskTabId | null>(() =>
     !user ? resolveInitialDesk(tierRaw, activeSpecialistDesk, deskParam) : null,
   );
@@ -762,6 +763,8 @@ export default function Biz() {
         onOpenToolSlug={handleOpenSlug}
         onSwitchDesk={handleSelectDesk}
       />
+
+      <DeskCloudToolbox desk={activeDesk} isMember={!!user} isAdmin={isAdmin} />
 
       {/* 3. Active Desk Workspace */}
       {activeDesk === "collector" ? (

@@ -19,6 +19,7 @@ import {
   useMarketData,
   type PersonaTier,
 } from "@/components/primitives/data";
+import MenuBarCustomizerPopover from "@/components/biz/MenuBarCustomizerPopover";
 import {
   useFarmerKpis,
   useRoasterKpis,
@@ -420,6 +421,7 @@ export function DashboardBarista({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <MenuBarCustomizerPopover scopeId={scopeId} activeDesk={activeDesk} />
             <button
               type="button"
               aria-pressed={isCustomizing}

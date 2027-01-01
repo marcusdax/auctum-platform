@@ -555,7 +555,6 @@ function Close({
             <li><Link className="underline hover:text-parchment" to="/warehouse">Warehouse Partner Desk</Link></li>
             <li><Link className="underline hover:text-parchment" to="/download">Install app</Link></li>
             <li><Link className="underline hover:text-parchment" to="/guides">User guides</Link></li>
-            <li><Link className="underline hover:text-parchment" to="/brand">Brand &amp; Press Kit</Link></li>
           </ul>
         </div>
         <div className="flex flex-col items-start gap-3">

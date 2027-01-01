@@ -395,3 +395,118 @@ export function saveBaristaLayout(
     // ignore storage quota errors
   }
 }
+
+/* ── Barista Customizable Menu Bar (up to 5 user-pinned shortcuts) ───────── */
+
+export const BARISTA_MENU_MAX_PINS = 5;
+
+export interface BaristaMenuShortcut {
+  id: string;
+  label: string;
+  to: string;
+  category: "desk" | "ops" | "science" | "market";
+  summary: string;
+}
+
+export const BARISTA_MENU_CATALOG: readonly BaristaMenuShortcut[] = [
+  { id: "biz-home", label: "BIZ WORKSPACE", to: "/app/biz", category: "desk", summary: "Open your active desk toolbox and Dashboard Barista." },
+  { id: "warehouse-desk", label: "WAREHOUSE DESK", to: "/warehouse", category: "desk", summary: "48h release clock, devanning, ERH climate, waves, and split packs." },
+  { id: "steward-desk", label: "STEWARD DESK", to: "/steward", category: "desk", summary: "Ship/hold queue, OCR seal, Logistics Tower, Science Lab, and EUDR." },
+  { id: "collector-desk", label: "COLLECTOR DESK", to: "/collector", category: "desk", summary: "Origin buying station receipts, lots, and settlement ledger." },
+  { id: "sentinel-map", label: "SENTINEL MAP", to: "/map", category: "science", summary: "Plot polygons, elevation, and origin map verification." },
+  { id: "ndvi-alerts", label: "NDVI ALERTS", to: "/app/cloud?tab=ndvi", category: "science", summary: "Sentinel-2 canopy and hydric stress alerts." },
+  { id: "fermentation-lab", label: "FERMENTATION LAB", to: "/app/cloud?tab=fermentation", category: "science", summary: "K-Dense VOC, pH, temperature, and water-activity twins." },
+  { id: "sci-calculators", label: "SCIENCE 8 LABS", to: "/app/cloud?tab=sci", category: "science", summary: "C-Market FX, roast curves, blends, COGS, and espresso tools." },
+  { id: "doc-analyzer", label: "DOC & BOL OCR", to: "/app/cloud?tab=docs", category: "ops", summary: "Extract Bills of Lading, Warehouse Receipts, and COAs." },
+  { id: "decisions-gate", label: "DECISIONS GATE", to: "/app/cloud?tab=decisions", category: "ops", summary: "EUDR Art. 9 dossier and Tier 1-3 exception triage." },
+  { id: "custody-sql", label: "CUSTODY LEDGER", to: "/app/cloud?tab=custody", category: "ops", summary: "Append-only 6-domain custody chain and Merkle proofs." },
+  { id: "visual-studio", label: "VISUAL STUDIO", to: "/app/cloud?tab=images", category: "market", summary: "Menu cards, table kits, and editorial packaging briefs." },
+  { id: "market-floor", label: "MARKET", to: "/market", category: "market", summary: "Direct-trade spot and forward green coffee lots." },
+  { id: "flavor-foundry", label: "FLAVOR FOUNDRY", to: "/foundry", category: "market", summary: "Cupping protocols, community compositions, and recipes." },
+  { id: "user-guides", label: "MY GUIDE", to: "/guides", category: "ops", summary: "Read-only field manual matched to your account persona." },
+  { id: "circles", label: "CIRCLES", to: "/circles", category: "market", summary: "Shared Cupper Pro tasting circles and group buys." },
+];
+
+export function menuShortcutById(id: string): BaristaMenuShortcut | undefined {
+  return BARISTA_MENU_CATALOG.find((s) => s.id === id);
+}
+
+const DEFAULT_MENU_PINS: Record<DeskTabId, readonly string[]> = {
+  farmer: ["biz-home", "sentinel-map", "ndvi-alerts", "fermentation-lab"],
+  collector: ["collector-desk", "doc-analyzer", "custody-sql", "sentinel-map"],
+  roaster: ["biz-home", "sci-calculators", "flavor-foundry", "market-floor"],
+  steward: ["steward-desk", "decisions-gate", "doc-analyzer", "custody-sql"],
+  warehouse: ["warehouse-desk", "doc-analyzer", "decisions-gate", "custody-sql"],
+  shop: ["biz-home", "visual-studio", "market-floor", "circles"],
+  consumer: ["market-floor", "flavor-foundry", "circles", "user-guides"],
+  patron: ["biz-home", "visual-studio", "market-floor", "user-guides"],
+};
+
+export function defaultMenuPinsForDesk(deskId: DeskTabId): string[] {
+  return [...(DEFAULT_MENU_PINS[deskId] ?? DEFAULT_MENU_PINS.roaster)];
+}
+
+export function toggleMenuPin(pins: readonly string[], id: string): string[] {
+  if (!menuShortcutById(id)) return [...pins];
+  if (pins.includes(id)) return pins.filter((p) => p !== id);
+  if (pins.length >= BARISTA_MENU_MAX_PINS) return [...pins];
+  return [...pins, id];
+}
+
+export function moveMenuPin(pins: readonly string[], id: string, dir: -1 | 1): string[] {
+  const idx = pins.indexOf(id);
+  if (idx < 0) return [...pins];
+  const next = idx + dir;
+  if (next < 0 || next >= pins.length) return [...pins];
+  const copy = [...pins];
+  const [item] = copy.splice(idx, 1);
+  copy.splice(next, 0, item);
+  return copy;
+}
+
+const MENU_PINS_STORAGE_PREFIX = "auctum_barista_menu_pins_v1";
+const MENU_PINS_EVENT = "auctum:barista-menu-pins";
+
+export function menuPinsStorageKey(scopeId: string): string {
+  return `${MENU_PINS_STORAGE_PREFIX}:${scopeId || "member"}`;
+}
+
+export function loadMenuPins(scopeId: string, deskId: DeskTabId): string[] {
+  if (typeof window === "undefined") return defaultMenuPinsForDesk(deskId);
+  try {
+    const raw = window.localStorage.getItem(menuPinsStorageKey(scopeId));
+    if (!raw) return defaultMenuPinsForDesk(deskId);
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return defaultMenuPinsForDesk(deskId);
+    const valid = parsed
+      .filter((id): id is string => typeof id === "string" && Boolean(menuShortcutById(id)))
+      .slice(0, BARISTA_MENU_MAX_PINS);
+    return valid;
+  } catch {
+    return defaultMenuPinsForDesk(deskId);
+  }
+}
+
+export function saveMenuPins(scopeId: string, pins: readonly string[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      menuPinsStorageKey(scopeId),
+      JSON.stringify(pins.slice(0, BARISTA_MENU_MAX_PINS)),
+    );
+    window.dispatchEvent(new CustomEvent(MENU_PINS_EVENT, { detail: { scopeId } }));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function subscribeMenuPins(cb: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(MENU_PINS_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(MENU_PINS_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+

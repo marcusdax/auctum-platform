@@ -20,10 +20,13 @@ const ALL_LINKS = [
   { to: "/steward", label: "DOOR 06 · STEWARD" },
   { to: "/warehouse", label: "WAREHOUSE DESK" },
   { to: "/guides", label: "USER GUIDES" },
-  { to: "/brand", label: "BRAND & PRESS KIT" },
   { to: "/funnel", label: "SALES FUNNEL" },
   { to: "/circles", label: "CIRCLES" },
   { to: "/download", label: "GET THE APP" },
+];
+
+const ADMIN_LINKS = [
+  { to: "/brand", label: "OFFICIAL BRAND & PRESS KIT (ADMIN)" },
 ];
 
 /**
@@ -35,7 +38,8 @@ export default function MarketingNav() {
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const drawerLinks = isAdmin ? [...ALL_LINKS, ...ADMIN_LINKS] : ALL_LINKS;
   const open = openPath === location.pathname;
   const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
     setOpenPath((prev) => {
@@ -116,7 +120,7 @@ export default function MarketingNav() {
             </GhostButton>
           </div>
           <ul className="min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
-            {[{ to: "/", label: "HOME" }, ...ALL_LINKS].map((l, i) => (
+            {[{ to: "/", label: "HOME" }, ...drawerLinks].map((l, i) => (
               <li key={l.to} className="border-b border-[var(--hairline)] last:border-b-0">
                 <NavLink
                   to={l.to}
