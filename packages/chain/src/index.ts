@@ -269,6 +269,18 @@ export function verifySealedPacket(
     };
   }
   const recomputedLeaves = packet.records.map((r) => hashChainLeaf(r));
+  // This tree pairs an odd trailing node with itself, so [a,b,c] and [a,b,c,c] share a root and
+  // one signature covers both. Every such collision repeats a leaf, so refusing repeats closes it
+  // without changing the root of any packet already sealed on a handset.
+  if (new Set(recomputedLeaves).size !== recomputedLeaves.length) {
+    return {
+      valid: false,
+      code: "DUPLICATE_RECORD",
+      reason: "The same evidence record appears more than once, which would count its weight twice.",
+      remedy: "Remove the repeated record and seal the packet again on the origin device.",
+      recomputedRoot: packet.merkleRoot,
+    };
+  }
   const { root } = computeMerkleRootAndProofs(recomputedLeaves);
   if (root !== packet.merkleRoot) {
     return {

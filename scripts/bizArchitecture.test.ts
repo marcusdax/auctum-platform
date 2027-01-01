@@ -83,16 +83,19 @@ test("top shared cross-chain spine defines 5 pillars and covers all 14 Cloud Wor
 });
 
 test("every desk in PERSONA_DESKS resolves cleanly and consumer/patron workflows avoid dead ends", () => {
-  assert.equal(PERSONA_DESKS.length, 7);
+  assert.equal(PERSONA_DESKS.length, 8);
   assert.equal(resolveInitialDesk("farmer", "standard", null), "farmer");
   assert.equal(resolveInitialDesk("farmer", "collector", null), "collector");
   assert.equal(resolveInitialDesk("roaster", "steward", null), "steward");
+  assert.equal(resolveInitialDesk("roaster", "warehouse", null), "warehouse");
   assert.equal(resolveInitialDesk("shop", "standard", "steward"), "steward");
   assert.equal(resolveInitialDesk("shop", "standard", "collector"), "collector");
+  assert.equal(resolveInitialDesk("shop", "standard", "warehouse"), "warehouse");
 
   assert.equal(canOperateDeskAsMember("farmer", "collector", false), true);
   assert.equal(canOperateDeskAsMember("farmer", "steward", false), false);
   assert.equal(canOperateDeskAsMember("roaster", "steward", false), true);
+  assert.equal(canOperateDeskAsMember("roaster", "warehouse", false), true);
   assert.equal(canOperateDeskAsMember("shop", "steward", true), true);
 
   assert.ok(CONSUMER_DESK_WORKFLOWS.length >= 3);
@@ -101,7 +104,7 @@ test("every desk in PERSONA_DESKS resolves cleanly and consumer/patron workflows
   assert.equal(isSharedSpineSlug("harvest-log"), false);
 });
 
-test("desk classification metadata covers all 7 desks and classification filter narrows cleanly", () => {
+test("desk classification metadata covers all 8 desks and classification filter narrows cleanly", () => {
   assert.equal(DESK_CLASS_FILTERS.length, 5);
   for (const desk of PERSONA_DESKS) {
     const cls = DESK_CLASSIFICATIONS[desk.id];
@@ -111,7 +114,7 @@ test("desk classification metadata covers all 7 desks and classification filter 
     assert.ok(cls.workflowType.length > 0);
   }
 
-  assert.equal(filterDesksByClassificationAndQuery(PERSONA_DESKS, "all", "").length, 7);
+  assert.equal(filterDesksByClassificationAndQuery(PERSONA_DESKS, "all", "").length, 8);
   assert.deepEqual(
     filterDesksByClassificationAndQuery(PERSONA_DESKS, "origin", "").map((d) => d.id),
     ["farmer", "collector"],
@@ -126,11 +129,15 @@ test("desk classification metadata covers all 7 desks and classification filter 
   );
   assert.deepEqual(
     filterDesksByClassificationAndQuery(PERSONA_DESKS, "institutional", "").map((d) => d.id),
-    ["steward"],
+    ["steward", "warehouse"],
   );
   assert.equal(
     filterDesksByClassificationAndQuery(PERSONA_DESKS, "all", "80/20").map((d) => d.id)[0],
     "collector",
+  );
+  assert.equal(
+    filterDesksByClassificationAndQuery(PERSONA_DESKS, "all", "48-hour").map((d) => d.id)[0],
+    "warehouse",
   );
 });
 

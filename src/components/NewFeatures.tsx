@@ -22,14 +22,14 @@ export function NewOnAuctum() {
     : NEW_FEATURES.filter((f) => FEATURED_HOME_IDS.has(f.id));
 
   return (
-    <section className="border-t border-[var(--hairline)] py-20 md:py-28" aria-label="New on AUCTUM">
+    <section className="border-t border-[var(--hairline)] py-20 md:py-28" aria-label="Platform capabilities on AUCTUM">
       <div className="mx-auto max-w-[1296px] px-4 md:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="kicker">LIVE ON THE LEDGER</p>
+            <p className="kicker">PLATFORM CAPABILITIES</p>
             <h2 className="mt-3 font-display text-4xl text-ink md:text-5xl">Built, wired, and priced in the open.</h2>
             <p className="deck mt-3 max-w-2xl text-lg">
-              Every capability says what it does, which door opens it, and what it costs. No promised features disguised as live.
+              Every capability states what it does, which door opens it, and which plan includes it. Nothing promised as live before it is built.
             </p>
           </div>
           <button
@@ -65,7 +65,7 @@ export function DoorNew({ door, color }: { door: Door; color: string }) {
   if (!list.length) return null;
   return (
     <div className="mt-8 border border-[var(--hairline)] p-4 md:p-5">
-      <p className={`${mono}`} style={{ color }}>NEW BEHIND THIS DOOR</p>
+      <p className={`${mono}`} style={{ color }}>INCLUDED BEHIND THIS DOOR</p>
       <ul className="mt-3 divide-y divide-[var(--hairline)]">
         {list.map((f) => (
           <li key={f.id} className="py-2">
@@ -85,8 +85,8 @@ export function DoorNew({ door, color }: { door: Door; color: string }) {
 export function NewForYou({ tier }: { tier: Door }) {
   const list = featuresFor(tier);
   return (
-    <section className="mt-12" aria-label="New for you">
-      <p className="caption mb-3">NEW FOR YOU</p>
+    <section className="mt-12" aria-label="Included in your workspace">
+      <p className="caption mb-3">INCLUDED IN YOUR WORKSPACE</p>
       <div className="flex flex-wrap gap-2">
         {list.map((f) => (
           <Link key={f.id} to={f.to} title={f.line}

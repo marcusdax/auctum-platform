@@ -23,7 +23,7 @@ const src = (k: keyof typeof IMG) => ({
 const kicker = "font-mono text-[11px] uppercase tracking-[0.18em] text-slate";
 const btn = "inline-flex min-h-[44px] items-center justify-center px-5 py-3 font-mono text-[12px] uppercase tracking-[0.14em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 
-const SPECIALIST_DESK_IDS: PersonaDeskId[] = ["collector", "patron", "steward"];
+const SPECIALIST_DESK_IDS: PersonaDeskId[] = ["collector", "patron", "steward", "warehouse"];
 
 const DOOR_BADGE: Record<Door, string> = {
   farmer: "DOOR 01 · FREE FOREVER",
@@ -52,7 +52,7 @@ function Hero({ onOpen }: { onOpen: () => void }) {
           Your coffee business, <em className="not-italic text-[#E7C98A]">in a box.</em>
         </h1>
         <p className="mt-5 max-w-[58ch] text-lg leading-relaxed text-[var(--parchment-deep)] md:text-xl">
-          AUCTUM packs role-specific operations for farms, collectors, roasteries, cafés, importers, and cuppers — uniting pricing, compliance, and provenance on one public record.
+          AUCTUM packs role-specific operations for farms, collectors, warehouses, roasteries, cafés, importers, and cuppers — uniting pricing, compliance, and provenance on one public record.
         </p>
 
         {/* High-level economic anchors without decorative pill clutter */}
@@ -158,21 +158,28 @@ function BoxContents({ door }: { door: Door }) {
 
 function SpecialistDeskPanel({ specialistId }: { specialistId: PersonaDeskId }) {
   const active = deskById(specialistId);
-  const badge = specialistId === "collector" || specialistId === "steward" ? DESK_BADGES[specialistId] : null;
+  const badge =
+    specialistId === "collector" || specialistId === "steward" || specialistId === "warehouse"
+      ? DESK_BADGES[specialistId]
+      : null;
   const specialistGuideHref =
     specialistId === "collector"
       ? GUIDES.collector.href
       : specialistId === "steward"
         ? GUIDES.steward.href
-        : specialistId === "patron"
-          ? GUIDES.patron.href
-          : null;
+        : specialistId === "warehouse"
+          ? GUIDES.warehouse.href
+          : specialistId === "patron"
+            ? GUIDES.patron.href
+            : null;
   const specialistOnePagerHref =
     specialistId === "collector"
       ? GUIDES.onePagerCollector.href
       : specialistId === "steward"
         ? GUIDES.onePagerSteward.href
-        : null;
+        : specialistId === "warehouse"
+          ? GUIDES.onePagerWarehouse.href
+          : null;
 
   return (
     <motion.div
@@ -522,7 +529,9 @@ function Close({
                     ? GUIDES.collector.href
                     : activeSpecialist.id === "steward"
                       ? GUIDES.steward.href
-                      : GUIDES.patron.href
+                      : activeSpecialist.id === "warehouse"
+                        ? GUIDES.warehouse.href
+                        : GUIDES.patron.href
                 }
                 target="_blank"
                 rel="noopener"
@@ -543,6 +552,7 @@ function Close({
             <li><Link className="underline hover:text-parchment" to="/foundry">Flavor Foundry</Link></li>
             <li><Link className="underline hover:text-parchment" to="/collector">Collector Desk</Link></li>
             <li><Link className="underline hover:text-parchment" to="/steward">Door 06: The Steward</Link></li>
+            <li><Link className="underline hover:text-parchment" to="/warehouse">Warehouse Partner Desk</Link></li>
             <li><Link className="underline hover:text-parchment" to="/download">Install app</Link></li>
             <li><Link className="underline hover:text-parchment" to="/guides">User guides</Link></li>
             <li><Link className="underline hover:text-parchment" to="/brand">Brand &amp; Press Kit</Link></li>

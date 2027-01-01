@@ -24,7 +24,7 @@ type ExpandPanel = "none" | "compliance" | "cloud";
 
 function pairingPersonaFor(desk: DeskTabId): "farmer" | "collector" | "roaster" | "steward_admin" {
   if (desk === "collector") return "collector";
-  if (desk === "steward") return "steward_admin";
+  if (desk === "steward" || desk === "warehouse") return "steward_admin";
   if (desk === "roaster" || desk === "shop") return "roaster";
   return "farmer";
 }
@@ -56,7 +56,7 @@ export function SharedSpine({
   const accent =
     activeDesk === "collector"
       ? TIER_COLOR.farmer
-      : activeDesk === "steward"
+      : activeDesk === "steward" || activeDesk === "warehouse"
         ? "var(--c-steward)"
         : TIER_COLOR[activeDesk];
 
@@ -75,7 +75,7 @@ export function SharedSpine({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--hairline)] pb-2.5">
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: accent }}>
-            SHARED CROSS-CHAIN SPINE · PINNED ABOVE ALL 7 DESKS
+            SHARED CROSS-CHAIN SPINE · PINNED ABOVE ALL 8 DESKS
           </p>
           <p className="mt-0.5 max-w-3xl text-xs text-slate">
             Governance gates, hardware sync, provenance QR publishing, Cupper Circles / Sales Funnel, and all 14 Cloud AI &amp; Science engines remain anchored here so they never duplicate inside desk grids.

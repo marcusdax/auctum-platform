@@ -652,10 +652,18 @@ const COLLECTOR_BENEFITS: Benefit[] = [
 
 const STEWARD_BENEFITS: Benefit[] = [
   { name: "Operator DDS Desk (EUDR)", evidence: "TRACES-NT SANDBOX & OFFLINE EU AUDIT BUNDLES" },
-  { name: "Sealed Offer Sheet (zk_attest)", evidence: "ED25519 ZERO-PII PROOF CARDS ACROSS RING 2" },
+  { name: "Sealed Offer Sheet", evidence: "ED25519 SIGNED SUMMARY PROOFS ACROSS RING 2 WITH PRIVATE FIELDS WITHHELD" },
   { name: "Sovereign Shield & 4-Ring Firewall", evidence: "SEALS FARMER IDENTITIES & FOB MARGINS INSIDE RING 3" },
   { name: "Container & Soluble mass balance", evidence: "2.6:1 SOLUBLE EXTRACT & CONTAINER SEAL LEDGER CHECKS" },
   { name: "TimesFM & PRINCE federated corridor", evidence: "QUANTILE PRICE RISK + ENCLAVE BENCHMARKING" },
+];
+
+const WAREHOUSE_BENEFITS: Benefit[] = [
+  { name: "Fail-closed 48-hour release gate", evidence: "HOLDS MOISTURE >=13%, ERH >=75%, OR COUNT MISMATCHES UNTIL DUAL SIGN-OFF" },
+  { name: "Multi-sensor rack ERH & climate log", evidence: "WORST-SENSOR-WINS STRATIFICATION CHECKS · SILENCE IS NEVER PROOF" },
+  { name: "Pre-funded fractional bag splits", evidence: "22 / 25 / 50 LB POOLS · FLOOR-VERIFIED BEFORE BUYER BOARD OPENS" },
+  { name: "Consent-gated pallet consolidation", evidence: "SAVES PALLETS ACROSS IMPORTERS ONLY WITH EXPLICIT SHARING CONSENT" },
+  { name: "Shadow X12 944/945 & EPCIS 2.0", evidence: "ZERO WMS RIP-AND-REPLACE · 90-DAY READ-ONLY SHADOW PILOT" },
 ];
 
 function CollectorPartnerDoor() {
@@ -769,7 +777,7 @@ function StewardDoor() {
           <div className="mt-4 space-y-2">
             {[
               ["RING 1 · PUBLIC CONSUMER QR", "Lot story, farm region, roast curve & verified seals — zero buyer PII."],
-              ["RING 2 · SEALED OFFER SHEET", "zk_attest Ed25519 proof cards confirming EUDR & $3.00/lb floor without exposing vendor identities."],
+              ["RING 2 · SEALED OFFER SHEET", "Signed Ed25519 summary proofs confirming EUDR & $3.00/lb floor while withholding vendor identities."],
               ["RING 3 · IMPORTER / EXPORTER VAULT", "Encrypted contracts, customs mass-balance (2.6:1 soluble rule) & per-buyer grant matrix."],
               ["RING 4 · IN-COUNTRY DATA NODE", "Geopandas WGS84 farm polygons & tombstone erasure controls at origin."],
             ].map(([ring, desc]) => (
@@ -790,6 +798,75 @@ function StewardDoor() {
             </a>
             <a href={GUIDES.collectorStewardBrochure.href} target="_blank" rel="noopener" className="underline hover:text-ink">
               Collector &amp; Steward Brochure (PDF) →
+            </a>
+          </p>
+        </div>
+      </div>
+    </ChapterShell>
+  );
+}
+
+function WarehousePartnerDoor() {
+  const c = "var(--c-steward)";
+  return (
+    <ChapterShell
+      id="warehouse"
+      colors={[c, "var(--c-roaster)", "var(--oxblood)"]}
+      ariaLabel="Partner Desk — Green-Coffee Warehouses & 3PL Hubs"
+    >
+      <div className="lg:col-span-6">
+        <ChapterHeading
+          color={c}
+          kicker="PARTNER DESK — GREEN-COFFEE WAREHOUSES & 3PL HUBS"
+          statement="Verify custody, condition, and authority before every release."
+          deck="Purpose-built for port-adjacent green coffee storage and distribution facilities protecting a 48-hour release buffer across multiple importers."
+        />
+        <BenefitRows benefits={WAREHOUSE_BENEFITS} />
+        <div className="mt-8 flex flex-wrap gap-3">
+          <GhostButton to="/warehouse" accent={c}>
+            OPEN WAREHOUSE DESK
+          </GhostButton>
+          <GhostButton to="/pricing#warehouse-partners" accent={c}>
+            MODEL SPLIT ECONOMICS
+          </GhostButton>
+          <GhostButton href={GUIDES.warehouse.href} accent={c}>
+            GUIDE 10 (PDF)
+          </GhostButton>
+        </div>
+      </div>
+      <div className="lg:col-span-6">
+        <div className="bg-burlap-card border border-[var(--hairline)] p-6">
+          <img
+            src={DESK_BADGES.warehouse.svgHref}
+            alt={DESK_BADGES.warehouse.title}
+            width={420}
+            height={112}
+            className="mb-5 h-auto w-full max-w-[360px] border border-[var(--hairline)]"
+          />
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: c }}>
+            FIVE JOINT REVENUE STREAMS · ZERO WMS RIP-AND-REPLACE
+          </p>
+          <p className="deck mt-3 text-base">
+            Run a 90-day read-only shadow pilot beside your existing WMS. Warehouses keep 100% of storage and split-handling revenue on their own WR#/DO# statements while earning opt-in Track 1 AUCTUM plan credits when tenants subscribe.
+          </p>
+          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+            {[
+              "48-hour release clock & 10 AM PST cutoff",
+              "Multi-sensor ERH 75% quality-ceiling guard",
+              "6 × 25 lb split pools ($7.77/box break-even)",
+              "Retained-sample integer-gram custody log",
+            ].map((item) => (
+              <li key={item} className="bg-fabric-parchment border border-[var(--hairline)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
+                {item}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 flex flex-wrap gap-4 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+            <a href={GUIDES.onePagerWarehouse.href} target="_blank" rel="noopener" className="underline hover:text-ink">
+              Warehouse One-Pager (PDF) →
+            </a>
+            <a href={GUIDES.warehouse.href} target="_blank" rel="noopener" className="underline hover:text-ink">
+              Guide 10 Manual (PDF) →
             </a>
           </p>
         </div>
@@ -835,6 +912,7 @@ export default function Doors() {
       <ShopDoor farmerTools={farmerTools} roasterTools={roasterTools} shopTools={shopTools} />
       <ConsumerDoor />
       <StewardDoor />
+      <WarehousePartnerDoor />
       <UpgradePath />
     </>
   );

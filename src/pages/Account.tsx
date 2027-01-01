@@ -39,7 +39,7 @@ function isTier(v: string | null): v is PersonaTier {
 
 function initialDesk(params: URLSearchParams, planPersona?: PersonaTier): PersonaDeskId {
   const desk = params.get("desk");
-  if (desk === "collector" || desk === "steward") return desk;
+  if (desk === "collector" || desk === "steward" || desk === "warehouse") return desk;
   const p = params.get("persona");
   if (isTier(p)) return p;
   if (planPersona && isTier(planPersona)) return planPersona;
@@ -354,7 +354,9 @@ function MemberPanel() {
               ? "Origin Collector Partner Desk"
               : activeDesk === "steward"
                 ? "Door 06: The Steward"
-                : `${tier.label} Standard`}
+                : activeDesk === "warehouse"
+                  ? "Partner Desk: Warehouse Operator"
+                  : `${tier.label} Standard`}
           </dd>
           {current?.current_period_end && (
             <>
@@ -367,7 +369,7 @@ function MemberPanel() {
           <p className="mt-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-oxblood">Billing is not available yet. Please try again shortly.</p>
         )}
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link to={activeDesk === "collector" ? "/app/collector" : activeDesk === "steward" ? "/app/steward" : "/app/biz"} className={btn} style={{ borderColor: tier.color, color: tier.color }}>
+          <Link to={activeDesk === "collector" ? "/app/collector" : activeDesk === "steward" ? "/app/steward" : activeDesk === "warehouse" ? "/app/warehouse" : "/app/biz"} className={btn} style={{ borderColor: tier.color, color: tier.color }}>
             OPEN MY DESK →
           </Link>
           <Link to="/app/settings" className={btn} style={{ borderColor: "var(--ink)", color: "var(--ink)" }}>
@@ -388,7 +390,7 @@ function MemberPanel() {
             SPECIALIST DESK LENS &amp; WORKBENCHES
           </p>
           <p className="mt-1 text-xs text-slate">
-            Switch your local workspace lens or open specialist field, import/export, and AI workbenches directly.
+            Switch your local workspace lens or open specialist field, import/export, warehouse, and AI workbenches directly.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {(
@@ -396,6 +398,7 @@ function MemberPanel() {
                 ["standard", "Standard Persona"],
                 ["collector", "Collector Desk"],
                 ["steward", "Door 06 Steward"],
+                ["warehouse", "Warehouse Partner Desk"],
               ] as const
             ).map(([id, text]) => (
               <button
@@ -414,7 +417,7 @@ function MemberPanel() {
             ))}
           </div>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {PERSONA_DESKS.filter((d) => d.id === "collector" || d.id === "steward" || d.id === "patron").map((d) => (
+            {PERSONA_DESKS.filter((d) => d.id === "collector" || d.id === "steward" || d.id === "warehouse" || d.id === "patron").map((d) => (
               <Link
                 key={d.id}
                 to={d.route}

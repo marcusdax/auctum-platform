@@ -1983,7 +1983,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
               <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
                 <div className="flex items-center justify-between">
                   <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
-                    SIGNED ZK_ATTEST PROOF PAYLOAD (&lt;5 KB)
+                    SIGNED SEALED OFFER PROOF PAYLOAD (&lt;5 KB)
                   </p>
                   <FileCheck2 className="h-4 w-4 text-[var(--c-steward)]" aria-hidden="true" />
                 </div>

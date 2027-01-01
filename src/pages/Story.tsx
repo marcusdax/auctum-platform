@@ -81,7 +81,7 @@ function Hero() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.3 }}
           >
-            AUCTUM PLATFORM — REIMAGINING V2
+            AUCTUM.COFFEE — DIRECT-TRADE LEDGER &amp; ARCHITECTURE
           </motion.p>
           <hr className="rule mt-4 mb-8" />
           <h1 className="statement text-[52px] leading-[1.02] text-ink md:text-[84px] lg:text-[104px]">
@@ -96,7 +96,7 @@ function Hero() {
           <DefinitionBlock
             className="mt-8 max-w-xl"
             definitions={[
-              "A platform where farmers, roasters, shops, and drinkers write one ledger together.",
+              "A platform where farmers, collectors, warehouses, roasters, shops, importers, and drinkers write one ledger together.",
               "Proof, in writing, from origin to cup — verification is a procedure, not a promise.",
             ]}
           />

@@ -103,7 +103,7 @@ export const SHARED_SPINE_PILLARS: readonly SharedSpinePillar[] = [
     title: "EUDR & Export Proof Gate",
     rationale: "Plot export readiness, supplier attestations, DDS dossiers, Merkle cards, and EU AI Act Art. 12 log.",
     badge: "COMPLIANCE",
-    scopes: ["farmer", "collector", "roaster", "steward", "shop", "consumer", "patron"],
+    scopes: ["farmer", "collector", "roaster", "steward", "warehouse", "shop", "consumer", "patron"],
   },
   {
     id: "pairing",
@@ -111,7 +111,7 @@ export const SHARED_SPINE_PILLARS: readonly SharedSpinePillar[] = [
     title: "Field Hardware & Sync",
     rationale: "15-min Ed25519 QR handset pairing, device key revocation, and 2G offline outbox parity.",
     badge: "EDGE SYNC",
-    scopes: ["farmer", "collector", "roaster", "steward", "shop"],
+    scopes: ["farmer", "collector", "roaster", "steward", "warehouse", "shop"],
   },
   {
     id: "studio",
@@ -119,7 +119,7 @@ export const SHARED_SPINE_PILLARS: readonly SharedSpinePillar[] = [
     title: "Provenance Studio & QR",
     rationale: "Unified origin signage, Table Kit scorecards, Patron Atelier covers, and scannable lot story links.",
     badge: "BRANDING",
-    scopes: ["farmer", "collector", "roaster", "steward", "shop", "consumer", "patron"],
+    scopes: ["farmer", "collector", "roaster", "steward", "warehouse", "shop", "consumer", "patron"],
   },
   {
     id: "growth",
@@ -127,7 +127,7 @@ export const SHARED_SPINE_PILLARS: readonly SharedSpinePillar[] = [
     title: "Circles & Sales Funnel",
     rationale: "Shared Cupper Pro tasting circles and Attract → Capture → Nurture → Convert → Retain → Refer board.",
     badge: "GROWTH",
-    scopes: ["farmer", "collector", "roaster", "steward", "shop", "consumer", "patron"],
+    scopes: ["farmer", "collector", "roaster", "steward", "warehouse", "shop", "consumer", "patron"],
   },
   {
     id: "cloud",
@@ -135,7 +135,7 @@ export const SHARED_SPINE_PILLARS: readonly SharedSpinePillar[] = [
     title: "Cloud AI & Scientific Suite",
     rationale: "14 AI/ML workbench engines, 8 domain calculators, Sentinel-2 NDVI telemetry, and MASTERNEX audit.",
     badge: "14 ENGINES · 8 LABS",
-    scopes: ["farmer", "collector", "roaster", "steward", "shop", "consumer", "patron"],
+    scopes: ["farmer", "collector", "roaster", "steward", "warehouse", "shop", "consumer", "patron"],
   },
 ];
 
@@ -408,8 +408,10 @@ export function resolveInitialDesk(
 ): DeskTabId {
   if (deskParam === "collector") return "collector";
   if (deskParam === "steward") return "steward";
+  if (deskParam === "warehouse") return "warehouse";
   if (tier === "farmer" && activeSpecialistDesk === "collector") return "collector";
   if (tier === "roaster" && activeSpecialistDesk === "steward") return "steward";
+  if (tier === "roaster" && activeSpecialistDesk === "warehouse") return "warehouse";
   return tier;
 }
 
@@ -417,7 +419,7 @@ export function resolveInitialDesk(
 export function canOperateDeskAsMember(memberTier: PersonaTier, targetDesk: DeskTabId, canSwitchAll: boolean): boolean {
   if (canSwitchAll) return true;
   if (memberTier === "farmer") return targetDesk === "farmer" || targetDesk === "collector";
-  if (memberTier === "roaster") return targetDesk === "roaster" || targetDesk === "steward";
+  if (memberTier === "roaster") return targetDesk === "roaster" || targetDesk === "steward" || targetDesk === "warehouse";
   return memberTier === targetDesk;
 }
 
@@ -440,7 +442,7 @@ export const DESK_CLASS_FILTERS: readonly { id: DeskClassId; label: string }[] =
   { id: "origin", label: "Origin & Field" },
   { id: "commerce", label: "Roast & Retail" },
   { id: "sensory", label: "Cupper & Patron" },
-  { id: "institutional", label: "Institutional Import" },
+  { id: "institutional", label: "Import & Warehouse" },
 ];
 
 export const DESK_CLASSIFICATIONS: Record<DeskTabId, DeskClassificationSpec> = {
@@ -492,6 +494,13 @@ export const DESK_CLASSIFICATIONS: Record<DeskTabId, DeskClassificationSpec> = {
     classLabel: "EUDR & Trade Firewall",
     capacityLabel: "6 Workbenches · Ring 1–4",
     workflowType: "EU DDS & Sovereign Shield",
+  },
+  warehouse: {
+    deskId: "warehouse",
+    classId: "institutional",
+    classLabel: "Warehouse & Release Gate",
+    capacityLabel: "6 Floor Engines · 48h Clock",
+    workflowType: "Annex Floor & Split Desk",
   },
 };
 

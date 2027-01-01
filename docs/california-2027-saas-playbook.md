@@ -76,7 +76,7 @@ CDTFA focuses on **when the purchaser obtains the right to access software**:
 | **Colorado** | **Taxable (Jan 1, 2027)** | $100,000 (no txn count) | Destination + home-rule city complexity | High admin overhead; monitor Denver/Boulder specialty roasters |
 | **Washington** | **Taxable (expanded Oct 1, 2025)** | $100,000 (no txn count) | Destination / user location | Critical coffee hub (Seattle); register promptly upon nexus |
 | **New York** | **Taxable (full)** | $500,000 **and** 100 txns | Where software is **used / directed** (not billing-only) | Requires user-location / MPU capture before crossing threshold |
-| **Texas** | **Partial (80% taxable data processing)** | $500,000 (no txn count) | Benefit / location of use | Apply 20% statutory exemption automatically in tax engine |
+| **Texas** | **Exempt from Jan 11, 2027 (Comptroller amendment removes hosted software from taxable data processing; confirm with CPA)** | $500,000 (no txn count) | Benefit / location of use | Verify exemption treatment with Texas CPA (prior 80% data-processing rule superseded Jan 11, 2027) |
 | **Oregon** | **No statewide sales tax** | N/A | N/A | Revenue-ready today (Portland specialty coffee hub) |
 
 ---

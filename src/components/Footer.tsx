@@ -45,7 +45,7 @@ export default function Footer() {
             <ol className="mt-4 space-y-3">
               <li className="deck !text-[var(--sage)] text-base">
                 <span className="mr-2 font-mono text-xs not-italic text-parchment">1.</span>
-                A platform where farmers, collectors, roasters, shops, importers, and drinkers write one ledger together.
+                A platform where farmers, collectors, warehouses, roasters, shops, importers, and drinkers write one ledger together.
               </li>
               <li className="deck !text-[var(--sage)] text-base">
                 <span className="mr-2 font-mono text-xs not-italic text-parchment">2.</span>
@@ -86,6 +86,7 @@ export default function Footer() {
                 ["04 · CUPPER / MEMBER", "var(--c-consumer)", "/doors#consumer"],
                 ["05 · PATRON", "var(--c-patron)", "/patron"],
                 ["06 · THE STEWARD", "var(--c-steward)", "/steward"],
+                ["PARTNER · WAREHOUSE DESK", "var(--c-steward)", "/warehouse"],
                 ["TRUST — THE HUB", "var(--sage)", "/trust"],
               ].map(([label, color, to]) => (
                 <li key={label}>

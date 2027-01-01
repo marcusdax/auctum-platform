@@ -193,7 +193,7 @@ function useBaristaTelemetry() {
         return {
           metric: `${verifiedLots}/${lotCount}`,
           delta: "Cleared TRACES-NT lots",
-          detail: "WGS84 plot polygons, supplier datasets (>=2), and zero-PII zk_attest proofs",
+          detail: "WGS84 plot polygons, supplier datasets (>=2), and signed summary proofs with private fields withheld",
         };
       case "collector-80-20-split":
         return {
@@ -213,7 +213,7 @@ function useBaristaTelemetry() {
 
 function deskAccent(desk: DeskTabId): string {
   if (desk === "collector") return TIER_COLOR.farmer;
-  if (desk === "steward") return "var(--c-steward)";
+  if (desk === "steward" || desk === "warehouse") return "var(--c-steward)";
   return TIER_COLOR[desk as PersonaTier] ?? TIER_COLOR.farmer;
 }
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import WarehousePartnerShowcase from "@/components/warehouse/WarehousePartnerShowcase";
 import { useNavigate } from "react-router-dom";
 import { DOOR06_BILLING_START, DOOR06_PLANS, FOUNDING, PLANS as CATALOG, fmtMoney, type PlanCode } from "@/lib/plans";
 import { supabase } from "@/lib/supabase";
@@ -615,10 +616,10 @@ function CtaSection() {
 /** Partner band — the referral program is not a plan and has no price card (Sales Funnel Phase 2). */
 function IncludedNew() {
   return (
-    <section className="border-b border-[var(--hairline)]" aria-label="New tools and where they are included">
+    <section className="border-b border-[var(--hairline)]" aria-label="Included platform capabilities by plan">
       <div className="mx-auto max-w-[1296px] px-4 py-12 md:px-8">
-        <p className="kicker">NEW TOOLS · NO NEW CARD</p>
-        <h2 className="mt-2 font-display text-2xl text-ink md:text-3xl">What the new tools cost: nothing beyond the plan they sit on.</h2>
+        <p className="kicker">INCLUDED CAPABILITIES · NO ADD-ON CARD</p>
+        <h2 className="mt-2 font-display text-2xl text-ink md:text-3xl">Every built-in capability is included on the plan it sits on — no separate add-on card.</h2>
         <ul className="mt-6 grid gap-x-8 md:grid-cols-2">
           {NEW_FEATURES.map((f) => (
             <li key={f.id} className="flex items-baseline justify-between gap-4 border-b border-[var(--hairline)] py-2">
@@ -691,6 +692,7 @@ export default function Pricing() {
       <FoundryBand />
       <IncludedNew />
       <PartnerBand />
+      <WarehousePartnerShowcase />
       <FaqSection />
       <CtaSection />
     </>

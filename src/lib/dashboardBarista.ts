@@ -241,6 +241,7 @@ export const DEFAULT_BARISTA_TILES_BY_DESK: Record<DeskTabId, readonly string[]>
   consumer: ["provenance-qr-reach", "customer-review-pulse", "floor-guarantee"],
   patron: ["order-pipeline-pulse", "roast-recipe-diffs", "eudr-export-gate"],
   steward: ["eudr-export-gate", "collector-80-20-split", "floor-guarantee"],
+  warehouse: ["eudr-export-gate", "order-pipeline-pulse", "provenance-qr-reach"],
 };
 
 export function tileDefinitionById(tileId: string): BaristaTileDefinition | undefined {

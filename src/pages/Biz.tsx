@@ -1,6 +1,6 @@
 /**
  * FOLIO 07 — THE UNIFIED DESK. `/app/biz` (and `/biz` public preview)
- * Organizes all 7 Platform Desks (Farmer, Collector, Roaster, The Steward, Shop, Cupper, Patron),
+ * Organizes all 8 Platform Desks (Farmer, Collector, Roaster, The Steward, Warehouse, Shop, Cupper, Patron),
  * the Pinned Top Shared Cross-Chain Spine (5 pillars + 14 Cloud AI engines),
  * the Inheritance Layer, and 4 functional clusters per B2B tier (56 tools).
  */
@@ -56,6 +56,7 @@ import { DashboardBarista } from "@/components/biz/DashboardBarista";
 import { SharedSpine } from "@/components/biz/SharedSpine";
 import CollectorDesk from "@/pages/CollectorDesk";
 import StewardDesk from "@/pages/StewardDesk";
+import WarehouseDesk from "@/pages/WarehouseDesk";
 
 /* Every expansion tool resolves here — a slug with no entry renders blank,
    so the registry must cover all persona tool slugs. */
@@ -578,7 +579,13 @@ export default function Biz() {
   }, []);
 
   const nativeTools: DeskTool[] = useMemo(() => {
-    if (activeDesk === "collector" || activeDesk === "steward" || activeDesk === "consumer" || activeDesk === "patron") {
+    if (
+      activeDesk === "collector" ||
+      activeDesk === "steward" ||
+      activeDesk === "warehouse" ||
+      activeDesk === "consumer" ||
+      activeDesk === "patron"
+    ) {
       return [];
     }
     return tools[b2bTier];
@@ -625,13 +632,17 @@ export default function Biz() {
     const nextSpec = deskById(nextDesk);
     setDeskNotice(null);
 
-    // Public read-only preview (!user) can browse all 7 Desks inline
+    // Public read-only preview (!user) can browse all 8 Desks inline
     if (!user) {
       setPreviewDesk(nextDesk);
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);
-          if (nextSpec.specialistDesk === "collector" || nextSpec.specialistDesk === "steward") {
+          if (
+            nextSpec.specialistDesk === "collector" ||
+            nextSpec.specialistDesk === "steward" ||
+            nextSpec.specialistDesk === "warehouse"
+          ) {
             next.set("desk", nextSpec.specialistDesk);
           } else {
             next.delete("desk");
@@ -659,7 +670,11 @@ export default function Biz() {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (nextSpec.specialistDesk === "collector" || nextSpec.specialistDesk === "steward") {
+        if (
+          nextSpec.specialistDesk === "collector" ||
+          nextSpec.specialistDesk === "steward" ||
+          nextSpec.specialistDesk === "warehouse"
+        ) {
           next.set("desk", nextSpec.specialistDesk);
         } else {
           next.delete("desk");
@@ -710,7 +725,7 @@ export default function Biz() {
     >
       {entitlements.mode === "demo" && <DemoBanner />}
 
-      {/* 1. Unified 7-Desk Switcher & Quick-Search Directory inside Biz */}
+      {/* 1. Unified 8-Desk Switcher & Quick-Search Directory inside Biz */}
       <DeskSwitcher
         activeDesk={activeDesk}
         memberTier={tierRaw}
@@ -756,6 +771,10 @@ export default function Biz() {
       ) : activeDesk === "steward" ? (
         <div className="mt-5">
           <StewardDesk embedded />
+        </div>
+      ) : activeDesk === "warehouse" ? (
+        <div className="mt-5">
+          <WarehouseDesk embedded />
         </div>
       ) : activeDesk === "consumer" ? (
         <ConsumerCupperDesk />
