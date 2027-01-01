@@ -981,7 +981,7 @@ function SpecialistDesksStrip() {
           className="bg-burlap-card block border border-[var(--hairline)] p-4 transition-colors hover:border-[var(--ink)]"
         >
           <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
-            SEVEN-DESK DIRECTORY
+            EIGHT-DESK DIRECTORY
           </p>
           <p className="mt-1 font-display text-lg text-ink">Desk Lens &amp; Account</p>
           <p className="mt-1 text-xs text-slate">Switch specialist lenses, manage billing plans, or tune tactile burlap grains.</p>

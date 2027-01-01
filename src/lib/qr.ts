@@ -1,6 +1,10 @@
 /** Pure QR payload parsing + camera error copy, shared by the pickup console and the feed composer. */
 export type QrPayload =
   | { kind: "box"; code: string }
+  | { kind: "warehouse_receipt"; wrNumber: string }
+  | { kind: "split_pack"; splitCode: string }
+  | { kind: "bay_location"; bayCode: string }
+  | { kind: "sscc18"; sscc: string }
   | { kind: "circle"; slug: string; path: string }
   | { kind: "lot"; lot: string; path: string }
   | { kind: "profile"; handle: string; path: string }
@@ -14,6 +18,14 @@ export function parseQrPayload(raw: string | null | undefined, origin?: string):
   if (!s) return null;
   const box = /^AUCTUM-BOX:\s*([A-Za-z0-9-]{6,8})$/i.exec(s);
   if (box) return { kind: "box", code: box[1].replace(/-/g, "").toUpperCase() };
+  const wr = /^AUCTUM-WR:\s*([A-Za-z0-9._-]{3,40})$/i.exec(s);
+  if (wr) return { kind: "warehouse_receipt", wrNumber: wr[1].toUpperCase() };
+  const split = /^AUCTUM-SPLIT:\s*([A-Za-z0-9._-]{3,48})$/i.exec(s);
+  if (split) return { kind: "split_pack", splitCode: split[1].toUpperCase() };
+  const bay = /^AUCTUM-BAY:\s*([A-Za-z0-9._-]{2,24})$/i.exec(s);
+  if (bay) return { kind: "bay_location", bayCode: bay[1].toUpperCase() };
+  const sscc = /^(?:\(00\)|00)?(\d{18})$/.exec(s.replace(/\s+/g, ""));
+  if (sscc) return { kind: "sscc18", sscc: sscc[1] };
   let u: URL | null = null;
   try { u = new URL(s); } catch { u = null; }
   if (!u || !/^https?:$/.test(u.protocol)) return { kind: "text", text: s.slice(0, 500) };
@@ -28,10 +40,15 @@ export function parseQrPayload(raw: string | null | undefined, origin?: string):
   return { kind: "link", url: u.href, internal: true, path };
 }
 
-/** Text to add to a post for a scanned code; null when it should not go in a post (pickup codes are private). */
+/** Text to add to a post for a scanned code; null when it should not go in a post (pickup and warehouse floor codes are private). */
 export function qrPostText(p: QrPayload, origin = "https://auctum.coffee"): string | null {
   switch (p.kind) {
-    case "box": return null;
+    case "box":
+    case "warehouse_receipt":
+    case "split_pack":
+    case "bay_location":
+    case "sscc18":
+      return null;
     case "circle": case "lot": case "profile": return `${origin.replace(/\/$/, "")}${p.path}`;
     case "link": return p.url;
     case "text": return p.text;

@@ -10,12 +10,17 @@ type Detector = { detect: (s: CanvasImageSource) => Promise<{ rawValue: string }
 type DetectorCtor = (new (o: { formats: string[] }) => Detector) & { getSupportedFormats?: () => Promise<string[]> };
 const mono = "font-mono text-[11px] uppercase tracking-[0.12em]";
 
+const PREFERRED_FORMATS = ["qr_code", "code_128", "ean_13", "ean_8", "data_matrix"];
+
 async function makeDecoder(): Promise<(v: HTMLVideoElement, c: HTMLCanvasElement) => Promise<string | null>> {
   const Ctor = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
   if (Ctor) {
-    const fmts = (await Ctor.getSupportedFormats?.().catch(() => [] as string[])) ?? [];
-    if (!Ctor.getSupportedFormats || fmts.includes("qr_code")) {
-      const det = new Ctor({ formats: ["qr_code"] });
+    const supported = (await Ctor.getSupportedFormats?.().catch(() => [] as string[])) ?? [];
+    const usable = Ctor.getSupportedFormats
+      ? PREFERRED_FORMATS.filter((f) => supported.includes(f))
+      : ["qr_code"];
+    if (usable.length > 0) {
+      const det = new Ctor({ formats: usable });
       return async (v) => (await det.detect(v).catch(() => []))[0]?.rawValue ?? null;
     }
   }

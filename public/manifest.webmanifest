@@ -17,6 +17,7 @@
     { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Warehouse Floor", "url": "/warehouse", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Feed", "url": "/app/feed", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Circles", "url": "/app/circle", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Market", "url": "/app/market", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },

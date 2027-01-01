@@ -77,17 +77,17 @@ export function DeskSwitcher({
 
   return (
     <section
-      aria-label="Unified 7-Desk Switcher"
+      aria-label="Unified 8-Desk Switcher"
       className="bg-burlap-band mb-5 border border-[var(--hairline)] p-4 md:p-5"
     >
       {/* Header & Active Desk Status */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--hairline)] pb-3.5">
         <div className="max-w-4xl">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate">
-            PLATFORM DESK DIRECTORY · 7 INTEGRATED WORKSPACES
+            PLATFORM DESK DIRECTORY · 8 INTEGRATED WORKSPACES
           </p>
           <p className="mt-1 text-sm leading-relaxed text-slate">
-            Origin intake, roasting foundry, retail bar, sensory cupping, bespoke commissions, and institutional EUDR import inside one ledger.
+            Origin intake, roasting foundry, retail bar, sensory cupping, bespoke commissions, institutional EUDR import, and warehouse floor operations inside one ledger.
           </p>
         </div>
         <div className="bg-burlap-card flex shrink-0 items-center gap-2 border border-[var(--hairline)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink">
@@ -258,10 +258,7 @@ export function DeskSwitcher({
             const isActive = desk.id === activeDesk;
             const operable = canOperateDeskAsMember(memberTier, desk.id, canSwitchAll);
             const cls = DESK_CLASSIFICATIONS[desk.id];
-            const spanClass =
-              filteredDesks.length === 7 && desk.id === "steward"
-                ? "sm:col-span-2 lg:col-span-3 xl:col-span-2"
-                : "";
+            const spanClass = "";
 
             return (
               <button
@@ -323,7 +320,7 @@ export function DeskSwitcher({
               onClick={handleResetFilters}
               className="bg-fabric-ink mt-3 inline-flex min-h-[40px] items-center border border-ink px-4 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)]"
             >
-              SHOW ALL 7 DESKS
+              SHOW ALL 8 DESKS
             </button>
           </div>
         )

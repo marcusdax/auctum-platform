@@ -1,4 +1,5 @@
 import { useState } from "react";
+import WarehousePartnerShowcase from "@/components/warehouse/WarehousePartnerShowcase";
 import { useNavigate } from "react-router-dom";
 import { DOOR06_BILLING_START, DOOR06_PLANS, FOUNDING, PLANS as CATALOG, fmtMoney, type PlanCode } from "@/lib/plans";
 import { supabase } from "@/lib/supabase";
@@ -691,6 +692,7 @@ export default function Pricing() {
       <FoundryBand />
       <IncludedNew />
       <PartnerBand />
+      <WarehousePartnerShowcase />
       <FaqSection />
       <CtaSection />
     </>
