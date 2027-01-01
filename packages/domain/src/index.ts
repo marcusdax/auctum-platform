@@ -20,3 +20,6 @@ export * from "./warehouseDesk.ts";
 export * from "./warehouseClimate.ts";
 export * from "./sampleCustody.ts";
 export * from "./warehouseCycleCount.ts";
+export * from "./warehouseReleaseClock.ts";
+export * from "./warehouseReleaseSli.ts";
+export * from "./expiringProofLink.ts";
