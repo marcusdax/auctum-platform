@@ -38,6 +38,7 @@ import Legal from "@/pages/Legal";
 import CloudWorkbench from "@/pages/CloudWorkbench";
 import StewardDesk from "@/pages/StewardDesk";
 import CollectorDesk from "@/pages/CollectorDesk";
+import WarehouseDesk from "@/pages/WarehouseDesk";
 import ProofLink from "@/pages/ProofLink";
 
 /** Lenis smooth scroll — marketing pages only (design.md §4). */
@@ -114,6 +115,8 @@ export default function App() {
         <Route path="/steward" element={<StewardDesk />} />
         <Route path="/app/collector" element={<RequireMember><CollectorDesk /></RequireMember>} />
         <Route path="/collector" element={<CollectorDesk />} />
+        <Route path="/app/warehouse" element={<RequireMember><WarehouseDesk /></RequireMember>} />
+        <Route path="/warehouse" element={<WarehouseDesk />} />
         <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
         <Route path="/proof/:proofId" element={<ProofLink />} />
         <Route path="/p/:handle" element={<Profile />} />

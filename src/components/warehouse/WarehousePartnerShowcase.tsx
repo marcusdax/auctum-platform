@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   calculateWarehouseReferralReward,
   evaluateWarehouseOptIn,
+  quoteSplitPool,
   quoteWarehouseGroupBuySplit,
   type WarehouseIncentiveTrack,
 } from "../../../packages/domain/src/index.ts";
@@ -14,11 +15,10 @@ const REFERRED_PLANS = [
   { code: "steward_import_house", label: "Steward Import House ($1,499/mo)", baseUsd: "1499.0000" },
 ] as const;
 
-const SPLIT_PRESETS = [
-  { count: 3, label: "3 splits × 23.0 kg" },
-  { count: 6, label: "6 splits × 11.5 kg" },
-  { count: 10, label: "10 splits × 6.9 kg" },
-  { count: 12, label: "12 splits × 5.75 kg" },
+const BOX_PRESETS = [
+  { id: "25lb", label: "6 × 25 lb boxes (11,340 g each · 760 g tail)", packGrams: 11_340, packs: 6 },
+  { id: "22lb", label: "6 × 22 lb boxes (9,979 g each · 8,926 g tail)", packGrams: 9_979, packs: 6 },
+  { id: "50lb", label: "3 × 50 lb boxes (22,680 g each · 760 g tail)", packGrams: 22_680, packs: 3 },
 ] as const;
 
 const FEE_PRESETS = ["10.0000", "15.0000", "20.0000", "25.0000"] as const;
@@ -26,22 +26,22 @@ const FEE_PRESETS = ["10.0000", "15.0000", "20.0000", "25.0000"] as const;
 const VALUE_ROWS: { role: string; valueAdd: string; tools: string }[] = [
   {
     role: "Warehouse Operator",
-    valueAdd: "Zero-cost Warehouse Desk, pre-funded split-bag handling fees, automated FSMA 204 lot-split KDE logs, and recurring opt-in referral incentives on WR# and DO# receipts.",
-    tools: "Demurrage Guard · Shelf-Life Log · Consolidated Pick-and-Split Queue",
+    valueAdd: "Free Basic Warehouse Desk (release gate, 48-hour clock, storage record, tail lots), pre-funded split-pack fees after labor and cartons, and opt-in referral credits on WR# and DO# statements.",
+    tools: "Release Gate · 48-Hour Clock · Storage Record · Split Queue",
   },
   {
     role: "Importer (Door 06)",
-    valueAdd: "Move spot inventory faster through fractional group-buy pools while keeping upstream farm and exporter identities isolated inside the 4-Ring Sovereign Shield.",
-    tools: "Sealed Offer Sheets · EUDR Art. 9 Inheritance · Landed Cost",
+    valueAdd: "Propose fractional spot pools on stored bags while keeping upstream farm and exporter identities withheld from buyers, and share consolidation pallets only with explicit owner consent.",
+    tools: "Signed Summaries · EUDR Art. 9 Packets · Shared Pallet Waves",
   },
   {
     role: "Roasters & Shops (Doors 02–03)",
-    valueAdd: "Pool rare micro-lots in smaller weights without 10-bag minimums, inheriting verified green QC, .alog roast versioning, margin dashboards, and print QR cards.",
-    tools: "Cooperative Purchase · Lot Verify · Margin Dashboard · QR Batches",
+    valueAdd: "Reserve 22 lb, 25 lb, or 50 lb boxes from lots not carried by national box resellers, inheriting verified green QC, .alog roast versioning, margin dashboards, and print QR cards.",
+    tools: "Anonymized Split Board · Lot Verify · Margin Dashboard · QR Labels",
   },
   {
     role: "Consumers & Circles (Door 04)",
-    valueAdd: "Join roaster-led local group roasts backed by warehouse micro-lots with lower unit costs and tamper-evident farm-to-cup scan proofs.",
+    valueAdd: "Join roaster-led local group roasts backed by warehouse micro-lots with verifiable farm-to-cup scan proofs and transparent fee breakdowns.",
     tools: "Scan-to-Story · Local Circles · Blind Cupping Tables",
   },
 ];
@@ -52,23 +52,30 @@ function fmtUsd2(decimalStr: string): string {
   return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+function normalizeRateInput(raw: string): string {
+  const cleaned = raw.replace(/[^0-9.]/g, "");
+  const n = Number(cleaned);
+  if (!Number.isFinite(n) || n < 0 || n > 500) return "0.0000";
+  return n.toFixed(4);
+}
+
 /**
- * Interactive showcase and California 2027 4-rail split-lot / referral economics model
+ * Interactive economics model and California 2027 4-rail split-lot / referral showcase
  * for the opt-in AUCTUM Premier Storage Partner program.
  */
 export default function WarehousePartnerShowcase() {
-  const [splitCount, setSplitCount] = useState<number>(6);
+  const [boxPresetId, setBoxPresetId] = useState<(typeof BOX_PRESETS)[number]["id"]>("25lb");
   const [handlingFeeUsd, setHandlingFeeUsd] = useState<string>("15.0000");
+  const [siteTariffInput, setSiteTariffInput] = useState<string>("3.00");
   const [planIndex, setPlanIndex] = useState<number>(1);
   const [track, setTrack] = useState<WarehouseIncentiveTrack>("track1_credits");
 
   const selectedPlan = REFERRED_PLANS[planIndex] ?? REFERRED_PLANS[1];
+  const selectedBox = BOX_PRESETS.find((b) => b.id === boxPresetId) ?? BOX_PRESETS[0];
 
-  const { optIn, reward, splitQuote } = useMemo(() => {
-    const shareGrams = Math.floor(69000 / splitCount);
-    const weights = Array.from({ length: splitCount }, (_, i) =>
-      i === splitCount - 1 ? 69000 - shareGrams * (splitCount - 1) : shareGrams,
-    );
+  const { optIn, reward, splitQuote, deskQuote } = useMemo(() => {
+    const weights = Array.from({ length: selectedBox.packs }, () => selectedBox.packGrams);
+    const tariffDecimal = normalizeRateInput(siteTariffInput);
 
     const opt = evaluateWarehouseOptIn({
       facilityName: "California Specialty Coffee Warehouse",
@@ -84,13 +91,26 @@ export default function WarehousePartnerShowcase() {
       parentLotId: "LOT-CA-2027-POOL",
       parentNetGrams: 69000,
       splitWeightsGrams: weights,
+      minShareGrams: selectedBox.packGrams,
       greenPricePerLbUsd: "5.2500",
-      monthlyStoragePerBagUsd: "4.5000",
+      monthlyStoragePerBagUsd: tariffDecimal,
       splitHandlingFeePerShareUsd: handlingFeeUsd,
       fulfillmentRail: "b2b_roaster_shop",
       buyersHaveCdtfa230ResaleCert: true,
       buyerSaasMonthlyFeeUsd: selectedPlan.baseUsd,
       caCombinedTaxRatePct: "10.7500",
+    });
+
+    const dq = quoteSplitPool({
+      parentNetGrams: 69_000,
+      packGrams: selectedBox.packGrams,
+      packsReserved: selectedBox.packs,
+      lossGrams: 200,
+      feePerPackUsd: handlingFeeUsd,
+      setupMinutes: 12,
+      minutesPerPack: 6,
+      laborPerHourUsd: "32.0000",
+      packagingPerPackUsd: "3.5000",
     });
 
     const rew = calculateWarehouseReferralReward({
@@ -103,8 +123,8 @@ export default function WarehousePartnerShowcase() {
       priorYearCreditedCount: 2,
     });
 
-    return { optIn: opt, reward: rew, splitQuote: sq };
-  }, [splitCount, handlingFeeUsd, selectedPlan, track]);
+    return { optIn: opt, reward: rew, splitQuote: sq, deskQuote: dq };
+  }, [selectedBox, handlingFeeUsd, siteTariffInput, selectedPlan, track]);
 
   return (
     <section
@@ -115,29 +135,29 @@ export default function WarehousePartnerShowcase() {
       <div className="mx-auto max-w-[1296px] px-4 md:px-8">
         <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--hairline)] pb-8">
           <div className="max-w-3xl">
-            <p className="kicker">OPT-IN LOGISTICS NETWORK · PREMIER STORAGE PARTNER</p>
+            <p className="kicker">OPT-IN LOGISTICS NETWORK · WAREHOUSE DESK</p>
             <h2 id="wh-premier-heading" className="statement mt-2 text-3xl text-ink md:text-5xl">
-              Turn stored green coffee into a fractional group-buy hub.
+              Faster daily releases first, then pre-funded split packs.
             </h2>
             <p className="deck mt-3 max-w-[68ch] text-base">
-              Opt-in specialty warehouses receive the AUCTUM Premier Storage Partner desk at $0 software cost, promote
-              AUCTUM subscriptions on Warehouse Receipts (WR#) and Delivery Orders (DO#), and convert small-lot bag
-              splits into pre-funded, zero-bad-debt handling margin—while keeping warehousing, wholesale coffee, and
-              California SB 122 SaaS tax rails strictly unbundled.
+              Opt-in specialty warehouses get the Basic AUCTUM Warehouse Desk at $0 software cost (48-hour release
+              gate, rack storage records, and tail-lot tracking) running read-only beside their existing WMS. Add
+              importer-proposed bag splits and referral credits without bundling storage or coffee onto California SB
+              122 SaaS invoices.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
-              to="/account?intent=warehouse-opt-in"
+              to="/warehouse"
               className="inline-flex min-h-[44px] items-center bg-[var(--ink)] px-5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-parchment hover:bg-[var(--oxblood)] whitespace-nowrap shrink-0"
             >
-              Request Warehouse Opt-In →
+              Open Warehouse Desk →
             </Link>
             <Link
-              to="/steward"
+              to="/account?intent=warehouse-opt-in"
               className="inline-flex min-h-[44px] items-center border border-[var(--hairline)] bg-burlap-card px-5 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink hover:border-ink whitespace-nowrap shrink-0"
             >
-              Door 06 Steward Desk →
+              Request Opt-In →
             </Link>
           </div>
         </div>
@@ -146,57 +166,74 @@ export default function WarehousePartnerShowcase() {
         <div className="mt-10 grid gap-6 lg:grid-cols-[1.05fr_1.25fr]">
           <div className="bg-burlap-card border border-[var(--hairline)] p-6">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-oxblood">
-              LIVE ECONOMICS MODEL · 69 KG SPECIALTY MICRO-LOT BAG
+              REAL BOX ECONOMICS · 69 KG SPECIALTY MICRO-LOT BAG
             </p>
             <h3 className="mt-1.5 font-display text-2xl text-ink">
-              Model split-bag revenue &amp; vendor referral incentives
+              Model net split margin &amp; vendor referral credits
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-slate">
-              Calculated with AUCTUM&apos;s deterministic decimal-string engine ({splitQuote.formulaVersion}) using
-              California&apos;s April 1, 2027 Los Angeles / Oakland 10.75% combined rate on isolated SaaS fees.
+              Calculated with AUCTUM&apos;s deterministic decimal-string engines ({deskQuote.formulaVersion} +{" "}
+              {splitQuote.formulaVersion}). Time five real splits at your facility and replace the illustrative labor
+              and storage tariff inputs before quoting rates.
             </p>
 
             <div className="mt-5 space-y-4">
               <div>
                 <label htmlFor="wh-splits" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-                  Fractional Group-Buy Splits (69,000 g Bag)
+                  Real Box Size (69,000 g Bag · 200 g Measured Sweep Loss)
                 </label>
                 <select
                   id="wh-splits"
-                  value={splitCount}
-                  onChange={(e) => setSplitCount(Number(e.target.value))}
+                  value={boxPresetId}
+                  onChange={(e) => setBoxPresetId(e.target.value as (typeof BOX_PRESETS)[number]["id"])}
                   className="mt-1.5 w-full border border-[var(--hairline)] bg-fabric-parchment px-3 py-2 font-mono text-xs text-ink"
                 >
-                  {SPLIT_PRESETS.map((p) => (
-                    <option key={p.count} value={p.count}>
+                  {BOX_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
                       {p.label}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div>
-                <label htmlFor="wh-fee" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-                  Warehouse Split-Handling Fee per Share (0% CA Tax Bailment Service)
-                </label>
-                <div id="wh-fee" className="mt-1.5 grid grid-cols-4 gap-2">
-                  {FEE_PRESETS.map((fee) => {
-                    const active = handlingFeeUsd === fee;
-                    return (
-                      <button
-                        key={fee}
-                        type="button"
-                        onClick={() => setHandlingFeeUsd(fee)}
-                        className={`min-h-[38px] cursor-pointer border font-mono text-xs transition-colors ${
-                          active
-                            ? "border-[var(--ink)] bg-[var(--ink)] text-parchment"
-                            : "border-[var(--hairline)] bg-fabric-parchment text-ink hover:border-ink"
-                        }`}
-                      >
-                        {fmtUsd2(fee)}
-                      </button>
-                    );
-                  })}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="wh-tariff" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+                    Your Site Storage Tariff ($/bag/mo · Illustrative)
+                  </label>
+                  <input
+                    id="wh-tariff"
+                    type="text"
+                    inputMode="decimal"
+                    value={siteTariffInput}
+                    onChange={(e) => setSiteTariffInput(e.target.value)}
+                    placeholder="Enter your tariff"
+                    className="mt-1.5 w-full border border-[var(--hairline)] bg-fabric-parchment px-3 py-2 font-mono text-xs text-ink"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="wh-fee" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
+                    Split Handling Fee per Box
+                  </label>
+                  <div id="wh-fee" className="mt-1.5 grid grid-cols-4 gap-1.5">
+                    {FEE_PRESETS.map((fee) => {
+                      const active = handlingFeeUsd === fee;
+                      return (
+                        <button
+                          key={fee}
+                          type="button"
+                          onClick={() => setHandlingFeeUsd(fee)}
+                          className={`min-h-[38px] cursor-pointer border font-mono text-xs transition-colors ${
+                            active
+                              ? "border-[var(--ink)] bg-[var(--ink)] text-parchment"
+                              : "border-[var(--hairline)] bg-fabric-parchment text-ink hover:border-ink"
+                          }`}
+                        >
+                          ${Number(fee).toFixed(0)}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -233,7 +270,7 @@ export default function WarehousePartnerShowcase() {
                     }`}
                   >
                     <div className="font-semibold uppercase tracking-[0.1em]">Track 1 · Credits</div>
-                    <div className="mt-0.5 text-[10px] opacity-85">Default CA safe-harbor opt-in</div>
+                    <div className="mt-0.5 text-[10px] opacity-85">Credits only until CA tax adviser sign-off</div>
                   </button>
                   <button
                     type="button"
@@ -245,7 +282,7 @@ export default function WarehousePartnerShowcase() {
                     }`}
                   >
                     <div className="font-semibold uppercase tracking-[0.1em]">Track 2 · Cash Bounty</div>
-                    <div className="mt-0.5 text-[10px] opacity-85">CPA CA nexus gate required</div>
+                    <div className="mt-0.5 text-[10px] opacity-85">Gated by CA affiliate-nexus sign-off</div>
                   </button>
                 </div>
               </div>
@@ -262,22 +299,24 @@ export default function WarehousePartnerShowcase() {
             )}
           </div>
 
-          {/* Outputs: Warehouse Lift + Four-Rail Tax Separation */}
+          {/* Outputs: Net Split Margin + Four-Rail Tax Separation */}
           <div className="flex flex-col justify-between gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <article className="bg-burlap-card border border-[var(--hairline)] p-5">
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-                  WAREHOUSE PER-BAG REVENUE (RAIL 1)
+                  NET SPLIT MARGIN PER BAG (BEFORE OVERHEAD)
                 </p>
                 <p className="mt-2 font-display text-4xl tabular-nums text-ink">
-                  {fmtUsd2(splitQuote.rails.warehouseTotalRevenueUsd)}
+                  {fmtUsd2(deskQuote.marginUsd)}
                 </p>
                 <p className="mt-1 font-mono text-[11px] text-oxblood">
-                  vs. {fmtUsd2(splitQuote.rails.warehouseStorageUsd)} passive storage · {fmtUsd2(splitQuote.rails.warehouseCaTaxUsd)} CA tax
+                  Gross {fmtUsd2(deskQuote.feesUsd)} minus {fmtUsd2(deskQuote.laborUsd)} labor &amp;{" "}
+                  {fmtUsd2(deskQuote.packagingUsd)} cartons
                 </p>
                 <p className="mt-2 text-xs leading-relaxed text-slate">
-                  100% pre-funded across {splitQuote.splitCount} pooled shares ({splitQuote.fsma204SplitKdes.length} FSMA
-                  204 KDE split records + Ed25519 QR labels generated automatically).
+                  Break-even: <strong>{deskQuote.breakEvenFeeUsd ? fmtUsd2(deskQuote.breakEvenFeeUsd) : "$0.00"}/box</strong>.
+                  Mass balance: {deskQuote.packsPossible} boxes + {deskQuote.tailGrams.toLocaleString()} g tail +{" "}
+                  {deskQuote.lossGrams} g sweep loss = 69,000 g. Voluntary lot-split records (not FSMA 204 mandated).
                 </p>
               </article>
 
@@ -295,7 +334,7 @@ export default function WarehousePartnerShowcase() {
                 </p>
                 <p className="mt-2 text-xs leading-relaxed text-slate">
                   Referred vendor receives {fmtUsd2(reward.refereeFirstMonthDiscountUsd)} off Month 1. Calculated strictly
-                  on {fmtUsd2(reward.commissionableBaseUsd)} base SaaS—never on SB 122 sales tax.
+                  on {fmtUsd2(reward.commissionableBaseUsd)} base SaaS, never on SB 122 sales tax.
                 </p>
               </article>
             </div>
@@ -308,7 +347,8 @@ export default function WarehousePartnerShowcase() {
                 <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
                   <dt className="text-ink">Rail 1 · Warehouse Storage + Split Handling (Merchant: Warehouse)</dt>
                   <dd className="font-mono tabular-nums text-ink">
-                    {fmtUsd2(splitQuote.rails.warehouseTotalRevenueUsd)} · <strong>$0.00 CA tax</strong>
+                    {fmtUsd2(splitQuote.rails.warehouseTotalRevenueUsd)} ·{" "}
+                    <strong>Storage untaxed; repacking labor: CA adviser review</strong>
                   </dd>
                 </div>
                 <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
@@ -326,8 +366,10 @@ export default function WarehousePartnerShowcase() {
                 </div>
               </dl>
               <p className="mt-2.5 text-[11px] leading-relaxed text-slate">
-                AUCTUM never takes title to coffee and never bundles warehouse storage or coffee GMV onto SaaS invoices,
-                protecting nontaxable bailment fees and exempt coffee from SB 122 software tax contamination.
+                <strong>DecisionNeeded (CDTFA Annotation 435.0900):</strong> California treats convenience storage as
+                untaxed, while mixing or repacking labor can be taxable unless separately stated and cleared for coffee
+                by a California tax adviser. AUCTUM never takes title to coffee and keeps billing off until April 1,
+                2027.
               </p>
             </div>
           </div>

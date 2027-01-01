@@ -11,7 +11,8 @@
  *     Rail 2: Wholesale green coffee (0% CA sales tax with CDTFA-230 Resale Certificate)
  *     Rail 3: Unprepared retail whole-bean coffee (0% CA sales tax under CA RTC § 6359)
  *     Rail 4: AUCTUM SaaS subscription (CA SB 122 taxable separately, billing-address-first)
- * - Exact integer-gram mass-balance conservation & FSMA 204 Transformation/Shipping KDEs.
+ * - Exact integer-gram mass-balance conservation and lot-split records. Coffee is not on FDA's Food
+ *   Traceability List, so these are voluntary records in the FSMA 204 shape, not a legal duty.
  *
  * Adheres strictly to AUCTUM House Rules (#1 decimal string money, #4 actionable blocks,
  * #5 stored formulaVersion & inputs, #6 DecisionNeeded, #8 deterministic rules).
@@ -219,6 +220,8 @@ export interface WarehouseGroupBuySplitInput {
   parentLotId: string;
   parentNetGrams: number;
   splitWeightsGrams: number[];
+  /** Smallest pack on offer. Defaults to 5,000 g, the default in warehouse_split_pools. */
+  minShareGrams?: number;
   greenPricePerLbUsd: DecimalString;
   monthlyStoragePerBagUsd: DecimalString;
   splitHandlingFeePerShareUsd: DecimalString;
@@ -363,7 +366,9 @@ export function quoteWarehouseGroupBuySplit(
     reservedGrams,
     remainingGrams: parentGrams - reservedGrams,
     splitCount,
-    poolFilled: reservedGrams === parentGrams,
+    // Real boxes (22, 25, 50 lb) never divide a bag evenly. What is left closes the pool only when it is
+    // smaller than the smallest pack on offer, never because one large share was sold.
+    poolFilled: splitCount > 0 && parentGrams - reservedGrams < (input.minShareGrams ?? 5000),
     rails: {
       warehouseStorageUsd: storageUsd,
       warehouseHandlingTotalUsd,

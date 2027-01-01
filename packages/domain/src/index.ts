@@ -16,3 +16,6 @@ export * from "./maritimeTracking.ts";
 export * from "./collectorSettlement.ts";
 export * from "./caTax2027.ts";
 export * from "./warehousePartner.ts";
+export * from "./warehouseDesk.ts";
+export * from "./warehouseClimate.ts";
+export * from "./sampleCustody.ts";

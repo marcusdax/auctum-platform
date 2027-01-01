@@ -68,8 +68,8 @@ test("all 8 AUCTUM color palettes define valid hex colors and RGB triplets", () 
   }
 });
 
-test("all 7 PERSONA_DESKS routes exist in src/App.tsx", () => {
-  assert.equal(PERSONA_DESKS.length, 7);
+test("all 8 PERSONA_DESKS routes exist in src/App.tsx", () => {
+  assert.equal(PERSONA_DESKS.length, 8);
   const appSource = readFileSync("src/App.tsx", "utf8");
   for (const desk of PERSONA_DESKS) {
     assert.ok(

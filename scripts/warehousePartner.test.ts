@@ -144,6 +144,16 @@ test("group-buy split quote computes exact 4-rail unbundling, integer-gram mass 
   assert.equal(quote.fsma204SplitKdes[0].parentLotId, "LOT-ETH-2027-001");
   assert.equal(quote.fsma204SplitKdes[0].childNetGrams, 11500);
   assert.equal(quote.formulaVersion, WAREHOUSE_PREMIER_FORMULA_VERSION);
+
+  // Real boxes never divide a 69 kg bag evenly: six 25 lb boxes leave a 960 g tail and still fill the pool.
+  const input = { parentLotId: "L", parentNetGrams: 69000, greenPricePerLbUsd: "5.2500", monthlyStoragePerBagUsd: "1.4500", splitHandlingFeePerShareUsd: "15.0000", fulfillmentRail: "b2b_roaster_shop" as const, buyersHaveCdtfa230ResaleCert: true, buyerSaasMonthlyFeeUsd: "0.0000", caCombinedTaxRatePct: "0.0000" };
+  const boxes = quoteWarehouseGroupBuySplit({ ...input, splitWeightsGrams: Array(6).fill(11340) });
+  assert.equal(boxes.poolFilled, true);
+  assert.equal(boxes.remainingGrams, 960);
+  assert.equal(quoteWarehouseGroupBuySplit({ ...input, splitWeightsGrams: Array(5).fill(11340) }).poolFilled, false);
+  assert.equal(quoteWarehouseGroupBuySplit({ ...input, splitWeightsGrams: [] }).poolFilled, false);
+  assert.equal(quoteWarehouseGroupBuySplit({ ...input, splitWeightsGrams: [40000] }).poolFilled, false, "29 kg unsold is not filled");
+  assert.equal(quoteWarehouseGroupBuySplit({ ...input, splitWeightsGrams: [25000, 25000] }).poolFilled, false);
 });
 
 test("group-buy split rejects over-allocated grams and flags B2B buyers missing CDTFA-230 resale certificates", () => {

@@ -14,9 +14,10 @@ export type PersonaDeskId =
   | "shop"
   | "consumer"
   | "patron"
-  | "steward";
+  | "steward"
+  | "warehouse";
 
-export type ActiveSpecialistDesk = "standard" | "collector" | "steward";
+export type ActiveSpecialistDesk = "standard" | "collector" | "steward" | "warehouse";
 
 export const DESK_STORAGE_KEY = "auctum_active_desk_v1";
 
@@ -190,14 +191,37 @@ export const PERSONA_DESKS: PersonaDeskSpec[] = [
     accent: "var(--c-steward)",
     tagline: "Proof without exposure across 4 cryptographic rings.",
     description:
-      "Institutional trade desk for EUDR Operators and origin exporters. Generate TRACES-NT DDS packets, enforce Ring 2 zero-PII zk_attest proof cards, track container mass balance (including Soluble 2.6:1), and verify farmer floor pass-through.",
+      "Institutional trade desk for EUDR Operators and origin exporters. Generate TRACES-NT DDS packets, issue Ring 2 zero-PII signed summaries with private fields withheld, track container mass balance (including Soluble 2.6:1), and verify farmer floor pass-through.",
     inheritsFrom: "Adds Ring 1-4 Relationship Firewall on top of 56-tool ledger",
     pricingLine: "Exporter $499 · Import House $1,499 · MASTERNEX $2,000 ($0 until Apr 1, 2027)",
     keyTools: [
       "Operator DDS Desk & Offline EU Audit Bundles",
-      "Sealed Offer Sheet (Ed25519 zk_attest Proof)",
+      "Sealed Offer Sheet (Ed25519 Signed Summary)",
       "Sovereign Shield & 4-Ring Disclosure Matrix",
       "PRINCE Federated Corridor & TimesFM VaR Desk",
+    ],
+  },
+  {
+    id: "warehouse",
+    doorCode: "PARTNER DESK",
+    baseTier: "roaster",
+    specialistDesk: "warehouse",
+    name: "Warehouse Operator (Floor & Release Desk)",
+    shortLabel: "Warehouse",
+    audience: "Port-adjacent green-coffee warehouses & 3PL consolidation hubs",
+    route: "/warehouse",
+    signupHref: "/account?mode=signup&persona=roaster&desk=warehouse",
+    accent: "var(--c-steward)",
+    tagline: "Cleaner 48-hour releases, verified rack climate, and pre-funded split packs.",
+    description:
+      "Mobile-first, offline-capable floor desk running read-only beside your existing WMS. Enforce fail-closed release gates, track 48-hour release stages, monitor multi-sensor bay climate, triage tail lots, plan consented shared pallets, and approve split-pack pools.",
+    inheritsFrom: "Partner Evidence Sidecar + @auctum/evidence Value Receipts",
+    pricingLine: "Free Basic Desk · Branded Portal $1,500/mo · Container Receipt $250 (20% share) · $0 until Apr 1, 2027",
+    keyTools: [
+      "Release Desk & 48-Hour Stage Clock",
+      "4-Phase Container Devanning & Value Receipt",
+      "Multi-Sensor Bay Climate & ERH Monitor",
+      "Tail-Lot Finder, Shared Pallets & Split Packs",
     ],
   },
 ];
@@ -212,7 +236,7 @@ function readDeskStorage(): ActiveSpecialistDesk {
   if (typeof window === "undefined") return "standard";
   try {
     const raw = window.localStorage.getItem(DESK_STORAGE_KEY);
-    return raw === "collector" || raw === "steward" ? raw : "standard";
+    return raw === "collector" || raw === "steward" || raw === "warehouse" ? raw : "standard";
   } catch {
     return "standard";
   }

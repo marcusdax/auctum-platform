@@ -171,9 +171,9 @@ export const guideForTier = (tier: string): GuideKey =>
           ? "steward"
           : "cupper";
 
-/** Guide resolved for an active desk context (handles Collector and Steward specialist workbenches). */
-export const guideForDesk = (desk: "standard" | "collector" | "steward", tier: string): GuideKey => {
+/** Guide resolved for an active desk context (handles Collector, Steward, and Warehouse specialist workbenches). */
+export const guideForDesk = (desk: "standard" | "collector" | "steward" | "warehouse", tier: string): GuideKey => {
   if (desk === "collector") return "collector";
-  if (desk === "steward") return "steward";
+  if (desk === "steward" || desk === "warehouse") return "steward";
   return guideForTier(tier);
 };

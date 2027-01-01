@@ -213,7 +213,7 @@ function useBaristaTelemetry() {
 
 function deskAccent(desk: DeskTabId): string {
   if (desk === "collector") return TIER_COLOR.farmer;
-  if (desk === "steward") return "var(--c-steward)";
+  if (desk === "steward" || desk === "warehouse") return "var(--c-steward)";
   return TIER_COLOR[desk as PersonaTier] ?? TIER_COLOR.farmer;
 }
 

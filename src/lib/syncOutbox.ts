@@ -8,7 +8,12 @@ export type OutboxEntityType =
   | "farm_plot"
   | "custody_event"
   | "cupping_note"
-  | "fermentation_run";
+  | "fermentation_run"
+  | "warehouse_receiving"
+  | "moisture_aw_log"
+  | "release_scan"
+  | "sample_draw"
+  | "split_pick_ticket";
 
 export type DisplayCurrency = "USD" | "VND" | "BRL" | "COP" | "EUR" | "CHF" | "CNY";
 
@@ -29,7 +34,9 @@ export interface OutboxMutation {
   summary: string;
   payload: Record<string, unknown>;
   createdAtIso: string;
-  status: "pending" | "synced" | "failed";
+  status: "pending" | "retrying" | "synced" | "failed" | "dead_letter";
+  attempts?: number;
+  nextRetryAfterIso?: string;
   leafHash?: string;
   lastError?: string;
 }
@@ -37,6 +44,7 @@ export interface OutboxMutation {
 export interface SyncOutboxSnapshot {
   mutations: OutboxMutation[];
   pendingCount: number;
+  deadLetterCount: number;
   telemetry: TelemetryState;
   lastSyncedAt: string | null;
   lastMessage: string | null;
@@ -167,7 +175,8 @@ function readCurrency(): DisplayCurrency {
 
 let state: SyncOutboxSnapshot = {
   mutations: readMutations(),
-  pendingCount: readMutations().filter((m) => m.status !== "synced").length,
+  pendingCount: readMutations().filter((m) => m.status !== "synced" && m.status !== "dead_letter").length,
+  deadLetterCount: readMutations().filter((m) => m.status === "dead_letter").length,
   telemetry: typeof navigator !== "undefined" && !navigator.onLine ? "OFFLINE" : "LIVE",
   lastSyncedAt: null,
   lastMessage: null,
@@ -178,7 +187,8 @@ let state: SyncOutboxSnapshot = {
 function emit() {
   state = {
     ...state,
-    pendingCount: state.mutations.filter((m) => m.status !== "synced").length,
+    pendingCount: state.mutations.filter((m) => m.status !== "synced" && m.status !== "dead_letter").length,
+    deadLetterCount: state.mutations.filter((m) => m.status === "dead_letter").length,
   };
   try {
     if (typeof window !== "undefined") {
@@ -275,6 +285,25 @@ export function clearSyncedOutbox() {
   emit();
 }
 
+/** Revives dead-letter mutations back to pending for manual operator retry (Fieldwright OutboxProcessor parity). */
+export function reviveDeadLetters(): number {
+  let count = 0;
+  state = {
+    ...state,
+    mutations: state.mutations.map((m) => {
+      if (m.status !== "dead_letter" && m.status !== "failed") return m;
+      count += 1;
+      return { ...m, status: "pending", attempts: 0, nextRetryAfterIso: undefined, lastError: undefined };
+    }),
+    telemetry: state.online ? "STALE" : "OFFLINE",
+    lastMessage: count > 0 ? `Revived ${count} held record(s) for retry.` : state.lastMessage,
+  };
+  emit();
+  return count;
+}
+
+const MAX_OUTBOX_ATTEMPTS = 5;
+
 export async function forceSyncOutbox(opts: {
   uid: string | null;
   idToken: string | null;
@@ -285,7 +314,7 @@ export async function forceSyncOutbox(opts: {
     return { synced: 0, error: "Device is offline." };
   }
 
-  const pending = state.mutations.filter((m) => m.status !== "synced");
+  const pending = state.mutations.filter((m) => m.status !== "synced" && m.status !== "dead_letter");
   if (pending.length === 0) {
     state = {
       ...state,
@@ -355,7 +384,7 @@ export async function forceSyncOutbox(opts: {
       ...state,
       mutations: state.mutations.map((m) =>
         syncedIds.has(m.id)
-          ? { ...m, status: "synced", leafHash: receiptMap.get(m.id), lastError: undefined }
+          ? { ...m, status: "synced", leafHash: receiptMap.get(m.id), lastError: undefined, nextRetryAfterIso: undefined }
           : m
       ),
       telemetry: "LIVE",
@@ -366,8 +395,22 @@ export async function forceSyncOutbox(opts: {
     return { synced: pending.length, error: null };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Sync failed.";
+    const failedIds = new Set(pending.map((p) => p.id));
     state = {
       ...state,
+      mutations: state.mutations.map((m) => {
+        if (!failedIds.has(m.id)) return m;
+        const attempts = (m.attempts ?? 0) + 1;
+        const dead = attempts >= MAX_OUTBOX_ATTEMPTS;
+        const delayMs = Math.min(300_000, 2_000 * 2 ** Math.min(attempts, 6));
+        return {
+          ...m,
+          attempts,
+          status: dead ? "dead_letter" : "retrying",
+          nextRetryAfterIso: dead ? undefined : new Date(Date.now() + delayMs).toISOString(),
+          lastError: message,
+        };
+      }),
       telemetry: "DEGRADED",
       lastMessage: message,
     };

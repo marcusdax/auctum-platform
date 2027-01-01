@@ -145,7 +145,9 @@ function ProfileSection({ accent, account, profile, reload }: { accent: string; 
       ? "collector"
       : activeDesk === "steward"
         ? "steward"
-        : account.persona_tier,
+        : activeDesk === "warehouse"
+          ? "warehouse"
+          : account.persona_tier,
   );
   const save = async () => {
     setErr(null);
@@ -186,10 +188,10 @@ function ProfileSection({ accent, account, profile, reload }: { accent: string; 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
-              SPECIALIST DESK LENS &amp; SEVEN-DESK DIRECTORY
+              SPECIALIST DESK LENS &amp; EIGHT-DESK DIRECTORY
             </p>
             <p className="mt-1 text-xs text-slate">
-              Switch between your standard account desk, the Origin Collector Field Desk (80/20 split register), or Door 06: The Steward (EUDR &amp; 4-Ring Firewall).
+              Switch between your standard account desk, the Origin Collector Field Desk (80/20 split register), Door 06: The Steward (EUDR &amp; 4-Ring Firewall), or the Warehouse Partner Desk.
             </p>
           </div>
           <button
@@ -205,6 +207,7 @@ function ProfileSection({ accent, account, profile, reload }: { accent: string; 
             ["standard", "STANDARD ACCOUNT DESK"],
             ["collector", "ORIGIN COLLECTOR DESK"],
             ["steward", "DOOR 06: THE STEWARD"],
+            ["warehouse", "PARTNER DESK: WAREHOUSE"],
           ] as [ActiveSpecialistDesk, string][]).map(([id, label]) => {
             const on = activeDesk === id;
             return (
