@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
-import { Bell, Code2, Download, Plus, ShieldCheck } from "lucide-react";
+import { Code2, Download, Plus, ShieldCheck } from "lucide-react";
 import OfflineSyncBadge from "@/components/app/OfflineSyncBadge";
+import MenuBarCustomizerPopover from "@/components/biz/MenuBarCustomizerPopover";
 import {
   CURRENCY_RATES,
   clearSyncedOutbox,
@@ -23,13 +24,34 @@ import {
   subscribeAuditWorker,
 } from "@/lib/backgroundAuditWorker";
 import { useAuth } from "@/lib/auth";
+import {
+  loadMenuPins,
+  menuShortcutById,
+  subscribeMenuPins,
+} from "@/lib/dashboardBarista";
+import type { DeskTabId } from "@/lib/bizArchitecture";
+
+function resolveDeskForBar(tier: string | null | undefined): DeskTabId {
+  switch (tier) {
+    case "farmer":
+    case "collector":
+    case "roaster":
+    case "steward":
+    case "warehouse":
+    case "shop":
+    case "consumer":
+    case "patron":
+      return tier;
+    default:
+      return "roaster";
+  }
+}
 
 /**
- * Persistent global top-navigation telemetry strip injected into Layout.tsx:
- * Houses OfflineSyncBadge (sync_outbox + offline_audit_logs monitor with Sync Now),
- * runs the background Room-to-Firestore/Cloud SQL Audit Reconciliation Worker,
- * anchors multi-currency display to AUCTUM's $3.00/lb True Price Floor,
- * and provides direct navigation to the Cloud Workbench, MASTERNEX, Brand Audit, and Sentinel Map.
+ * Signed-in member utility & Barista customizable menu bar injected into Layout.tsx:
+ * Left: OfflineSyncBadge (sync_outbox + offline_audit_logs monitor) and Price Floor currency.
+ * Center/Right: Up to 5 user-pinned shortcuts powered by Dashboard Barista, Customize Bar popover,
+ * and Admin shortcut (admin accounts only). Replaces the former hardcoded GCP toolbar.
  */
 export default function OfflineSyncBar() {
   const snap = useSyncExternalStore(subscribeOutbox, getOutboxSnapshot, getOutboxSnapshot);
@@ -38,11 +60,19 @@ export default function OfflineSyncBar() {
     getAuditWorkerSnapshot,
     getAuditWorkerSnapshot
   );
-  const { firebaseUser, getIdToken, signInWithGoogle } = useAuth();
+  const { user, isAdmin, entitlements, firebaseUser, getIdToken, signInWithGoogle } = useAuth();
+  const scopeId = user?.id ?? "member";
+  const activeDesk = resolveDeskForBar(entitlements.persona);
+  const [menuPins, setMenuPins] = useState<string[]>(() => loadMenuPins(scopeId, activeDesk));
   const [expanded, setExpanded] = useState(false);
   const [showKotlinWorker, setShowKotlinWorker] = useState(false);
   const [liveKotlinWorker, setLiveKotlinWorker] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    setMenuPins(loadMenuPins(scopeId, activeDesk));
+    return subscribeMenuPins(() => setMenuPins(loadMenuPins(scopeId, activeDesk)));
+  }, [scopeId, activeDesk]);
 
   useEffect(() => {
     return startBackgroundAuditWorker(async () => ({
@@ -170,36 +200,33 @@ export default function OfflineSyncBar() {
             </select>
           </label>
 
-          <Link
-            to="/cloud?tab=masternex"
-            className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:text-oxblood md:inline"
-          >
-            MASTERNEX
-          </Link>
-          <Link
-            to="/cloud?tab=brand"
-            className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:text-oxblood lg:inline"
-          >
-            BRAND AUDIT
-          </Link>
-          <Link
-            to="/cloud?tab=ndvi"
-            className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:text-oxblood"
-          >
-            <Bell size={11} /> NDVI ALERTS
-          </Link>
-          <Link
-            to="/cloud"
-            className="border border-[var(--oxblood)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-oxblood hover:bg-[var(--oxblood)] hover:text-[var(--parchment)]"
-          >
-            GCP WORKBENCH →
-          </Link>
-          <Link
-            to="/map"
-            className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:text-oxblood sm:inline"
-          >
-            SENTINEL MAP
-          </Link>
+          <nav aria-label="Pinned menu shortcuts" className="flex flex-wrap items-center gap-3">
+            {menuPins.map((id) => {
+              const item = menuShortcutById(id);
+              if (!item) return null;
+              return (
+                <Link
+                  key={item.id}
+                  to={item.to}
+                  title={item.summary}
+                  className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:text-oxblood"
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <MenuBarCustomizerPopover scopeId={scopeId} activeDesk={activeDesk} compact />
+
+          {isAdmin && (
+            <Link
+              to="/brand"
+              className="border border-[var(--oxblood)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-oxblood hover:bg-[var(--oxblood)] hover:text-[var(--parchment)]"
+            >
+              BRAND KIT (ADMIN)
+            </Link>
+          )}
         </div>
       </div>
 

@@ -93,7 +93,7 @@ test("non-subscriber landing & chrome hide top GCP Workbench and Palette & Weave
   assert.equal((primarySection.match(/to:/g) ?? []).length, 5);
 
   const footer = readFileSync("src/components/Footer.tsx", "utf8");
-  assert.match(footer, /user \? \[\["CLOUD AI WORKBENCH", "\/cloud"\]/);
+  assert.match(footer, /isAdmin[\s\S]*\["OFFICIAL BRAND & PRESS KIT", "\/brand"\][\s\S]*\["CLOUD WORKBENCH", "\/cloud"\]/);
   assert.match(footer, /\{user && \([\s\S]*PALETTE &amp; WEAVE/);
 
   const home = readFileSync("src/pages/Home.tsx", "utf8");

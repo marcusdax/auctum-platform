@@ -825,6 +825,15 @@ export default function Admin() {
   else
     body = (
       <>
+        <div className="mt-4 flex flex-wrap items-center gap-2 border border-[var(--hairline)] bg-burlap-card p-3">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
+            ADMIN ASSETS &amp; AUDITS
+          </span>
+          <Link to="/brand" className={btn}>Official Brand &amp; Press Kit</Link>
+          <Link to="/cloud?tab=brand" className={btn}>Brand &amp; Trust Audit</Link>
+          <Link to="/cloud?tab=audit" className={btn}>56-Tool Audit</Link>
+          <Link to="/cloud" className={btn}>Full Cloud Workbench</Link>
+        </div>
         <nav aria-label="Admin sections" className="mt-6 flex flex-wrap gap-2">
           {ADMIN_SECTIONS.map(([id, label]) => (
             <button key={id} className={btn} aria-pressed={section === id} onClick={() => setParams({ section: id }, { replace: true })}>{label}</button>

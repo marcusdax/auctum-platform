@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Copy, Download, ExternalLink, Maximize2, X } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, Lock, Maximize2, X } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import {
   BRAND_LOCKUPS,
   BRAND_SEALS,
@@ -22,12 +23,13 @@ const TABS: { id: BrandTab; label: string }[] = [
 ];
 
 export default function BrandKit() {
+  const { user, isAdmin, loading } = useAuth();
   const [tab, setTab] = useState<BrandTab>("all");
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
   const [previewVisual, setPreviewVisual] = useState<CampaignVisualAsset | null>(null);
 
   useEffect(() => {
-    document.title = "Brand & Press Kit — AUCTUM.COFFEE";
+    document.title = "Official Brand & Press Kit — AUCTUM.COFFEE";
   }, []);
 
   useEffect(() => {
@@ -38,6 +40,53 @@ export default function BrandKit() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [previewVisual]);
+
+  if (loading) {
+    return (
+      <main className="mx-auto max-w-[960px] px-4 py-20 md:px-8">
+        <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate">Checking admin access...</p>
+      </main>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <main className="mx-auto max-w-[720px] px-4 py-20 md:px-8">
+        <section className="border border-[var(--hairline)] bg-burlap-card p-8">
+          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-oxblood">
+            <Lock size={14} />
+            ADMIN ACCOUNTS ONLY
+          </div>
+          <h1 className="mt-3 font-display text-3xl text-ink">Official Brand &amp; Press Kit</h1>
+          <p className="mt-3 text-sm leading-relaxed text-slate">
+            The Official Brand &amp; Press Kit, vector lockups, and press stationery are restricted to AUCTUM administrator accounts.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {!user && (
+              <Link
+                to="/account?next=%2Fbrand"
+                className="inline-flex min-h-[44px] items-center bg-[var(--ink)] px-5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-parchment"
+              >
+                Sign in as admin
+              </Link>
+            )}
+            <Link
+              to="/guides"
+              className="inline-flex min-h-[44px] items-center border border-[var(--hairline)] bg-fabric-parchment px-5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink hover:border-ink"
+            >
+              Open User Guides
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] items-center px-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate underline underline-offset-4 hover:text-ink"
+            >
+              Return Home
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   const copyHex = async (hex: string) => {
     try {
