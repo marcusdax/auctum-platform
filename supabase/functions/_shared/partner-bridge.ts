@@ -146,8 +146,8 @@ const ZERO = "0.0000";
 export function buildValueReceipt(input: ValueReceiptInput): ValueReceipt {
   const blocks: Block[] = [];
   const sum = (kind: LineKind) => input.lines.filter((l) => l.kind === kind).reduce((a, l) => addMoney(a, l.amountUsd), ZERO);
-  const auctum = sum("AUCTUM_FEE"), partner = sum("PARTNER_SHARE"), pass = sum("PASS_THROUGH"), waived = sum("WAIVED_FEE");
-  const charged = addMoney(addMoney(auctum, partner), pass);
+  const auctumAmount = sum("AUCTUM_FEE"), partner = sum("PARTNER_SHARE"), pass = sum("PASS_THROUGH"), waived = sum("WAIVED_FEE");
+  const charged = addMoney(addMoney(auctumAmount, partner), pass);
   const total = formatScaledToMoney(parseMoneyToScaled(input.payerTotalUsd));
   if ((input.lotId === null) === (input.containerId === null)) blocks.push(block("OBJECT_AMBIGUOUS", "A receipt must point to one lot or one container, not both and not neither.", "Set exactly one of lotId and containerId."));
   if (input.lines.some((l) => parseMoneyToScaled(l.amountUsd) < 0n)) blocks.push(block("NEGATIVE_LINE", "A line has a negative amount, which can hide a fee inside a total.", "Issue a separate credit receipt that supersedes this one."));
@@ -163,12 +163,12 @@ export function buildValueReceipt(input: ValueReceiptInput): ValueReceipt {
     if (OVERCLAIM.test(t)) blocks.push(block("CLAIM_NOT_PERMITTED", `"${OVERCLAIM.exec(t)![0]}" claims more than the evidence can show.`, "Name the check and the rule version, for example: checked against rule pack 2027.1."));
   }
   const totalScaled = parseMoneyToScaled(total);
-  const pct = totalScaled > 0n ? formatScaledToMoney((parseMoneyToScaled(auctum) * 1000000n + totalScaled / 2n) / totalScaled) : ZERO;
+  const pct = totalScaled > 0n ? formatScaledToMoney((parseMoneyToScaled(auctumAmount) * 1000000n + totalScaled / 2n) / totalScaled) : ZERO;
   const clean = { ...input, payerTotalUsd: total };
   return {
     status: blocks.length ? "BLOCKED" : "READY",
     blocks,
-    totals: { payerTotalUsd: total, auctumRevenueUsd: auctum, partnerShareUsd: partner, passThroughUsd: pass, waivedUsd: waived, auctumShareOfTotalPct: pct },
+    totals: { payerTotalUsd: total, auctumRevenueUsd: auctumAmount, partnerShareUsd: partner, passThroughUsd: pass, waivedUsd: waived, auctumShareOfTotalPct: pct },
     leafHash: null, // filled by the caller (async leafHash)
     working: { formulaVersion: "value-receipt-v1.0", inputs: clean },
   };
