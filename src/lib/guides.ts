@@ -11,9 +11,11 @@ export type GuideKey =
   | "cupper"
   | "patron"
   | "steward"
+  | "warehouse"
   | "partner"
   | "onePagerCollector"
   | "onePagerSteward"
+  | "onePagerWarehouse"
   | "brandGuidelines"
   | "narrativesPlaybook";
 
@@ -31,7 +33,7 @@ export interface GuideMeta {
 export const GUIDES: Record<GuideKey, GuideMeta> = {
   brochure: {
     title: "AUCTUM overview brochure",
-    for: "New to AUCTUM? Start here: four pages on the ledger, price floor, and the core coffee doors.",
+    for: "Start here: four pages on the shared ledger, $3.00/lb True Price Floor, and every coffee door.",
     href: "/guides/brochure.pdf",
     category: "overview",
     code: "OVERVIEW",
@@ -39,7 +41,7 @@ export const GUIDES: Record<GuideKey, GuideMeta> = {
   },
   userGuidesIndex: {
     title: "AUCTUM User Guides Index",
-    for: "Master directory covering Doors 01–06, Collector Partner Desk, Flavor Foundry, and reading order by role.",
+    for: "Master directory covering Doors 01–06, Collector & Warehouse Partner Desks, Flavor Foundry, and reading order by role.",
     href: "/guides/user-guides-index.pdf",
     category: "overview",
     code: "MASTER INDEX",
@@ -111,11 +113,19 @@ export const GUIDES: Record<GuideKey, GuideMeta> = {
   },
   steward: {
     title: "Steward / Importer guide",
-    for: "Green-coffee importers, exporters, and EUDR Operators: TRACES-NT DDS, zk_attest, AIS tracking, and demurrage.",
+    for: "Green-coffee importers, exporters, and EUDR Operators: TRACES-NT DDS, signed Sealed Offers, AIS tracking, and demurrage.",
     href: "/guides/steward.pdf",
     category: "specialist",
     code: "GUIDE 09",
     formatLabel: "PDF · Door 06",
+  },
+  warehouse: {
+    title: "Warehouse Partner guide",
+    for: "Port-adjacent green-coffee warehouses and 3PL hubs: 48-hour release gate, ERH rack monitoring, sample custody, multi-importer waves, and bag splits.",
+    href: "/guides/warehouse.pdf",
+    category: "specialist",
+    code: "GUIDE 10",
+    formatLabel: "PDF · Partner Desk",
   },
   partner: {
     title: "Affiliate / Partner guide",
@@ -139,6 +149,14 @@ export const GUIDES: Record<GuideKey, GuideMeta> = {
     href: "/guides/one-pager-steward.pdf",
     category: "one_pager",
     code: "1-PAGER · STEWARD",
+    formatLabel: "PDF · US Letter",
+  },
+  onePagerWarehouse: {
+    title: "Warehouse Partner One-Pager",
+    for: "Executive brief for coffee warehouses and 3PL operators covering the 48-hour release gate, real split margins, and four-rail settlement.",
+    href: "/guides/one-pager-warehouse.pdf",
+    category: "one_pager",
+    code: "1-PAGER · WAREHOUSE",
     formatLabel: "PDF · US Letter",
   },
   brandGuidelines: {
@@ -169,11 +187,14 @@ export const guideForTier = (tier: string): GuideKey =>
         ? "collector"
         : tier === "steward"
           ? "steward"
-          : "cupper";
+          : tier === "warehouse"
+            ? "warehouse"
+            : "cupper";
 
 /** Guide resolved for an active desk context (handles Collector, Steward, and Warehouse specialist workbenches). */
 export const guideForDesk = (desk: "standard" | "collector" | "steward" | "warehouse", tier: string): GuideKey => {
   if (desk === "collector") return "collector";
-  if (desk === "steward" || desk === "warehouse") return "steward";
+  if (desk === "steward") return "steward";
+  if (desk === "warehouse") return "warehouse";
   return guideForTier(tier);
 };

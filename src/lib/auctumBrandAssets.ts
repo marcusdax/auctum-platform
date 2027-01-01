@@ -24,7 +24,7 @@ export interface BrandSealAsset {
 }
 
 export interface DeskBadgeAsset {
-  id: "collector" | "steward";
+  id: "collector" | "steward" | "warehouse";
   title: string;
   deskLabel: string;
   svgHref: string;
@@ -138,7 +138,7 @@ export const BRAND_SEALS: BrandSealAsset[] = [
   },
 ];
 
-export const DESK_BADGES: Record<"collector" | "steward", DeskBadgeAsset> = {
+export const DESK_BADGES: Record<"collector" | "steward" | "warehouse", DeskBadgeAsset> = {
   collector: {
     id: "collector",
     title: "Partner · Origin Corridor — Collector Desk",
@@ -158,6 +158,16 @@ export const DESK_BADGES: Record<"collector" | "steward", DeskBadgeAsset> = {
     guideHref: "/guides/steward.pdf",
     onePagerHref: "/guides/one-pager-steward.pdf",
     route: "/steward",
+  },
+  warehouse: {
+    id: "warehouse",
+    title: "Partner · Port Warehouse & 3PL — Warehouse Desk",
+    deskLabel: "48-HOUR RELEASE & PRE-FUNDED SPLITS",
+    svgHref: "/brand/badge-warehouse-partner.svg",
+    pngHref: "/brand/badge-warehouse-partner.png",
+    guideHref: "/guides/warehouse.pdf",
+    onePagerHref: "/guides/one-pager-warehouse.pdf",
+    route: "/warehouse",
   },
 };
 

@@ -366,10 +366,10 @@ export default function WarehousePartnerShowcase() {
                 </div>
               </dl>
               <p className="mt-2.5 text-[11px] leading-relaxed text-slate">
-                <strong>DecisionNeeded (CDTFA Annotation 435.0900):</strong> California treats convenience storage as
-                untaxed, while mixing or repacking labor can be taxable unless separately stated and cleared for coffee
-                by a California tax adviser. AUCTUM never takes title to coffee and keeps billing off until April 1,
-                2027.
+                <strong>California Tax Note (CDTFA Annotation 435.0900):</strong> California treats convenience storage
+                as untaxed, while mixing or repacking labor can be taxable unless separately stated and cleared for
+                coffee by a California tax adviser. AUCTUM never takes title to coffee and keeps billing off until
+                April 1, 2027.
               </p>
             </div>
           </div>

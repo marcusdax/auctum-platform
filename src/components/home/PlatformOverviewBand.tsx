@@ -14,9 +14,9 @@ const BRIEF_SECTIONS: { title: string; subtitle: string; keys: (keyof typeof GUI
     keys: ["farmer", "roaster", "shop", "cupper"],
   },
   {
-    title: "03 · Specialist & Import Desks (Collector & Steward)",
-    subtitle: "Origin wet-mill 80/20 register split, EUDR Art. 9 compliance, 4-ring cryptographic privacy, and maritime AIS tracking.",
-    keys: ["collector", "steward", "foundry", "patron", "partner"],
+    title: "03 · Specialist, Import & Warehouse Desks",
+    subtitle: "Origin wet-mill 80/20 register split, EUDR Art. 9 compliance, 4-ring cryptographic privacy, and port-warehouse 48-hour release operations.",
+    keys: ["collector", "steward", "warehouse", "foundry", "patron", "partner"],
   },
 ];
 
@@ -46,7 +46,7 @@ export default function PlatformOverviewBand() {
               className="inline-flex min-h-[44px] items-center gap-2 bg-[var(--ink)] px-5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-parchment hover:bg-[var(--oxblood)] whitespace-nowrap shrink-0"
             >
               <BookOpen className="h-4 w-4" aria-hidden="true" />
-              Open Full 16-Guide Library →
+              Open Full 18-Guide Library →
             </Link>
             <Link
               to="/brand"

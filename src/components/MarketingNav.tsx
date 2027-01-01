@@ -18,6 +18,7 @@ const ALL_LINKS = [
   { to: "/learn", label: "LEARN" },
   { to: "/collector", label: "COLLECTOR DESK" },
   { to: "/steward", label: "DOOR 06 · STEWARD" },
+  { to: "/warehouse", label: "WAREHOUSE DESK" },
   { to: "/guides", label: "USER GUIDES" },
   { to: "/brand", label: "BRAND & PRESS KIT" },
   { to: "/funnel", label: "SALES FUNNEL" },

@@ -79,6 +79,10 @@ export const NEW_FEATURES: NewFeature[] = [
     doors: ["consumer"], to: "/app/studio", plan: "Every Cupper plan", note: "Cupper Pro can also draft a cover when AI backgrounds are on; score cards never carry a generated image." },
   { id: "patron-atelier", name: "Patron Atelier", line: "A private provenance card for each commission, a profile cover from your own photograph and a monogram name card.",
     doors: ["patron"], to: "/app/studio", plan: "Every Patron", note: "Real photographs only." },
+  { id: "warehouse-desk", name: "Warehouse Partner Desk", line: "Shadow-mode floor operations for green-coffee warehouses: fail-closed 48-hour release gate, moisture and ERH bay records, retained-sample custody, and multi-importer pallet consolidation.",
+    doors: ["roaster", "shop"], to: "/warehouse", plan: "Free Basic Warehouse Desk", note: "Runs alongside existing WMS with read-only X12 944/945 ingestion." },
+  { id: "warehouse-splits", name: "Fractional Bag Splits & Group Buying", line: "Importer-proposed 22 lb, 25 lb, and 50 lb split pools approved on the warehouse floor, with pre-funded split handling and an anonymized buyer board.",
+    doors: ["roaster", "shop"], to: "/pricing", plan: "Included on Roaster & Shop plans", note: "Split handling stays on the warehouse's own statement; billing stays off until April 1, 2027." },
 ];
 
 export const featuresFor = (door: Door) => NEW_FEATURES.filter((f) => f.doors.includes(door));

@@ -943,7 +943,7 @@ function SpecialistDesksStrip() {
           PALETTE &amp; BURLAP THEME →
         </button>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Link
           to="/app/collector"
           onClick={() => setActiveDesk("collector")}
@@ -964,7 +964,18 @@ function SpecialistDesksStrip() {
             DOOR 06 {activeDesk === "steward" ? "· ACTIVE LENS" : ""}
           </p>
           <p className="mt-1 font-display text-lg text-ink">The Steward (Importer / Exporter)</p>
-          <p className="mt-1 text-xs text-slate">TRACES-NT EUDR DDS, Ring 2 zero-PII zk_attest proofs, and Sovereign Shield.</p>
+          <p className="mt-1 text-xs text-slate">TRACES-NT EUDR DDS, signed Sealed Offer proofs, and 4-Ring Sovereign Shield.</p>
+        </Link>
+        <Link
+          to="/app/warehouse"
+          onClick={() => setActiveDesk("warehouse")}
+          className="bg-burlap-card block border border-[var(--hairline)] p-4 transition-colors hover:border-[var(--c-steward)]"
+        >
+          <p className="font-mono text-[9px] uppercase tracking-[0.14em]" style={{ color: "var(--c-steward)" }}>
+            PARTNER DESK {activeDesk === "warehouse" ? "· ACTIVE LENS" : ""}
+          </p>
+          <p className="mt-1 font-display text-lg text-ink">Warehouse Operator Desk</p>
+          <p className="mt-1 text-xs text-slate">48-hour release gate, bay ERH monitoring, retained samples, and pre-funded splits.</p>
         </Link>
         <Link
           to="/app/cloud"

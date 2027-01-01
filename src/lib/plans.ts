@@ -279,7 +279,7 @@ export const DOOR06_PLANS: Door06Plan[] = [
     ringIsolation: "Full Ring 1–4 relationship firewall + Sovereign Shield",
     highlights: [
       "Operator DDS Desk + offline EU verification bundles",
-      "Sealed Offer Sheet (zk_attest Ed25519 zero-PII proof cards)",
+      "Sealed Offer Sheet (Ed25519 signed summary proofs with private fields withheld)",
       "Per-buyer, per-lot Ring 2 disclosure grant matrix",
       "TimesFM quantile corridor & counterparty VaR desk",
     ],

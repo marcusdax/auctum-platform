@@ -7,6 +7,7 @@ const ANCHORS = [
   { id: "shop", label: "03 SHOP", color: "var(--c-shop)" },
   { id: "consumer", label: "04 CONSUMER", color: "var(--c-consumer)" },
   { id: "steward", label: "06 STEWARD", color: "var(--c-steward)" },
+  { id: "warehouse", label: "WAREHOUSE DESK", color: "var(--c-steward)" },
   { id: "upgrade", label: "UPGRADE", color: "var(--oxblood)" },
 ] as const;
 

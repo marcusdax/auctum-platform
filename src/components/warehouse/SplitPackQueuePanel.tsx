@@ -115,9 +115,9 @@ export default function SplitPackQueuePanel({
           </p>
           <h3 className="mt-1 font-display text-2xl text-ink">Verify physical bag before opening any split pool</h3>
           <p className="mt-1 text-xs text-slate">
-            Closes PR #166 access holes #3 and #4: an importer proposes a split, warehouse staff physically verify the
-            bag and record a floor-check note (`open_split_pool`), and buyers see only boxes left and facility on the
-            anonymized board.
+            Importer-initiated split governance: an importer proposes a fractional bag split, warehouse floor staff
+            physically verify the lot and record a signed floor-check note before opening the pool, and buyers view
+            only available box counts and facility on the anonymized board.
           </p>
         </div>
 

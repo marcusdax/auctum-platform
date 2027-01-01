@@ -14,11 +14,18 @@ import StorageRecordPanel from "@/components/warehouse/StorageRecordPanel";
 import TailAndWavePanel from "@/components/warehouse/TailAndWavePanel";
 import SplitPackQueuePanel from "@/components/warehouse/SplitPackQueuePanel";
 import WarehouseAuditPanel from "@/components/warehouse/WarehouseAuditPanel";
+import WarehouseCommercialOverview from "@/components/warehouse/WarehouseCommercialOverview";
 
 const CameraCapture = lazy(() => import("@/components/camera/CameraCapture"));
 
 type WarehouseMode = "floor" | "desk" | "audit";
 type WarehouseTab = "release" | "receiving" | "storage" | "waves" | "splits" | "audit";
+
+const MODE_LABELS: Record<WarehouseMode, string> = {
+  floor: "Floor-Ops Mode",
+  desk: "Commercial Review",
+  audit: "SOP & Audit Mode",
+};
 
 const TABS: readonly { id: WarehouseTab; label: string; shortLabel: string }[] = [
   { id: "release", label: "01 · Release Desk & 48h Clock", shortLabel: "Releases" },
@@ -118,8 +125,8 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
               </h1>
               <p className="mt-1.5 text-sm leading-relaxed text-slate">
                 Read-only shadow overlay beside your existing WMS. Enforce fail-closed release checks, measure
-                stage-by-stage release time, record multi-sensor bay climate, and approve pre-funded bag splits.
-                Billing stays off until April 1, 2027.
+                stage-by-stage release time, record multi-sensor bay climate, manage retained samples, and approve
+                pre-funded bag splits. Billing stays off until April 1, 2027.
               </p>
             </div>
 
@@ -136,7 +143,7 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
                       : "border-[var(--hairline)] bg-burlap-card text-ink hover:border-ink"
                   }`}
                 >
-                  {m} Mode
+                  {MODE_LABELS[m]}
                 </button>
               ))}
               <button
@@ -182,16 +189,29 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
                 </button>
               )}
               {!embedded && (
-                <Link
-                  to="/steward"
-                  className="min-h-[36px] inline-flex items-center border border-[var(--hairline)] bg-burlap-card px-3 text-[10px] uppercase tracking-[0.12em] text-ink hover:border-ink"
-                >
-                  Door 06 Steward →
-                </Link>
+                <>
+                  <a
+                    href="/guides/warehouse.pdf"
+                    target="_blank"
+                    rel="noopener"
+                    className="min-h-[36px] inline-flex items-center border border-[var(--hairline)] bg-burlap-card px-3 text-[10px] uppercase tracking-[0.12em] text-ink hover:border-ink"
+                  >
+                    Guide 10 (PDF) ↗
+                  </a>
+                  <Link
+                    to="/steward"
+                    className="min-h-[36px] inline-flex items-center border border-[var(--hairline)] bg-burlap-card px-3 text-[10px] uppercase tracking-[0.12em] text-ink hover:border-ink"
+                  >
+                    Door 06 Steward →
+                  </Link>
+                </>
               )}
             </div>
           </div>
         </header>
+
+        {/* Commercial Review Telemetry (Dual KPI Stack, Lot-State Machine, 5 Streams & Non-Negotiables) */}
+        {mode === "desk" && <WarehouseCommercialOverview />}
 
         {/* Persistent Mobile Floor Scan & Voice Bar */}
         <section

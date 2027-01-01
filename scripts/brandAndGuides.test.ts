@@ -10,14 +10,18 @@ import {
   OFFICIAL_STATIONERY,
 } from "../src/lib/auctumBrandAssets.ts";
 
-test("specialist desks map cleanly to Collector Guide 08 and Steward Guide 09", () => {
+test("specialist desks map cleanly to Collector Guide 08, Steward Guide 09, and Warehouse Guide 10", () => {
   assert.equal(guideForTier("collector"), "collector");
   assert.equal(guideForTier("steward"), "steward");
+  assert.equal(guideForTier("warehouse"), "warehouse");
   assert.equal(guideForDesk("collector", "farmer"), "collector");
   assert.equal(guideForDesk("steward", "roaster"), "steward");
+  assert.equal(guideForDesk("warehouse", "roaster"), "warehouse");
   assert.equal(guideForDesk("standard", "roaster"), "roaster");
   assert.equal(GUIDES.collector.href, "/guides/collector.pdf");
   assert.equal(GUIDES.steward.href, "/guides/steward.pdf");
+  assert.equal(GUIDES.warehouse.href, "/guides/warehouse.pdf");
+  assert.equal(GUIDES.onePagerWarehouse.href, "/guides/one-pager-warehouse.pdf");
   assert.equal(GUIDES.collectorStewardBrochure.href, "/guides/collector-steward-brochure.pdf");
   assert.equal(GUIDES.userGuidesIndex.href, "/guides/user-guides-index.pdf");
 });

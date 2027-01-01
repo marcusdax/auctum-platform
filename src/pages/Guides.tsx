@@ -8,7 +8,7 @@ type FilterValue = "all" | GuideCategory;
 const FILTERS: { id: FilterValue; label: string }[] = [
   { id: "all", label: "All Documents" },
   { id: "overview", label: "Overviews & Index" },
-  { id: "specialist", label: "Collector & Steward" },
+  { id: "specialist", label: "Collector, Steward & Warehouse" },
   { id: "door", label: "Doors 01–06 & Partner" },
   { id: "one_pager", label: "1-Page Briefs" },
   { id: "brand", label: "Brand & Press" },
@@ -20,6 +20,7 @@ const ORDER: GuideKey[] = [
   "collectorStewardBrochure",
   "collector",
   "steward",
+  "warehouse",
   "farmer",
   "roaster",
   "foundry",
@@ -29,6 +30,7 @@ const ORDER: GuideKey[] = [
   "partner",
   "onePagerCollector",
   "onePagerSteward",
+  "onePagerWarehouse",
   "brandGuidelines",
   "narrativesPlaybook",
 ];
@@ -52,8 +54,9 @@ export default function Guides() {
             One ledger. Every desk documented.
           </h1>
           <p className="deck mt-4 max-w-[66ch]">
-            Complete PDF guides for every door, plus the new Origin Collector (Guide 08), Door 06 Steward Importer
-            (Guide 09), Corridor Brochures, Role One-Pagers, and Master Index. Free to inspect, print, and share offline.
+            Complete PDF guides for every door, including Origin Collector (Guide 08), Door 06 Steward Importer
+            (Guide 09), Warehouse Partner Desk (Guide 10), Corridor Brochures, Role One-Pagers, and Master Index.
+            Free to inspect, print, and share offline.
           </p>
         </div>
 
@@ -66,7 +69,7 @@ export default function Guides() {
       </div>
 
       {/* Featured Specialist Corridor Callout */}
-      <section className="mt-10 grid gap-4 md:grid-cols-2" aria-label="Featured Collector and Steward manuals">
+      <section className="mt-10 grid gap-4 md:grid-cols-3" aria-label="Featured Collector, Steward, and Warehouse manuals">
         <article className="bg-burlap-card flex flex-col justify-between border border-[var(--hairline)] p-5">
           <div>
             <img
@@ -79,15 +82,15 @@ export default function Guides() {
             <h2 className="mt-4 font-display text-2xl text-ink">{GUIDES.collector.title}</h2>
             <p className="mt-1.5 text-sm leading-relaxed text-slate">{GUIDES.collector.for}</p>
           </div>
-          <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-[var(--hairline)] pt-3 font-mono text-[11px] uppercase tracking-[0.14em]">
+          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--hairline)] pt-3 font-mono text-[11px] uppercase tracking-[0.14em]">
             <a href={GUIDES.collector.href} target="_blank" rel="noopener" className="text-oxblood underline underline-offset-4">
               Guide 08 (PDF) ↗
             </a>
             <a href={GUIDES.onePagerCollector.href} target="_blank" rel="noopener" className="text-ink underline underline-offset-4 hover:text-oxblood">
-              1-Pager (PDF) ↗
+              1-Pager ↗
             </a>
             <Link to="/collector" className="ml-auto text-slate underline underline-offset-4 hover:text-ink">
-              Collector Desk →
+              Desk →
             </Link>
           </div>
         </article>
@@ -104,15 +107,40 @@ export default function Guides() {
             <h2 className="mt-4 font-display text-2xl text-ink">{GUIDES.steward.title}</h2>
             <p className="mt-1.5 text-sm leading-relaxed text-slate">{GUIDES.steward.for}</p>
           </div>
-          <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-[var(--hairline)] pt-3 font-mono text-[11px] uppercase tracking-[0.14em]">
+          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--hairline)] pt-3 font-mono text-[11px] uppercase tracking-[0.14em]">
             <a href={GUIDES.steward.href} target="_blank" rel="noopener" className="text-oxblood underline underline-offset-4">
               Guide 09 (PDF) ↗
             </a>
             <a href={GUIDES.onePagerSteward.href} target="_blank" rel="noopener" className="text-ink underline underline-offset-4 hover:text-oxblood">
-              1-Pager (PDF) ↗
+              1-Pager ↗
             </a>
             <Link to="/steward" className="ml-auto text-slate underline underline-offset-4 hover:text-ink">
-              Steward Desk →
+              Desk →
+            </Link>
+          </div>
+        </article>
+
+        <article className="bg-burlap-card flex flex-col justify-between border border-[var(--hairline)] p-5">
+          <div>
+            <img
+              src={DESK_BADGES.warehouse.svgHref}
+              alt={DESK_BADGES.warehouse.title}
+              width={420}
+              height={112}
+              className="h-14 w-auto border border-[var(--hairline)]"
+            />
+            <h2 className="mt-4 font-display text-2xl text-ink">{GUIDES.warehouse.title}</h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate">{GUIDES.warehouse.for}</p>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--hairline)] pt-3 font-mono text-[11px] uppercase tracking-[0.14em]">
+            <a href={GUIDES.warehouse.href} target="_blank" rel="noopener" className="text-oxblood underline underline-offset-4">
+              Guide 10 (PDF) ↗
+            </a>
+            <a href={GUIDES.onePagerWarehouse.href} target="_blank" rel="noopener" className="text-ink underline underline-offset-4 hover:text-oxblood">
+              1-Pager ↗
+            </a>
+            <Link to="/warehouse" className="ml-auto text-slate underline underline-offset-4 hover:text-ink">
+              Desk →
             </Link>
           </div>
         </article>

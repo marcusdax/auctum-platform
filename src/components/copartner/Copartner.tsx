@@ -129,7 +129,7 @@ const STARTERS: Record<PersonaTier | "guest", string[]> = {
   roaster: [
     "Design a fermentation protocol for a lactic Gesha with white peach and jasmine",
     "Build a hedging plan for 20 t of Vietnamese Robusta for Q1",
-    "Verify Door 06 Steward TRACES-NT DDS & Ring 2 zk_attest proof cards",
+    "Verify Door 06 Steward TRACES-NT DDS & Ring 2 signed Sealed Offer proofs",
     "Set up an order cycle for my group buy, split evenly across members",
   ],
   shop: [
