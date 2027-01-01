@@ -226,9 +226,18 @@ export default function ContainerReceivingPanel({
       {/* Phase 1: Container & Seal */}
       {phase === 1 && (
         <div className="border border-[var(--hairline)] bg-burlap-card p-5 space-y-4">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
-            PHASE 1 · ISO 6346 CONTAINER &amp; BOLT SEAL CHECK
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
+              PHASE 1 · ISO 6346 CONTAINER &amp; BOLT SEAL CHECK
+            </p>
+            <button
+              type="button"
+              onClick={() => setPaperOpen(true)}
+              className={`${btnMinH} cursor-pointer border border-[var(--hairline)] bg-fabric-parchment px-3 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-ink hover:border-ink`}
+            >
+              Read Paper BOL / WR
+            </button>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-xs">
               <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">ISO 6346 Container ID</span>
@@ -492,6 +501,27 @@ export default function ContainerReceivingPanel({
           </div>
         </div>
       )}
+
+      <PaperReaderDrawer
+        open={paperOpen}
+        floorMode={floorMode}
+        candidateFields={[...PAPER_CANDIDATES]}
+        onClose={() => setPaperOpen(false)}
+        onConfirm={(confirmed) => {
+          if (confirmed.iso6346_container_id) {
+            setContainerId(confirmed.iso6346_container_id.toUpperCase());
+          }
+          const parsedBags = Number.parseInt(confirmed.bag_count ?? "", 10);
+          if (Number.isFinite(parsedBags) && parsedBags > 0) {
+            setExpectedBags(parsedBags);
+            setActualBags(parsedBags);
+          }
+          setPaperOpen(false);
+          onActionNotice(
+            `Paper BOL fields confirmed (${confirmed.iso6346_container_id ?? containerId}, ${confirmed.bag_count ?? expectedBags} bags).`,
+          );
+        }}
+      />
     </div>
   );
 }
