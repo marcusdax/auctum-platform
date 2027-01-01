@@ -13,7 +13,8 @@ export type OutboxEntityType =
   | "moisture_aw_log"
   | "release_scan"
   | "sample_draw"
-  | "split_pick_ticket";
+  | "split_pick_ticket"
+  | "warehouse_cycle_count";
 
 export type DisplayCurrency = "USD" | "VND" | "BRL" | "COP" | "EUR" | "CHF" | "CNY";
 

@@ -15,8 +15,62 @@ import TailAndWavePanel from "@/components/warehouse/TailAndWavePanel";
 import SplitPackQueuePanel from "@/components/warehouse/SplitPackQueuePanel";
 import WarehouseAuditPanel from "@/components/warehouse/WarehouseAuditPanel";
 import WarehouseCommercialOverview from "@/components/warehouse/WarehouseCommercialOverview";
+import {
+  DemurrageCoupledAlert,
+  ErhMoistureLadderChart,
+  ReleaseSliAttributionChart,
+} from "@/components/warehouse/WarehouseCharts";
+import ProofLinkPanel from "@/components/warehouse/ProofLinkPanel";
+import CycleCountLedgerPanel from "@/components/warehouse/CycleCountLedgerPanel";
+import DeskTabGuide from "@/components/shared/DeskTabGuide";
+import TermExplain from "@/components/shared/TermExplain";
+import ScienceCitationDrawer from "@/components/shared/ScienceCitationDrawer";
+import type { ReleaseEvent } from "../../packages/domain/src/index.ts";
 
 const CameraCapture = lazy(() => import("@/components/camera/CameraCapture"));
+
+const PILOT_NOW_ISO = "2027-01-05T18:00:00.000Z";
+const PILOT_SLI_EVENTS: ReleaseEvent[] = [
+  {
+    releaseId: "DO-4101",
+    times: { requested: "2027-01-04T08:00:00.000Z", signed: "2027-01-04T10:00:00.000Z", loaded: "2027-01-05T06:00:00.000Z" },
+    blocks: [],
+  },
+  {
+    releaseId: "DO-4102",
+    times: { requested: "2027-01-04T12:00:00.000Z", signed: "2027-01-04T14:00:00.000Z", loaded: "2027-01-05T11:00:00.000Z" },
+    blocks: [],
+  },
+  {
+    releaseId: "DO-4103",
+    times: { requested: "2027-01-04T02:00:00.000Z", signed: "2027-01-04T06:00:00.000Z" },
+    blocks: [],
+  },
+  {
+    releaseId: "DO-4104",
+    times: { requested: "2027-01-03T10:00:00.000Z" },
+    blocks: [
+      {
+        code: "MISSING_QC_ATTESTATION",
+        owner: "quality",
+        reason: "Awaiting cupping and water-activity attestation before release.",
+        remedy: "Complete lab attestation in Tab 03.",
+      },
+    ],
+  },
+  {
+    releaseId: "DO-4105",
+    times: { requested: "2027-01-04T16:00:00.000Z" },
+    blocks: [
+      {
+        code: "UNSIGNED_RELEASE",
+        owner: "importer",
+        reason: "Importer release authorization has not been signed.",
+        remedy: "Request digital signature in the Release Portal.",
+      },
+    ],
+  },
+];
 
 type WarehouseMode = "floor" | "desk" | "audit";
 type WarehouseTab = "release" | "receiving" | "storage" | "waves" | "splits" | "audit";
@@ -321,26 +375,136 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
 
         {/* Active Module Workspace (kept mounted so floor actions persist across tab/mode switches) */}
         <main className="pb-24">
-          <div hidden={tab !== "release"}>
+          <div hidden={tab !== "release"} className="space-y-4">
+            <DeskTabGuide
+              title="Release Desk & 48-Hour Clock"
+              whatItDoes={
+                <>
+                  Verifies every lot against the <TermExplain id="release_48h_clock">48-hour release clock</TermExplain>,{" "}
+                  <TermExplain id="lot_state_machine">lot state</TermExplain>, and importer authorization before staging coffee on the dock.
+                </>
+              }
+              nextStep={
+                <>
+                  Clear any <TermExplain id="demurrage_coupled_clock">demurrage-coupled</TermExplain> priority alerts first, then tap a release row to resolve open gate blocks.
+                </>
+              }
+              whyItMatters={
+                <>
+                  Prevents mis-shipped principal pallets and attributes delays accurately via{" "}
+                  <TermExplain id="release_sli_attribution">Release SLI Owner Attribution</TermExplain>.
+                </>
+              }
+            />
+            <DemurrageCoupledAlert
+              iso6346="MSKU9070323"
+              requestedAt="2027-01-03T14:00:00.000Z"
+              nowIso={PILOT_NOW_ISO}
+              daysInsideTerminal={5}
+            />
+            <ReleaseSliAttributionChart events={PILOT_SLI_EVENTS} nowIso={PILOT_NOW_ISO} />
             <ReleaseDeskPanel
               floorMode={floorMode}
               scannedCode={activeScanCode}
               onActionNotice={setNotice}
             />
           </div>
-          <div hidden={tab !== "receiving"}>
+
+          <div hidden={tab !== "receiving"} className="space-y-4">
+            <DeskTabGuide
+              title="Devanning & Container Evidence Receipt"
+              whatItDoes={
+                <>
+                  Guides floor staff through a 4-step arrival check: <TermExplain id="iso_6346_check">ISO 6346 check digit</TermExplain>, bag tally,{" "}
+                  <TermExplain id="no_hooks_rule">no-hooks liner rule</TermExplain>, and arrival moisture.
+                </>
+              }
+              nextStep={
+                <>
+                  Use the <TermExplain id="paper_reader_advisory">Paper Reader</TermExplain> to confirm Bill of Lading fields, then seal the{" "}
+                  <TermExplain id="rfc_6962_merkle_receipt">RFC 6962 Merkle receipt</TermExplain> in Step 4.
+                </>
+              }
+              whyItMatters="Creates timestamped arrival proof that separates origin or transit defects from warehouse storage custody."
+            />
             <ContainerReceivingPanel floorMode={floorMode} onActionNotice={setNotice} />
           </div>
-          <div hidden={tab !== "storage"}>
+
+          <div hidden={tab !== "storage"} className="space-y-4">
+            <DeskTabGuide
+              title="Storage Record, Moisture & ERH Ladder"
+              whatItDoes={
+                <>
+                  Monitors <TermExplain id="moisture_10_12_band">10-12% moisture</TermExplain>,{" "}
+                  <TermExplain id="water_activity_aw">water activity (a_w &lt;= 0.70)</TermExplain>, and{" "}
+                  <TermExplain id="erh_75_ceiling">75% ERH quality ceiling</TermExplain> across bays and{" "}
+                  <TermExplain id="hermetic_liner">hermetic liners</TermExplain>.
+                </>
+              }
+              nextStep={
+                <>
+                  Spot-check high-risk perimeter racks for <TermExplain id="moisture_migration">moisture migration</TermExplain> and hold any lot at 13.0% MC or 75% ERH.
+                </>
+              }
+              whyItMatters="Catches flavor fade weeks before visible mold forms at 80% ERH, protecting cup score and importer claims."
+              extraAction={
+                <ScienceCitationDrawer
+                  buttonLabel="Scientific Evidence"
+                  filterIds={["sca-moisture-aw", "erh-mold-ladder", "moisture-migration", "hermetic-liner"]}
+                />
+              }
+            />
+            <ErhMoistureLadderChart moisturePct={11.8} erhPct={64.2} waterActivity={0.61} />
             <StorageRecordPanel floorMode={floorMode} />
           </div>
-          <div hidden={tab !== "waves"}>
+
+          <div hidden={tab !== "waves"} className="space-y-4">
+            <DeskTabGuide
+              title="Tail Lots & Multi-Importer Pallet Waves"
+              whatItDoes={
+                <>
+                  Tracks slow-moving <TermExplain id="tail_lot_drag">tail-lot drag</TermExplain> and builds{" "}
+                  <TermExplain id="pallet_consolidation_wave">multi-importer pallet waves</TermExplain> under{" "}
+                  <TermExplain id="fifo_aging">FIFO rotation</TermExplain>.
+                </>
+              }
+              nextStep="Route importer-approved remainders to spot clearance and verify every principal's sign-off before locking a freight wave."
+              whyItMatters="Frees dock and rack capacity while cutting LTL shipping costs for smaller specialty roasters."
+            />
             <TailAndWavePanel floorMode={floorMode} />
           </div>
-          <div hidden={tab !== "splits"}>
+
+          <div hidden={tab !== "splits"} className="space-y-4">
+            <DeskTabGuide
+              title="Split Packs & Zero-PII QR Labels"
+              whatItDoes={
+                <>
+                  Manages <TermExplain id="split_pack_governance">importer-initiated split packs</TermExplain> and issues{" "}
+                  <TermExplain id="expiring_proof_link">expiring HMAC proof links</TermExplain> for printed box labels.
+                </>
+              }
+              nextStep="Verify importer authorization and integer-gram weights, pack the split, and issue a time-limited QR proof link below."
+              whyItMatters="Lets roasters and cafes buy smaller fractions without losing parent-lot traceability or leaking private client data."
+            />
             <SplitPackQueuePanel floorMode={floorMode} onActionNotice={setNotice} />
+            <ProofLinkPanel floorMode={floorMode} onActionNotice={setNotice} />
           </div>
-          <div hidden={tab !== "audit"}>
+
+          <div hidden={tab !== "audit"} className="space-y-4">
+            <DeskTabGuide
+              title="Custody, Cycle Counts, Shadow WMS & Partner Opt-In"
+              whatItDoes={
+                <>
+                  Houses the <TermExplain id="cycle_count_drift">Cycle-Count Drift Ledger</TermExplain>,{" "}
+                  <TermExplain id="retained_sample_custody">retained-sample chain of custody</TermExplain>,{" "}
+                  <TermExplain id="edi_940_945_shadow">shadow EDI 940/945 intake</TermExplain>, and{" "}
+                  <TermExplain id="partner_opt_in_waiver">partner opt-in waiver</TermExplain>.
+                </>
+              }
+              nextStep="Log physical bag counts below so any variance appends a traceable correction row instead of a silent edit."
+              whyItMatters="Keeps inventory accuracy audit-ready while letting AUCTUM run beside your existing WMS with zero floor downtime."
+            />
+            <CycleCountLedgerPanel floorMode={floorMode} onActionNotice={setNotice} />
             <WarehouseAuditPanel floorMode={floorMode} />
           </div>
         </main>
