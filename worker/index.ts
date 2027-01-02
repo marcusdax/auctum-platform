@@ -12,6 +12,8 @@
 // carries one is refused with a code, a reason and a remedy.
 import { knowledgeBlock, searchKnowledge } from "../supabase/functions/_shared/knowledge-search.ts";
 import { guardForEgress, redactForAiEgress } from "../supabase/functions/_shared/pii-redact.ts";
+import { buildJourneyPosterSvg, resolveLotShippingJourney } from "../packages/domain/src/index.ts";
+import { FALLBACK_LOTS } from "../src/lib/fallback-data.ts";
 
 interface Env {
   ASSETS: { fetch: (req: Request) => Promise<Response> };
@@ -138,6 +140,39 @@ async function transcribe(req: Request, env: Env, origin: string | null) {
 // guaranteed to be application/json even if the static-asset upload ever skips dot-directories.
 import assetLinks from "../public/.well-known/assetlinks.json";
 
+function renderJourneyOgSvg(code: string): Response {
+  const journey = resolveLotShippingJourney(code);
+  const lot = FALLBACK_LOTS.find((l) => l.lot_code === code || l.id === code);
+  // Zero-PII whitelist: pass only columns that are safe to publish. The
+  // lot record's producer column bundles farmer personal names in fallback
+  // data — it is NEVER read here. scripts/journeyPosterSvg.test.ts enforces
+  // this statically.
+  const svg = buildJourneyPosterSvg(journey, {
+    meta: {
+      originLabel: lot?.region,
+      species: lot?.species,
+      process: lot?.process,
+      altitude: lot?.altitude,
+      harvestWindow: lot?.harvest_window,
+      cupScore: lot?.cup_score,
+    },
+    // Fix "published on" to the UTC date so every request in the same day
+    // returns the same bytes. Chat-app unfurlers cache aggressively, so
+    // stable output reduces unnecessary cache churn.
+    publishedIso: new Date().toISOString().slice(0, 10),
+  });
+  return new Response(svg, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      // An hour at the edge, a day on the unfurler — long enough to take
+      // traffic off us, short enough that a reship updates the poster.
+      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -145,6 +180,16 @@ export default {
       return new Response(JSON.stringify(assetLinks, null, 2), {
         headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600" },
       });
+    }
+    // Server-rendered OG image for a lot's journey poster — the same design
+    // as Marketing Studio Pro's Journey Poster module, in SVG. Chat apps
+    // that unfurl Open Graph links will render this. Zero-PII: feeds only
+    // the public region / species / process / altitude / harvest / cup
+    // score columns into the poster. Never producer, displayName, phone,
+    // wallet or raw farm GPS. See packages/domain/src/journeyPosterSvg.ts.
+    const ogMatch = url.pathname.match(/^\/og\/lot\/([A-Za-z0-9-]{1,32})\.svg$/);
+    if (ogMatch && req.method === "GET") {
+      return renderJourneyOgSvg(ogMatch[1]!);
     }
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     const origin = req.headers.get("Origin");

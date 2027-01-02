@@ -62,10 +62,11 @@ All inherit `JourneyOsmBaseMap`'s zero-PII discipline: no farmer names, no raw c
 **Approach.** Add three asset types to `MarketingStudioPro.tsx`:
 
 1. **Journey Poster (SVG + PNG)** — landed. Portrait 800×1000 print-ready asset in the new "Journey Poster" module. Pure SVG renderer at `src/components/marketing/JourneyPoster.tsx`; Studio tab at `src/components/oss/JourneyPosterTab.tsx` with lot picker, live preview, SVG download, 2× PNG download via canvas `toBlob`, and "Copy share link" button. QR code back to the public share URL.
-2. **Journey Loop (WebM + MP4)** — queued for Phase 3B. 12 s looping export of the animated strip or the globe view using client-side `MediaRecorder` on an offscreen canvas (needs ffmpeg or Playwright infra for the MP4 fallback). First frame is the poster. The "Coming soon" affordance is in place in the tab UI.
-3. **Per-lot shareable page with OG preview** — landed. `/share/lot/:code` is a public (no member gate) route with the poster as hero, a plain-language narrative of the journey, a chain-note panel, and a link through to the globe. Title and meta description are set at render time so Slack/Discord/Telegram/email previews surface the journey; OG image served statically by platform CDN remains a follow-up once we choose a rendering path (`@vercel/og` vs. a Worker-side rasterizer).
+2. **Journey Loop (WebM)** — landed in Phase 3B. 6-second 800×1000 loop recorded client-side with `MediaRecorder` + `canvas.captureStream()`. Uses the same poster as the static background, overlays an animated vessel glyph that walks the length-weighted route polyline on each tick. Downloads as `auctum-journey-<code>.webm`. MP4 fallback still needs an ffmpeg/Playwright path and is queued for Phase 3C — most social unfurlers accept WebM; the ones that do not will fall back to the poster's static OG image.
+3. **Per-lot shareable page with OG preview** — landed. `/share/lot/:code` is a public (no member gate) route with the poster as hero, a plain-language narrative of the journey, a chain-note panel, and a link through to the globe. Title and full `og:`/`twitter:` meta (including `og:image`) are set at render time.
+4. **Server-side OG image** — landed in Phase 3B. `/og/lot/:code.svg` is served by the Cloudflare Worker with `Content-Type: image/svg+xml` and a 1 h / 1 d cache. The Worker calls the same `buildJourneyPosterSvg()` pure function that tests cover, with a whitelisted meta object that never reads the lot's producer column. Published date is fixed to the request's UTC day so cache entries stay stable.
 
-**Zero-PII contract.** The poster renderer takes only a pre-resolved journey plus a whitelisted meta object (region, species, process, altitude, harvest, cup score, QR). It never reads the lot record's producer column or any farmer displayName/phone/wallet/raw-farm-GPS field. `scripts/journeyPoster.test.ts` enforces that statically, and the Marketing Studio Pro tab was written to match.
+**Zero-PII contract.** Both the React poster renderer and the pure SVG string builder take only a pre-resolved journey plus a whitelisted meta object (region, species, process, altitude, harvest, cup score, QR). They never read the lot record's producer column or any farmer displayName/phone/wallet/raw-farm-GPS field. `scripts/journeyPoster.test.ts` and `scripts/journeyPosterSvg.test.ts` enforce that statically AND against every demo lot's rendered output; the Marketing Studio Pro tab and the Worker's OG route match.
 
 ### 2.5 Origin popout — add journey strip to pin card
 
@@ -84,9 +85,11 @@ All inherit `JourneyOsmBaseMap`'s zero-PII discipline: no farmer names, no raw c
 **Phase 3 (larger, probably a Sprint.)**
 - `/app/globe` — the animated-brief globe (landed).
 - Marketing Studio Pro "Journey Poster" module — SVG + PNG export, QR to share page (landed).
-- `/share/lot/:code` — public provenance page with poster hero + OG-friendly meta (landed; server-side OG image still to do).
-- Harvest timeline map in Market.
-- Journey Loop WebM/MP4 (queued for 3B — needs MediaRecorder or Playwright infra).
+- `/share/lot/:code` — public provenance page with poster hero + full `og:`/`twitter:` meta (landed).
+- Journey Loop WebM — client-side MediaRecorder loop (landed in 3B).
+- Server-rendered OG image at `/og/lot/:code.svg` — Cloudflare Worker route (landed in 3B).
+- Harvest timeline map in Market (queued for 3C).
+- Journey Loop MP4 fallback (queued for 3C — needs ffmpeg / Playwright).
 
 **Phase 4 (follow-on).**
 - Varietal heatmap, cupping ribbon, EUDR plot map.

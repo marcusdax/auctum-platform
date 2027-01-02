@@ -20,7 +20,7 @@ import JourneyPoster, { type JourneyPosterMeta } from "@/components/marketing/Jo
 import { FALLBACK_LOTS } from "@/lib/fallback-data";
 import { resolveLotShippingJourney } from "../../packages/domain/src/index.ts";
 
-function useDocumentMeta(title: string, description: string) {
+function useDocumentMeta(title: string, description: string, imageUrl: string) {
   useEffect(() => {
     const prevTitle = document.title;
     document.title = title;
@@ -45,9 +45,14 @@ function useDocumentMeta(title: string, description: string) {
       "og:title": title,
       "og:description": description,
       "og:type": "article",
+      "og:image": imageUrl,
+      "og:image:type": "image/svg+xml",
+      "og:image:width": "800",
+      "og:image:height": "1000",
       "twitter:card": "summary_large_image",
       "twitter:title": title,
       "twitter:description": description,
+      "twitter:image": imageUrl,
     };
     const prevOg: Record<string, string> = {};
     for (const [prop, value] of Object.entries(og)) {
@@ -114,7 +119,11 @@ export default function ShareLotPage() {
   const description = `${journey.regionLabel} → ${destPort?.label ?? "destination"} → ${
     vault?.label ?? "vault"
   }. ${journey.voyageProgressPct}% of sea leg complete on ${journey.vesselName}. Verified origin, zero PII.`;
-  useDocumentMeta(title, description);
+  const ogImageUrl =
+    typeof window === "undefined"
+      ? `/og/lot/${journey.lotCode}.svg`
+      : `${window.location.origin}/og/lot/${journey.lotCode}.svg`;
+  useDocumentMeta(title, description, ogImageUrl);
 
   const meta: JourneyPosterMeta = {
     originLabel: lot?.region,

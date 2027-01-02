@@ -13,7 +13,7 @@ import { Download, ExternalLink, Film, Link as LinkIcon } from "lucide-react";
 import { Cap, Btn } from "@/components/oss/kit";
 import { FALLBACK_LOTS } from "@/lib/fallback-data";
 import JourneyPoster, { type JourneyPosterMeta } from "@/components/marketing/JourneyPoster";
-import { resolveLotShippingJourney } from "../../../packages/domain/src/index.ts";
+import { buildJourneyPosterSvg, resolveLotShippingJourney } from "../../../packages/domain/src/index.ts";
 
 const POSTER_W = 800;
 const POSTER_H = 1000;
@@ -81,7 +81,7 @@ export default function JourneyPosterTab() {
   const lots = FALLBACK_LOTS;
   const [lotCode, setLotCode] = useState(lots[0]?.lot_code ?? "24-017");
   const [qr, setQr] = useState<string | undefined>(undefined);
-  const [busy, setBusy] = useState<"svg" | "png" | null>(null);
+  const [busy, setBusy] = useState<"svg" | "png" | "webm" | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const hiddenHostRef = useRef<HTMLDivElement>(null);
   const getExportSvg = (): SVGSVGElement | null =>
@@ -165,6 +165,147 @@ export default function JourneyPosterTab() {
     }
   };
 
+  /**
+   * Compute a length-weighted sampler along the route waypoints, so the
+   * animated vessel in the loop moves at visually constant speed over the
+   * full journey regardless of leg lengths.
+   */
+  const routeSampler = useMemo(() => {
+    // Project waypoints into the poster's own map viewport coordinates, so
+    // the animation lines up with the static poster underneath.
+    const W = 800;
+    const mapBox = { x: 48, y: 260, w: W - 96, h: 340 };
+    const pts = journey.waypoints.map((wp) => ({
+      x: mapBox.x + ((wp.lng + 180) / 360) * mapBox.w,
+      y: mapBox.y + (1 - (wp.lat + 90) / 180) * mapBox.h,
+    }));
+    const lengths: number[] = [0];
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i]!.x - pts[i - 1]!.x;
+      const dy = pts[i]!.y - pts[i - 1]!.y;
+      lengths.push(lengths[i - 1]! + Math.hypot(dx, dy));
+    }
+    const total = lengths[lengths.length - 1] ?? 1;
+    return (t: number): { x: number; y: number } => {
+      if (pts.length === 0) return { x: 0, y: 0 };
+      if (pts.length === 1) return pts[0]!;
+      const target = total * Math.max(0, Math.min(1, t));
+      for (let i = 1; i < pts.length; i++) {
+        if (target <= lengths[i]!) {
+          const seg = lengths[i]! - lengths[i - 1]!;
+          const u = seg === 0 ? 0 : (target - lengths[i - 1]!) / seg;
+          return {
+            x: pts[i - 1]!.x + (pts[i]!.x - pts[i - 1]!.x) * u,
+            y: pts[i - 1]!.y + (pts[i]!.y - pts[i - 1]!.y) * u,
+          };
+        }
+      }
+      return pts[pts.length - 1]!;
+    };
+  }, [journey]);
+
+  const recordWebm = async () => {
+    if (typeof window === "undefined" || !("MediaRecorder" in window)) {
+      setStatus(
+        "Journey Loop failed — this browser has no MediaRecorder; open the SVG or PNG instead, or retry in Chrome, Edge, or Firefox"
+      );
+      return;
+    }
+    setBusy("webm");
+    setStatus(null);
+    try {
+      // Paint the static poster into an image the canvas can drawImage().
+      const svgString = buildJourneyPosterSvg(journey, {
+        meta: {
+          originLabel: meta.originLabel,
+          species: meta.species,
+          process: meta.process,
+          altitude: meta.altitude,
+          harvestWindow: meta.harvestWindow,
+          cupScore: meta.cupScore,
+          qrDataUrl: meta.qrDataUrl,
+        },
+      });
+      const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const svgUrl = URL.createObjectURL(svgBlob);
+      const bg = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("svg-load-failed"));
+        img.src = svgUrl;
+      });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = POSTER_W;
+      canvas.height = POSTER_H;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("canvas-2d-unavailable");
+
+      // Pick the first MIME the browser accepts for MediaRecorder on canvas.
+      const candidates = [
+        "video/webm;codecs=vp9",
+        "video/webm;codecs=vp8",
+        "video/webm",
+      ];
+      const mimeType =
+        candidates.find((t) => MediaRecorder.isTypeSupported(t)) ?? "video/webm";
+
+      const stream = canvas.captureStream(30);
+      const recorder = new MediaRecorder(stream, { mimeType });
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+      const finished = new Promise<Blob>((resolve) => {
+        recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+      });
+
+      const DURATION_MS = 6000;
+      const startTime = performance.now();
+      const paint = (now: number) => {
+        const elapsed = now - startTime;
+        const t = (elapsed / DURATION_MS) % 1;
+        ctx.drawImage(bg, 0, 0, POSTER_W, POSTER_H);
+        // Animated vessel glyph + halo
+        const pos = routeSampler(t);
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(140, 47, 34, 0.35)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#8c2f22";
+        ctx.fill();
+        ctx.strokeStyle = "#F1F2EA";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        if (elapsed < DURATION_MS) {
+          requestAnimationFrame(paint);
+        } else {
+          recorder.stop();
+        }
+      };
+      recorder.start();
+      requestAnimationFrame(paint);
+
+      const blob = await finished;
+      URL.revokeObjectURL(svgUrl);
+      downloadBlob(blob, `auctum-journey-${journey.lotCode}.webm`);
+      setStatus(
+        `Downloaded auctum-journey-${journey.lotCode}.webm (6 s loop, ${POSTER_W}×${POSTER_H})`
+      );
+    } catch (err) {
+      setStatus(
+        // AGENTS.md actionable blocked state: code / reason / remedy.
+        `Journey Loop failed — ${String((err as Error).message)} — try the SVG or PNG, or retry in Chrome/Edge/Firefox`
+      );
+      // eslint-disable-next-line no-console
+      console.error("journey-poster-webm-export", err);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const copyShareLink = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -226,14 +367,11 @@ export default function JourneyPosterTab() {
           >
             Open share page <ExternalLink size={12} />
           </a>
-          <button
-            type="button"
-            disabled
-            title="Journey Loop WebM/MP4 — queued for Phase 3B (needs ffmpeg or Playwright record)"
-            className="inline-flex cursor-not-allowed items-center gap-1.5 border border-dashed border-[var(--hairline)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate"
-          >
-            <Film size={13} /> Journey Loop (coming soon)
-          </button>
+          <Btn onClick={() => void recordWebm()} disabled={busy !== null} data-testid="journey-poster-record-webm">
+            <span className="inline-flex items-center gap-1.5">
+              <Film size={13} /> {busy === "webm" ? "Recording 6 s…" : "Record Journey Loop (WebM)"}
+            </span>
+          </Btn>
         </div>
       </div>
 
