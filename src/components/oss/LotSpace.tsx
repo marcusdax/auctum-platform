@@ -12,7 +12,7 @@ import type { Lot } from "@/lib/fallback-data";
 import type { DeskTabId } from "@/lib/bizArchitecture";
 import { DESK_LOT_VIEWS } from "@/lib/lotSpaceEngine";
 import { ToolTabs, Cap, Btn, Sel, Table, ModeNote } from "@/components/oss/kit";
-import { LOTS } from "@/lib/fallback-data";
+import { FALLBACK_LOTS } from "@/lib/fallback-data";
 
 const ACCENT: Record<DeskTabId, string> = {
   farmer: "#2d6a4f",
@@ -70,7 +70,7 @@ function QualityRadar({ desk }: { desk: DeskTabId }) {
 }
 
 function LotCompare({ desk }: { desk: DeskTabId }) {
-  const lots = useTable<Lot>("lots", LOTS, { column: "lot_code" });
+  const lots = useTable<Lot>("lots", FALLBACK_LOTS, { column: "lot_code" });
   const view = DESK_LOT_VIEWS[desk];
   const [lotA, setLotA] = useState(lots.rows[0]?.id ?? "");
   const [lotB, setLotB] = useState(lots.rows[1]?.id ?? "");

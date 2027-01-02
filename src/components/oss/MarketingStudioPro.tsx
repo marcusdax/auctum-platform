@@ -286,7 +286,7 @@ function UnitEconomicsTab({ desk }: { desk: DeskTabId }) {
   );
 }
 
-export function MarketingStudioPro({ desk }: { desk: DeskTabId }) {
+export default function MarketingStudioPro({ desk }: { desk: DeskTabId }) {
   const accent = DESK_ACCENT[desk];
   const pb = DESK_PLAYBOOKS[desk];
 
