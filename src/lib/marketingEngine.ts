@@ -337,6 +337,7 @@ export interface Campaign {
   end_date: string;
   budget: string;
   notes: string;
+  lot_code?: string;
 }
 
 export const CAMPAIGN_CHANNELS: readonly { value: CampaignChannel; label: string }[] = [
@@ -365,6 +366,7 @@ export const FALLBACK_CAMPAIGNS: Campaign[] = [
     end_date: "2026-12-31",
     budget: "250.00",
     notes: "Seasonal blend email drip to subscriber list.",
+    lot_code: "25-096B",
   },
   {
     id: "camp-002",
@@ -375,6 +377,7 @@ export const FALLBACK_CAMPAIGNS: Campaign[] = [
     end_date: "2027-01-31",
     budget: "120.00",
     notes: "Instagram series featuring farm-to-cup provenance for lot 25-096B.",
+    lot_code: "25-096B",
   },
   {
     id: "camp-003",
@@ -387,3 +390,133 @@ export const FALLBACK_CAMPAIGNS: Campaign[] = [
     notes: "Updated tent cards with QR linking to lot quality radar.",
   },
 ];
+
+const STATUS_CYCLE: readonly CampaignStatus[] = ["draft", "active", "paused", "completed"];
+
+export function nextCampaignStatus(current: CampaignStatus): CampaignStatus {
+  const idx = STATUS_CYCLE.indexOf(current);
+  return STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+}
+
+/**
+ * Parses a USD decimal string (e.g. "250.00" or "$120.5000") into exact integer cents.
+ * Never uses floating-point arithmetic for summation (House Rule 1).
+ */
+export function parseUsdToCents(raw: string): number {
+  const cleaned = raw.trim().replace(/[$,\s]/g, "");
+  if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return 0;
+  const [wholePart, fracPart = ""] = cleaned.split(".");
+  const dollars = Number.parseInt(wholePart, 10);
+  if (!Number.isSafeInteger(dollars) || dollars < 0) return 0;
+  const padded = (fracPart + "00").slice(0, 3);
+  const baseCents = Number.parseInt(padded.slice(0, 2), 10);
+  const roundUp = Number.parseInt(padded.slice(2, 3), 10) >= 5 ? 1 : 0;
+  return dollars * 100 + baseCents + roundUp;
+}
+
+export function formatCentsToUsd(cents: number): string {
+  const safe = Math.max(0, Math.round(cents));
+  const dollars = Math.floor(safe / 100);
+  const rem = safe % 100;
+  return `${dollars}.${String(rem).padStart(2, "0")}`;
+}
+
+export interface ChannelBudgetSlice {
+  channel: CampaignChannel;
+  label: string;
+  count: number;
+  cents: number;
+  usd: string;
+}
+
+export interface CampaignBudgetSummary {
+  totalCents: number;
+  totalUsd: string;
+  activeUsd: string;
+  draftUsd: string;
+  pausedUsd: string;
+  completedUsd: string;
+  byChannel: ChannelBudgetSlice[];
+}
+
+export function summarizeCampaignBudgets(campaigns: readonly Campaign[]): CampaignBudgetSummary {
+  let totalCents = 0;
+  let activeCents = 0;
+  let draftCents = 0;
+  let pausedCents = 0;
+  let completedCents = 0;
+
+  const channelMap = new Map<CampaignChannel, { count: number; cents: number }>();
+  for (const ch of CAMPAIGN_CHANNELS) {
+    channelMap.set(ch.value, { count: 0, cents: 0 });
+  }
+
+  for (const c of campaigns) {
+    const cents = parseUsdToCents(c.budget);
+    totalCents += cents;
+    if (c.status === "active") activeCents += cents;
+    else if (c.status === "draft") draftCents += cents;
+    else if (c.status === "paused") pausedCents += cents;
+    else if (c.status === "completed") completedCents += cents;
+
+    const bucket = channelMap.get(c.channel);
+    if (bucket) {
+      bucket.count += 1;
+      bucket.cents += cents;
+    }
+  }
+
+  const byChannel: ChannelBudgetSlice[] = CAMPAIGN_CHANNELS.map((ch) => {
+    const b = channelMap.get(ch.value)!;
+    return {
+      channel: ch.value,
+      label: ch.label,
+      count: b.count,
+      cents: b.cents,
+      usd: formatCentsToUsd(b.cents),
+    };
+  }).filter((s) => s.count > 0);
+
+  return {
+    totalCents,
+    totalUsd: formatCentsToUsd(totalCents),
+    activeUsd: formatCentsToUsd(activeCents),
+    draftUsd: formatCentsToUsd(draftCents),
+    pausedUsd: formatCentsToUsd(pausedCents),
+    completedUsd: formatCentsToUsd(completedCents),
+    byChannel,
+  };
+}
+
+const PROMOTE_LOT_KEY = "auctum_promoted_lot_code_v1";
+const PROMOTE_LOT_EVENT = "auctum:promote-lot-code";
+
+export function setPromotedLotCode(lotCode: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(PROMOTE_LOT_KEY, lotCode.trim());
+    window.dispatchEvent(new CustomEvent(PROMOTE_LOT_EVENT, { detail: { lotCode: lotCode.trim() } }));
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+export function readPromotedLotCode(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(PROMOTE_LOT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function subscribePromotedLotCode(cb: (lotCode: string) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onEvent = () => cb(readPromotedLotCode());
+  window.addEventListener(PROMOTE_LOT_EVENT, onEvent);
+  window.addEventListener("storage", onEvent);
+  return () => {
+    window.removeEventListener(PROMOTE_LOT_EVENT, onEvent);
+    window.removeEventListener("storage", onEvent);
+  };
+}

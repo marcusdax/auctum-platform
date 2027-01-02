@@ -127,3 +127,90 @@ export const DESK_LOT_VIEWS: Record<DeskTabId, DeskLotView> = {
     qualityDimensions: QUALITY_DIMS.filter((d) => ["moisture", "defects"].includes(d.id)),
   },
 };
+
+export type LotSortKey = "lot_code" | "producer" | "process" | "cup_score" | "farmgate_per_lb";
+export type LotSortDir = "ascending" | "descending";
+
+export interface LotInventoryRow {
+  lot_code: string;
+  producer: string;
+  region: string;
+  species: string;
+  process: string;
+  altitude: string | number;
+  cup_score: number | null;
+  farmgate_per_lb: number | null;
+}
+
+const TEXT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+export function filterAndSortLots<T extends LotInventoryRow>(
+  lots: readonly T[],
+  opts: {
+    query?: string;
+    process?: string;
+    sortKey?: LotSortKey;
+    sortDir?: LotSortDir;
+  } = {},
+): T[] {
+  const q = (opts.query ?? "").trim().toLowerCase();
+  const proc = (opts.process ?? "all").trim();
+  const sortKey = opts.sortKey ?? "lot_code";
+  const dir = opts.sortDir === "descending" ? -1 : 1;
+
+  const filtered = lots.filter((l) => {
+    if (proc !== "all" && l.process !== proc) return false;
+    if (!q) return true;
+    const hay = `${l.lot_code} ${l.producer} ${l.region} ${l.species} ${l.process}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  return [...filtered].sort((a, b) => {
+    if (sortKey === "cup_score" || sortKey === "farmgate_per_lb") {
+      const av = a[sortKey] ?? -Infinity;
+      const bv = b[sortKey] ?? -Infinity;
+      if (av === bv) return TEXT_COLLATOR.compare(a.lot_code, b.lot_code);
+      return (av - bv) * dir;
+    }
+    const cmp = TEXT_COLLATOR.compare(String(a[sortKey] ?? ""), String(b[sortKey] ?? ""));
+    return cmp !== 0 ? cmp * dir : TEXT_COLLATOR.compare(a.lot_code, b.lot_code);
+  });
+}
+
+function csvCell(v: unknown): string {
+  const s = v == null ? "" : String(v);
+  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+/** Exports zero-PII lot inventory metadata as RFC 4180 CSV. */
+export function buildLotInventoryCsv(lots: readonly LotInventoryRow[]): string {
+  const header = [
+    "lot_code",
+    "producer",
+    "region",
+    "species",
+    "process",
+    "altitude",
+    "cup_score",
+    "farmgate_per_lb",
+  ];
+  const lines = [
+    header.join(","),
+    ...lots.map((l) =>
+      [
+        l.lot_code,
+        l.producer,
+        l.region,
+        l.species,
+        l.process,
+        l.altitude,
+        l.cup_score ?? "",
+        l.farmgate_per_lb ?? "",
+      ]
+        .map(csvCell)
+        .join(","),
+    ),
+  ];
+  return lines.join("\n");
+}
