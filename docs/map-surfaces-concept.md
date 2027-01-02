@@ -82,7 +82,7 @@ All inherit `JourneyOsmBaseMap`'s zero-PII discipline: no farmer names, no raw c
 - Journey strip appears in the origin popout pin card.
 
 **Phase 3 (larger, probably a Sprint.)**
-- `/app/globe` — the animated-brief globe.
+- `app/globe` (route not yet added) — the animated-brief globe.
 - Harvest timeline map in Market.
 - Journey Poster + Journey Loop + shareable `/share/lot/:code` in Marketing Studio Pro.
 
