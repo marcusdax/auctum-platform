@@ -15,7 +15,7 @@ import {
   type RackSensorReading,
 } from "../../../packages/domain/src/index.ts";
 import {
-  bayHistory, myWarehouses, readSensorFile, recentImports, saveReadings, undoImport,
+  bayHistory, keepStorageRecord, myWarehouses, readSensorFile, recentImports, saveReadings, undoImport,
   type Placements, type RackLevel, type SavedImport, type Warehouse,
 } from "@/lib/sensorImport";
 import StorageRecordCard from "./StorageRecordCard";
@@ -23,7 +23,7 @@ import { FILE_NOTE, type RecordNote } from "./storageRecordNotes";
 
 interface Loaded { name: string; sha256: string; columns: string[]; rows: Record<string, string>[] }
 interface Mapping { sensor: string; fixedName: string; at: string; temp: string; unit: "" | "C" | "F"; humidity: string; order: "" | "mdy" | "dmy" }
-interface Shown { audit: BayClimateAuditResult; readings: RackSensorReading[]; note: RecordNote | null; timeZone: string; basis: unknown[] }
+interface Shown { audit: BayClimateAuditResult; readings: RackSensorReading[]; note: RecordNote | null; timeZone: string; basis: unknown[]; stay: { lot: string; bay: string; fromIso: string; toIso: string } }
 
 const LEVELS: [RackLevel, string][] = [["floor", "Floor"], ["low", "Low rack"], ["mid", "Middle rack"], ["top", "Top rack"]];
 const BAY = /^[A-Z0-9][A-Z0-9._/-]{0,39}$/;
@@ -52,6 +52,8 @@ function boxTime(iso: string, timeZone: string): string {
 export default function SensorImportPanel({ floorMode }: { floorMode: boolean }) {
   const [warehouses, setWarehouses] = useState<Warehouse[] | null>(null);
   const [profile, setProfile] = useState("");
+  /** The fingerprint of the record on screen, once it is kept. */
+  const [kept, setKept] = useState<string | null>(null);
   const [imports, setImports] = useState<SavedImport[]>([]);
   const [file, setFile] = useState<Loaded | null>(null);
   const [map, setMap] = useState<Mapping | null>(null);
@@ -182,6 +184,16 @@ export default function SensorImportPanel({ floorMode }: { floorMode: boolean })
     finally { setBusy(null); }
   };
 
+  const keep = async () => {
+    if (!shown) return;
+    setBusy("Keeping the record"); setError(null);
+    try {
+      const body = JSON.stringify({ stay: shown.stay, timeZone: shown.timeZone, readings: shown.readings.length, card: shown.audit.proofCard, blocks: shown.audit.blocks });
+      setKept(await keepStorageRecord({ profile, ...shown.stay, body, engineVersion: CONNECTOR_ENGINE_VERSION }));
+    } catch (e) { setError(words(e, "The record could not be kept.")); }
+    finally { setBusy(null); }
+  };
+
   const undo = async (id: string) => {
     setBusy("Undoing"); setError(null); setDone(null);
     try { await undoImport(id); setDone("Import undone. Its readings no longer count in any storage record."); setShown(null); await refresh(profile); }
@@ -205,7 +217,8 @@ export default function SensorImportPanel({ floorMode }: { floorMode: boolean })
         bayCode: stay.bay, lotCode: stay.lot.trim(), packaging: stay.packaging === "jute" ? "jute" : "hermetic",
         measuredMoisturePct: moisture, measuredErhPct: null, fromIso: from, toIso: to, readings,
       });
-      setShown({ audit, readings, note: fromSaved ? null : FILE_NOTE, timeZone, basis: [check, places] });
+      setShown({ audit, readings, note: fromSaved ? null : FILE_NOTE, timeZone, basis: [check, places], stay: { lot: stay.lot.trim().toUpperCase(), bay: stay.bay, fromIso: from, toIso: to } });
+      setKept(null);
     } catch (e) { setError(words(e, "The record could not be made.")); }
     finally { setBusy(null); }
   };
@@ -335,6 +348,16 @@ export default function SensorImportPanel({ floorMode }: { floorMode: boolean })
 
       {/* A record made before the columns or places changed no longer matches the file, so it goes away. */}
       {shown && shown.basis[0] === check && shown.basis[1] === places && <StorageRecordCard audit={shown.audit} readings={shown.readings} note={shown.note} timeZone={shown.timeZone} floorMode={floorMode} />}
+
+      {/* Only a record made from saved readings can be kept: a file on this device proves nothing later. */}
+      {approved && shown && shown.note === null && shown.basis[0] === check && shown.basis[1] === places && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className={primary} disabled={busy !== null || kept !== null} onClick={() => void keep()}>{kept ? "Record kept" : "Keep this record for 5 years"}</button>
+          <p role="status" className="text-sm text-slate">
+            {kept ? `Kept with fingerprint ${kept.slice(0, 12)}.` : "Readings are kept for at least 2 years, and hourly lows and highs for 5. Keeping the record starts both clocks when the lot leaves. Anything on hold for a dispute stays until the hold ends."}
+          </p>
+        </div>
+      )}
 
       {approved && imports.length > 0 && (
         <div className="border-t border-[var(--hairline)] pt-5">

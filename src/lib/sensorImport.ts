@@ -75,3 +75,15 @@ export async function bayHistory(profile: string, bayCode: string, fromIso: stri
   if (error) throw new Error(plainError(error.message, "The readings could not be loaded. Try again."));
   return ((data ?? []) as [string, RackLevel, string, number, number][]).map(([sensorId, rackTier, at, tempC, rhPct]) => ({ sensorId, rackTier, at, tempC: Number(tempC), rhPct: Number(rhPct), bayCode }));
 }
+
+/** Keeps a finished storage record for 5 years after the stay ended. It counts as kept only if the database stored the same bytes. */
+export async function keepStorageRecord(input: { profile: string; lot: string; bay: string; fromIso: string; toIso: string; body: string; engineVersion: string }): Promise<string> {
+  const { data, error } = await supabase.rpc("save_warehouse_storage_record", {
+    p_profile: input.profile, p_lot: input.lot, p_bay: input.bay, p_from: input.fromIso, p_to: input.toIso, p_body: input.body, p_engine_version: input.engineVersion,
+  });
+  const row = (data as { id: string; body_sha256: string }[] | null)?.[0];
+  if (error || !row) throw new Error(plainError(error?.message, "The record could not be kept. Nothing was stored. Try again."));
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input.body)));
+  if (Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("") !== row.body_sha256) throw new Error("The kept copy doesn't match this record. Make the record again and retry.");
+  return row.body_sha256;
+}
