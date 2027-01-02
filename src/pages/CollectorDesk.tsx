@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { gramsToKgString } from "../../packages/domain/src/index.ts";
+import { deskFetch, readDesk, type DeskProblem } from "@/lib/deskServer";
+import { enqueueOutboxMutation, forceSyncOutbox, getOutboxSnapshot, subscribeOutbox, type OutboxEntityType } from "@/lib/syncOutbox";
+import { DeskProblemNotice, SampleNotice } from "@/components/shared/SampleNotice";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { Camera, CheckCircle2, Inbox, MapPin, Mic, RefreshCw, ShieldCheck, Volume2, Wifi, WifiOff } from "lucide-react";
 import FieldPairingDrawer from "@/components/field-pairing/FieldPairingDrawer";
@@ -12,32 +14,27 @@ type FleetSummary = { handsets: number; records: number; waiting: number; lastSy
 
 type FieldTab = "plot" | "zalo" | "grade";
 
-interface OutboxPacket {
-  id: string;
-  kind: "PLOT_WALK" | "ZALO_RECEIPT" | "GREEN_GRADE";
-  summary: string;
-  createdAt: string;
-  synced: boolean;
-  payloadHash: string;
-}
+/** Records this desk makes, as they appear in the outbox every desk shares. */
+const DESK_KINDS: OutboxEntityType[] = ["collector_receipt", "plot_check", "green_grade"];
+const STATUS_TEXT = {
+  pending: "ON THIS DEVICE",
+  retrying: "ON THIS DEVICE · WILL RETRY",
+  failed: "ON THIS DEVICE · WILL RETRY",
+  dead_letter: "HELD · NOT SAVED",
+  synced: "SAVED TO YOUR ACCOUNT",
+  sample: "SAMPLE · NOT SAVED",
+} as const;
 
-const OUTBOX_KEY = "auctum_collector_outbox_v1";
-
-function loadInitialOutbox(): OutboxPacket[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(OUTBOX_KEY);
-    return raw ? (JSON.parse(raw) as OutboxPacket[]) : [];
-  } catch {
-    return [];
-  }
-}
+const SAMPLE_ALIAS = "Household Plot #14 (Cư M'gar)";
+const SAMPLE_CODE = "VN-DL-350G-01";
 
 export default function CollectorDesk({ embedded = false }: { embedded?: boolean } = {}) {
   const [outdoorMode, setOutdoorMode] = useState(true);
-  const [offlineSim, setOfflineSim] = useState(false);
   const [tab, setTab] = useState<FieldTab>("zalo");
-  const [outbox, setOutbox] = useState<OutboxPacket[]>(loadInitialOutbox);
+  const shared = useSyncExternalStore(subscribeOutbox, getOutboxSnapshot, getOutboxSnapshot);
+  const outbox = shared.mutations.filter((m) => DESK_KINDS.includes(m.entityType)).slice(0, 12);
+  const pendingCount = shared.mutations.filter((m) => DESK_KINDS.includes(m.entityType) && ["pending", "retrying", "failed"].includes(m.status)).length;
+  const [problem, setProblem] = useState<DeskProblem | null>(null);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
   const [sopLang, setSopLang] = useState<"vi" | "en">("vi");
   const [sopSpeaking, setSopSpeaking] = useState(false);
@@ -56,11 +53,11 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
     areaHa: number;
     reasonCode: string;
     message: string;
-    overlaps: Array<{ plotCode: string; overlapPct: number }>;
+    overlaps: string[];
   } | null>(null);
 
   // 2. ThunderPhone VI Voice Check-in & Zalo Receipt state
-  const [farmerAlias, setFarmerAlias] = useState("Household Plot #14 (Cư M'gar)");
+  const [farmerAlias, setFarmerAlias] = useState(SAMPLE_ALIAS);
   const [coffeeKg, setCoffeeKg] = useState(453.6);
   const [cupScore, setCupScore] = useState(82.75);
   const [grossCoffeeUsd, setGrossCoffeeUsd] = useState(3500);
@@ -89,7 +86,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
   } | null>(null);
 
   // 3. Green Grade Camera (RF-DETR WASM defect inspector)
-  const [sampleCode, setSampleCode] = useState("VN-DL-350G-01");
+  const [sampleCode, setSampleCode] = useState(SAMPLE_CODE);
   const [cat1Defects, setCat1Defects] = useState(0);
   const [cat2Defects, setCat2Defects] = useState(3.2);
   const [moisturePct, setMoisturePct] = useState(11.6);
@@ -106,28 +103,9 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
     calibration: { model: string; status?: string; cohensKappa: number | null; blandAltmanMeanDeltaEq: number | null; agreementLoaBounds: string | null; note?: string };
   } | null>(null);
 
-  const pendingCount = useMemo(() => outbox.filter((o) => !o.synced).length, [outbox]);
-
-  const appendOutbox = (entry: Omit<OutboxPacket, "id" | "createdAt">) => {
-    const next: OutboxPacket[] = [
-      {
-        ...entry,
-        id: `PKT-${Date.now().toString(36).toUpperCase()}`,
-        createdAt: new Date().toLocaleTimeString(),
-      },
-      ...outbox,
-    ].slice(0, 12);
-    setOutbox(next);
-    try {
-      window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(next));
-    } catch {
-      /* storage quota fallback */
-    }
-  };
-
   useEffect(() => {
     let alive = true;
-    fetch("/v1/outbox?topic=register.updated.v1")
+    deskFetch("/v1/outbox?topic=register.updated.v1")
       .then((r) => r.json())
       .then((j) => {
         if (alive && Array.isArray(j.events)) setRegisterAlerts(j.events);
@@ -163,19 +141,9 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
     void loadFleet();
   }, []);
 
-  const replayOutbox = () => {
-    if (offlineSim) {
-      setSyncMsg("2G link paused in Offline Simulation. Re-enable radio to flush idempotent outbox.");
-      return;
-    }
-    const updated = outbox.map((p) => ({ ...p, synced: true }));
-    setOutbox(updated);
-    try {
-      window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(updated));
-    } catch {
-      /* noop */
-    }
-    setSyncMsg(`Flushed ${pendingCount} queued packet(s) in <30s 2G window with zero duplicate receipts.`);
+  const saveOutbox = async () => {
+    const { synced, error } = await forceSyncOutbox();
+    setSyncMsg(error ? error : `Saved ${synced} record(s) to your account.`);
   };
 
   const playSopAudio = (lang: "vi" | "en") => {
@@ -203,7 +171,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
     setPolyBusy(true);
     try {
       const preset = POLYGON_PRESETS[plotMode];
-      const res = await fetch("/api/steward/validate-polygon", {
+      const res = await deskFetch("/api/steward/validate-polygon", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -212,13 +180,16 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
           existingPolygons: REGISTERED_NEIGHBOR_BBOXES,
         }),
       });
-      const json = await res.json();
-      setPolyResult(json);
-      appendOutbox({
-        kind: "PLOT_WALK",
-        summary: `${json.plotCode} (${json.areaHa} ha) — ${json.reasonCode}`,
-        synced: !offlineSim,
-        payloadHash: json.reasonCode,
+      const { data, problem: p } = await readDesk<NonNullable<typeof polyResult>>(res);
+      setProblem(p);
+      setPolyResult(data);
+      if (!data) return;
+      enqueueOutboxMutation({
+        entityType: "plot_check",
+        lotCode: data.plotCode,
+        summary: `${data.plotCode} (${data.areaHa} ha): ${data.reasonCode}`,
+        payload: { plotCode: data.plotCode, areaHa: data.areaHa, valid: data.valid, reasonCode: data.reasonCode, overlaps: data.overlaps },
+        sample: true, // both plots on this tab are presets
       });
     } finally {
       setPolyBusy(false);
@@ -228,7 +199,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
   const submitZaloCheckin = async () => {
     setZaloBusy(true);
     try {
-      const res = await fetch("/api/collector/zalo-receipt", {
+      const res = await deskFetch("/api/collector/zalo-receipt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -243,37 +214,28 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
           voiceTranscript,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        setZaloResult(null);
-        setSyncMsg(`Receipt blocked [${json.code}]: ${json.remedy}`);
-        return;
-      }
-      setZaloResult(json);
-      const vcRes = await fetch("/v1/voice-checkins", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          farmerCode: "FC-DL-014",
-          lotId: "VN-DL-2701",
-          consentGranted: voiceConsent,
-          volumeKg: gramsToKgString(Number(json.netGrams)),
-          paidUsd: String(json.netCashToFarmerUsd),
-          transcriptText: voiceTranscript,
-          language: sopLang,
-        }),
+      const { data, problem: p } = await readDesk<NonNullable<typeof zaloResult>>(res);
+      setProblem(p);
+      setZaloResult(data);
+      if (!data) return;
+      // The farmer's name stays on the receipt. The saved record holds the receipt number and the amounts.
+      enqueueOutboxMutation({
+        entityType: "collector_receipt",
+        lotCode: data.receiptId,
+        summary: `${data.receiptId}: $${Number(data.netCashToFarmerUsd).toFixed(2)} net to farmer (${Number(data.farmerSharePct)}% share)`,
+        payload: {
+          receiptId: data.receiptId,
+          netGrams: data.netGrams,
+          cupScore,
+          netCashToFarmerUsd: data.netCashToFarmerUsd,
+          collectorFeeUsd: data.collectorFeeUsd,
+          farmerSharePct: data.farmerSharePct,
+          compliant: data.splitCompliant,
+          checks: (data.reasons ?? []).map((r) => r.code),
+          ...(voiceConsent ? { transcript: data.sanitizedTranscript } : {}),
+        },
+        sample: farmerAlias === SAMPLE_ALIAS,
       });
-      if (!vcRes.ok) {
-        const problem = await vcRes.json();
-        setSyncMsg(`Voice Check blocked [${problem.code}]: ${problem.remedy}`);
-      } else {
-        appendOutbox({
-          kind: "ZALO_RECEIPT",
-          summary: `${json.receiptId} · $${json.netCashToFarmerUsd} net (${json.farmerSharePct}% farmer)`,
-          synced: !offlineSim,
-          payloadHash: String(json.outboxSha256).slice(0, 12),
-        });
-      }
     } finally {
       setZaloBusy(false);
     }
@@ -282,7 +244,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
   const runGreenGrade = async () => {
     setGradeBusy(true);
     try {
-      const res = await fetch("/api/collector/green-grade", {
+      const res = await deskFetch("/api/collector/green-grade", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -293,13 +255,16 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
           quakerCount,
         }),
       });
-      const json = await res.json();
-      setGradeResult(json);
-      appendOutbox({
-        kind: "GREEN_GRADE",
-        summary: `${json.sampleCode} → ${json.predictedCupScore} CQI (${json.gradeBand})`,
-        synced: !offlineSim,
-        payloadHash: `${json.totalDefectEquivalents}eq`,
+      const { data, problem: p } = await readDesk<NonNullable<typeof gradeResult>>(res);
+      setProblem(p);
+      setGradeResult(data);
+      if (!data) return;
+      enqueueOutboxMutation({
+        entityType: "green_grade",
+        lotCode: data.sampleCode,
+        summary: `${data.sampleCode}: ${data.gradeBand}, estimated ${data.predictedCupScore} points`,
+        payload: { sampleCode: data.sampleCode, cat1Defects, cat2Defects, quakerCount, moisturePct, gradeBand: data.gradeBand, estimatedCupScore: data.predictedCupScore },
+        sample: sampleCode === SAMPLE_CODE,
       });
     } finally {
       setGradeBusy(false);
@@ -348,8 +313,8 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                 Keep your buyer. Pay before Tết.
               </h1>
               <p className="deck max-w-2xl text-lg">
-                Sunlit offline-first intake workbench separating coffee proceeds from fertilizer advances, enforcing{" "}
-                <strong className="text-ink">≥80% farmer share</strong>, and validating WGS84 plots prior to acceptance.
+                Work out what a farmer is paid, check that the farmer keeps{" "}
+                <strong className="text-ink">at least 80%</strong>, and look for overlapping plots before you accept the coffee. It works without a connection.
               </p>
             </div>
 
@@ -362,17 +327,15 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
               >
                 {outdoorMode ? "SUNLIT FIELD MODE: ON" : "SUNLIT FIELD MODE: OFF"}
               </button>
-              <button
-                type="button"
-                onClick={() => setOfflineSim((v) => !v)}
-                aria-pressed={offlineSim}
+              <span
+                role="status"
                 className={`${btnTarget} inline-flex items-center gap-1.5 border border-[var(--hairline)] uppercase tracking-[0.12em] sm:whitespace-nowrap ${
-                  offlineSim ? "bg-[var(--status-review)] text-[var(--parchment)]" : "bg-burlap-card text-ink"
+                  shared.online ? "bg-burlap-card text-ink" : "bg-[var(--status-review)] text-[var(--parchment)]"
                 }`}
               >
-                {offlineSim ? <WifiOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}
-                {offlineSim ? "OFFLINE QUEUE ACTIVE" : "2G RADIO READY"}
-              </button>
+                {shared.online ? <Wifi className="h-4 w-4" /> : <WifiOff className="h-4 w-4" />}
+                {shared.online ? "ONLINE" : "OFFLINE · RECORDS STAY HERE"}
+              </span>
               <FieldPairingDrawer
                 deskPersona="collector"
                 triggerLabel="PAIR HANDSET (QR)"
@@ -415,18 +378,18 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                       : `${fleet.handsets} HANDSET${fleet.handsets === 1 ? "" : "S"} · ${fleet.records} RECORDS RECEIVED${fleet.waiting ? ` · ${fleet.waiting} WAITING ON PHONES` : ""}${fleet.lastSyncAt ? ` · LAST SYNC ${new Date(fleet.lastSyncAt).toLocaleString()}` : ""}`}
               </button>
               <span aria-hidden="true">·</span>
-              <span>OUTBOX PACKETS: {outbox.length}</span>
+              <span>RECORDS FROM THIS DESK: {outbox.length}</span>
               <span aria-hidden="true">·</span>
               <span className={pendingCount > 0 ? "font-semibold text-[var(--status-review)]" : "text-[var(--status-verified)]"}>
-                {pendingCount > 0 ? `${pendingCount} QUEUED FOR 2G REPLAY` : "ALL RECEIPTS SYNCED ✓"}
+                {pendingCount > 0 ? `${pendingCount} WAITING ON THIS DEVICE` : "NOTHING WAITING"}
               </span>
               {pendingCount > 0 && (
                 <button
                   type="button"
-                  onClick={replayOutbox}
+                  onClick={() => void saveOutbox()}
                   className="inline-flex min-h-[40px] items-center gap-1.5 border border-[var(--ink)] bg-fabric-ink px-3 py-1.5 text-[11px] uppercase text-[var(--parchment)]"
                 >
-                  <RefreshCw className="h-3.5 w-3.5" /> REPLAY 2G OUTBOX
+                  <RefreshCw className="h-3.5 w-3.5" /> SAVE TO MY ACCOUNT
                 </button>
               )}
             </div>
@@ -460,6 +423,15 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
       </header>
 
       <main className={embedded ? "px-4 pt-5 md:px-6" : "mx-auto max-w-[1296px] px-4 pt-6 md:px-8"}>
+        <div className="mb-5 space-y-3">
+          <SampleNotice>
+            The forms start with an invented farmer, plot and sample so you can try the desk. Change the alias or the sample code
+            to your own and the record is yours. The three checks run on your device. This desk writes the receipt text; it does not
+            send Zalo or SMS messages.
+          </SampleNotice>
+          <DeskProblemNotice problem={problem} onClose={() => setProblem(null)} />
+        </div>
+
         {/* Field Instrument Workflow Tabs (<= 3 core instruments) */}
         <div className="grid grid-cols-1 gap-2 border-b border-[var(--hairline)] pb-5 sm:grid-cols-3">
           <button
@@ -473,7 +445,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
             }`}
           >
             <Mic className="h-4 w-4" />
-            01. ThunderPhone VI → Zalo Receipt
+            01. Check-in → Receipt
           </button>
           <button
             type="button"
@@ -486,7 +458,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
             }`}
           >
             <MapPin className="h-4 w-4" />
-            02. Plot Walk (WGS84 Overlap)
+            02. Plot Overlap Check
           </button>
           <button
             type="button"
@@ -499,7 +471,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
             }`}
           >
             <Camera className="h-4 w-4" />
-            03. Green Grade Camera (RF-DETR)
+            03. Green Grade by Count
           </button>
         </div>
 
@@ -508,12 +480,12 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
           <section className="mt-6 grid gap-6 lg:grid-cols-12">
             <div className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-2xl text-ink">ThunderPhone VI Voice Check-In</h2>
-                <span className="font-mono text-[11px] uppercase text-[var(--c-farmer)]">SOVEREIGN SHIELDED</span>
+                <h2 className="font-display text-2xl text-ink">Farmer Check-In</h2>
+                <span className="font-mono text-[11px] uppercase text-[var(--c-farmer)]">PHONE AND ACCOUNT NUMBERS REMOVED</span>
               </div>
               <p className="text-sm text-slate">
-                Logs intake by voice or keypad, strips phone/MoMo numbers before AI indexing, and separates coffee
-                proceeds from fertilizer advances so farmers get a verifiable receipt every time.
+                Type or paste the check-in. The desk removes phone and wallet numbers, separates coffee money from fertilizer
+                advances, and writes the receipt in Vietnamese and English.
               </p>
 
               <div className="grid gap-3 sm:grid-cols-2 font-mono text-xs">
@@ -589,7 +561,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
               </div>
 
               <label className="block font-mono text-xs">
-                <span className="text-[10px] uppercase text-slate">Vietnamese Field Check-In Transcript (Raw Device Input)</span>
+                <span className="text-[10px] uppercase text-slate">Check-in notes (typed or pasted)</span>
                 <textarea
                   rows={3}
                   value={voiceTranscript}
@@ -604,7 +576,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                   checked={voiceConsent}
                   onChange={(e) => setVoiceConsent(e.target.checked)}
                 />
-                Farmer gave explicit verbal consent for Voice Check ledger digest (raw audio discarded)
+                The farmer agreed that these notes, without phone and account numbers, are kept with the record
               </label>
 
               <button
@@ -613,13 +585,13 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                 onClick={() => void submitZaloCheckin()}
                 className={`${btnTarget} w-full border border-[var(--c-farmer)] bg-[var(--c-farmer)] font-mono text-xs uppercase tracking-[0.14em] text-[var(--parchment)]`}
               >
-                {zaloBusy ? "SHIELDING & SEALING RECEIPT..." : "ISSUE BILINGUAL ZALO / SMS RECEIPT ✓"}
+                {zaloBusy ? "WRITING RECEIPT..." : "WRITE THE TWO-LANGUAGE RECEIPT ✓"}
               </button>
             </div>
 
             <div className="space-y-4 self-start border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-2xl text-ink">Zalo Settlement Receipt</h3>
+                <h3 className="font-display text-2xl text-ink">Settlement Receipt</h3>
                 <ShieldCheck className="h-5 w-5 text-[var(--c-farmer)]" />
               </div>
               {zaloResult ? (
@@ -657,13 +629,13 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                     </ul>
                   )}
                   <div>
-                    <p className="text-[10px] uppercase text-slate">VIETNAMESE ZALO RECEIPT</p>
+                    <p className="text-[10px] uppercase text-slate">VIETNAMESE RECEIPT · COPY INTO ZALO OR SMS</p>
                     <p className="mt-1 border border-[var(--hairline)] bg-fabric-deep p-3 leading-relaxed text-ink">
                       {zaloResult.zaloMessageVi}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase text-slate">ENGLISH IMPORTER LEDGER COPY</p>
+                    <p className="text-[10px] uppercase text-slate">ENGLISH COPY</p>
                     <p className="mt-1 border border-[var(--hairline)] p-3 leading-relaxed text-slate">
                       {zaloResult.zaloMessageEn}
                     </p>
@@ -675,8 +647,8 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                 </div>
               ) : (
                 <p className="border border-dashed border-[var(--hairline)] p-4 font-mono text-xs leading-relaxed text-slate">
-                  Tap <strong>ISSUE BILINGUAL ZALO / SMS RECEIPT</strong> to compute net farm payout separated from fertilizer
-                  advances and record a Sovereign Shield outbox packet.
+                  Tap <strong>WRITE THE TWO-LANGUAGE RECEIPT</strong> to work out what the farmer is paid after the fertilizer
+                  advance. The receipt appears here.
                 </p>
               )}
             </div>
@@ -687,10 +659,10 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
         {tab === "plot" && (
           <section className="mt-6 grid gap-6 lg:grid-cols-12">
             <div className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
-              <h2 className="font-display text-2xl text-ink">Plot Walk — Offline WGS84 Topology Gate</h2>
+              <h2 className="font-display text-2xl text-ink">Plot Overlap Check</h2>
               <p className="text-sm text-slate">
-                Replaces manual $45–$60 polygon surveys with a ~$6 offline boundary walk checked against registered
-                neighboring parcels before intake acceptance.
+                Compares a plot with two sample neighbors by drawing a box around each. It catches possible overlaps; it is not a
+                survey. Walk a real plot with the AUCTUM Field app.
               </p>
 
               <div className="flex flex-wrap gap-2 font-mono text-xs">
@@ -701,7 +673,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                     plotMode === "clean" ? "border-[var(--ink)] bg-fabric-ink text-[var(--parchment)]" : "border-[var(--hairline)]"
                   }`}
                 >
-                  CLEAN PARCEL (VN-DL-PLOT-014)
+                  CLEAN SAMPLE (VN-DL-PLOT-088)
                 </button>
                 <button
                   type="button"
@@ -710,7 +682,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                     plotMode === "overlap" ? "border-[var(--status-flagged)] bg-[var(--status-flagged)] text-[var(--parchment)]" : "border-[var(--hairline)]"
                   }`}
                 >
-                  OVERLAPPING PARCEL (TEST BOUNDARY)
+                  OVERLAPPING SAMPLE (VN-DL-PLOT-014)
                 </button>
               </div>
 
@@ -732,20 +704,20 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
             </div>
 
             <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
-              <h3 className="font-display text-2xl text-ink">Geopandas Gate Result</h3>
+              <h3 className="font-display text-2xl text-ink">Overlap Result</h3>
               {polyResult ? (
                 <div className="mt-4 space-y-3 font-mono text-xs">
                   <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-3">
                     <span className="font-semibold text-ink">{polyResult.plotCode} · {polyResult.areaHa} ha</span>
                     <span className={polyResult.valid ? "font-semibold text-[var(--status-verified)]" : "font-semibold text-[var(--status-flagged)]"}>
-                      {polyResult.valid ? "✓ READY FOR EUDR DDS" : `✖ ${polyResult.reasonCode}`}
+                      {polyResult.valid ? "✓ NO OVERLAP FOUND" : `✖ ${polyResult.reasonCode}`}
                     </span>
                   </div>
                   <p className="text-slate">{polyResult.message}</p>
                   {polyResult.overlaps.length > 0 && (
                     <div className="border border-[var(--status-flagged)] p-3 text-[var(--status-flagged)]">
                       {polyResult.overlaps.map((o) => (
-                        <p key={o.plotCode}>Overlap with {o.plotCode}: {o.overlapPct}%</p>
+                        <p key={o}>Possible overlap with {o}</p>
                       ))}
                     </div>
                   )}
@@ -763,10 +735,10 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
         {tab === "grade" && (
           <section className="mt-6 grid gap-6 lg:grid-cols-12">
             <div className="space-y-4 border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
-              <h2 className="font-display text-2xl text-ink">Green Grade Camera (RF-DETR Edge Rubric)</h2>
+              <h2 className="font-display text-2xl text-ink">Green Grade by Count</h2>
               <p className="text-sm text-slate">
-                Scores 350 g green samples offline on full defect equivalents and moisture (11.0–12.5% Cupping SOP) to route
-                lots accurately between the $3.00/lb (80+) Floor and Market+15% (70–79) Track.
+                Enter the defects you counted in a 350 g sample. A fixed rule estimates the grade and the price track. No camera is used,
+                and a cupping decides the real score.
               </p>
 
               <div className="grid gap-3 sm:grid-cols-2 font-mono text-xs">
@@ -827,17 +799,17 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                 onClick={() => void runGreenGrade()}
                 className={`${btnTarget} w-full border border-[var(--c-farmer)] bg-[var(--c-farmer)] font-mono text-xs uppercase tracking-[0.14em] text-[var(--parchment)]`}
               >
-                {gradeBusy ? "RUNNING RF-DETR RUBRIC..." : "GRADE 350G GREEN SAMPLE ✓"}
+                {gradeBusy ? "GRADING..." : "GRADE 350G GREEN SAMPLE ✓"}
               </button>
             </div>
 
             <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
-              <h3 className="font-display text-2xl text-ink">Classification & Calibration Output</h3>
+              <h3 className="font-display text-2xl text-ink">Estimated Grade</h3>
               {gradeResult ? (
                 <div className="mt-4 space-y-3 font-mono text-xs">
                   <div className="grid grid-cols-2 gap-3 border-y border-[var(--hairline)] py-3">
                     <div>
-                      <p className="text-[10px] uppercase text-slate">PREDICTED CQI GRADE</p>
+                      <p className="text-[10px] uppercase text-slate">ESTIMATED CUP SCORE</p>
                       <p className="mt-1 text-xl font-semibold tabular-nums text-ink">{gradeResult.predictedCupScore} pts</p>
                       <p className="text-[11px] text-[var(--c-farmer)]">{gradeResult.gradeBand}</p>
                     </div>
@@ -850,7 +822,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
                     </div>
                   </div>
                   <p className="text-[11px] text-slate">
-                    Model: {gradeResult.calibration.model} ·{" "}
+                    Method: {gradeResult.calibration.model} ·{" "}
                     {gradeResult.calibration.cohensKappa === null
                       ? gradeResult.calibration.note ?? "Agreement with a human grader not measured yet."
                       : `Cohen's κ = ${gradeResult.calibration.cohensKappa} · Bland-Altman ${gradeResult.calibration.agreementLoaBounds ?? ""}`}
@@ -869,16 +841,16 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
         {outbox.length > 0 && (
           <section className="mt-8 border border-[var(--hairline)] bg-burlap-card p-5">
             <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">
-              OFFLINE-FIRST TRANSACTIONAL OUTBOX (LAST {outbox.length})
+              RECORDS FROM THIS DESK (LAST {outbox.length})
             </h3>
             <div className="mt-3 divide-y divide-[var(--hairline)] font-mono text-xs">
-              {outbox.map((pkt) => (
-                <div key={pkt.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              {outbox.map((m) => (
+                <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span className="text-ink">
-                    <strong>{pkt.id}</strong> · {pkt.kind} · {pkt.summary}
+                    {m.entityType.replaceAll("_", " ").toUpperCase()} · {m.summary}
                   </span>
-                  <span className={pkt.synced ? "inline-flex items-center gap-1 text-[var(--status-verified)]" : "text-[var(--status-review)]"}>
-                    {pkt.synced ? <><CheckCircle2 className="h-3.5 w-3.5" /> SYNCED</> : "QUEUED OFFLINE"} · {pkt.createdAt}
+                  <span className={m.status === "synced" ? "inline-flex items-center gap-1 text-[var(--status-verified)]" : "text-[var(--status-review)]"}>
+                    {m.status === "synced" && <CheckCircle2 className="h-3.5 w-3.5" />} {STATUS_TEXT[m.status]} · {new Date(m.createdAtIso).toLocaleTimeString()}
                   </span>
                 </div>
               ))}
@@ -888,7 +860,7 @@ export default function CollectorDesk({ embedded = false }: { embedded?: boolean
         {registerAlerts.length > 0 && (
           <section className="mt-6 border border-[var(--status-review)] bg-burlap-card p-5 font-mono text-xs">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--status-review)]">
-              NETWORK REGISTER OVERLAP ALERTS ({registerAlerts.length})
+              PLOT OVERLAP ALERTS ({registerAlerts.length})
             </h3>
             <ul className="mt-2 space-y-1 text-[11px] text-ink">
               {registerAlerts.map((ev) => (

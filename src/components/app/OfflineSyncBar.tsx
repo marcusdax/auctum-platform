@@ -1,3 +1,4 @@
+import { deskFetch } from "@/lib/deskServer";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { Code2, Download, Plus, ShieldCheck } from "lucide-react";
@@ -19,7 +20,6 @@ import {
   clearVerifiedAudits,
   getAuditWorkerSnapshot,
   reconcileAuditLogsNow,
-  recordOfflineAudit,
   startBackgroundAuditWorker,
   subscribeAuditWorker,
 } from "@/lib/backgroundAuditWorker";
@@ -60,7 +60,7 @@ export default function OfflineSyncBar() {
     getAuditWorkerSnapshot,
     getAuditWorkerSnapshot
   );
-  const { user, isAdmin, entitlements, firebaseUser, getIdToken, signInWithGoogle } = useAuth();
+  const { user, isAdmin, entitlements } = useAuth();
   const scopeId = user?.id ?? "member";
   const activeDesk = resolveDeskForBar(entitlements.persona);
   const [menuPins, setMenuPins] = useState<string[]>(() => loadMenuPins(scopeId, activeDesk));
@@ -75,17 +75,14 @@ export default function OfflineSyncBar() {
   }, [scopeId, activeDesk]);
 
   useEffect(() => {
-    return startBackgroundAuditWorker(async () => ({
-      uid: firebaseUser?.uid ?? null,
-      idToken: await getIdToken(),
-    }));
-  }, [firebaseUser, getIdToken]);
+    return startBackgroundAuditWorker();
+  }, []);
 
   const handleToggleKotlinWorker = async () => {
     const next = !showKotlinWorker;
     setShowKotlinWorker(next);
     if (next && !liveKotlinWorker) {
-      const res = await fetch("/api/sync/kotlin-worker").catch(() => null);
+      const res = await deskFetch("/api/sync/kotlin-worker").catch(() => null);
       if (res?.ok) {
         const json = (await res.json()) as { source?: string };
         if (json.source) setLiveKotlinWorker(json.source);
@@ -108,20 +105,14 @@ export default function OfflineSyncBar() {
     if (syncing) return;
     setSyncing(true);
     try {
-      const token = await getIdToken();
-      const ctx = {
-        uid: firebaseUser?.uid ?? null,
-        idToken: token,
-      };
-      await Promise.all([forceSyncOutbox(ctx), reconcileAuditLogsNow(ctx)]);
+      await Promise.all([forceSyncOutbox(), reconcileAuditLogsNow()]);
     } finally {
       setSyncing(false);
     }
   };
 
   const handleQuickQueue = () => {
-    const lotNum = Math.floor(2610 + Math.random() * 80);
-    const lotCode = `COL-HUI-${lotNum}`;
+    const lotCode = "SAMPLE-LOT";
     enqueueOutboxMutation({
       entityType: "harvest_log",
       lotCode,
@@ -135,16 +126,10 @@ export default function OfflineSyncBar() {
         pricePerLbUsd: 4.65,
         sampleEntry: true,
       },
-    });
-    recordOfflineAudit({
-      toolSlug: "harvest-ledger",
-      actionType: "OFFLINE_HARVEST_SEAL",
-      summary: `Sample offline receipt for ${lotCode} (145 kg, $4.65/lb >= $3.00/lb floor)`,
-      payload: { lotCode, weightKg: 145, pricePerLbUsd: 4.65, sampleEntry: true },
+      sample: true,
     });
   };
 
-  const totalPending = snap.pendingCount + auditSnap.pendingCount;
 
   return (
     <div
@@ -162,16 +147,6 @@ export default function OfflineSyncBar() {
             onSyncNow={() => void handleSyncNow()}
           />
 
-          {!firebaseUser && totalPending > 0 && (
-            <button
-              type="button"
-              onClick={() => void signInWithGoogle()}
-              className="font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood underline underline-offset-2"
-            >
-              SIGN IN WITH GOOGLE TO RECONCILE
-            </button>
-          )}
-
           {(auditSnap.lastMessage || snap.lastMessage) && (
             <span className="hidden max-w-[320px] truncate font-mono text-[10px] text-slate xl:inline">
               · {auditSnap.lastMessage || snap.lastMessage}
@@ -183,7 +158,7 @@ export default function OfflineSyncBar() {
         <div className="flex flex-wrap items-center gap-3">
           <label
             className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate"
-            title="AUCTUM platform rule: $3.00/lb USD True Price Floor · Disclosed 2.0% seller-paid marketplace fee on settled card trade ($0 for farmers & consumers)"
+            title="Converted prices use fixed reference rates, not live ones. AUCTUM platform rule: $3.00/lb USD True Price Floor · Disclosed 2.0% seller-paid marketplace fee on settled card trade ($0 for farmers & consumers)"
           >
             <span className="tabular-nums">FLOOR ≥ {formatFloorPrice(3.0, snap.currency)}/LB</span>
             <select
@@ -237,7 +212,7 @@ export default function OfflineSyncBar() {
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
-                  SYNC_OUTBOX (ROOM → FIRESTORE &amp; CLOUD SQL)
+                  RECORDS ON THIS DEVICE → YOUR ACCOUNT
                 </p>
                 <div className="flex items-center gap-2">
                   <button
@@ -253,7 +228,7 @@ export default function OfflineSyncBar() {
                       onClick={clearSyncedOutbox}
                       className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate underline"
                     >
-                      CLEAR SYNCED
+                      CLEAR SAVED
                     </button>
                   )}
                 </div>
@@ -261,7 +236,7 @@ export default function OfflineSyncBar() {
 
               {snap.mutations.length === 0 ? (
                 <p className="mt-2 font-mono text-[11px] text-slate">
-                  sync_outbox is clear. Offline harvests, fermentation runs, plots, and custody handoffs queue here until synced.
+                  Nothing is waiting. Records you make on a desk wait here until they are saved to your account.
                 </p>
               ) : (
                 <ul className="mt-2 max-h-44 space-y-1.5 overflow-y-auto">
@@ -278,11 +253,16 @@ export default function OfflineSyncBar() {
                       </div>
                       <span
                         className="font-mono text-[10px] uppercase tracking-[0.12em] tabular-nums"
-                        style={{ color: m.status === "synced" ? "#1F5B3C" : "#8A5A12" }}
+                        style={{ color: m.status === "synced" ? "#1F5B3C" : m.status === "dead_letter" ? "#8C2F22" : "#8A5A12" }}
+                        title={m.lastError}
                       >
                         {m.status === "synced"
-                          ? `● SYNCED ${m.leafHash ? `· ${m.leafHash.slice(0, 8)}` : ""}`
-                          : "▲ PENDING"}
+                          ? `● SAVED ${m.leafHash ? `· ${m.leafHash.slice(0, 8)}` : ""}`
+                          : m.status === "sample"
+                          ? "○ SAMPLE · NOT SAVED"
+                          : m.status === "dead_letter"
+                          ? "✖ HELD · NOT SAVED"
+                          : "▲ WAITING"}
                       </span>
                     </li>
                   ))}
@@ -295,7 +275,7 @@ export default function OfflineSyncBar() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
                   <ShieldCheck size={12} className="text-[#1F5B3C]" />
-                  AUDITLOGRECONCILIATIONWORKER.KT (SHA-256)
+                  TOOL LOG (SHA-256)
                 </p>
                 <div className="flex items-center gap-2">
                   <button
@@ -320,7 +300,7 @@ export default function OfflineSyncBar() {
                       onClick={clearVerifiedAudits}
                       className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate underline"
                     >
-                      CLEAR ATTESTED
+                      CLEAR SAVED
                     </button>
                   )}
                 </div>
@@ -332,7 +312,7 @@ export default function OfflineSyncBar() {
                 </pre>
               ) : auditSnap.entries.length === 0 ? (
                 <p className="mt-2 font-mono text-[11px] text-slate">
-                  No local audit logs pending. Background worker automatically checks SHA-256 continuity and reconciles offline provenance records with Cloud SQL &amp; Firestore when online.
+                  No tool log entries are waiting. Entries are saved to your account when you are online, and count as saved only if the stored copy has the same SHA-256.
                 </p>
               ) : (
                 <ul className="mt-2 max-h-44 space-y-1.5 overflow-y-auto">
@@ -359,7 +339,7 @@ export default function OfflineSyncBar() {
                         }}
                       >
                         {a.status === "verified"
-                          ? `● HASH ATTESTED · ${(a.verifiedHash || a.localHash).slice(0, 8)}`
+                          ? `● SAVED · ${(a.verifiedHash || a.localHash).slice(0, 8)}`
                           : a.status === "failed"
                           ? "✖ RETRY"
                           : `▲ PENDING · ${a.localHash.slice(0, 8)}`}

@@ -47,7 +47,7 @@ function initialDesk(params: URLSearchParams, planPersona?: PersonaTier): Person
 }
 
 function AuthForms() {
-  const { signIn, signUp, resetPassword, signInWithGoogle } = useAuth();
+  const { signIn, signUp, resetPassword, signInWithGoogle, googleEnabled } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup" | "reset">(params.get("mode") === "signup" ? "signup" : "signin");
@@ -119,22 +119,24 @@ function AuthForms() {
           User Guides (PDF) →
         </Link>
       </div>
-      <div className="bg-fabric-deep mb-6 border border-[var(--hairline)] p-5">
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
-          GOOGLE CLOUD &amp; FIREBASE SINGLE SIGN-ON
-        </p>
-        <p className="mt-1 text-xs text-slate">
-          Sign in with Google to synchronize your offline Outbox, 6-Domain Custody Ledger, and WGS84 plots to Firestore &amp; Cloud SQL.
-        </p>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void handleGoogleSignIn()}
-          className="mt-4 w-full border border-[var(--oxblood)] bg-[var(--oxblood)] px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
-          {busy ? "CONNECTING TO GOOGLE…" : "CONTINUE WITH GOOGLE →"}
-        </button>
-      </div>
+      {googleEnabled && (
+        <div className="bg-fabric-deep mb-6 border border-[var(--hairline)] p-5">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
+            USE YOUR GOOGLE ACCOUNT
+          </p>
+          <p className="mt-1 text-xs text-slate">
+            No extra password. Your records are saved to the same AUCTUM account on every device.
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleGoogleSignIn()}
+            className="mt-4 w-full border border-[var(--oxblood)] bg-[var(--oxblood)] px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            {busy ? "CONNECTING TO GOOGLE…" : "CONTINUE WITH GOOGLE →"}
+          </button>
+        </div>
+      )}
 
       <div className="flex gap-1 border-b border-[var(--hairline)]" role="tablist">
         {(["signin", "signup"] as const).map((m) => (

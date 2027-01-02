@@ -1,3 +1,6 @@
+import { deskFetch } from "@/lib/deskServer";
+import { supabase } from "@/lib/supabase";
+import { NotConnectedNotice } from "@/components/shared/SampleNotice";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -27,7 +30,7 @@ import KDenseFermentationWorkbench from "@/components/foundry/KDenseFermentation
 import ScientificToolsPanel from "@/components/cloud/ScientificToolsPanel";
 import OmniExpertStudio from "@/components/cloud/OmniExpertStudio";
 import { useAuth } from "@/lib/auth";
-import { enqueueOutboxMutation } from "@/lib/syncOutbox";
+import { enqueueOutboxMutation, forceSyncOutbox } from "@/lib/syncOutbox";
 
 type WorkbenchTab =
   | "chat"
@@ -87,11 +90,13 @@ interface CorpusMatch {
   score: number;
 }
 
-interface LedgerOverview {
-  plots: Array<{ id: number; plotCode: string; farmName: string; corridor: string; ndviScore: number; eudrCleared: boolean }>;
-  harvests: Array<{ id: number; lotCode: string; weightKg: number; pricePerLbUsd: number; leafHash: string; createdAt: string }>;
-  custody: Array<{ id: number; lotCode: string; domain: string; eventType: string; severityTier: number; corridor: string; notes: string; leafHash: string; createdAt: string }>;
-  auditLogs: Array<{ id: number; feature: string; modelId: string; promptSummary: string; createdAt: string }>;
+interface SavedRecord {
+  client_id: string;
+  kind: string;
+  lot_code: string;
+  summary: string;
+  body_sha256: string;
+  saved_at: string;
 }
 
 const CHAT_MODELS = [
@@ -186,8 +191,10 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
+const SAMPLE_CUSTODY_LOT = "COL-HUI-2601";
+
 export default function CloudWorkbench() {
-  const { firebaseUser, getIdToken, signInWithGoogle } = useAuth();
+  const { user, getIdToken } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab") as WorkbenchTab | null;
   const tab: WorkbenchTab = rawTab && VALID_TABS.has(rawTab) ? rawTab : "chat";
@@ -252,11 +259,11 @@ export default function CloudWorkbench() {
   const [imgError, setImgError] = useState<string | null>(null);
 
   // --- 7. 6-Domain Custody & Cloud SQL Ledger ---
-  const [ledger, setLedger] = useState<LedgerOverview | null>(null);
+  const [ledger, setLedger] = useState<SavedRecord[] | null>(null);
   const [ledgerLoading, setLedgerLoading] = useState(false);
   const [ledgerMsg, setLedgerMsg] = useState<string | null>(null);
   const [custodyForm, setCustodyForm] = useState({
-    lotCode: "COL-HUI-2601",
+    lotCode: SAMPLE_CUSTODY_LOT,
     domain: "ROASTERY_INTAKE",
     eventType: "COLD_CHAIN_SAMPLE",
     severityTier: 0,
@@ -266,43 +273,26 @@ export default function CloudWorkbench() {
     notes: "Retained 350g green sample sealed in GrainPro vault at 12.0°C / 51% RH; zero defects observed.",
   });
 
+  const userId = user?.id ?? null;
   const refreshLedger = useCallback(async () => {
-    if (!firebaseUser) {
-      setLedger(null);
-      return;
-    }
+    if (!userId) return;
     setLedgerLoading(true);
-    try {
-      const token = await getIdToken();
-      if (!token) return;
-      const res = await fetch("/api/ledger/overview", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setLedger((await res.json()) as LedgerOverview);
-      }
-    } finally {
-      setLedgerLoading(false);
-    }
-  }, [firebaseUser, getIdToken]);
+    const { data, error } = await supabase
+      .from("desk_saved_records")
+      .select("client_id,kind,lot_code,summary,body_sha256,saved_at")
+      .neq("kind", "desk_audit")
+      .order("saved_at", { ascending: false })
+      .limit(100);
+    setLedger(error ? null : (data as SavedRecord[]));
+    if (error) setLedgerMsg("Your saved records couldn't be loaded. Try Refresh.");
+    setLedgerLoading(false);
+  }, [userId]);
 
   useEffect(() => {
-    if (tab !== "custody" || !firebaseUser) return;
-    let active = true;
-    void (async () => {
-      const token = await getIdToken();
-      if (!token || !active) return;
-      const res = await fetch("/api/ledger/overview", {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => null);
-      if (res?.ok && active) {
-        setLedger((await res.json()) as LedgerOverview);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [tab, firebaseUser, getIdToken]);
+    if (tab !== "custody") return;
+    const t = window.setTimeout(() => void refreshLedger(), 0);
+    return () => window.clearTimeout(t);
+  }, [tab, refreshLedger]);
 
   // --- Handlers ---
   const sendChat = async (overrideText?: string) => {
@@ -319,7 +309,7 @@ export default function CloudWorkbench() {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      const res = await fetch("/api/ai/chat", {
+      const res = await deskFetch("/api/ai/chat", {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -398,7 +388,7 @@ export default function CloudWorkbench() {
           mimeType: decisionFile.type || "application/octet-stream",
         };
       }
-      const res = await fetch("/api/ai/decide", {
+      const res = await deskFetch("/api/ai/decide", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -429,7 +419,7 @@ export default function CloudWorkbench() {
           mimeType: searchMedia.type || "image/jpeg",
         };
       }
-      const res = await fetch("/api/ai/embed-search", {
+      const res = await deskFetch("/api/ai/embed-search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -461,7 +451,7 @@ export default function CloudWorkbench() {
     setDocResult(null);
     try {
       const base64Data = await fileToBase64(docFile);
-      const res = await fetch("/api/ai/analyze-doc", {
+      const res = await deskFetch("/api/ai/analyze-doc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -494,7 +484,7 @@ export default function CloudWorkbench() {
           mimeType: imgEditSource.type || "image/png",
         };
       }
-      const res = await fetch("/api/ai/image", {
+      const res = await deskFetch("/api/ai/image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -528,34 +518,24 @@ export default function CloudWorkbench() {
       notes: custodyForm.notes,
     };
 
-    if (saveOfflineOnly || !firebaseUser) {
-      enqueueOutboxMutation({
-        entityType: "custody_event",
-        lotCode: custodyForm.lotCode,
-        summary: `[${custodyForm.domain}] ${custodyForm.eventType} (Tier ${custodyForm.severityTier}) · ${custodyForm.notes.slice(0, 120)}`,
-        payload,
-      });
-      setLedgerMsg("Queued in Offline Outbox (top bar). Click FORCE SYNC when ready to commit to Cloud SQL & Firestore.");
+    enqueueOutboxMutation({
+      entityType: "custody_event",
+      lotCode: custodyForm.lotCode,
+      summary: `[${custodyForm.domain}] ${custodyForm.eventType} (Tier ${custodyForm.severityTier}) · ${custodyForm.notes.slice(0, 120)}`,
+      payload,
+      sample: custodyForm.lotCode === SAMPLE_CUSTODY_LOT,
+    });
+    if (custodyForm.lotCode === SAMPLE_CUSTODY_LOT) {
+      setLedgerMsg("That is the sample lot, so this record stays on this device. Enter your own lot code to keep it.");
       return;
     }
-
-    try {
-      const token = await getIdToken();
-      const res = await fetch("/api/ledger/custody", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
-      const json = (await res.json()) as { event?: { leafHash: string }; error?: string };
-      if (!res.ok) throw new Error(json.error || "Failed to save custody event.");
-      setLedgerMsg(`Committed WORM custody event to Cloud SQL · SHA-256 ${json.event?.leafHash.slice(0, 16)}…`);
-      void refreshLedger();
-    } catch (err) {
-      setLedgerMsg(err instanceof Error ? err.message : "Custody write failed.");
+    if (saveOfflineOnly || !user) {
+      setLedgerMsg(user ? "Kept on this device. It is saved to your account when you press Save now." : "Kept on this device. Sign in to save it to your account.");
+      return;
     }
+    const { synced, error } = await forceSyncOutbox();
+    setLedgerMsg(error ?? `Saved ${synced} record(s) to your account.`);
+    void refreshLedger();
   };
 
   const TABS: { id: WorkbenchTab; label: string; icon: typeof MessageSquare }[] = [
@@ -571,7 +551,7 @@ export default function CloudWorkbench() {
     { id: "docs", label: "DOC & COA ANALYZER", icon: FileText },
     { id: "audio", label: "VOICE · TRANSLATE · TRANSCRIBE", icon: Mic },
     { id: "images", label: "VISUAL STUDIO", icon: ImageIcon },
-    { id: "custody", label: "6-DOMAIN CUSTODY & SQL", icon: ShieldCheck },
+    { id: "custody", label: "CUSTODY RECORDS", icon: ShieldCheck },
     { id: "sci", label: "SCIENTIFIC 8 LABS", icon: FlaskConical },
   ];
 
@@ -581,13 +561,19 @@ export default function CloudWorkbench() {
       <header className="border-b border-[var(--hairline)] pb-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-3xl">
-            <p className="kicker text-oxblood">GOOGLE CLOUD · GEMINI SCIENTIFIC &amp; PROVENANCE SUITE</p>
+            <p className="kicker text-oxblood">COFFEE SCIENCE &amp; RECORDS</p>
             <h1 className="statement mt-3 text-3xl text-ink md:text-5xl">
               AUCTUM Cloud Intelligence Workbench
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-slate">
-              Peer-reviewed agronomy (Nature.com, Hugging Face ConvNeXt pathology, K-Dense protocols, GitHub OSS &amp; masternex.os WORM custody) wired directly into Cloud SQL PostgreSQL, Firestore, Google Maps Platform, and Gemini multimodal APIs.
+              Coffee science tools, calculators and AI helpers in one place. Citations name their source.
             </p>
+            <div className="mt-4">
+              <NotConnectedNotice>
+                The AI helpers here (chat, expert lab, decisions, search, document reading, images, translation and satellite alerts) need a server
+                that this site doesn&apos;t run yet. The calculators and the records tab work. For questions, use Ask AUCTUM at the bottom of the page.
+              </NotConnectedNotice>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
@@ -1285,7 +1271,7 @@ export default function CloudWorkbench() {
               6-DOMAIN WORM CUSTODY · COLD-CHAIN SAMPLES · TIER 1–3 EXCEPTIONS
             </p>
             <p className="mt-1 text-xs text-slate">
-              Every record appends a SHA-256 hash chain in Cloud SQL PostgreSQL (or queues in your Offline Outbox above when working offline).
+              The form starts with a sample lot. Enter your own lot code and the record is saved to your account with its SHA-256, or kept on this device until you sign in.
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -1371,96 +1357,51 @@ export default function CloudWorkbench() {
                 onClick={() => void submitCustodyEvent(false)}
                 className="border border-[var(--ink)] bg-fabric-ink px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--parchment)]"
               >
-                {firebaseUser ? "COMMIT TO CLOUD SQL →" : "QUEUE IN OUTBOX →"}
+                {user ? "SAVE TO MY ACCOUNT →" : "KEEP ON THIS DEVICE →"}
               </button>
               <button
                 type="button"
                 onClick={() => void submitCustodyEvent(true)}
                 className="border border-[var(--ink)] bg-burlap-card px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink"
               >
-                QUEUE OFFLINE (TEST OUTBOX)
+                KEEP ON THIS DEVICE FOR NOW
               </button>
             </div>
             {ledgerMsg && <p className="mt-3 font-mono text-[10px]" style={{ color: "var(--status-verified)" }}>{ledgerMsg}</p>}
           </div>
 
-          {/* Persisted Cloud SQL Ledger */}
+          {/* Saved records */}
           <div className="border border-[var(--hairline)] bg-fabric-deep p-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
-                CLOUD SQL PERSISTED WORM LEDGER
-              </h2>
-              {firebaseUser ? (
-                <button
-                  type="button"
-                  onClick={() => void refreshLedger()}
-                  className="font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood underline"
-                >
+              <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">RECORDS SAVED TO YOUR ACCOUNT</h2>
+              {user && (
+                <button type="button" onClick={() => void refreshLedger()} className="font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood underline">
                   {ledgerLoading ? "LOADING…" : "REFRESH"}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void signInWithGoogle()}
-                  className="border border-[var(--oxblood)] bg-burlap-card px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood"
-                >
-                  SIGN IN WITH GOOGLE
                 </button>
               )}
             </div>
-
-            {!firebaseUser ? (
-              <p className="mt-4 text-xs text-slate">
-                Sign in with Google to view your private Cloud SQL PostgreSQL custody chain, farm plots, harvest logs, and AI audit receipts. Offline records queued before sign-in remain safely stored in the top-bar Outbox.
-              </p>
+            {!user ? (
+              <p className="mt-4 text-xs text-slate">Sign in to see the records you have saved from any desk. Only you can read them.</p>
             ) : !ledger ? (
-              <p className="mt-4 text-xs text-slate">Loading Cloud SQL ledger…</p>
+              <p className="mt-4 text-xs text-slate">{ledgerLoading ? "Loading your records…" : "No records loaded."}</p>
+            ) : ledger.length === 0 ? (
+              <p className="mt-4 text-xs text-slate">Nothing saved yet. Records from every desk appear here.</p>
             ) : (
-              <div className="mt-4 space-y-4">
-                <div className="grid grid-cols-3 gap-2 font-mono text-xs">
-                  <div className="border border-[var(--hairline)] bg-burlap-card p-2.5">
-                    <span className="block text-[9px] text-slate">CUSTODY EVENTS</span>
-                    <strong>{ledger.custody.length}</strong>
-                  </div>
-                  <div className="border border-[var(--hairline)] bg-burlap-card p-2.5">
-                    <span className="block text-[9px] text-slate">HARVEST LOGS</span>
-                    <strong>{ledger.harvests.length}</strong>
-                  </div>
-                  <div className="border border-[var(--hairline)] bg-burlap-card p-2.5">
-                    <span className="block text-[9px] text-slate">SAVED PLOTS</span>
-                    <strong>{ledger.plots.length}</strong>
-                  </div>
-                </div>
-
-                <ul className="max-h-72 space-y-2 overflow-y-auto">
-                  {ledger.custody.map((c) => (
-                    <li key={c.id} className="border border-[var(--hairline)] bg-burlap-card p-3 text-xs">
-                      <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                        <span className="font-semibold text-oxblood">
-                          {c.lotCode} · {c.domain} · {c.eventType}
-                        </span>
-                        <span className="text-slate">SHA {c.leafHash.slice(0, 10)}</span>
-                      </div>
-                      <p className="mt-1 text-slate">{c.notes}</p>
-                    </li>
-                  ))}
-                  {ledger.harvests.map((h) => (
-                    <li key={`h-${h.id}`} className="border border-[var(--hairline)] bg-burlap-card p-3 text-xs">
-                      <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                        <span className="font-semibold" style={{ color: "var(--status-verified)" }}>
-                          HARVEST {h.lotCode} · {h.weightKg} kg · ${h.pricePerLbUsd.toFixed(2)}/lb
-                        </span>
-                        <span className="text-slate">SHA {h.leafHash.slice(0, 10)}</span>
-                      </div>
-                    </li>
-                  ))}
-                  {ledger.custody.length === 0 && ledger.harvests.length === 0 && (
-                    <li className="text-xs text-slate">
-                      No Cloud SQL entries recorded yet. Commit an event on the left or Force Sync your Outbox above.
-                    </li>
-                  )}
-                </ul>
-              </div>
+              <ul className="mt-4 max-h-96 space-y-2 overflow-y-auto">
+                {ledger.map((r) => (
+                  <li key={r.client_id} className="border border-[var(--hairline)] bg-burlap-card p-3 text-xs">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                      <span className="font-semibold text-oxblood">
+                        {r.lot_code} · {r.kind.replaceAll("_", " ").toUpperCase()}
+                      </span>
+                      <span className="text-slate">
+                        {new Date(r.saved_at).toLocaleString()} · SHA {r.body_sha256.slice(0, 10)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-slate">{r.summary}</p>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </section>

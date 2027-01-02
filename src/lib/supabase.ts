@@ -34,6 +34,16 @@ export const SUPABASE_PUBLISHABLE_KEY: string = import.meta.env.VITE_SUPABASE_PU
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
+/** Which sign-in methods the project accepts right now, such as { email: true, google: false }. */
+export async function authProviders(): Promise<Record<string, boolean>> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+    return ((await res.json()) as { external?: Record<string, boolean> }).external ?? {};
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Generic guarded table fetch. Returns fallback on error or empty rows.
  */

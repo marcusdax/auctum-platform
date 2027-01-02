@@ -1,3 +1,4 @@
+import { deskFetch } from "@/lib/deskServer";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Play, Square } from "lucide-react";
 import { CONSTANTS, parseHundredths, sharePctForScore } from "@/lib/education/policy";
@@ -349,7 +350,7 @@ export default function OmniExpertStudio({ accent = "var(--oxblood)" }: { accent
   const requestOmniAdvisor = async () => {
     setAdvisorBusy(true);
     try {
-      const res = await fetch("/api/ai/omni-advisor", {
+      const res = await deskFetch("/api/ai/omni-advisor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -1,20 +1,15 @@
 /**
- * Unified Accounts + Entitlements (Firebase Auth Google Sign-In + Cloud SQL + Firestore,
- * retaining backward compatibility with Supabase session hooks).
+ * Accounts and entitlements. There is one kind of member: someone with a Supabase session.
+ *
+ * Google sign-in used to go through Firebase alone. That made a member with no database session, so nothing
+ * they entered was saved, and it unlocked paid tools. Google now goes through Supabase, and the button shows
+ * only when the project has Google turned on.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import {
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut as firebaseSignOut,
-  type User as FirebaseUser,
-} from "firebase/auth";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { auth as firebaseAuth, db as firestoreDb, googleProvider } from "@/lib/firebase";
-import { supabase } from "@/lib/supabase";
+import { authProviders, supabase } from "@/lib/supabase";
 import type { PersonaTier } from "@/lib/fallback-data";
 import { FREE_FEATURES, type PlanCode } from "@/lib/plans";
 import { getViewAsPlan, subscribeViewAs, viewAsEntitlements } from "@/lib/viewAs";
@@ -30,7 +25,6 @@ export interface Entitlements {
 
 interface AuthState {
   user: User | null;
-  firebaseUser: FirebaseUser | null;
   session: Session | null;
   loading: boolean;
   entitlements: Entitlements;
@@ -38,6 +32,8 @@ interface AuthState {
   viewAsPlan: PlanCode | null;
   profileId: string | null;
   refreshEntitlements: () => Promise<void>;
+  /** True once the project accepts Google sign-in. */
+  googleEnabled: boolean;
   signInWithGoogle: () => Promise<{ error: string | null }>;
   getIdToken: () => Promise<string | null>;
   signUp: (input: { email: string; password: string; persona: PersonaTier; displayName: string; businessName?: string }) => Promise<{ error: string | null; needsConfirmation: boolean }>;
@@ -48,103 +44,18 @@ interface AuthState {
 }
 
 const DEMO: Entitlements = { mode: "demo", persona: null, plans: [], features: new Set(), subscription: null };
-const ADMIN_EMAIL = "wtpcollectivenexus@gmail.com";
 
 const AuthContext = createContext<AuthState | null>(null);
 
-function adaptFirebaseUser(fb: FirebaseUser): User {
-  return {
-    id: fb.uid,
-    aud: "authenticated",
-    role: "authenticated",
-    email: fb.email ?? undefined,
-    created_at: fb.metadata.creationTime ?? new Date().toISOString(),
-    app_metadata: { provider: "google", providers: ["google"] },
-    user_metadata: {
-      display_name: fb.displayName ?? fb.email?.split("@")[0] ?? "Member",
-      avatar_url: fb.photoURL ?? undefined,
-      persona_tier: "farmer",
-    },
-  } as unknown as User;
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [fbReady, setFbReady] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
   const [sbReady, setSbReady] = useState(false);
   const [realEntitlements, setRealEntitlements] = useState<Entitlements>(DEMO);
   const [isAdmin, setIsAdmin] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
 
-  const syncGoogleUserToCloud = useCallback(async (fb: FirebaseUser) => {
-    try {
-      const token = await fb.getIdToken();
-      // 1. Sync to Cloud SQL PostgreSQL via Express API
-      void fetch("/api/users/me", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ personaTier: "farmer", currency: "USD" }),
-      }).catch(() => null);
-
-      // 2. Sync to Firestore users/{uid} honoring strict rules
-      const userRef = doc(firestoreDb, "users", fb.uid);
-      const snap = await getDoc(userRef).catch(() => null);
-      if (!snap || !snap.exists()) {
-        await setDoc(userRef, {
-          uid: fb.uid,
-          email: fb.email ?? `${fb.uid}@users.auctum.coffee`,
-          displayName: (fb.displayName || fb.email?.split("@")[0] || "AUCTUM Member").slice(0, 160),
-          personaTier: "farmer",
-          currency: "USD",
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        }).catch(() => null);
-      } else {
-        await setDoc(
-          userRef,
-          {
-            displayName: (fb.displayName || fb.email?.split("@")[0] || "AUCTUM Member").slice(0, 160),
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        ).catch(() => null);
-      }
-    } catch {
-      // non-fatal background sync
-    }
-  }, []);
-
-  const loadEntitlements = useCallback(async (s: Session | null, fb: FirebaseUser | null) => {
-    if (fb) {
-      setIsAdmin(fb.email === ADMIN_EMAIL && fb.emailVerified);
-      setProfileId(fb.uid);
-      setRealEntitlements({
-        mode: "member",
-        persona: "farmer",
-        plans: [],
-        features: new Set([
-          ...FREE_FEATURES,
-          "roaster:desk",
-          "shop:desk",
-          "biz:ai",
-          "biz:analytics",
-          "biz:marketing",
-          "biz:eudr",
-          "biz:procurement",
-          "shop:ai",
-          "shop:analytics",
-          "shop:marketing",
-          "shop:procurement",
-        ]),
-        subscription: null,
-      });
-      return;
-    }
-
+  const loadEntitlements = useCallback(async (s: Session | null) => {
     if (!s) {
       setRealEntitlements(DEMO);
       setIsAdmin(false);
@@ -177,17 +88,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const unsubFb = onAuthStateChanged(firebaseAuth, (fb) => {
-      setFirebaseUser(fb);
-      setFbReady(true);
-      if (fb) {
-        void syncGoogleUserToCloud(fb);
-      }
-    });
-    return () => unsubFb();
-  }, [syncGoogleUserToCloud]);
-
-  useEffect(() => {
     let alive = true;
     void supabase.auth
       .getSession()
@@ -209,15 +109,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!fbReady) return;
-    void loadEntitlements(session, firebaseUser);
-  }, [fbReady, session, firebaseUser, loadEntitlements]);
+    void loadEntitlements(session);
+  }, [session, loadEntitlements]);
 
-  const loading = !fbReady || !sbReady;
-  const effectiveUser = useMemo<User | null>(
-    () => (firebaseUser ? adaptFirebaseUser(firebaseUser) : session?.user ?? null),
-    [firebaseUser, session]
-  );
+  useEffect(() => {
+    let alive = true;
+    void authProviders().then((p) => {
+      if (alive) setGoogleEnabled(p.google === true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const loading = !sbReady;
+  const effectiveUser = session?.user ?? null;
 
   const location = useLocation();
   const storedPlan = useSyncExternalStore(subscribeViewAs, getViewAsPlan, () => null);
@@ -237,33 +143,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthState>(
     () => ({
       user: effectiveUser,
-      firebaseUser,
       session,
       loading,
       entitlements,
       isAdmin,
       viewAsPlan,
       profileId,
-      refreshEntitlements: () => loadEntitlements(session, firebaseUser),
+      refreshEntitlements: () => loadEntitlements(session),
+      googleEnabled,
       async signInWithGoogle() {
-        try {
-          const result = await signInWithPopup(firebaseAuth, googleProvider);
-          if (result.user) {
-            void syncGoogleUserToCloud(result.user);
-          }
-          return { error: null };
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : "Google Sign-In failed.";
-          return { error: msg };
-        }
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: window.location.href },
+        });
+        return { error: error?.message ?? null };
       },
       async getIdToken() {
-        if (!firebaseUser) return null;
-        try {
-          return await firebaseUser.getIdToken();
-        } catch {
-          return null;
-        }
+        return (await supabase.auth.getSession()).data.session?.access_token ?? null;
       },
       async signUp({ email, password, persona, displayName, businessName }) {
         const { data, error } = await supabase.auth.signUp({
@@ -281,19 +177,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: error?.message ?? null };
       },
       async signOut() {
-        await Promise.allSettled([firebaseSignOut(firebaseAuth), supabase.auth.signOut()]);
+        await supabase.auth.signOut();
       },
       async resetPassword(email) {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/account` });
         return { error: error?.message ?? null };
       },
       can(feature: string) {
-        if (entitlements.mode === "demo" || firebaseUser) return true;
+        if (entitlements.mode === "demo") return true;
         const biz = feature.startsWith("shop:") ? `biz:${feature.slice(5)}` : null;
         return FREE_FEATURES.has(feature) || entitlements.features.has(feature) || (biz !== null && entitlements.features.has(biz));
       },
     }),
-    [effectiveUser, firebaseUser, session, loading, entitlements, isAdmin, viewAsPlan, profileId, loadEntitlements, syncGoogleUserToCloud]
+    [effectiveUser, session, loading, entitlements, isAdmin, viewAsPlan, profileId, googleEnabled, loadEntitlements]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

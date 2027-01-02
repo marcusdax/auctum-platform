@@ -645,21 +645,21 @@ function UpgradePath() {
 
 const COLLECTOR_BENEFITS: Benefit[] = [
   { name: "80/20 Pass-Through Register", evidence: "≥80% OF REVENUE SHARE TO NAMED FARMER · COLLECTOR MARGIN ≤20%" },
-  { name: "Instant Zalo & SMS split receipts", evidence: "TRANSPARENT CHERRY WEIGHT, MOISTURE & FLOOR RECEIPT IN THE FIELD" },
-  { name: "RF-DETR cherry & green grading", evidence: "AUTOMATED DEFECT & RIPENESS SCORING AT STATION INTAKE" },
-  { name: "Multi-farm EUDR overlap screen", evidence: "GEOPANDAS POLYGON CHECK BEFORE STATION AGGREGATION" },
+  { name: "Two-language split receipts", evidence: "WEIGHT, FLOOR AND NET PAYMENT, READY TO COPY INTO ZALO OR SMS" },
+  { name: "Green grading by count", evidence: "ESTIMATED GRADE FROM THE DEFECTS YOU COUNT · CAMERA GRADING PLANNED" },
+  { name: "Multi-farm EUDR overlap screen", evidence: "BOX-AROUND-PLOT CHECK BEFORE STATION AGGREGATION" },
 ];
 
 const STEWARD_BENEFITS: Benefit[] = [
-  { name: "Operator DDS Desk (EUDR)", evidence: "TRACES-NT SANDBOX & OFFLINE EU AUDIT BUNDLES" },
-  { name: "Sealed Offer Sheet", evidence: "ED25519 SIGNED SUMMARY PROOFS ACROSS RING 2 WITH PRIVATE FIELDS WITHHELD" },
+  { name: "Operator DDS Desk (EUDR)", evidence: "PREVIEW · FILING AND AUDIT EXPORT ARE NOT CONNECTED YET" },
+  { name: "Sealed Offer Sheet", evidence: "PLANNED · SIGNED SUMMARY WITH PRIVATE FIELDS WITHHELD" },
   { name: "Sovereign Shield & 4-Ring Firewall", evidence: "SEALS FARMER IDENTITIES & FOB MARGINS INSIDE RING 3" },
   { name: "Container & Soluble mass balance", evidence: "2.6:1 SOLUBLE EXTRACT & CONTAINER SEAL LEDGER CHECKS" },
-  { name: "TimesFM & PRINCE federated corridor", evidence: "QUANTILE PRICE RISK + ENCLAVE BENCHMARKING" },
+  { name: "TimesFM & PRINCE federated corridor", evidence: "ILLUSTRATIVE PRICE BAND TODAY · BENCHMARKS PLANNED" },
 ];
 
 const WAREHOUSE_BENEFITS: Benefit[] = [
-  { name: "Fail-closed 48-hour release gate", evidence: "HOLDS MOISTURE >=13%, ERH >=75%, OR COUNT MISMATCHES UNTIL DUAL SIGN-OFF" },
+  { name: "Fail-closed 48-hour release gate", evidence: "HOLDS MOISTURE ABOVE 12.5%, ERH >=75%, OR COUNT MISMATCHES UNTIL DUAL SIGN-OFF" },
   { name: "Multi-sensor rack ERH & climate log", evidence: "WORST-SENSOR-WINS STRATIFICATION CHECKS · SILENCE IS NEVER PROOF" },
   { name: "Pre-funded fractional bag splits", evidence: "22 / 25 / 50 LB POOLS · FLOOR-VERIFIED BEFORE BUYER BOARD OPENS" },
   { name: "Consent-gated pallet consolidation", evidence: "SAVES PALLETS ACROSS IMPORTERS ONLY WITH EXPLICIT SHARING CONSENT" },
@@ -707,7 +707,7 @@ function CollectorPartnerDoor() {
           </p>
           <ul className="mt-5 grid gap-2 sm:grid-cols-2">
             {[
-              "Zalo / SMS bilingual farmer receipts",
+              "Two-language farmer receipts to copy into Zalo or SMS",
               "Wet-mill cherry-to-parchment yield ledger",
               "Station plot polygon overlap screen",
               "Synced offline-first on 390px phones",

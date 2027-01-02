@@ -1,3 +1,4 @@
+import { deskFetch } from "@/lib/deskServer";
 import { useMemo, useState } from "react";
 import {
   Check,
@@ -105,7 +106,7 @@ export default function KDenseFermentationWorkbench() {
     if (next && !kotlinSource && !kotlinLoading) {
       setKotlinLoading(true);
       try {
-        const res = await fetch("/api/kdense/kotlin-service");
+        const res = await deskFetch("/api/kdense/kotlin-service");
         if (res.ok) {
           const json = (await res.json()) as { source?: string };
           if (json.source) setKotlinSource(json.source);
@@ -179,7 +180,7 @@ export default function KDenseFermentationWorkbench() {
       },
     });
     setSavedNotice(
-      `Queued ${input.lotCode} structured analysis in Room sync_outbox & audit log (digest ${report.digestPreview.slice(0, 8)}). Click Sync Now in the top telemetry strip to reconcile.`
+      `${input.lotCode} is kept on this device. Sign in and press Save now in the top bar to save it to your account.`
     );
   };
 

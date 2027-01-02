@@ -71,7 +71,7 @@ export const BlendEudrValidatorTool: FC = () => {
             FALLBACK_LOTS.map((l) => ({
               id: l.id,
               code: l.lot_code,
-              name: `${l.lot_code} · ${l.name}`,
+              name: `SAMPLE ${l.lot_code} · ${l.name}`,
               origin: l.region,
             })),
           );

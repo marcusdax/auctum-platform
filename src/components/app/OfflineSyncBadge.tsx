@@ -20,16 +20,15 @@ import {
   reconcileAuditLogsNow,
   subscribeAuditWorker,
 } from "@/lib/backgroundAuditWorker";
-import { useAuth } from "@/lib/auth";
 
 const STATE_TOKENS: Record<
   TelemetryState,
   { glyph: string; label: string; color: string; bg: string }
 > = {
-  LIVE: { glyph: "●", label: "LIVE", color: "#1F5B3C", bg: "rgba(31,91,60,0.08)" },
-  SYNCING: { glyph: "◐", label: "SYNCING", color: "#8A5A12", bg: "rgba(138,90,18,0.09)" },
-  STALE: { glyph: "▲", label: "STALE", color: "#8A5A12", bg: "rgba(138,90,18,0.09)" },
-  DEGRADED: { glyph: "✖", label: "DEGRADED", color: "#8C2F22", bg: "rgba(140,47,34,0.09)" },
+  LIVE: { glyph: "●", label: "ALL SAVED", color: "#1F5B3C", bg: "rgba(31,91,60,0.08)" },
+  SYNCING: { glyph: "◐", label: "SAVING", color: "#8A5A12", bg: "rgba(138,90,18,0.09)" },
+  STALE: { glyph: "▲", label: "WAITING TO SAVE", color: "#8A5A12", bg: "rgba(138,90,18,0.09)" },
+  DEGRADED: { glyph: "✖", label: "NOT SAVED", color: "#8C2F22", bg: "rgba(140,47,34,0.09)" },
   OFFLINE: { glyph: "○", label: "OFFLINE", color: "#5C635D", bg: "rgba(92,99,93,0.11)" },
 };
 
@@ -59,7 +58,6 @@ export default function OfflineSyncBadge({
     getAuditWorkerSnapshot,
     getAuditWorkerSnapshot
   );
-  const { firebaseUser, getIdToken } = useAuth();
   const [roomPendingCount, setRoomPendingCount] = useState<number>(outbox.pendingCount);
   const [localSyncing, setLocalSyncing] = useState(false);
 
@@ -101,9 +99,7 @@ export default function OfflineSyncBadge({
       if (typeof window !== "undefined" && window.AuctumRoomBridge?.triggerSyncNow) {
         await window.AuctumRoomBridge.triggerSyncNow();
       }
-      const idToken = await getIdToken();
-      const ctx = { uid: firebaseUser?.uid ?? null, idToken };
-      await Promise.all([forceSyncOutbox(ctx), reconcileAuditLogsNow(ctx)]);
+      await Promise.all([forceSyncOutbox(), reconcileAuditLogsNow()]);
       const refreshed = await querySyncOutboxPendingCount();
       setRoomPendingCount(refreshed);
     } finally {
@@ -135,19 +131,19 @@ export default function OfflineSyncBadge({
         type="button"
         onClick={onToggleExpand}
         aria-expanded={onToggleExpand ? expanded : undefined}
-        title="Inspect Room sync_outbox and offline provenance audit queue"
+        title="See the records and log entries waiting on this device"
         className="inline-flex items-center gap-2 border border-[var(--hairline)] bg-[var(--parchment)] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink transition-colors hover:border-[var(--ink)]"
       >
         <Database size={11} className="text-oxblood" aria-hidden="true" />
         <span className="whitespace-nowrap tabular-nums">
-          sync_outbox: <strong>{outboxPending}</strong>
+          records: <strong>{outboxPending}</strong>
         </span>
         <span className="text-[var(--hairline)]" aria-hidden="true">
           |
         </span>
         <ShieldCheck size={11} className="text-[#1F5B3C]" aria-hidden="true" />
         <span className="whitespace-nowrap tabular-nums">
-          audit: <strong>{audit.pendingCount}</strong>
+          log: <strong>{audit.pendingCount}</strong>
         </span>
       </button>
 
@@ -169,10 +165,10 @@ export default function OfflineSyncBadge({
         {!outbox.online
           ? "Offline"
           : syncing || audit.running
-          ? "Syncing…"
+          ? "Saving…"
           : totalPending > 0
-          ? `Sync Now (${totalPending})`
-          : "Sync Now"}
+          ? `Save now (${totalPending})`
+          : "Save now"}
       </button>
     </div>
   );

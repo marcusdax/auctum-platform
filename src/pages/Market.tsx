@@ -518,14 +518,14 @@ function CherryBulkTab({ rows, lots, tier }: { rows: import("@/components/primit
                   className={r.cutoffSoon ? "font-semibold underline decoration-2 underline-offset-2" : ""}
                   style={{ color: r.cutoffSoon ? "var(--status-review)" : undefined }}
                 >
-                  {r.brixMin}° BRIX MIN
+                  {r.brixMin == null ? "BRIX: ASK THE SELLER" : `${r.brixMin}° BRIX MIN`}
                 </span>{" "}
                 · ${r.pricePerKg.toFixed(2)}/KG · {r.window}
               </p>
               {/* farmers sell into the intake (a cherry listing, pre-filled); buyers post what they need */}
               {tier === "farmer" ? (
                 <GhostButton accent={green} className="!px-4 !py-2"
-                  to={`/app/biz?tier=farmer&tool=farm-products&kind=cherry&name=${encodeURIComponent(`Cherry for ${r.name} (${r.brixMin}° Brix+)`)}`}>
+                  to={`/app/biz?tier=farmer&tool=farm-products&kind=cherry&name=${encodeURIComponent(`Cherry for ${r.name} (${r.brixMin == null ? "sugar level to agree" : `${r.brixMin}° Brix+`})`)}`}>
                   OFFER CHERRY
                 </GhostButton>
               ) : (

@@ -1,3 +1,4 @@
+import { deskFetch } from "@/lib/deskServer";
 import { useCallback, useEffect, useState } from "react";
 import {
   Check,
@@ -191,7 +192,7 @@ export default function MasterNexAttributionConsole() {
   const [copiedKt, setCopiedKt] = useState(false);
 
   const loadOverview = useCallback(async () => {
-    const res = await fetch("/api/masternex/status").catch(() => null);
+    const res = await deskFetch("/api/masternex/status").catch(() => null);
     if (res?.ok) {
       setOverview((await res.json()) as MasterNexOverview);
     }
@@ -200,7 +201,7 @@ export default function MasterNexAttributionConsole() {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const res = await fetch("/api/masternex/status").catch(() => null);
+      const res = await deskFetch("/api/masternex/status").catch(() => null);
       if (res?.ok && active) {
         setOverview((await res.json()) as MasterNexOverview);
       }
@@ -212,7 +213,7 @@ export default function MasterNexAttributionConsole() {
 
   const loadKotlinService = async () => {
     if (!showKotlin && !kotlinSource) {
-      const res = await fetch("/api/kdense/kotlin-service").catch(() => null);
+      const res = await deskFetch("/api/kdense/kotlin-service").catch(() => null);
       if (res?.ok) {
         const j = (await res.json()) as {
           source: string;
@@ -235,7 +236,7 @@ export default function MasterNexAttributionConsole() {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      const res = await fetch("/api/masternex/attribution/runs", {
+      const res = await deskFetch("/api/masternex/attribution/runs", {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -269,7 +270,7 @@ export default function MasterNexAttributionConsole() {
       const token = await getIdToken();
       const headers: Record<string, string> = {};
       if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetch("/api/masternex/ledger/seal", { method: "POST", headers });
+      const res = await deskFetch("/api/masternex/ledger/seal", { method: "POST", headers });
       const json = (await res.json()) as { message?: string; error?: string };
       if (!res.ok) throw new Error(json.error || "Failed to seal Merkle batch.");
       setNotice(json.message || "Merkle batch sealed.");
@@ -284,7 +285,7 @@ export default function MasterNexAttributionConsole() {
   const downloadAuditBundle = async () => {
     setError(null);
     try {
-      const res = await fetch("/api/masternex/ledger/export");
+      const res = await deskFetch("/api/masternex/ledger/export");
       if (!res.ok) throw new Error("Failed to export offline audit bundle.");
       const bundle = await res.json();
       const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });

@@ -80,8 +80,8 @@ export const PERSONA_DESKS: PersonaDeskSpec[] = [
     inheritsFrom: "Extends Door 01 Farmer Foundation + Partner Settlement",
     pricingLine: "Free Station Desk · 80/20 Pass-Through Register",
     keyTools: [
-      "80/20 Split Receipt Generator (Zalo / SMS)",
-      "RF-DETR Cherry Ripeness & Green Defect Intake",
+      "80/20 Split Receipt Writer (copy into Zalo or SMS)",
+      "Green Grading from Your Defect Counts",
       "Moisture, aw & Wet-Mill Lot Aggregation",
       "Multi-Farm WGS84 Plot Overlap Screening",
     ],

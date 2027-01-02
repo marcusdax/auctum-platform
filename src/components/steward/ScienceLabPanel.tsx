@@ -1,3 +1,4 @@
+import { deskFetch } from "@/lib/deskServer";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bar,
@@ -244,7 +245,7 @@ export default function ScienceLabPanel() {
 
   const loadEvaluations = useCallback(async () => {
     try {
-      const res = await fetch("/v1/science/evaluations");
+      const res = await deskFetch("/v1/science/evaluations");
       if (!res.ok) return;
       const json = (await res.json()) as { evaluations?: SealedScienceReceipt[] };
       if (Array.isArray(json.evaluations)) {
@@ -331,7 +332,7 @@ export default function ScienceLabPanel() {
               waterActivity,
             };
 
-      const res = await fetch(endpoint, {
+      const res = await deskFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-actor-uid": "steward-science-lab" },
         body: JSON.stringify(payload),
@@ -346,7 +347,7 @@ export default function ScienceLabPanel() {
         `Sealed ${json.evaluationReceipt.engine} [${json.evaluationReceipt.verdict}] · SHA-256 ${json.evaluationReceipt.payloadSha256.slice(0, 16)}…`
       );
     } catch {
-      setSealMessage("Desk API unreachable — evaluation remains live locally.");
+      setSealMessage("The desk server couldn't be reached. The result on this tab is still worked out on your device; nothing was saved.");
     } finally {
       setSealBusy(null);
     }
@@ -1015,9 +1016,9 @@ export default function ScienceLabPanel() {
               </div>
             </div>
             <div className="border border-[var(--hairline)] bg-fabric-deep p-2.5">
-              <div className="text-[10px] text-slate">COHEN&apos;S κ</div>
+              <div className="text-[10px] text-slate">MATCH WITH A GRADER</div>
               <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
-                {dualGrade.calibration.estimatedCohensKappa}
+                NOT MEASURED
               </div>
             </div>
             <div className="border border-[var(--hairline)] bg-fabric-deep p-2.5">

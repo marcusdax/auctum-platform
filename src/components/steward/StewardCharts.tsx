@@ -142,7 +142,7 @@ export function GreenGradeCalibrationChart() {
     <div className="grid gap-4 md:grid-cols-2">
       <div className="h-52 w-full">
         <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-          RF-DETR Green Defects (Cat 1 & Cat 2)
+          Green defects, Cat 1 and Cat 2 (sample lots)
         </p>
         <ResponsiveContainer width="100%" height="90%">
           <BarChart data={GREEN_GRADE_CALIBRATION} margin={{ top: 6, right: 12, bottom: 6, left: -12 }}>
@@ -164,11 +164,11 @@ export function GreenGradeCalibrationChart() {
       </div>
       <div
         role="region"
-        aria-label="Bland-Altman Agreement scatter plot (Cohen's kappa 0.86)"
+        aria-label="Scatter plot of the difference between count-based and grader scores for five sample lots"
         className="h-52 w-full"
       >
         <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-          Bland-Altman Agreement (Cohen&apos;s κ = 0.86)
+          Score difference, count minus grader (sample lots)
         </p>
         <ResponsiveContainer width="100%" height="90%">
           <ComposedChart data={blandAltman} margin={{ top: 6, right: 14, bottom: 6, left: -10 }}>

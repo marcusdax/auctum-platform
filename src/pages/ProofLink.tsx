@@ -1,3 +1,4 @@
+import { deskFetch } from "@/lib/deskServer";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle2, Lock, ShieldCheck, XCircle } from "lucide-react";
@@ -52,7 +53,7 @@ export default function ProofLink({ proofId: propProofId }: { proofId?: string }
 
   useEffect(() => {
     let alive = true;
-    fetch(`/v1/proofs/${encodeURIComponent(proofId)}`)
+    deskFetch(`/v1/proofs/${encodeURIComponent(proofId)}`)
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) {

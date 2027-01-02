@@ -139,7 +139,7 @@ function toLotView(l: LiveLot): LotView {
 const FALLBACK_LOT_VIEWS: LotView[] = FALLBACK_LOTS.map((l) => ({
   id: l.id,
   code: l.lot_code,
-  name: `LOT ${l.lot_code} · ${l.name}`,
+  name: `SAMPLE LOT ${l.lot_code} · ${l.name}`,
   origin: l.region,
   variety: l.species,
   process: l.process,
