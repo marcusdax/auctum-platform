@@ -36,7 +36,7 @@ export default function TermExplain({
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="w-80 border-[var(--ink)]/30 bg-fabric-parchment p-4 text-ink shadow-[0_14px_40px_rgb(23_35_29/0.18)] sm:w-96"
+        className="z-[120] w-80 border-[var(--ink)]/30 bg-fabric-parchment p-4 text-ink shadow-[0_14px_40px_rgb(23_35_29/0.18)] sm:w-96"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--hairline)] pb-2.5">
           <div>
