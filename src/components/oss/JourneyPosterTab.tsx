@@ -81,7 +81,7 @@ export default function JourneyPosterTab() {
   const lots = FALLBACK_LOTS;
   const [lotCode, setLotCode] = useState(lots[0]?.lot_code ?? "24-017");
   const [qr, setQr] = useState<string | undefined>(undefined);
-  const [busy, setBusy] = useState<"svg" | "png" | "webm" | null>(null);
+  const [busy, setBusy] = useState<"svg" | "png" | "webm" | "mp4" | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const hiddenHostRef = useRef<HTMLDivElement>(null);
   const getExportSvg = (): SVGSVGElement | null =>
@@ -306,6 +306,155 @@ export default function JourneyPosterTab() {
     }
   };
 
+  /**
+   * MP4 via WebCodecs + mp4-muxer. No SharedArrayBuffer, no COOP/COEP —
+   * the browser encodes H.264 natively (hardware-accelerated on most
+   * devices) and we write the MP4 container on the client. Chrome 94+,
+   * Safari 16.4+, Firefox 130+. Falls back with an actionable message on
+   * older browsers; the WebM path always stays available.
+   */
+  const recordMp4 = async () => {
+    if (
+      typeof window === "undefined" ||
+      typeof (globalThis as { VideoEncoder?: unknown }).VideoEncoder === "undefined"
+    ) {
+      setStatus(
+        "MP4 export failed — WebCodecs not available in this browser; the WebM download works everywhere modern"
+      );
+      return;
+    }
+    setBusy("mp4");
+    setStatus(null);
+    try {
+      // Lazy-load mp4-muxer so its ~40 KB stays out of the first paint.
+      const [{ Muxer, ArrayBufferTarget }] = await Promise.all([import("mp4-muxer")]);
+
+      // Paint the poster into an HTMLImageElement the canvas can reuse.
+      const svgString = buildJourneyPosterSvg(journey, {
+        meta: {
+          originLabel: meta.originLabel,
+          species: meta.species,
+          process: meta.process,
+          altitude: meta.altitude,
+          harvestWindow: meta.harvestWindow,
+          cupScore: meta.cupScore,
+          qrDataUrl: meta.qrDataUrl,
+        },
+      });
+      const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const svgUrl = URL.createObjectURL(svgBlob);
+      const bg = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("svg-load-failed"));
+        img.src = svgUrl;
+      });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = POSTER_W;
+      canvas.height = POSTER_H;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("canvas-2d-unavailable");
+
+      const DURATION_MS = 6000;
+      const FPS = 30;
+      const frameCount = Math.round((DURATION_MS / 1000) * FPS);
+
+      const target = new ArrayBufferTarget();
+      const muxer = new Muxer({
+        target,
+        video: {
+          codec: "avc",
+          width: POSTER_W,
+          height: POSTER_H,
+          frameRate: FPS,
+        },
+        fastStart: "in-memory",
+      });
+
+      const VideoEncoder = (globalThis as unknown as {
+        VideoEncoder: new (init: {
+          output: (chunk: EncodedVideoChunk, meta?: unknown) => void;
+          error: (e: Error) => void;
+        }) => {
+          configure: (cfg: unknown) => void;
+          encode: (frame: VideoFrame, opts?: { keyFrame?: boolean }) => void;
+          flush: () => Promise<void>;
+          close: () => void;
+        };
+      }).VideoEncoder;
+
+      const VideoFrameCtor = (globalThis as unknown as {
+        VideoFrame: new (
+          image: CanvasImageSource,
+          init: { timestamp: number; duration: number }
+        ) => VideoFrame;
+      }).VideoFrame;
+
+      // eslint-disable-next-line prefer-const
+      let encoder: InstanceType<typeof VideoEncoder>;
+      encoder = new VideoEncoder({
+        output: (chunk, chunkMeta) => {
+          muxer.addVideoChunk(chunk, chunkMeta as Parameters<typeof muxer.addVideoChunk>[1]);
+        },
+        error: (err) => {
+          // eslint-disable-next-line no-console
+          console.error("journey-poster-mp4-encoder", err);
+        },
+      });
+      encoder.configure({
+        codec: "avc1.42E01F", // H.264 Baseline @ Level 3.1 — the widest compatibility
+        width: POSTER_W,
+        height: POSTER_H,
+        framerate: FPS,
+        bitrate: 4_000_000,
+        avc: { format: "avc" },
+      });
+
+      for (let i = 0; i < frameCount; i++) {
+        const t = i / frameCount;
+        ctx.drawImage(bg, 0, 0, POSTER_W, POSTER_H);
+        const pos = routeSampler(t);
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(140, 47, 34, 0.35)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#8c2f22";
+        ctx.fill();
+        ctx.strokeStyle = "#F1F2EA";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        const timestamp = Math.round((i / FPS) * 1_000_000); // microseconds
+        const duration = Math.round(1_000_000 / FPS);
+        const frame = new VideoFrameCtor(canvas, { timestamp, duration });
+        encoder.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
+        frame.close();
+      }
+
+      await encoder.flush();
+      encoder.close();
+      muxer.finalize();
+      URL.revokeObjectURL(svgUrl);
+
+      const blob = new Blob([target.buffer], { type: "video/mp4" });
+      downloadBlob(blob, `auctum-journey-${journey.lotCode}.mp4`);
+      setStatus(
+        `Downloaded auctum-journey-${journey.lotCode}.mp4 (6 s loop, ${POSTER_W}×${POSTER_H}, H.264)`
+      );
+    } catch (err) {
+      setStatus(
+        `MP4 export failed — ${String((err as Error).message)} — the WebM download works in every modern browser`
+      );
+      // eslint-disable-next-line no-console
+      console.error("journey-poster-mp4-export", err);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const copyShareLink = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -370,6 +519,11 @@ export default function JourneyPosterTab() {
           <Btn onClick={() => void recordWebm()} disabled={busy !== null} data-testid="journey-poster-record-webm">
             <span className="inline-flex items-center gap-1.5">
               <Film size={13} /> {busy === "webm" ? "Recording 6 s…" : "Record Journey Loop (WebM)"}
+            </span>
+          </Btn>
+          <Btn onClick={() => void recordMp4()} disabled={busy !== null} data-testid="journey-poster-record-mp4">
+            <span className="inline-flex items-center gap-1.5">
+              <Film size={13} /> {busy === "mp4" ? "Encoding 6 s…" : "Record Journey Loop (MP4)"}
             </span>
           </Btn>
         </div>
