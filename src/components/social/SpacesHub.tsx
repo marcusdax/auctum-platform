@@ -22,6 +22,7 @@ import { Avatar, AvatarStack, Pill } from "@/components/social/ui";
 import { Notifications } from "@/components/oss/SpacesLive";
 import { Btn, Cap, Err } from "@/components/oss/kit";
 import LotSpace from "@/components/oss/LotSpace";
+import SpaceInfluencerPanel from "@/components/social/SpaceInfluencerPanel";
 import BackgroundEditor from "@/components/profile/BackgroundEditor";
 import { AiBadge, ReportMedia } from "@/components/profile/ProfileHero";
 import { isAiPath } from "@/lib/appearance";
@@ -293,8 +294,9 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
         <div>
           {space.kind === "cupping" && <div className="mb-6">{cupping}</div>}
           {space.kind === "cupping" && (
-            <div className="mb-6">
+            <div className="mb-6 space-y-4">
               <LotSpace desk={space.scope === "farmer" ? "farmer" : "roaster"} accent={accent} />
+              <SpaceInfluencerPanel spaceSlug={space.slug} spaceName={space.name} accent={accent} isMod={isMod} />
             </div>
           )}
           {focusPost && (
@@ -310,6 +312,7 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
           <aside className="space-y-4">
             {cupping}
             <LotSpace desk={space.scope === "farmer" ? "farmer" : space.scope === "trade" ? "roaster" : "shop"} accent={accent} />
+            <SpaceInfluencerPanel spaceSlug={space.slug} spaceName={space.name} accent={accent} isMod={isMod} />
           </aside>
         )}
       </div>

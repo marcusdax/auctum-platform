@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { Cap, Btn, ToolTabs, In, Lbl, Sel, Table, ModeNote } from "@/components/oss/kit";
 import { MarketingStudio } from "@/components/oss/MarketingStudio";
+import InfluencersSpacesTab from "@/components/oss/InfluencersSpacesTab";
 import TermExplain from "@/components/shared/TermExplain";
 import { FALLBACK_LOTS } from "@/lib/fallback-data";
 import { useTable, newId } from "@/lib/store";
@@ -602,6 +603,8 @@ export default function MarketingStudioPro({ desk }: { desk: DeskTabId }) {
         return [t.label, <ChannelEngineTab key="channels" desk={desk} />];
       case "campaigns":
         return [t.label, <CampaignPlannerTab key="campaigns" desk={desk} />];
+      case "influencers":
+        return [t.label, <InfluencersSpacesTab key="influencers" accent={accent} />];
       case "packaging":
         return [t.label, <ConnectedPackagingTab key="packaging" desk={desk} />];
       case "compliance":
@@ -624,7 +627,7 @@ export default function MarketingStudioPro({ desk }: { desk: DeskTabId }) {
         <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.14em] text-slate">{pb.segment}</span>
       </div>
       <p className="text-sm text-slate">
-        {pb.headline}. Seven modules tailored to your supply-chain role: poster studio, growth playbook, channel engine, campaign planner, connected packaging, compliance, and unit economics.
+        {pb.headline}. Eight modules tailored to your supply-chain role: poster studio, growth playbook, channel engine, campaign planner, influencers &amp; spaces, connected packaging, compliance, and unit economics.
       </p>
 
       <div className="mt-4">
