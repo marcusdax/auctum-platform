@@ -313,13 +313,77 @@ export const DESK_UNIT_ECONOMICS: Record<DeskTabId, readonly UnitEconomicsMetric
   ],
 };
 
-export type StudioTab = "poster" | "playbook" | "channels" | "packaging" | "compliance" | "economics";
+export type StudioTab = "poster" | "playbook" | "channels" | "packaging" | "compliance" | "economics" | "campaigns";
 
 export const STUDIO_TABS: readonly { id: StudioTab; label: string }[] = [
   { id: "poster", label: "Poster Studio" },
   { id: "playbook", label: "Growth Playbook" },
   { id: "channels", label: "Channel Engine" },
+  { id: "campaigns", label: "Campaign Planner" },
   { id: "packaging", label: "Connected Packaging" },
   { id: "compliance", label: "Compliance" },
   { id: "economics", label: "Unit Economics" },
+];
+
+export type CampaignStatus = "draft" | "active" | "paused" | "completed";
+export type CampaignChannel = "email" | "social" | "print" | "qr" | "sms" | "event";
+
+export interface Campaign {
+  id: string;
+  name: string;
+  channel: CampaignChannel;
+  status: CampaignStatus;
+  start_date: string;
+  end_date: string;
+  budget: string;
+  notes: string;
+}
+
+export const CAMPAIGN_CHANNELS: readonly { value: CampaignChannel; label: string }[] = [
+  { value: "email", label: "Email" },
+  { value: "social", label: "Social Media" },
+  { value: "print", label: "Print / Poster" },
+  { value: "qr", label: "QR / Packaging" },
+  { value: "sms", label: "SMS" },
+  { value: "event", label: "Event / In-Store" },
+];
+
+export const CAMPAIGN_STATUSES: readonly { value: CampaignStatus; label: string }[] = [
+  { value: "draft", label: "Draft" },
+  { value: "active", label: "Active" },
+  { value: "paused", label: "Paused" },
+  { value: "completed", label: "Completed" },
+];
+
+export const FALLBACK_CAMPAIGNS: Campaign[] = [
+  {
+    id: "camp-001",
+    name: "Holiday Blend Launch",
+    channel: "email",
+    status: "completed",
+    start_date: "2026-11-15",
+    end_date: "2026-12-31",
+    budget: "250.00",
+    notes: "Seasonal blend email drip to subscriber list.",
+  },
+  {
+    id: "camp-002",
+    name: "New Year Origin Story",
+    channel: "social",
+    status: "active",
+    start_date: "2027-01-01",
+    end_date: "2027-01-31",
+    budget: "120.00",
+    notes: "Instagram series featuring farm-to-cup provenance for lot 25-096B.",
+  },
+  {
+    id: "camp-003",
+    name: "Counter Card Refresh",
+    channel: "print",
+    status: "draft",
+    start_date: "2027-02-01",
+    end_date: "2027-02-28",
+    budget: "80.00",
+    notes: "Updated tent cards with QR linking to lot quality radar.",
+  },
 ];
