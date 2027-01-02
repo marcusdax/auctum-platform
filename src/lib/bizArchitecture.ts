@@ -75,6 +75,7 @@ export interface NonB2BWorkflowCard {
 /** Tool slugs intentionally highlighted as cross-chain bridges inside functional clusters. */
 export const SHARED_TOOL_SLUGS = new Set<string>([
   "marketing-studio",
+  "marketing-studio-pro",
   "roaster-circle",
   "shop-circle",
   "eudr-compliance",
@@ -117,9 +118,9 @@ export const SHARED_SPINE_PILLARS: readonly SharedSpinePillar[] = [
   {
     id: "studio",
     code: "SPINE 03",
-    title: "Provenance Studio & QR",
-    rationale: "Unified origin signage, Table Kit scorecards, Patron Atelier covers, and scannable lot story links.",
-    badge: "BRANDING",
+    title: "Marketing Studio & Provenance QR",
+    rationale: "Per-desk marketing studio with growth playbooks, channel engine, connected packaging QR, compliance alerts, unit economics, and poster studio.",
+    badge: "6 MODULES",
     scopes: ["farmer", "collector", "roaster", "steward", "warehouse", "shop", "consumer", "patron"],
   },
   {
@@ -282,7 +283,7 @@ export const TOOL_CLUSTERS: Record<B2BTier, readonly DeskClusterSpec[]> = {
       order: "04",
       title: "Export Readiness, Provenance & Learn",
       subtitle: "Buyer-ready export packets, scannable lot journeys, farm signage, and free courses.",
-      slugs: ["eudr-compliance", "lot-provenance-share", "marketing-studio", "learn-catalog"],
+      slugs: ["eudr-compliance", "lot-provenance-share", "marketing-studio", "marketing-studio-pro", "learn-catalog"],
     },
   ],
   roaster: [
@@ -321,6 +322,7 @@ export const TOOL_CLUSTERS: Record<B2BTier, readonly DeskClusterSpec[]> = {
         "marketing-composer",
         "roaster-circle",
         "marketing-studio",
+        "marketing-studio-pro",
       ],
     },
   ],
@@ -357,6 +359,7 @@ export const TOOL_CLUSTERS: Record<B2BTier, readonly DeskClusterSpec[]> = {
         "procurement-eudr-status",
         "story-ledger",
         "marketing-studio",
+        "marketing-studio-pro",
         "seo-pages",
         "schema-export",
       ],
