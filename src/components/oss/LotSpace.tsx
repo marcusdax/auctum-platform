@@ -1,10 +1,11 @@
 /**
  * LOT SPACE: per-desk lot-level data overlay for Spaces.
  *
- * Three tabs:
+ * Four tabs:
  *   1. Lot Provenance Timeline  — milestones for the desk's supply-chain window
  *   2. Lot Quality Radar        — quality dimensions with benchmark comparison
- *   3. Lot Attributes & Compare — side-by-side attribute table for two lots
+ *   3. Lot Inventory             — summary stats, process breakdown, filterable lot table
+ *   4. Lot Attributes & Compare — side-by-side attribute table for two lots
  */
 import { useMemo, useState } from "react";
 import { useTable } from "@/lib/store";
@@ -69,6 +70,97 @@ function QualityRadar({ desk }: { desk: DeskTabId }) {
   );
 }
 
+function LotInventory({ desk }: { desk: DeskTabId }) {
+  const lots = useTable<Lot>("lots", FALLBACK_LOTS, { column: "lot_code" });
+  const view = DESK_LOT_VIEWS[desk];
+  const [filter, setFilter] = useState("");
+
+  const filtered = useMemo(() => {
+    if (!filter) return lots.rows;
+    const q = filter.toLowerCase();
+    return lots.rows.filter(
+      (l) =>
+        l.lot_code.toLowerCase().includes(q) ||
+        l.name.toLowerCase().includes(q) ||
+        l.producer.toLowerCase().includes(q) ||
+        l.region.toLowerCase().includes(q) ||
+        l.process.toLowerCase().includes(q),
+    );
+  }, [lots.rows, filter]);
+
+  const totalLots = lots.rows.length;
+  const avgCupScore = totalLots
+    ? (lots.rows.reduce((s, l) => s + (l.cup_score ?? 0), 0) / totalLots).toFixed(1)
+    : "0.0";
+  const processCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const l of lots.rows) {
+      const key = l.process || "Unknown";
+      map[key] = (map[key] ?? 0) + 1;
+    }
+    return Object.entries(map).sort((a, b) => b[1] - a[1]);
+  }, [lots.rows]);
+
+  return (
+    <section>
+      <Cap className="mb-3">{view.headline} — LOT INVENTORY</Cap>
+      <ModeNote mode={lots.mode} table="lots" />
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        {[
+          { label: "TOTAL LOTS", value: String(totalLots) },
+          { label: "AVG CUP SCORE", value: avgCupScore },
+          { label: "PROCESSES", value: String(processCounts.length) },
+        ].map((s) => (
+          <div key={s.label} className="border border-[var(--hairline)] p-3 text-center">
+            <p className="font-mono text-lg font-bold" style={{ color: ACCENT[desk] }}>{s.value}</p>
+            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {processCounts.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {processCounts.map(([proc, count]) => (
+            <span
+              key={proc}
+              className="inline-block border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em]"
+              style={{ borderColor: ACCENT[desk], color: ACCENT[desk] }}
+            >
+              {proc}: {count}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-4">
+        <Sel value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter lots...">
+          <option value="">All lots</option>
+          {processCounts.map(([proc]) => (
+            <option key={proc} value={proc}>{proc}</option>
+          ))}
+        </Sel>
+      </div>
+
+      <div className="mt-3">
+        <Table
+          head={["Lot Code", "Name", "Producer", "Region", "Process", "Altitude", "Cup Score"]}
+          rows={filtered.map((l) => [
+            l.lot_code,
+            l.name,
+            l.producer,
+            l.region,
+            l.process,
+            l.altitude,
+            l.cup_score != null ? String(l.cup_score) : "\u2014",
+          ])}
+          empty="NO LOTS MATCH YOUR FILTER."
+        />
+      </div>
+    </section>
+  );
+}
+
 function LotCompare({ desk }: { desk: DeskTabId }) {
   const lots = useTable<Lot>("lots", FALLBACK_LOTS, { column: "lot_code" });
   const view = DESK_LOT_VIEWS[desk];
@@ -121,6 +213,7 @@ export default function LotSpace({ desk, accent }: { desk: DeskTabId; accent?: s
   const tabs: [string, React.ReactNode][] = [
     ["Provenance", <ProvenanceTimeline key="prov" desk={desk} />],
     ["Quality", <QualityRadar key="qual" desk={desk} />],
+    ["Inventory", <LotInventory key="inv" desk={desk} />],
     ["Compare", <LotCompare key="cmp" desk={desk} />],
   ];
 

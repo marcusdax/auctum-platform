@@ -7,14 +7,21 @@
  * the browser (AGENTS.md House Rule 7). Money as decimal strings (House Rule 1).
  */
 import { useState } from "react";
-import { Cap, Btn, ToolTabs } from "@/components/oss/kit";
+import { Cap, Btn, ToolTabs, In, Lbl, Sel, Table, ModeNote } from "@/components/oss/kit";
 import { MarketingStudio } from "@/components/oss/MarketingStudio";
+import { useTable, newId } from "@/lib/store";
 import type { DeskTabId } from "@/lib/bizArchitecture";
 import {
   DESK_PLAYBOOKS,
   DESK_UNIT_ECONOMICS,
   MATURITY_LEVELS,
   STUDIO_TABS,
+  CAMPAIGN_CHANNELS,
+  CAMPAIGN_STATUSES,
+  FALLBACK_CAMPAIGNS,
+  type Campaign,
+  type CampaignStatus,
+  type CampaignChannel,
   type MaturityLevel,
   type StudioTab,
 } from "@/lib/marketingEngine";
@@ -242,6 +249,135 @@ function ComplianceTab({ desk }: { desk: DeskTabId }) {
   );
 }
 
+function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
+  const { rows, mode, insert, update, remove } = useTable<Campaign>("campaigns", FALLBACK_CAMPAIGNS);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [channel, setChannel] = useState<CampaignChannel>("email");
+  const [budget, setBudget] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const accent = DESK_ACCENT[desk];
+
+  async function handleAdd() {
+    if (!name.trim()) return;
+    await insert({
+      id: newId(),
+      name: name.trim(),
+      channel,
+      status: "draft" as CampaignStatus,
+      start_date: startDate,
+      end_date: endDate,
+      budget: budget || "0.0000",
+      notes,
+    });
+    setName("");
+    setChannel("email");
+    setBudget("");
+    setStartDate("");
+    setEndDate("");
+    setNotes("");
+    setAdding(false);
+  }
+
+  async function cycleStatus(c: Campaign) {
+    const order: CampaignStatus[] = ["draft", "active", "paused", "completed"];
+    const next = order[(order.indexOf(c.status) + 1) % order.length];
+    await update(c.id, { status: next });
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <Cap>CAMPAIGN PLANNER</Cap>
+          <p className="mt-1 text-sm text-slate">
+            Plan, track, and manage marketing campaigns across channels. Budget stored as decimal strings per House Rule 1.
+          </p>
+        </div>
+        <Btn onClick={() => setAdding(!adding)} style={{ borderColor: accent, color: accent }}>
+          {adding ? "CANCEL" : "+ CAMPAIGN"}
+        </Btn>
+      </div>
+
+      <ModeNote mode={mode} table="campaigns" />
+
+      {adding && (
+        <div className="border border-[var(--hairline)] p-4 space-y-3">
+          <Cap>NEW CAMPAIGN</Cap>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Lbl label="Name">
+              <In value={name} onChange={(e) => setName(e.target.value)} placeholder="Holiday Blend Launch" />
+            </Lbl>
+            <Lbl label="Channel">
+              <Sel value={channel} onChange={(e) => setChannel(e.target.value as CampaignChannel)}>
+                {CAMPAIGN_CHANNELS.map((ch) => (
+                  <option key={ch} value={ch}>{ch}</option>
+                ))}
+              </Sel>
+            </Lbl>
+            <Lbl label="Start Date">
+              <In type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            </Lbl>
+            <Lbl label="End Date">
+              <In type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            </Lbl>
+            <Lbl label="Budget (USD)">
+              <In value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="500.0000" />
+            </Lbl>
+            <Lbl label="Notes">
+              <In value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes" />
+            </Lbl>
+          </div>
+          <Btn onClick={handleAdd} style={{ borderColor: accent, color: accent }}>
+            SAVE CAMPAIGN
+          </Btn>
+        </div>
+      )}
+
+      {rows.length === 0 ? (
+        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+          NO CAMPAIGNS YET. TAP &quot;+ CAMPAIGN&quot; TO START.
+        </p>
+      ) : (
+        <Table
+          head={["Name", "Channel", "Status", "Start", "End", "Budget", ""]}
+          rows={rows.map((c) => [
+            c.name,
+            c.channel,
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => cycleStatus(c)}
+              className="inline-block border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em]"
+              style={{
+                borderColor: c.status === "active" ? accent : "var(--hairline)",
+                color: c.status === "active" ? accent : "var(--slate)",
+              }}
+            >
+              {c.status}
+            </button>,
+            c.start_date || "\u2014",
+            c.end_date || "\u2014",
+            c.budget ? `$${c.budget}` : "\u2014",
+            <button
+              key={`del-${c.id}`}
+              type="button"
+              onClick={() => remove(c.id)}
+              className="text-slate hover:text-red-600"
+              aria-label={`Remove ${c.name}`}
+            >
+              &times;
+            </button>,
+          ])}
+        />
+      )}
+    </div>
+  );
+}
+
 function UnitEconomicsTab({ desk }: { desk: DeskTabId }) {
   const metrics = DESK_UNIT_ECONOMICS[desk];
 
@@ -298,6 +434,8 @@ export default function MarketingStudioPro({ desk }: { desk: DeskTabId }) {
         return [t.label, <GrowthPlaybookTab key="playbook" desk={desk} />];
       case "channels":
         return [t.label, <ChannelEngineTab key="channels" desk={desk} />];
+      case "campaigns":
+        return [t.label, <CampaignPlannerTab key="campaigns" desk={desk} />];
       case "packaging":
         return [t.label, <ConnectedPackagingTab key="packaging" desk={desk} />];
       case "compliance":
@@ -320,7 +458,7 @@ export default function MarketingStudioPro({ desk }: { desk: DeskTabId }) {
         <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.14em] text-slate">{pb.segment}</span>
       </div>
       <p className="text-sm text-slate">
-        {pb.headline}. Six modules tailored to your supply-chain role: poster studio, growth playbook, channel engine, connected packaging, compliance, and unit economics.
+        {pb.headline}. Seven modules tailored to your supply-chain role: poster studio, growth playbook, channel engine, campaign planner, connected packaging, compliance, and unit economics.
       </p>
 
       <div className="mt-4">
