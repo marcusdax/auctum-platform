@@ -58,6 +58,8 @@ import DeskCloudToolbox from "@/components/biz/DeskCloudToolbox";
 import CollectorDesk from "@/pages/CollectorDesk";
 import StewardDesk from "@/pages/StewardDesk";
 import WarehouseDesk from "@/pages/WarehouseDesk";
+import MarketingStudioPro from "@/components/oss/MarketingStudioPro";
+import LotSpace from "@/components/oss/LotSpace";
 
 /* Every expansion tool resolves here — a slug with no entry renders blank,
    so the registry must cover all persona tool slugs. */
@@ -342,7 +344,7 @@ function ToolCard({
 /* Functional tool routing                                             */
 /* ================================================================== */
 
-function BaseToolBody({ slug, accent }: { slug: string; accent: string }) {
+function BaseToolBody({ slug, accent, desk }: { slug: string; accent: string; desk?: DeskTabId }) {
   switch (slug) {
     case "harvest-log":
       return <HarvestLogTool accent={accent} />;
@@ -355,6 +357,10 @@ function BaseToolBody({ slug, accent }: { slug: string; accent: string }) {
       return <OrderPipelineTool accent={accent} />;
     case "compliance-license":
       return <LicenseComplianceTool accent={accent} />;
+    case "marketing-studio-pro":
+      return <MarketingStudioPro desk={desk ?? "farmer"} accent={accent} />;
+    case "lot-space":
+      return <LotSpace desk={desk ?? "farmer"} accent={accent} />;
     default: {
       const ExpansionTool = EXPANSION_TOOLS[slug];
       return ExpansionTool ? <ExpansionTool /> : null;
@@ -362,8 +368,8 @@ function BaseToolBody({ slug, accent }: { slug: string; accent: string }) {
   }
 }
 
-function FunctionalToolBody({ slug, accent }: { slug: string; accent: string }) {
-  const base = BaseToolBody({ slug, accent });
+function FunctionalToolBody({ slug, accent, desk }: { slug: string; accent: string; desk?: DeskTabId }) {
+  const base = BaseToolBody({ slug, accent, desk });
   const ext = TOOL_EXTENSIONS[slug];
   if (!base) return null;
   return ext ? <>{ext({ accent, base })}</> : base;
@@ -987,8 +993,8 @@ export default function Biz() {
               title={openTool.name}
               accent={TIER_COLOR[openTool.ownerTier]}
             />
-          ) : BaseToolBody({ slug: openTool.slug, accent: TIER_COLOR[openTool.ownerTier] }) !== null ? (
-            <FunctionalToolBody slug={openTool.slug} accent={TIER_COLOR[openTool.ownerTier]} />
+          ) : BaseToolBody({ slug: openTool.slug, accent: TIER_COLOR[openTool.ownerTier], desk: activeDesk }) !== null ? (
+            <FunctionalToolBody slug={openTool.slug} accent={TIER_COLOR[openTool.ownerTier]} desk={activeDesk} />
           ) : (
             <ToolDrawerBody tool={openTool} readOnly={false} />
           ))}
@@ -1014,9 +1020,9 @@ export default function Biz() {
                 OPEN IN CLOUD WORKBENCH →
               </Link>
             </div>
-            {BaseToolBody({ slug: readOnlyTool.slug, accent: TIER_COLOR[readOnlyTool.ownerTier] }) !== null ? (
+            {BaseToolBody({ slug: readOnlyTool.slug, accent: TIER_COLOR[readOnlyTool.ownerTier], desk: activeDesk }) !== null ? (
               <div className="opacity-95">
-                <FunctionalToolBody slug={readOnlyTool.slug} accent={TIER_COLOR[readOnlyTool.ownerTier]} />
+                <FunctionalToolBody slug={readOnlyTool.slug} accent={TIER_COLOR[readOnlyTool.ownerTier]} desk={activeDesk} />
               </div>
             ) : (
               <ToolDrawerBody tool={readOnlyTool} readOnly />
