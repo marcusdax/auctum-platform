@@ -18,6 +18,7 @@ export * from "./caTax2027.ts";
 export * from "./warehousePartner.ts";
 export * from "./warehouseDesk.ts";
 export * from "./warehouseClimate.ts";
+export * from "./climateCardText.ts";
 export * from "./sampleCustody.ts";
 export * from "./warehouseCycleCount.ts";
 export * from "./warehouseReleaseClock.ts";

@@ -502,3 +502,11 @@ dialog.auctum-pairing-dialog::backdrop {
     position-try-fallbacks: flip-block, flip-inline;
   }
 }
+
+/* One record on paper: while printing, only the copy of the record is on the page. */
+.print-copy { display: none; }
+@media print {
+  html.printing-sheet body > :not(.print-copy) { display: none !important; }
+  html.printing-sheet body { background: #fff; }
+  html.printing-sheet .print-copy { display: block; border: 0; padding: 0; background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

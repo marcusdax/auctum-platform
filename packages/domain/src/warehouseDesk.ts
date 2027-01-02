@@ -393,7 +393,7 @@ export function summarizeStorageRecord(readings: StorageReading[], from: string,
   return { ...worst, statement: `Worst of ${all.length} sensors. ${worst.statement}` };
 }
 
-const STORAGE_LIMITS = { minC: 10, maxC: 24, minRh: 50, maxRh: 70, maxGapMinutes: 120, minCoveragePct: 95, minInsidePct: 95, maxStretchMinutes: 240 };
+export const STORAGE_LIMITS = { minC: 10, maxC: 24, minRh: 50, maxRh: 70, maxGapMinutes: 120, minCoveragePct: 95, minInsidePct: 95, maxStretchMinutes: 240 };
 
 /** Each reading stands for the time until the next one, but never longer than maxGapMinutes. The rest counts as a gap. */
 function summarizeOneSensor(
