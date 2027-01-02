@@ -1,0 +1,331 @@
+/**
+ * Marketing Studio Pro: per-desk marketing toolkit wrapping the existing poster studio
+ * with segment-specific growth playbooks, channel recommendations, connected-packaging
+ * specs, regulatory compliance alerts, and unit-economics dashboards.
+ *
+ * Every desk in the supply chain sees its own tailored marketing module. No PII leaves
+ * the browser (AGENTS.md House Rule 7). Money as decimal strings (House Rule 1).
+ */
+import { useState } from "react";
+import { Cap, Btn, ToolTabs } from "@/components/oss/kit";
+import { MarketingStudio } from "@/components/oss/MarketingStudio";
+import type { DeskTabId } from "@/lib/bizArchitecture";
+import {
+  DESK_PLAYBOOKS,
+  DESK_UNIT_ECONOMICS,
+  MATURITY_LEVELS,
+  STUDIO_TABS,
+  type MaturityLevel,
+  type StudioTab,
+} from "@/lib/marketingEngine";
+
+const DESK_ACCENT: Record<DeskTabId, string> = {
+  farmer: "var(--c-farmer, #2d6a4f)",
+  collector: "var(--c-collector, #40916c)",
+  roaster: "var(--c-roaster, #6b4226)",
+  shop: "var(--c-shop, #c4a35a)",
+  consumer: "var(--c-consumer, #457b9d)",
+  patron: "var(--c-patron, #7b2d8b)",
+  steward: "var(--c-steward, #264653)",
+  warehouse: "var(--c-warehouse, #495057)",
+};
+
+function GrowthPlaybookTab({ desk }: { desk: DeskTabId }) {
+  const pb = DESK_PLAYBOOKS[desk];
+  const [maturity, setMaturity] = useState<MaturityLevel>(1);
+  const ml = MATURITY_LEVELS[maturity];
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Cap>{pb.segment} GROWTH PLAYBOOK</Cap>
+        <p className="mt-1 text-sm text-slate">{pb.headline}</p>
+      </div>
+
+      <div className="border border-[var(--hairline)] p-3">
+        <Cap>AI MATURITY ASSESSMENT</Cap>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {([1, 2, 3] as MaturityLevel[]).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => setMaturity(lvl)}
+              className="border px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors"
+              style={
+                lvl === maturity
+                  ? { borderColor: DESK_ACCENT[desk], color: DESK_ACCENT[desk], background: "var(--bg)" }
+                  : { borderColor: "var(--hairline)", color: "var(--slate)" }
+              }
+            >
+              L{lvl}: {MATURITY_LEVELS[lvl].label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 border-l-2 pl-3" style={{ borderColor: DESK_ACCENT[desk] }}>
+          <p className="text-sm">{ml.description}</p>
+          <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            NEXT STEP: {ml.nextStep}
+          </p>
+        </div>
+      </div>
+
+      <div className="border border-[var(--hairline)] p-3">
+        <Cap>KEY PERFORMANCE INDICATORS</Cap>
+        <div className="mt-3 space-y-2">
+          {pb.kpis.map((kpi) => (
+            <div key={kpi} className="flex items-start gap-2">
+              <span className="mt-1 block h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: DESK_ACCENT[desk] }} />
+              <span className="text-sm">{kpi}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="border border-[var(--hairline)] p-3">
+        <Cap>30-DAY ACTION PLAN</Cap>
+        <div className="mt-3 space-y-2">
+          {pb.thirtyDayActions.map((action, i) => (
+            <div key={action} className="flex items-start gap-2">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border font-mono text-[9px]" style={{ borderColor: DESK_ACCENT[desk], color: DESK_ACCENT[desk] }}>
+                {i + 1}
+              </span>
+              <span className="text-sm">{action}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChannelEngineTab({ desk }: { desk: DeskTabId }) {
+  const pb = DESK_PLAYBOOKS[desk];
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Cap>{pb.segment} CHANNEL MIX</Cap>
+        <p className="mt-1 text-sm text-slate">
+          Platform recommendations ranked by fit for your supply-chain segment. Start with one, automate it properly, then expand.
+        </p>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse font-mono text-xs">
+          <thead>
+            <tr className="border-b border-[var(--hairline)]">
+              <th className="py-2 pr-3 text-left font-mono text-[9px] uppercase tracking-[0.14em] text-slate">PLATFORM</th>
+              <th className="py-2 pr-3 text-left font-mono text-[9px] uppercase tracking-[0.14em] text-slate">FIT</th>
+              <th className="py-2 pr-3 text-left font-mono text-[9px] uppercase tracking-[0.14em] text-slate">PRICE</th>
+              <th className="py-2 text-left font-mono text-[9px] uppercase tracking-[0.14em] text-slate">USE CASE</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pb.channels.map((ch) => (
+              <tr key={ch.platform} className="border-b border-[var(--hairline)]">
+                <td className="py-2 pr-3 font-semibold">{ch.platform}</td>
+                <td className="py-2 pr-3">
+                  <span
+                    className="inline-block border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em]"
+                    style={{
+                      borderColor: ch.fit === "Primary" ? DESK_ACCENT[desk] : "var(--hairline)",
+                      color: ch.fit === "Primary" ? DESK_ACCENT[desk] : "var(--slate)",
+                    }}
+                  >
+                    {ch.fit}
+                  </span>
+                </td>
+                <td className="py-2 pr-3 text-slate">{ch.priceRange}</td>
+                <td className="py-2 text-slate">{ch.useCase}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+        AUCTUM does not endorse or guarantee results from any external platform. Pricing is approximate and may change.
+      </p>
+    </div>
+  );
+}
+
+function ConnectedPackagingTab({ desk }: { desk: DeskTabId }) {
+  const pb = DESK_PLAYBOOKS[desk];
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Cap>CONNECTED PACKAGING &amp; QR</Cap>
+        <p className="mt-1 text-sm text-slate">
+          Every physical touchpoint (bag, sign, tent card, gate poster, container receipt) carries a QR code linking to verified provenance data.
+        </p>
+      </div>
+
+      <div className="border border-[var(--hairline)] p-4">
+        <div className="flex items-start gap-4">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center border-2" style={{ borderColor: DESK_ACCENT[desk] }}>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: DESK_ACCENT[desk] }}>
+              <rect x="3" y="3" width="7" height="7" />
+              <rect x="14" y="3" width="7" height="7" />
+              <rect x="3" y="14" width="7" height="7" />
+              <rect x="14" y="14" width="3" height="3" />
+              <path d="M21 14v3h-3M21 21h-3v-3" />
+            </svg>
+          </div>
+          <div>
+            <Cap>{pb.segment} QR SPEC</Cap>
+            <p className="mt-2 text-sm">{pb.connectedPackaging}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        {[
+          { label: "SCAN-TO-STORY", detail: "QR links to the full lot journey page with verified chain-of-custody badges." },
+          { label: "ANTI-COUNTERFEIT", detail: "Ed25519 signed lot tokens verify the QR was issued by the registered producer." },
+          { label: "EUDR PROOF", detail: "One tap shows the EUDR attestation chain, DDS status, and deforestation proof." },
+        ].map((item) => (
+          <div key={item.label} className="border border-[var(--hairline)] p-3">
+            <Cap>{item.label}</Cap>
+            <p className="mt-2 text-xs text-slate">{item.detail}</p>
+          </div>
+        ))}
+      </div>
+
+      <p className="text-sm text-slate">
+        Use the Poster Studio tab to generate physical assets with QR codes. The QR encodes the provenance link for this desk's primary touchpoint.
+      </p>
+    </div>
+  );
+}
+
+function ComplianceTab({ desk }: { desk: DeskTabId }) {
+  const pb = DESK_PLAYBOOKS[desk];
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Cap>REGULATORY &amp; COMPLIANCE ALERTS</Cap>
+        <p className="mt-1 text-sm text-slate">
+          Marketing claims must be substantiated. AI-generated content must be labeled. Every platform-native AI feature carries disclosure obligations.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        {pb.complianceNotes.map((note) => (
+          <div key={note} className="flex items-start gap-3 border-l-2 border-amber-500 bg-amber-50/50 p-3 dark:bg-amber-900/10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0 text-amber-600">
+              <path d="M12 9v4M12 17h.01" />
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+            </svg>
+            <span className="text-sm">{note}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="border border-[var(--hairline)] p-3">
+        <Cap>STANDING REGULATIONS</Cap>
+        <div className="mt-3 space-y-2 text-xs text-slate">
+          <p><strong>CA SB 122 (eff. Jan 1, 2027):</strong> AI-generated or AI-altered imagery in advertising must carry clear disclosure.</p>
+          <p><strong>CO HB 26-1223:</strong> Colorado requires algorithmic-decision transparency when AI influences consumer-facing content.</p>
+          <p><strong>FTC AI Enforcement:</strong> Unsubstantiated AI capability claims are treated as deceptive practices. Use "designed to" instead of "guarantees."</p>
+          <p><strong>EUDR Art. 9:</strong> Due-diligence statements must be based on verified data, not aspirational claims.</p>
+          <p><strong>EU AI Act Art. 12:</strong> AI-assisted compliance decisions must be logged with model ID, prompt hash, and response hash.</p>
+        </div>
+      </div>
+
+      <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+        THIS IS NOT LEGAL ADVICE. CONSULT QUALIFIED COUNSEL FOR YOUR JURISDICTION.
+      </p>
+    </div>
+  );
+}
+
+function UnitEconomicsTab({ desk }: { desk: DeskTabId }) {
+  const metrics = DESK_UNIT_ECONOMICS[desk];
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Cap>UNIT ECONOMICS &amp; INCREMENTALITY</Cap>
+        <p className="mt-1 text-sm text-slate">
+          Track the metrics that prove marketing ROI for your supply-chain segment. Benchmarks are industry reference points, not guarantees.
+        </p>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse font-mono text-xs">
+          <thead>
+            <tr className="border-b border-[var(--hairline)]">
+              <th className="py-2 pr-3 text-left font-mono text-[9px] uppercase tracking-[0.14em] text-slate">METRIC</th>
+              <th className="py-2 pr-3 text-left font-mono text-[9px] uppercase tracking-[0.14em] text-slate">FORMULA</th>
+              <th className="py-2 text-left font-mono text-[9px] uppercase tracking-[0.14em] text-slate">BENCHMARK</th>
+            </tr>
+          </thead>
+          <tbody>
+            {metrics.map((m) => (
+              <tr key={m.id} className="border-b border-[var(--hairline)]">
+                <td className="py-2 pr-3 font-semibold">{m.label}</td>
+                <td className="py-2 pr-3 text-slate">{m.formula}</td>
+                <td className="py-2">
+                  <span className="inline-block border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em]" style={{ borderColor: DESK_ACCENT[desk], color: DESK_ACCENT[desk] }}>
+                    {m.benchmark}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+        BENCHMARKS ARE INDUSTRY REFERENCE POINTS AND MAY NOT REFLECT YOUR RESULTS. MONEY VALUES ARE APPROXIMATE.
+      </p>
+    </div>
+  );
+}
+
+export function MarketingStudioPro({ desk }: { desk: DeskTabId }) {
+  const accent = DESK_ACCENT[desk];
+  const pb = DESK_PLAYBOOKS[desk];
+
+  const tabs: [string, React.ReactNode][] = STUDIO_TABS.map((t) => {
+    switch (t.id) {
+      case "poster":
+        return [t.label, <MarketingStudio key="poster" />];
+      case "playbook":
+        return [t.label, <GrowthPlaybookTab key="playbook" desk={desk} />];
+      case "channels":
+        return [t.label, <ChannelEngineTab key="channels" desk={desk} />];
+      case "packaging":
+        return [t.label, <ConnectedPackagingTab key="packaging" desk={desk} />];
+      case "compliance":
+        return [t.label, <ComplianceTab key="compliance" desk={desk} />];
+      case "economics":
+        return [t.label, <UnitEconomicsTab key="economics" desk={desk} />];
+      default:
+        return [t.label, null];
+    }
+  });
+
+  return (
+    <div>
+      <div className="mb-3 flex items-center gap-2">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: accent }}>
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <path d="M3 9h18M9 21V9" />
+        </svg>
+        <Cap>MARKETING STUDIO PRO</Cap>
+        <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.14em] text-slate">{pb.segment}</span>
+      </div>
+      <p className="text-sm text-slate">
+        {pb.headline}. Six modules tailored to your supply-chain role: poster studio, growth playbook, channel engine, connected packaging, compliance, and unit economics.
+      </p>
+
+      <div className="mt-4">
+        <ToolTabs tabs={tabs} accent={accent} />
+      </div>
+    </div>
+  );
+}
