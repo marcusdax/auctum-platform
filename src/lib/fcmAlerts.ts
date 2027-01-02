@@ -1,6 +1,6 @@
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { deskFetch } from "@/lib/deskServer";
 import { getMessaging, getToken, isSupported, onMessage } from "firebase/messaging";
-import { db, firebaseApp, handleFirestoreError, OperationType } from "@/lib/firebase";
+import { firebaseApp } from "@/lib/firebase";
 
 export interface FcmRegistrationResult {
   enabled: boolean;
@@ -30,7 +30,8 @@ const FCM_TOKEN_STORAGE_KEY = "auctum_fcm_token_v1";
 
 export function getSavedFcmToken(): string | null {
   try {
-    return localStorage.getItem(FCM_TOKEN_STORAGE_KEY);
+    const t = localStorage.getItem(FCM_TOKEN_STORAGE_KEY);
+    return t?.startsWith("web-local-") ? null : t; // older versions stored an invented token
   } catch {
     return null;
   }
@@ -59,7 +60,7 @@ export async function registerNdviPushAlerts(opts: {
     }
   }
 
-  let token = getSavedFcmToken() || `web-local-${Math.random().toString(36).slice(2, 12)}`;
+  let token = "";
   let mode: "fcm-web-push" | "browser-notification-bridge" = "browser-notification-bridge";
 
   try {
@@ -90,14 +91,23 @@ export async function registerNdviPushAlerts(opts: {
     // Graceful fallback to browser-notification-bridge when preview iframe blocks PushManager
   }
 
-  try {
-    localStorage.setItem(FCM_TOKEN_STORAGE_KEY, token);
-  } catch {
-    // ignore
+  // Without a real push token there is nothing to register, so say so instead of inventing one.
+  if (!token) {
+    return {
+      enabled: false,
+      permission,
+      token: "",
+      mode,
+      message:
+        permission === "granted"
+          ? "Push alerts aren't set up on this site yet. Alerts show on this page while it is open."
+          : "Notifications are off for this site. Turn them on in your browser to get alerts while this page is open.",
+    };
   }
 
-  if (opts.idToken) {
-    const res = await fetch("/api/alerts/fcm/register", {
+  if (!opts.idToken) throw new Error("Sign in first, so the alerts belong to your account.");
+  {
+    const res = await deskFetch("/api/alerts/fcm/register", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -112,8 +122,13 @@ export async function registerNdviPushAlerts(opts: {
     });
     if (!res.ok) {
       const err = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(err.error || "Failed to persist FCM subscription to Cloud SQL.");
+      throw new Error(err.error || "The alert subscription couldn't be saved.");
     }
+  }
+  try {
+    localStorage.setItem(FCM_TOKEN_STORAGE_KEY, token);
+  } catch {
+    // ignore
   }
 
   return {
@@ -121,35 +136,8 @@ export async function registerNdviPushAlerts(opts: {
     permission,
     token,
     mode,
-    message:
-      mode === "fcm-web-push"
-        ? "Firebase Cloud Messaging Web Push active & synced to Cloud SQL."
-        : permission === "granted"
-        ? "NDVI alert subscription saved to Cloud SQL with live browser notifications enabled."
-        : "NDVI alert subscription saved to Cloud SQL (in-app alert center active; grant browser notification permission for desktop alerts).",
+    message: "Push alerts are on for this device.",
   };
-}
-
-export async function mirrorNdviAlertToFirestore(uid: string, alert: NdviAlertPayload) {
-  const alertId = `ndvi_${alert.id}`;
-  const path = `users/${uid}/ndviAlerts/${alertId}`;
-  try {
-    await setDoc(doc(db, "users", uid, "ndviAlerts", alertId), {
-      id: alertId,
-      uid,
-      plotCode: alert.plotCode,
-      farmName: alert.farmName,
-      baselineNdvi: Number(alert.baselineNdvi),
-      currentNdvi: Number(alert.currentNdvi),
-      ndviDelta: Number(alert.ndviDelta),
-      severity: alert.severity,
-      diagnosis: alert.diagnosis.slice(0, 1200),
-      acknowledged: Boolean(alert.acknowledged),
-      createdAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
 }
 
 export function triggerLocalBrowserNdviNotification(alert: NdviAlertPayload) {

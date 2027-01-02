@@ -1,3 +1,4 @@
+import { deskFetch } from "@/lib/deskServer";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -363,8 +364,8 @@ export default function LogisticsControlTowerPanel() {
   const loadReceipts = useCallback(async () => {
     try {
       const [evalRes, vesselsRes] = await Promise.all([
-        fetch("/v1/logistics/evaluations"),
-        fetch("/v1/logistics/tracking/vessels"),
+        deskFetch("/v1/logistics/evaluations"),
+        deskFetch("/v1/logistics/tracking/vessels"),
       ]);
       if (evalRes.ok) {
         const json = (await evalRes.json()) as { evaluations?: SealedLogisticsReceipt[] };
@@ -390,7 +391,7 @@ export default function LogisticsControlTowerPanel() {
       prev.map((a) => (a.id === alertId ? { ...a, acknowledged: true } : a))
     );
     try {
-      await fetch(`/v1/logistics/tracking/alerts/${encodeURIComponent(alertId)}/ack`, {
+      await deskFetch(`/v1/logistics/tracking/alerts/${encodeURIComponent(alertId)}/ack`, {
         method: "POST",
       });
     } catch {
@@ -464,7 +465,7 @@ export default function LogisticsControlTowerPanel() {
               otaUgKg,
             };
 
-      const res = await fetch(url, {
+      const res = await deskFetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-actor-uid": "steward-logistics-desk" },
         body: JSON.stringify(payload),
@@ -479,7 +480,7 @@ export default function LogisticsControlTowerPanel() {
         `Sealed ${json.evaluationReceipt.kind} [${json.evaluationReceipt.verdict}] · SHA-256 ${json.evaluationReceipt.payloadSha256.slice(0, 14)}…`
       );
     } catch {
-      setSealMsg("Desk API unreachable — deterministic engine remains active locally.");
+      setSealMsg("The desk server couldn't be reached. The numbers on this tab are still worked out on your device; nothing was saved.");
     } finally {
       setSealBusy(null);
     }
@@ -501,7 +502,7 @@ export default function LogisticsControlTowerPanel() {
             destinationLabel: "Cư M'gar Origin Mill (VN)",
           }
         : preset;
-      const res = await fetch("/v1/logistics/destination-route", {
+      const res = await deskFetch("/v1/logistics/destination-route", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-actor-uid": "steward-logistics-desk" },
         body: JSON.stringify(body),

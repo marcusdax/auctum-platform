@@ -30,8 +30,7 @@ import { useLots, useTrustBadges, useTools } from "@/components/app/useAuctumDat
 import ReceiptLotCard from "@/components/ReceiptLotCard";
 import TrustStrip from "@/components/TrustStrip";
 import InheritedLayerPill from "@/components/InheritedLayerPill";
-import HashChainBlock from "@/components/HashChainBlock";
-import { ECONOMICS } from "@/lib/fallback-data";
+import { useFarmerKpis, useRoasterKpis, useShopKpis, useShopMenuRows } from "@/components/primitives/biztools";
 import type { Lot, PersonaTier, TrustBadge } from "@/lib/fallback-data";
 import { LocationLink } from "@/components/map/Location";
 import InstallPrompt from "@/components/InstallPrompt";
@@ -101,17 +100,33 @@ function Block({
 
 /* ---------------------------------------------------------------- FARMER */
 
-function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
+/** A figure from the member's own records, or a dash while there is none. Never an example. */
+const orDash = (n: number | null, show: (n: number) => string) => (n == null ? "—" : show(n));
+const usd0 = (n: number) => `$${Math.round(n).toLocaleString()}`;
+
+/** What a member sees where their records will appear. */
+function NothingYet({ children, to, link, accent }: { children: React.ReactNode; to: string; link: string; accent: string }) {
+  return (
+    <div className="bg-burlap-card border border-[var(--hairline)] p-4">
+      <p className="text-sm text-slate">{children}</p>
+      <Link to={to} className="mt-3 inline-block font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ color: accent }}>
+        {link} →
+      </Link>
+    </div>
+  );
+}
+
+function FarmerToday() {
+  const mine = useFarmerKpis();
   const accent = TIER_COLORS.farmer;
   // the real on-device queues: ODK harvest submissions and Learn lesson completions
   const [queued] = useState(() => ({ harvest: outboxRead("odk-harvest").length, lessons: outboxRead("edu-lessons").length }));
   const synced = queued.harvest + queued.lessons === 0;
-  const lot = lots.find((l) => l.lot_code === "24-017") ?? lots[0];
 
   const kpis: Kpi[] = [
-    { label: "MORE PER KG THAN LAST YEAR", value: 1.14, prefix: "$", decimals: 2, hero: true },
-    { label: "FLOOR", value: "$3.00/LB HELD" },
-    { label: "PLOT SCORE — AVG", value: 84 },
+    { label: "PER KG, THIS YEAR AGAINST LAST", value: orDash(mine.moreYoyPerKg, (n) => `${n < 0 ? "−" : "+"}$${Math.abs(n).toFixed(2)}`), hero: true },
+    { label: "FLOOR, CUP SCORE 80 AND UP", value: "$3.00/LB" },
+    { label: "OPEN ORDERS, TO BE PAID", value: orDash(mine.pendingUsd, usd0) },
   ];
 
   const actions = [
@@ -120,10 +135,6 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
     { label: "PRICE CHECK", icon: CloudUpload, to: "/app/biz?tool=price-benchmark" },
     { label: "LEARN (FREE)", icon: BookOpen, tag: "DEFAULT ON FIRST SIGN-IN", to: "/app/learn?first=1" },
   ];
-
-  /* floor tracker geometry — scale $2.50 … $4.50 */
-  const pct = (v: number) => `${((v - 2.5) / 2) * 100}%`;
-  const realized = ECONOMICS.workedExample.perLb; // $3.42
 
   return (
     <div className="mx-auto max-w-[720px]">
@@ -199,49 +210,11 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
         </div>
       </Block>
 
-      {/* income-guarantee tracker */}
-      <Block title="INCOME-GUARANTEE TRACKER" className="mt-10" delay={0.18}>
-        <div className="bg-burlap-card border border-[var(--hairline)] p-4">
-          <div className="bg-fabric-deep relative h-10 border border-[var(--hairline)]">
-            {/* realized block */}
-            <motion.div
-              className="absolute inset-y-0 left-0 origin-left"
-              style={{ backgroundColor: `color-mix(in srgb, ${accent} 22%, transparent)`, width: pct(realized) }}
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 0.9, delay: 0.3, ease: EASE }}
-            />
-            {/* floor line */}
-            <span
-              className="absolute inset-y-0 w-px bg-[var(--oxblood)]"
-              style={{ left: pct(ECONOMICS.floorPerLb) }}
-              aria-hidden="true"
-            />
-            <span
-              className="absolute -top-5 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-oxblood"
-              style={{ left: pct(ECONOMICS.floorPerLb) }}
-            >
-              FLOOR $3.00
-            </span>
-            <span
-              className="absolute -bottom-5 font-mono text-[9px] font-medium uppercase tracking-[0.12em]"
-              style={{ left: pct(realized), color: accent }}
-            >
-              REALIZED $3.42
-            </span>
-          </div>
-          <p className="mt-8 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
-            FLOOR HELD · SETTLED IN 3 BD · NEVER CLAWED BACK EXCEPT CONFIRMED FRAUD
-          </p>
-        </div>
+      <Block title="YOUR PAYMENTS" className="mt-10" delay={0.18}>
+        <NothingYet to="/app/biz?tool=income-guarantee-tracker" link="OPEN YOUR PAYMENT TRACKER" accent={accent}>
+          The tracker compares what you were paid with the floor for your cup score. It uses your own payments and nothing else.
+        </NothingYet>
       </Block>
-
-      {/* today's lot — TrustStrip law */}
-      {lot && (
-        <Block title="TODAY'S LOT" className="mt-12" delay={0.26}>
-          <ReceiptLotCard lot={lot} badges={badges} className="max-w-[380px]" />
-        </Block>
-      )}
 
       {/* cross-tier upgrade path */}
       <Block className="mt-12" delay={0.34}>
@@ -262,339 +235,68 @@ function FarmerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) {
 
 /* ---------------------------------------------------------------- ROASTER */
 
-const PIPELINE_STAGES = ["OFFER", "CONTRACT", "IN TRANSIT", "CUPPING", "SETTLED"] as const;
-type Stage = (typeof PIPELINE_STAGES)[number];
-
-interface Order {
-  id: string;
-  party: string;
-  region: string;
-  lotCode: string;
-  stage: Stage;
-  qtyLb: number;
-  pricePerLb: number;
-}
-
-const ORDERS: Order[] = [
-  { id: "ORD-2041", party: "Toi Nguyen", region: "Đắk Lắk", lotCode: "24-017", stage: "IN TRANSIT", qtyLb: 600, pricePerLb: 6.4 },
-  { id: "ORD-2042", party: "Hieu Vuong & the Vuong family", region: "Lạc Dương", lotCode: "24-031", stage: "CUPPING", qtyLb: 1000, pricePerLb: 9.2 },
-  { id: "ORD-2044", party: "Hana Choi — trial desk", region: "Đà Lạt", lotCode: "25-096B", stage: "OFFER", qtyLb: 220, pricePerLb: 7.5 },
-  { id: "ORD-2045", party: "The Vuong family", region: "Lâm Đồng", lotCode: "24-031", stage: "CONTRACT", qtyLb: 800, pricePerLb: 8.8 },
-  { id: "ORD-2038", party: "Toi Nguyen", region: "Đắk Lắk", lotCode: "24-017", stage: "SETTLED", qtyLb: 400, pricePerLb: 5.7 },
-  { id: "ORD-2036", party: "Toi Nguyen", region: "Đắk Lắk", lotCode: "24-017", stage: "SETTLED", qtyLb: 350, pricePerLb: 5.7 },
-  { id: "ORD-2046", party: "Lâm Đồng collective", region: "Lâm Đồng", lotCode: "24-031", stage: "OFFER", qtyLb: 500, pricePerLb: 8.4 },
-];
-
-function bandFor(score: number | null): { range: string; pct: number } {
-  const s = score ?? 0;
-  if (s >= 86) return ECONOMICS.revenueShareLadder[0];
-  if (s >= 80) return ECONOMICS.revenueShareLadder[1];
-  if (s >= 75) return ECONOMICS.revenueShareLadder[2];
-  if (s >= 70) return ECONOMICS.revenueShareLadder[3];
-  return ECONOMICS.revenueShareLadder[4];
-}
-
-function RoasterToday({
-  lots,
-  badges,
-  tools,
-}: {
-  lots: Lot[];
-  badges: TrustBadge[];
-  tools: import("@/lib/fallback-data").Tool[];
-}) {
+function RoasterToday({ tools }: { tools: import("@/lib/fallback-data").Tool[] }) {
   const accent = TIER_COLORS.roaster;
-  const [selected, setSelected] = useState<Order | null>(null);
+  const mine = useRoasterKpis();
   const farmerTools = tools.filter((t) => t.owner_tier === "farmer");
-
   const kpis: Kpi[] = [
-    { label: "OPEN ORDERS", value: 7 },
-    { label: "PIPELINE VALUE", value: 18240, prefix: "$" },
-    { label: "AVG CUP", value: 84.6, decimals: 1 },
-    { label: "COUNTERPARTY RISK", value: "LOW" },
+    { label: "OPEN ORDERS", value: orDash(mine.openOrders, String), hero: true },
+    { label: "VALUE OF OPEN ORDERS", value: orDash(mine.pipelineUsd, usd0) },
+    { label: "ESTIMATED MARGIN", value: orDash(mine.avgMarginPct, (n) => `${n.toFixed(1)}%`) },
   ];
-
-  const lotByCode = (code: string) => lots.find((l) => l.lot_code === code);
-  const badgesFor = (code: string) => {
-    const lot = lotByCode(code);
-    return lot ? badges.filter((b) => b.lot_id === lot.id) : [];
-  };
-
-  const selectedLot = selected ? lotByCode(selected.lotCode) : null;
-  const band = bandFor(selectedLot?.cup_score ?? null);
-  const settlement = selected
-    ? selected.qtyLb *
-      (ECONOMICS.floorPerLb + (band.pct / 100) * Math.max(0, selected.pricePerLb - ECONOMICS.floorPerLb))
-    : 0;
-
   return (
     <div>
-      <TodayHeader
-        tier="roaster"
-        greeting="Source with proof, roast with confidence, sell with story."
-        kpis={kpis}
-      />
+      <TodayHeader tier="roaster" greeting="Source with proof, roast with confidence, sell with story." kpis={kpis} />
+      <p className="mt-3 max-w-2xl text-xs text-slate">
+        The margin is an estimate from your listed prices. It assumes green at the $3.00/lb floor, 15% weight loss in roasting and $1.85/kg for packing and energy.
+      </p>
 
-      {/* the inheritance banner — pinned under the KPI strip (app.md S3) */}
       <Block className="mt-8" delay={0.08}>
-        <motion.div
-          initial={{ opacity: 0.35 }}
-          animate={{ opacity: [0.35, 1, 0.55, 1] }}
-          transition={{ duration: 1.4, ease: EASE }}
-        >
-          <InheritedLayerPill fromTier="farmer" tools={farmerTools} />
-        </motion.div>
+        <InheritedLayerPill fromTier="farmer" tools={farmerTools} />
       </Block>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-12">
-        {/* main column — order pipeline */}
-        <Block title="ORDER PIPELINE" className="lg:col-span-8" delay={0.14}>
-          <div className="bg-burlap-card border border-[var(--hairline)]">
-            <div className="bg-fabric-deep flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--hairline)] px-4 py-3">
-              {PIPELINE_STAGES.map((s, i) => (
-                <span key={s} className="flex items-center gap-2">
-                  <span
-                    className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
-                    style={{ color: selected?.stage === s ? accent : "var(--slate)" }}
-                  >
-                    {s}
-                  </span>
-                  {i < PIPELINE_STAGES.length - 1 && (
-                    <span className="font-mono text-[10px] text-slate" aria-hidden="true">
-                      →
-                    </span>
-                  )}
-                </span>
-              ))}
-            </div>
-            <ul className="divide-y divide-[var(--hairline)]">
-              {ORDERS.map((o, i) => (
-                <motion.li
-                  key={o.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.2 + i * 0.06, ease: EASE }}
-                >
-                  {/* the strip's glyphs are buttons of their own, so it sits beside the row button, not inside it */}
-                  <TrustStrip badges={badgesFor(o.lotCode)} subjectId={o.id} />
-                  <button
-                    type="button"
-                    onClick={() => setSelected(o)}
-                    aria-label={`Open order ${o.id} — ${o.party}, ${o.stage}`}
-                    className="hover:bg-fabric-deep block w-full text-left transition-colors"
-                  >
-                    <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3">
-                      <span className="font-mono text-xs text-slate">{o.id}</span>
-                      <span className="font-display text-lg text-ink">
-                        {o.party} <span className="text-sm text-slate">— {o.region}</span>
-                      </span>
-                      <span
-                        className="ml-auto font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
-                        style={{ color: accent }}
-                      >
-                        {o.stage}
-                      </span>
-                      <span className="font-mono text-xs text-ink">
-                        {o.qtyLb.toLocaleString()} LB · ${o.pricePerLb.toFixed(2)}/LB
-                      </span>
-                    </span>
-                  </button>
-                </motion.li>
-              ))}
-            </ul>
-          </div>
+        <Block title="YOUR ORDERS" className="lg:col-span-8" delay={0.14}>
+          <NothingYet to="/app/biz?tool=order-pipeline" link="OPEN YOUR ORDERS" accent={accent}>
+            {mine.openOrders ? `You have ${mine.openOrders} open ${mine.openOrders === 1 ? "order" : "orders"}.` : "No open orders. Orders against your listings appear here."}
+          </NothingYet>
         </Block>
-
-        {/* side column */}
         <div className="space-y-10 lg:col-span-4">
-          <Block title="LOTS AWAITING YOUR CUP" delay={0.2}>
-            <div className="space-y-6">
-              {lots.slice(0, 3).map((l) => (
-                <ReceiptLotCard key={l.id} lot={l} badges={badges} />
-              ))}
-            </div>
+          <Block title="FIND COFFEE" delay={0.2}>
+            <NothingYet to="/app/market" link="OPEN THE MARKET" accent={accent}>
+              Lots for sale and group buys, each with its badges.
+            </NothingYet>
           </Block>
-          <Block title="GROUP BUY ENDING SOON" delay={0.26}>
-            <div className="bg-burlap-card border border-[var(--hairline)] p-4">
-              <div className="bg-fabric-deep h-2 w-full border border-[var(--hairline)]">
-                <motion.div
-                  className="h-full bg-[var(--sage)]"
-                  initial={{ width: 0 }}
-                  animate={{ width: "69%" }}
-                  transition={{ duration: 0.9, delay: 0.4, ease: EASE }}
-                />
-              </div>
-              <p className="mt-3 font-mono text-xs text-ink">412/600 LB · CLOSES IN 2D 14H</p>
-              <Link
-                to="/app/market"
-                className="mt-2 inline-block font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
-                style={{ color: accent }}
-              >
-                JOIN THE BUY →
-              </Link>
-            </div>
-          </Block>
-          <Block delay={0.32}>
-            <div className="bg-burlap-card border border-[var(--status-review)] p-4">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--status-review)]">
-                LEARN — CUPPER_TIER_2 RENEWAL DUE IN 21 DAYS
-              </p>
-            </div>
+          <Block title="YOUR CERTIFICATES" delay={0.26}>
+            <NothingYet to="/app/learn" link="OPEN LEARN" accent={accent}>
+              What you hold and when it runs out.
+            </NothingYet>
           </Block>
         </div>
       </div>
-
-      {/* order detail drawer — 320px from right, 0.3s */}
-      <AnimatePresence>
-        {selected && (
-          <>
-            <motion.div
-              className="bg-fabric-parchment fixed inset-0 z-[60] backdrop-blur-[2px]"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.82 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setSelected(null)}
-            />
-            <motion.aside
-              className="bg-fabric-parchment fixed bottom-0 right-0 top-0 z-[70] w-[320px] overflow-y-auto border-l border-[var(--ink)]/20 shadow-[0_14px_40px_rgb(23_35_29/0.16)]"
-              initial={{ x: 320 }}
-              animate={{ x: 0 }}
-              exit={{ x: 320 }}
-              transition={{ duration: 0.3, ease: EASE }}
-              aria-label={`Order ${selected.id} detail`}
-            >
-              <div className="flex items-center justify-between border-b border-[var(--hairline)] px-4 py-3">
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink">
-                  {selected.id} — {selected.stage}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  className="font-mono text-[10px] uppercase tracking-[0.14em] text-oxblood"
-                >
-                  CLOSE ×
-                </button>
-              </div>
-              <div className="p-4">
-                <p className="font-display text-xl text-ink">{selected.party}</p>
-                <p className="deck text-base"><LocationLink focus={{ kind: "q", value: selected.region }}>{selected.region}</LocationLink></p>
-                <dl className="mt-4">
-                  {(
-                    [
-                      ["LOT", selected.lotCode],
-                      ["QTY", `${selected.qtyLb.toLocaleString()} LB`],
-                      ["OFFER", `$${selected.pricePerLb.toFixed(2)}/LB`],
-                      ["FLOOR", `$${ECONOMICS.floorPerLb.toFixed(2)}/LB`],
-                      ["SCORE BAND", `${band.range} → ${band.pct}% SHARE`],
-                      ["EST. SETTLEMENT", `$${settlement.toLocaleString(undefined, { maximumFractionDigits: 0 })}`],
-                    ] as [string, string][]
-                  ).map(([k, v]) => (
-                    <div
-                      key={k}
-                      className="flex items-baseline justify-between gap-3 border-b border-dotted border-[var(--hairline)] py-1.5 last:border-b-0"
-                    >
-                      <dt className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">{k}</dt>
-                      <dd className="text-right font-mono text-xs text-ink">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-                  SETTLED ≤15 BD · REVENUE-SHARE LADDER §8
-                </p>
-                {selectedLot && (
-                  <div className="mt-6">
-                    <p className="caption mb-2">HASH CHAIN</p>
-                    <HashChainBlock
-                      label={`LOT ${selectedLot.lot_code}`}
-                      hash={selectedLot.hash}
-                      prevHash={selectedLot.prev_hash}
-                      chained
-                    />
-                    <HashChainBlock label={selected.id} hash="D811…3F0A" prevHash={selectedLot.hash} />
-                  </div>
-                )}
-              </div>
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
 
 /* ---------------------------------------------------------------- SHOP */
 
-interface Sku {
-  name: string;
-  cogs: number;
-  price: number;
-  qr: number;
-  story: boolean;
-  lotCode?: string;
-}
-
-const SKUS: Sku[] = [
-  { name: "Đắk Lắk Fine Robusta — pour-over", cogs: 1.28, price: 4.5, qr: 61, story: true, lotCode: "24-017" },
-  { name: "Lạc Dương Java Arabica — espresso", cogs: 1.62, price: 5.0, qr: 44, story: true, lotCode: "24-031" },
-  { name: "Robusta cold brew — bottle", cogs: 0.94, price: 3.8, qr: 18, story: true, lotCode: "24-017" },
-  { name: "Liberica 96B — guest shot", cogs: 1.9, price: 6.0, qr: 7, story: false, lotCode: "25-096B" },
-  { name: "Arabica batch brew", cogs: 0.88, price: 3.2, qr: 12, story: false },
-  { name: "House blend — drip", cogs: 0.72, price: 2.8, qr: 2, story: false },
-];
-
-const PROCUREMENT = [
-  { id: "PO-0917", party: "Toi Nguyen — Đắk Lắk", lotCode: "24-017", meta: "600 LB · $6.40/LB · 12 FEB" },
-  { id: "PO-0904", party: "The Vuong family — Lạc Dương", lotCode: "24-031", meta: "400 LB · $9.20/LB · 28 JAN" },
-  { id: "PO-0899", party: "Đà Lạt trial desk", lotCode: "25-096B", meta: "60 LB · $7.50/LB · 19 JAN" },
-];
-
-const REVIEW_QUEUE = [
-  { id: "RV-311", author: "hana-choi", body: "The ledger matched the truck, the truck matched the sample, the sample matched the cup.", hash: "9F3A…C21B" },
-  { id: "RV-312", author: "table-12-guest", body: "Scanned the card at the bar — the farm GPS is right there. Answered every question we had.", hash: "44BE…07F1" },
-  { id: "RV-313", author: "morning-regular", body: "Asked why the pour-over costs more. The receipt on the card is the answer.", hash: "9F3A…C21B" },
-];
-
-function ShopToday({
-  lots,
-  badges,
-  tools,
-}: {
-  lots: Lot[];
-  badges: TrustBadge[];
-  tools: import("@/lib/fallback-data").Tool[];
-}) {
+function ShopToday({ tools }: { tools: import("@/lib/fallback-data").Tool[] }) {
   const accent = TIER_COLORS.shop;
+  const mine = useShopKpis();
+  const { rows, loading } = useShopMenuRows();
   const farmerTools = tools.filter((t) => t.owner_tier === "farmer");
   const roasterTools = tools.filter((t) => t.owner_tier === "roaster");
-
   const kpis: Kpi[] = [
-    { label: "MARGIN PER SKU — AVG", value: 61, suffix: "%", hero: true },
-    { label: "QR SCANS TODAY", value: 142 },
-    { label: "REVIEWS — AGGREGATE", value: 4.8, decimals: 1 },
-    { label: "STORY-LINKED SKUS", value: "23/26" },
+    { label: "MARGIN PER ITEM, AVERAGE", value: orDash(mine.marginPct, (n) => `${n}%`), hero: true },
+    { label: "ITEMS ON YOUR MENU", value: orDash(mine.skusLive, String) },
+    { label: "QR SCANS TODAY", value: orDash(mine.qrScansToday, String) },
   ];
-
-  const rows = SKUS.map((s) => ({ ...s, margin: ((s.price - s.cogs) / s.price) * 100 })).sort(
-    (a, b) => b.margin - a.margin
-  );
-  const fiveOfFive = (code?: string) => {
-    const lot = lots.find((l) => l.lot_code === code);
-    if (!lot) return false;
-    const lb = badges.filter((b) => b.lot_id === lot.id);
-    return lb.length === 5 && lb.every((b) => b.status === "verified");
-  };
-  const topGold = fiveOfFive(rows[0]?.lotCode);
-  const badgesForCode = (code: string) => {
-    const lot = lots.find((l) => l.lot_code === code);
-    return lot ? badges.filter((b) => b.lot_id === lot.id) : [];
-  };
+  const byMargin = [...rows].sort((a, b) => b.margin - a.margin).slice(0, 8);
 
   return (
     <div>
       <TodayHeader tier="shop" greeting="Buy verified, tell the story, keep the margin." kpis={kpis} />
 
-      {/* inheritance stack — green over teal, collapsed by default (app.md S4) */}
       <Block className="mt-8" delay={0.08}>
         <p className="mb-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-slate">
           {farmerTools.length + roasterTools.length} TOOLS INHERITED FROM FARMERS &amp; ROASTERS
@@ -606,108 +308,43 @@ function ShopToday({
       </Block>
 
       <div className="mt-10 grid gap-10 xl:grid-cols-12">
-        {/* left — procurement ledger */}
-        <Block title="PROCUREMENT LEDGER" className="xl:col-span-3" delay={0.14}>
-          <ul className="bg-burlap-card divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
-            {PROCUREMENT.map((p, i) => (
-              <motion.li
-                key={p.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.2 + i * 0.06, ease: EASE }}
-              >
-                <TrustStrip badges={badgesForCode(p.lotCode)} subjectId={p.id} />
-                <div className="px-3 py-3">
-                  <p className="font-display text-base leading-snug text-ink">{p.party}</p>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
-                    {p.meta}
-                  </p>
-                </div>
-              </motion.li>
-            ))}
-          </ul>
-        </Block>
-
-        {/* main — margin dashboard */}
-        <Block title="MARGIN DASHBOARD" className="xl:col-span-6" delay={0.2}>
-          <div tabIndex={0} className="bg-burlap-card overflow-x-auto border border-[var(--hairline)]">
-            <table className="w-full min-w-[560px] border-collapse">
-              <thead>
-                <tr className="bg-fabric-deep border-b border-[var(--hairline)]">
-                  {["SKU", "COGS", "PRICE", "MARGIN%", "QR SCANS", "STORY"].map((h) => (
-                    <th
-                      key={h}
-                      className="px-3 py-2 text-left font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate"
-                    >
-                      {h}
-                    </th>
+        <Block title="YOUR MENU, BY MARGIN" className="xl:col-span-8" delay={0.14}>
+          {byMargin.length === 0 ? (
+            <NothingYet to="/app/biz?tool=menu-builder" link="OPEN MENU BUILDER" accent={accent}>
+              {loading ? "Loading your menu…" : "No menu items yet. Add your items with their cost, and the margins appear here."}
+            </NothingYet>
+          ) : (
+            <div tabIndex={0} className="bg-burlap-card overflow-x-auto border border-[var(--hairline)]">
+              <table className="w-full min-w-[480px] border-collapse">
+                <thead>
+                  <tr className="bg-fabric-deep border-b border-[var(--hairline)]">
+                    {["ITEM", "COST", "PRICE", "MARGIN", "SOLD"].map((h) => (
+                      <th key={h} className="px-3 py-2 text-left font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {byMargin.map((r) => (
+                    <tr key={r.sku} className="border-b border-[var(--hairline)] font-mono text-xs text-ink last:border-b-0">
+                      <td className="px-3 py-2.5 font-display text-base leading-tight">{r.sku}</td>
+                      <td className="px-3 py-2.5">${r.cost.toFixed(2)}</td>
+                      <td className="px-3 py-2.5">${r.sell.toFixed(2)}</td>
+                      <td className="px-3 py-2.5 font-semibold" style={{ color: accent }}>{r.margin.toFixed(0)}%</td>
+                      <td className="px-3 py-2.5">{r.unitsSold}</td>
+                    </tr>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((s, i) => (
-                  <motion.tr
-                    key={s.name}
-                    className="border-b border-[var(--hairline)] last:border-b-0"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, delay: 0.25 + i * 0.04, ease: EASE }}
-                    style={
-                      i === 0 && topGold
-                        ? { boxShadow: "inset 2px 0 0 var(--gold)" }
-                        : undefined
-                    }
-                  >
-                    <td className="px-3 py-2.5 font-display text-base leading-tight text-ink">{s.name}</td>
-                    <td className="px-3 py-2.5 font-mono text-xs text-ink">${s.cogs.toFixed(2)}</td>
-                    <td className="px-3 py-2.5 font-mono text-xs text-ink">${s.price.toFixed(2)}</td>
-                    <td className="px-3 py-2.5 font-mono text-xs font-semibold" style={{ color: accent }}>
-                      {s.margin.toFixed(0)}%
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-xs text-ink">{s.qr}</td>
-                    <td className="px-3 py-2.5">
-                      {s.story ? (
-                        <span className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[var(--status-verified)]">
-                          STORY ✓ PUBLISHED
-                        </span>
-                      ) : (
-                        <span className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[var(--status-review)]">
-                          UNLINKED
-                        </span>
-                      )}
-                    </td>
-                  </motion.tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">
-            POS MODE — LANDSCAPE 1024 · STRIP-ONLY VIEW FOR REGISTER
-          </p>
+                </tbody>
+              </table>
+            </div>
+          )}
         </Block>
-
-        {/* right — reviews + QR generator */}
-        <div className="space-y-10 xl:col-span-3">
-          <Block title="REVIEWS TO ANSWER" delay={0.26}>
-            <ul className="bg-burlap-card divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
-              {REVIEW_QUEUE.map((r) => (
-                <li key={r.id} className="px-3 py-3">
-                  <p className="text-sm leading-relaxed text-ink">“{r.body}”</p>
-                  <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-                    @{r.author} · HASH {r.hash}
-                  </p>
-                  <Link
-                    to="/app/biz?tool=review-aggregation"
-                    className="mt-1 inline-block font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
-                    style={{ color: accent }}
-                  >
-                    ANSWER →
-                  </Link>
-                </li>
-              ))}
-            </ul>
+        <div className="space-y-10 xl:col-span-4">
+          <Block title="YOUR REVIEWS" delay={0.2}>
+            <NothingYet to="/app/biz?tool=review-aggregation" link="OPEN REVIEWS" accent={accent}>
+              Reviews from verified buyers wait for your answer here.
+            </NothingYet>
           </Block>
-          <Block delay={0.32}>
+          <Block delay={0.26}>
             <Link
               to="/app/biz?tool=qr-generator"
               className="bg-burlap-card flex w-full items-center justify-center gap-2 border px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em]"
@@ -801,7 +438,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
 
       {/* why should I trust this coffee? — last scanned lot, badges plainly listed */}
       {scanned && (
-        <Block title="WHY SHOULD I TRUST THIS COFFEE?" className="mt-12" delay={0.18}>
+        <Block title="EXAMPLE: WHY SHOULD I TRUST THIS COFFEE?" className="mt-12" delay={0.18}>
           <div className="bg-burlap-card border border-[var(--hairline)]">
             {/* TrustStrip at enlarged scale (app.md S5) — width compensated so the right edge stays visible */}
             <div className="mb-1 origin-top-left md:w-[90.9%] md:scale-110">
@@ -873,7 +510,7 @@ function ConsumerToday({ lots, badges }: { lots: Lot[]; badges: TrustBadge[] }) 
       </Block>
 
       {/* discovery rail — verified receipt cards, 5/5 first */}
-      <Block title="DISCOVERY — VERIFIED FIRST" className="mt-12" delay={0.34}>
+      <Block title="EXAMPLE LOTS" className="mt-12" delay={0.34}>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {lots.slice(0, 3).map((l) => (
             <ReceiptLotCard key={l.id} lot={l} badges={badges} />
@@ -953,7 +590,7 @@ function SpecialistDesksStrip() {
             PARTNER DESK {activeDesk === "collector" ? "· ACTIVE LENS" : ""}
           </p>
           <p className="mt-1 font-display text-lg text-ink">Origin Collector Field Desk</p>
-          <p className="mt-1 text-xs text-slate">80/20 split receipts, Zalo delivery, and RF-DETR cherry &amp; green grading.</p>
+          <p className="mt-1 text-xs text-slate">Two-language 80/20 receipts, a plot overlap check, and green grading from your counts.</p>
         </Link>
         <Link
           to="/app/steward"
@@ -964,7 +601,7 @@ function SpecialistDesksStrip() {
             DOOR 06 {activeDesk === "steward" ? "· ACTIVE LENS" : ""}
           </p>
           <p className="mt-1 font-display text-lg text-ink">The Steward (Importer / Exporter)</p>
-          <p className="mt-1 text-xs text-slate">TRACES-NT EUDR DDS, signed Sealed Offer proofs, and 4-Ring Sovereign Shield.</p>
+          <p className="mt-1 text-xs text-slate">Preview with sample lots: price floor, plot, document and port-fee checks for importers.</p>
         </Link>
         <Link
           to="/app/warehouse"
@@ -985,7 +622,7 @@ function SpecialistDesksStrip() {
             SCIENTIFIC &amp; AI SUITE
           </p>
           <p className="mt-1 font-display text-lg text-ink">Cloud AI &amp; K-Dense Workbench</p>
-          <p className="mt-1 text-xs text-slate">Fermentation lab, NDVI alerts, Omni-Expert curriculum, and WORM Cloud SQL ledger.</p>
+          <p className="mt-1 text-xs text-slate">Fermentation lab, science calculators and the records you saved from every desk.</p>
         </Link>
         <Link
           to="/app/settings?section=profile"
@@ -1037,9 +674,9 @@ export default function AppHome() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3, ease: EASE }}
           >
-            {tier === "farmer" && <FarmerToday lots={lots} badges={badges} />}
-            {tier === "roaster" && <RoasterToday lots={lots} badges={badges} tools={tools} />}
-            {tier === "shop" && <ShopToday lots={lots} badges={badges} tools={tools} />}
+            {tier === "farmer" && <FarmerToday />}
+            {tier === "roaster" && <RoasterToday tools={tools} />}
+            {tier === "shop" && <ShopToday tools={tools} />}
             {tier === "consumer" && <ConsumerToday lots={lots} badges={badges} />}
             {tier === "patron" && <PatronToday />}
             <SpecialistDesksStrip />

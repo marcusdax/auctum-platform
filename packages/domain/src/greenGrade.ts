@@ -53,7 +53,8 @@ export interface DualSidedGreenGradeResult {
   calibration: {
     qGraderConfirmedEq: number | null;
     blandAltmanDeltaEq: number | null;
-    estimatedCohensKappa: number;
+    /** Always null: agreement needs a study of many graded samples, and none has been run. */
+    estimatedCohensKappa: null;
     withinLoa95: boolean;
     loa95Bounds: "[-1.4, +1.1] defect eq / 350g";
   };
@@ -116,16 +117,13 @@ export function evaluateDualSidedGreenGrade(input: DualSidedGreenGradeInput): Du
     gradeBand = "OFF_GRADE_HOLD";
   }
 
-  // Bland-Altman & Cohen's kappa check against optional Q-Grader sealed count
+  // Difference from the Q grader's own count, when one was entered
   const qConfirmed = input.qGraderConfirmedEq ?? null;
   const blandAltmanDeltaEq =
     qConfirmed !== null ? Number((totalDefectEquivalents - qConfirmed).toFixed(2)) : null;
   const withinLoa95 =
     blandAltmanDeltaEq === null ? true : blandAltmanDeltaEq >= -1.4 && blandAltmanDeltaEq <= 1.1;
-  const estimatedCohensKappa =
-    blandAltmanDeltaEq === null
-      ? 0.91
-      : Number(Math.max(0.55, Math.min(0.98, 0.94 - Math.abs(blandAltmanDeltaEq) * 0.08)).toFixed(2));
+  const estimatedCohensKappa = null;
 
   const moistureHold = input.moisturePct < 10.5 || input.moisturePct > 12.5;
   const awHold = input.waterActivity !== undefined && input.waterActivity > 0.6;

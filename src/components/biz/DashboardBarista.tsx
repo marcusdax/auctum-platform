@@ -15,7 +15,6 @@ import {
 import { Drawer } from "@/components/primitives/chrome";
 import {
   TIER_COLOR,
-  fallbackLots,
   useMarketData,
   type PersonaTier,
 } from "@/components/primitives/data";
@@ -97,117 +96,70 @@ function formatMoneyMetric(usdPerLb: number, unitMode: BaristaUnitMode): string 
   return `$${val.toFixed(2)}/${unitMode === "metric" ? "kg" : "lb"}`;
 }
 
+const NO_DATA = "—";
+
+/**
+ * Tile figures come from the member's own records. A tile without records shows a dash and says what will
+ * fill it. It never shows an example number.
+ */
 function useBaristaTelemetry() {
   const farmer = useFarmerKpis();
   const roaster = useRoasterKpis();
   const shop = useShopKpis();
-  const market = useMarketData();
-
-  const effectiveLots = useMemo(
-    () => (market.lots.length > 0 ? market.lots : fallbackLots()),
-    [market.lots],
-  );
+  const { lots } = useMarketData();
 
   return (def: BaristaTileDefinition, cfg: BaristaTileConfig): TelemetrySnapshot => {
-    const tfFactor = cfg.timeframe === "7d" ? 0.96 : cfg.timeframe === "90d" ? 1.04 : 1;
-    const lotCount = effectiveLots.length;
-    const verifiedLots = effectiveLots.filter(
-      (l) => l.badges.length === 5 && l.badges.every((b) => b.status === "verified"),
-    ).length;
-
+    const verified = lots.filter((l) => l.badges.length === 5 && l.badges.every((b) => b.status === "verified")).length;
     switch (def.id) {
-      case "floor-guarantee": {
-        const floorVal = farmer.floorPerLb || 3.0;
+      case "floor-guarantee":
         return {
-          metric: formatMoneyMetric(floorVal, cfg.unitMode),
+          metric: formatMoneyMetric(farmer.floorPerLb, cfg.unitMode),
           delta:
             farmer.moreYoyPerKg != null
-              ? `${farmer.moreYoyPerKg >= 0 ? "+" : "-"}$${Math.abs(farmer.moreYoyPerKg).toFixed(2)}/kg YoY`
-              : "True Price Floor active",
-          detail:
-            farmer.pendingUsd != null && farmer.pendingUsd > 0
-              ? `$${Math.round(farmer.pendingUsd).toLocaleString()} pending farm-gate settlement`
-              : "Protected across cherry, parchment, and green micro-lots",
+              ? `${farmer.moreYoyPerKg >= 0 ? "+" : "-"}$${Math.abs(farmer.moreYoyPerKg).toFixed(2)}/kg against last year`
+              : "Floor for cup scores of 80 and up",
+          detail: farmer.pendingUsd ? `$${farmer.pendingUsd.toLocaleString()} in open orders, to be paid` : "No open orders waiting for payment",
         };
-      }
-      case "sku-margin-live": {
-        const margin = shop.marginPct != null ? `${(shop.marginPct * tfFactor).toFixed(1)}%` : "38.4%";
+      case "sku-margin-live":
         return {
-          metric: margin,
-          delta: shop.skusLive != null ? `${shop.skusLive} SKUs live` : "Bar & Retail Margin",
-          detail: "Unit gross margin synced against roasted bag COGS and waste factors",
+          metric: shop.marginPct != null ? `${shop.marginPct}%` : NO_DATA,
+          delta: shop.skusLive ? `${shop.skusLive} menu items` : "No menu items yet",
+          detail: "Average margin from the cost and price of each item on your menu",
         };
-      }
-      case "roast-cogs": {
-        const base = roaster.avgMarginPct != null ? roaster.avgMarginPct : 31.2;
+      case "roast-cogs":
         return {
-          metric: `${(base * tfFactor).toFixed(1)}%`,
-          delta: cfg.unitMode === "metric" ? "Cost basis / kg" : "Cost basis / lb",
-          detail: "Green intake cost, 15.5% roast moisture loss, packaging, and utility burn",
+          metric: roaster.avgMarginPct != null ? `${roaster.avgMarginPct.toFixed(1)}%` : NO_DATA,
+          delta: roaster.avgMarginPct != null ? "Estimated margin" : "No listed prices yet",
+          detail: "Assumes green at the $3.00/lb floor, 15% roast loss and $1.85/kg for packing and energy",
         };
-      }
-      case "order-pipeline-pulse": {
-        const pipeline = roaster.pipelineUsd != null ? `$${Math.round(roaster.pipelineUsd * tfFactor).toLocaleString()}` : "$18,400";
+      case "order-pipeline-pulse":
         return {
-          metric: pipeline,
-          delta: roaster.openOrders != null ? `${roaster.openOrders} open contracts` : "Offer → Settled",
-          detail: "Active wholesale offers, sample clearances, and warehouse releases",
-        };
-      }
-      case "buyers-crm-followups":
-        return {
-          metric: `${lotCount}`,
-          delta: `${verifiedLots} verified ${verifiedLots === 1 ? "lot" : "lots"} ready`,
-          detail: "Active buyer dossiers and pre-harvest sample allocations",
-        };
-      case "harvest-intake-ledger":
-        return {
-          metric: `${lotCount} ${lotCount === 1 ? "Lot" : "Lots"}`,
-          delta: cfg.unitMode === "metric" ? "10.5%–11.5% moisture" : "0.55–0.60 aw band",
-          detail: "Offline field capture synced with tamper-evident lot hashes",
-        };
-      case "roast-recipe-diffs":
-        return {
-          metric: "9 Dials",
-          delta: ".alog + Foundry specs",
-          detail: "Diffed charge temperature, RoR curves, and fermentation target briefs",
+          metric: roaster.pipelineUsd != null ? `$${roaster.pipelineUsd.toLocaleString()}` : NO_DATA,
+          delta: roaster.openOrders != null ? `${roaster.openOrders} open ${roaster.openOrders === 1 ? "order" : "orders"}` : "No orders yet",
+          detail: "Value of open orders against your listings",
         };
       case "pos-register-sync":
         return {
-          metric: shop.skusLive != null ? `${shop.skusLive} SKUs` : "14 SKUs",
-          delta: "POS ↔ Procurement linked",
-          detail: "Daily bar throughput reconciled against verified green and roasted sacks",
+          metric: shop.skusLive != null ? `${shop.skusLive}` : NO_DATA,
+          delta: "Items on your register",
+          detail: "Menu items your register can sell",
         };
       case "provenance-qr-reach":
         return {
-          metric: shop.qrScansToday != null ? `${Math.round(shop.qrScansToday * tfFactor)}` : "142",
-          delta: `QR scans (${cfg.timeframe})`,
-          detail: "Scannable bag cards revealing 5-badge custody and farm pass-through receipts",
-        };
-      case "customer-review-pulse":
-        return {
-          metric: "4.9★",
-          delta: "Verified-purchase only",
-          detail: "Recurring Cupper Circle notes linked directly to bar and bag purchases",
+          metric: shop.qrScansToday != null ? `${shop.qrScansToday}` : NO_DATA,
+          delta: "QR scans today",
+          detail: "Scans of the codes on your menu items",
         };
       case "eudr-export-gate":
         return {
-          metric: `${verifiedLots}/${lotCount}`,
-          delta: "Cleared TRACES-NT lots",
-          detail: "WGS84 plot polygons, supplier datasets (>=2), and signed summary proofs with private fields withheld",
+          metric: lots.length ? `${verified}/${lots.length}` : NO_DATA,
+          delta: lots.length ? "Market lots with all five badges" : "No lots on the market yet",
+          detail: "A badge count. It is not an EU filing or a customs clearance",
         };
       case "collector-80-20-split":
-        return {
-          metric: "80 / 20",
-          delta: "Farmer upside split enforced",
-          detail: "Pass-through register capping collector station share <= 20% per delivery",
-        };
+        return { metric: "80 / 20", delta: "The rule", detail: "The farmer keeps at least 80% and the collector takes at most 20%" };
       default:
-        return {
-          metric: "Live",
-          delta: def.domainLabel,
-          detail: def.summary,
-        };
+        return { metric: NO_DATA, delta: "Open the tool to see your records", detail: def.summary };
     }
   };
 }

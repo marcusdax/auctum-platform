@@ -266,7 +266,7 @@ export interface GroupBuy {
 export interface CherryRow {
   id: string;
   name: string;
-  brixMin: number;
+  brixMin: number | null;
   pricePerKg: number;
   window: string;
   lotId: string | null;
@@ -466,13 +466,9 @@ export function useMarketData(): MarketData {
           .filter((l) => l.listing_type === "group_buy")
           .map((l) => {
             const agg = commitsByListing.get(l.id);
-            const committedMatch = l.description?.match(/(\d+(?:\.\d+)?)\s*kg committed/i);
             const target = l.min_commit_kg ?? l.quantity_kg ?? 0;
-            const committed = agg
-              ? agg.kg
-              : committedMatch
-                ? parseFloat(committedMatch[1])
-                : Math.round(target * 0.6);
+            // Only real commitments count. A pool nobody has joined shows zero.
+            const committed = agg?.kg ?? 0;
             return {
               id: l.id,
               title: l.title,
@@ -481,13 +477,9 @@ export function useMarketData(): MarketData {
               committed,
               target,
               pricePerUnit: l.price_per_kg ?? 0,
-              buyers: agg ? Math.max(agg.buyers.size, agg.n) : 5,
+              buyers: agg?.buyers.size ?? 0,
               deadline: l.deadline,
-              breaks: [
-                ["1–99 KG", (l.price_per_kg ?? 0) * 1.1],
-                ["100–249 KG", (l.price_per_kg ?? 0) * 1.05],
-                ["250+ KG", l.price_per_kg ?? 0],
-              ] as [string, number][],
+              breaks: [["ANY QUANTITY", l.price_per_kg ?? 0]] as [string, number][],
               live: true,
             };
           });
@@ -497,11 +489,11 @@ export function useMarketData(): MarketData {
           .map((l) => ({
             id: l.id,
             name: l.title.replace(/^Cherry Bulk Buy\s*[·\-—]\s*/i, ""),
-            brixMin: 21,
+            brixMin: null,
             pricePerKg: l.price_per_kg ?? 0,
-            window: "COLLECTION FRI–SUN",
+            window: "COLLECTION DAYS: ASK THE SELLER",
             lotId: l.lot_id,
-            cutoffSoon: true,
+            cutoffSoon: false,
           }));
 
         setData({

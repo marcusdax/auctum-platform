@@ -158,9 +158,9 @@ const RF_DETR_MODEL_MANIFEST = {
   weightsSha256: sha256Hex("auctum-green-rfdetr-nano-v1:quantized-int8:calibration-2026Q4"),
   targetCalibration: {
     cohensKappaMinimum: 0.85,
-    observedCohensKappa: 0.86,
-    blandAltmanBiasEq: -0.18,
-    agreementLoa95: "[-1.4, +1.1] defect eq / 350g",
+    // Agreement with licensed graders has not been measured, so no figure is given.
+    observedCohensKappa: null,
+    status: "NOT_MEASURED",
   },
   policy: "Advisory screen only — hand defect count & CQI Q-Grader cupping remain grade of record.",
 };

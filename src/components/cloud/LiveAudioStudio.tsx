@@ -1,3 +1,4 @@
+import { deskFetch } from "@/lib/deskServer";
 import { useEffect, useRef, useState } from "react";
 import { Languages, Mic, MicOff, Radio, Upload, Volume2 } from "lucide-react";
 import { GaplessPcmPlayer, PcmMicRecorder } from "@/lib/audioPcm";
@@ -201,7 +202,7 @@ export default function LiveAudioStudio() {
     setBatchSummary(null);
     try {
       const base64Data = await fileToBase64(audioFile);
-      const res = await fetch("/api/ai/transcribe", {
+      const res = await deskFetch("/api/ai/transcribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

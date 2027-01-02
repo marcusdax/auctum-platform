@@ -2,10 +2,11 @@
  * AG-UI 1.0 SSE hook — streams from AUCTUM's GCP /api/ai/kdense Gemini endpoint
  * grounded in Nature.com, Hugging Face agronomy/pathology, K-Dense protocols, and Google Search.
  */
+import { deskFetch } from "@/lib/deskServer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fnv32Hex } from "@/lib/eudr";
 import { useAIAuditLog } from "@/hooks/useAIAuditLog";
-import { auth } from "@/lib/firebase";
+import { supabase } from "@/lib/supabase";
 
 export type KDenseEvent =
   | { type: "text_delta"; delta: string }
@@ -54,11 +55,11 @@ export function useKDenseStream(opts: KDenseStreamOptions = {}) {
 
       const currentOpts = optsRef.current;
       try {
-        const idToken = await auth.currentUser?.getIdToken().catch(() => null);
+        const idToken = (await supabase.auth.getSession()).data.session?.access_token;
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         if (idToken) headers.Authorization = `Bearer ${idToken}`;
 
-        const res = await fetch("/api/ai/kdense", {
+        const res = await deskFetch("/api/ai/kdense", {
           method: "POST",
           headers,
           body: JSON.stringify({

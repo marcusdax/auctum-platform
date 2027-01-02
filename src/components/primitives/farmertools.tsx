@@ -8,6 +8,7 @@
  * primary actions, IBM Plex Mono for every number, farmer green as an
  * accent only (strips, hairlines, small text — never a fill), 2px corners.
  */
+import { deskFetch } from "@/lib/deskServer";
 import { markStep } from "@/lib/onboardingClient";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -76,7 +77,7 @@ function PriceBenchmarkTool() {
   // platform's — benchmarks stay market-wide, but payouts are fetched scoped once signed in.
   const { user, profileId } = useAuth();
   const [rows, setRows] = useState<PriceBenchmark[]>(FALLBACK_PRICE_BENCHMARKS);
-  const [payouts, setPayouts] = useState<FarmerPayout[]>(FALLBACK_FARMER_PAYOUTS);
+  const [payouts, setPayouts] = useState<FarmerPayout[]>(user ? [] : FALLBACK_FARMER_PAYOUTS);
   const [live, setLive] = useState(false);
   const [stamp, setStamp] = useState<string | null>(null);
   useEffect(() => { void markStep("price_check"); }, []);
@@ -632,7 +633,7 @@ function CropHealthTool() {
       const mimeType = blob.type || "image/jpeg";
       const plotName = plots.find((p) => p.id === plotId)?.name;
 
-      const res = await fetch("/api/ai/crop-health", {
+      const res = await deskFetch("/api/ai/crop-health", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ base64Data, mimeType, plotName }),

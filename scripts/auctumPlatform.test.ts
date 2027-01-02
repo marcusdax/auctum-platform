@@ -480,12 +480,12 @@ test("Desk API & Ingest HTTP workflow: pairing, idempotent packets, overlaps, fi
     assert.equal(appealRes.body.appeal.classification, "AGROFORESTRY_SHADE_PRUNING_NON_DEFORESTATION");
 
     // 8. Green Grade Camera RF-DETR manifest + agreement metrics
-    const ggRes = await apiJson<{ manifest: { targetCalibration: { observedCohensKappa: number } } }>(`${baseUrl}/v1/green-grade/evaluate`, {
+    const ggRes = await apiJson<{ manifest: { targetCalibration: { observedCohensKappa: number | null } } }>(`${baseUrl}/v1/green-grade/evaluate`, {
       method: "POST",
       body: JSON.stringify({ sampleCode: "VN-LD-2703-SCAN", cat1FullDefects: 0, cat2FullDefects: 2, moisturePct: 11.1 }),
     });
     assert.equal(ggRes.status, 200);
-    assert.ok(ggRes.body.manifest.targetCalibration.observedCohensKappa >= 0.85);
+    assert.equal(ggRes.body.manifest.targetCalibration.observedCohensKappa, null); // never claim an unmeasured agreement
 
     // 9. Sealed Offer Sheet -> Zero-PII Public Buyer Proof Link
     const offerRes = await apiJson<{ proofId: string }>(`${baseUrl}/v1/offers`, {

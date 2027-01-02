@@ -1,9 +1,9 @@
+import { deskFetch } from "@/lib/deskServer";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Bell, BellRing, CheckCircle2, RefreshCw, Satellite, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import {
   getSavedFcmToken,
-  mirrorNdviAlertToFirestore,
   registerNdviPushAlerts,
   triggerLocalBrowserNdviNotification,
   type NdviAlertPayload,
@@ -65,7 +65,7 @@ const DEFAULT_PLOTS: MonitoredPlot[] = [
 ];
 
 export default function NdviAlertCenter() {
-  const { firebaseUser, getIdToken, signInWithGoogle } = useAuth();
+  const { user, getIdToken } = useAuth();
   const [plots, setPlots] = useState<MonitoredPlot[]>(DEFAULT_PLOTS);
   const [threshold, setThreshold] = useState<number>(0.08);
   const [fcmEnabled, setFcmEnabled] = useState<boolean>(() => Boolean(getSavedFcmToken()));
@@ -84,7 +84,7 @@ export default function NdviAlertCenter() {
       const token = await getIdToken();
       const headers: Record<string, string> = {};
       if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetch("/api/alerts/ndvi", { headers });
+      const res = await deskFetch("/api/alerts/ndvi", { headers });
       if (res.ok) {
         const json = (await res.json()) as { alerts?: NdviAlertPayload[] };
         setAlerts(json.alerts ?? []);
@@ -100,7 +100,7 @@ export default function NdviAlertCenter() {
       const token = await getIdToken();
       const headers: Record<string, string> = {};
       if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetch("/api/alerts/ndvi", { headers }).catch(() => null);
+      const res = await deskFetch("/api/alerts/ndvi", { headers }).catch(() => null);
       if (res?.ok && active) {
         const json = (await res.json()) as { alerts?: NdviAlertPayload[] };
         setAlerts(json.alerts ?? []);
@@ -109,7 +109,7 @@ export default function NdviAlertCenter() {
     return () => {
       active = false;
     };
-  }, [firebaseUser, getIdToken]);
+  }, [user, getIdToken]);
 
   const handleEnableFcm = async () => {
     setFcmBusy(true);
@@ -138,7 +138,7 @@ export default function NdviAlertCenter() {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      const res = await fetch("/api/alerts/ndvi/evaluate", {
+      const res = await deskFetch("/api/alerts/ndvi/evaluate", {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -160,9 +160,6 @@ export default function NdviAlertCenter() {
         setAlerts((prev) => [...triggered, ...prev.filter((p) => !triggered.some((t) => t.id === p.id))]);
         for (const a of triggered) {
           triggerLocalBrowserNdviNotification(a);
-          if (firebaseUser?.uid) {
-            void mirrorNdviAlertToFirestore(firebaseUser.uid, a);
-          }
           recordOfflineAudit({
             toolSlug: "sentinel-ndvi-fcm",
             actionType: `NDVI_ALERT_${a.severity}`,
@@ -179,7 +176,7 @@ export default function NdviAlertCenter() {
       }
 
       setScanSummary(
-        `Scanned ${json.evaluatedPlots ?? targetPlots.length} plots at −${threshold.toFixed(2)} threshold · ${triggered.length} drop alert(s) persisted to Cloud SQL` +
+        `Scanned ${json.evaluatedPlots ?? targetPlots.length} plots at −${threshold.toFixed(2)} threshold · ${triggered.length} drop alert(s)` +
           (json.fcmAttempted ? ` · FCM Push: ${json.fcmDelivered ?? 0}/${json.fcmAttempted} delivered` : "")
       );
     } catch (err) {
@@ -206,10 +203,10 @@ export default function NdviAlertCenter() {
   const handleAcknowledge = async (alertId: number | string) => {
     const token = await getIdToken();
     if (!token) {
-      setError("Sign in with Google to acknowledge alerts on your Cloud SQL ledger.");
+      setError("Sign in to acknowledge alerts.");
       return;
     }
-    const res = await fetch(`/api/alerts/ndvi/${alertId}/ack`, {
+    const res = await deskFetch(`/api/alerts/ndvi/${alertId}/ack`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -275,19 +272,10 @@ export default function NdviAlertCenter() {
       {scanSummary && <p className="font-mono text-[11px] text-ink">{scanSummary}</p>}
       {error && <p className="font-mono text-[11px] text-oxblood">{error}</p>}
 
-      {!firebaseUser && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-fabric-deep px-4 py-3 text-xs">
-          <span className="text-slate">
-            Sign in with Google to bind your device FCM push token to your personal Cloud SQL &amp; Firestore farm plots. You can still run live Sentinel-2 evaluations below.
-          </span>
-          <button
-            type="button"
-            onClick={() => void signInWithGoogle()}
-            className="border border-[var(--oxblood)] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood"
-          >
-            SIGN IN WITH GOOGLE
-          </button>
-        </div>
+      {!user && (
+        <p className="border border-[var(--hairline)] bg-fabric-deep px-4 py-3 text-xs text-slate">
+          The plots below are samples. Sign in to get alerts for your own.
+        </p>
       )}
 
       {/* Main Split: Left Registered Plots Telemetry, Right Triggered Alert Ledger */}

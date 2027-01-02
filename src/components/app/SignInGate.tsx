@@ -14,7 +14,7 @@ const PUBLIC_PREVIEWS = [
 /** Friendly gate for members-only routes when signed out (Phase 2). */
 export default function SignInGate() {
   const { pathname, search } = useLocation();
-  const { signInWithGoogle } = useAuth();
+  const { signInWithGoogle, googleEnabled } = useAuth();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const next = pathname + search;
@@ -35,16 +35,18 @@ export default function SignInGate() {
         <hr className="rule mt-4" />
         <h1 className="statement mt-8 text-[36px] leading-tight text-ink">{copy.title}</h1>
         <p className="mt-6 text-lg leading-relaxed text-ink">{copy.what}</p>
-        <p className="mt-4 text-sm text-slate">An account is free. Your tools sync cleanly to Cloud SQL and Firestore and everything you add stays yours.</p>
+        <p className="mt-4 text-sm text-slate">An account is free. Your records are saved to your own account, and everything you add stays yours.</p>
         <div className="mt-10 flex flex-wrap gap-3">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void handleGoogle()}
-            className="border border-[var(--oxblood)] bg-[var(--oxblood)] px-5 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] transition-opacity hover:opacity-90 disabled:opacity-50"
-          >
-            {busy ? "OPENING GOOGLE…" : "CONTINUE WITH GOOGLE →"}
-          </button>
+          {googleEnabled && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleGoogle()}
+              className="border border-[var(--oxblood)] bg-[var(--oxblood)] px-5 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--parchment)] transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {busy ? "OPENING GOOGLE…" : "CONTINUE WITH GOOGLE →"}
+            </button>
+          )}
           <GhostButton to={signupHref(next, "signup")}>SIGN UP WITH EMAIL</GhostButton>
           <GhostButton to={signupHref(next, "signin")}>SIGN IN</GhostButton>
         </div>

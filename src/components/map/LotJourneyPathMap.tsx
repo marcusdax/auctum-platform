@@ -288,7 +288,7 @@ export default function LotJourneyPathMap({
           <span className="inline-flex items-center gap-1.5">
             <Ship size={11} className="text-[var(--oxblood)]" />
             <span>
-              AIS Live: <strong className="text-ink">{journey.vesselPosition.lat.toFixed(2)}°, {journey.vesselPosition.lng.toFixed(2)}°</strong> ·{" "}
+              Sample position: <strong className="text-ink">{journey.vesselPosition.lat.toFixed(2)}°, {journey.vesselPosition.lng.toFixed(2)}°</strong> ·{" "}
               {journey.vesselPosition.speedKnots} kn
             </span>
           </span>

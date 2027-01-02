@@ -67,7 +67,7 @@ function useCompositions() {
             tier: r.tier,
             targetKg: Number(r.target_kg),
             committedKg: cs.reduce((s, c) => s + Number(c.quantity_kg), 0),
-            roasters: new Set(cs.map((c) => c.buyer_id ?? Math.random())).size,
+            roasters: new Set(cs.map((c) => c.buyer_id ?? "unknown")).size,
             deadline: r.deadline ?? new Date(Date.now() + 30 * 864e5).toISOString(),
           };
         });

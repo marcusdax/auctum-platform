@@ -13,6 +13,7 @@ import ChainVerifier from "@/components/primitives/ChainVerifier";
 import TransparencyLog from "@/components/oss/TransparencyLog";
 import LiveBadgeDrawers from "@/components/primitives/LiveBadgeDrawers";
 import { fetchTrustBadges } from "@/lib/supabase";
+import { SampleNotice } from "@/components/shared/SampleNotice";
 import { FALLBACK_TRUST_BADGES } from "@/lib/fallback-data";
 import type { BadgeStatus, BadgeType, TrustBadge } from "@/lib/fallback-data";
 
@@ -537,6 +538,12 @@ export default function Trust() {
   return (
     <>
       <HubHero />
+      <div className="mx-auto max-w-[1296px] px-4 py-6 md:px-8">
+        <SampleNotice>
+          The lots, badges, reviews, scores and payments on this page are examples that show how the record works. They are not real trades. The
+          hash checks are real and run in your browser.
+        </SampleNotice>
+      </div>
       <StripAnatomy demoBadges={stripDemo} />
       <BadgeSystem />
       <LedgerSection badges={allBadges} />

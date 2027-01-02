@@ -1,3 +1,5 @@
+import { deskFetch, readDesk, type DeskProblem } from "@/lib/deskServer";
+import { DeskProblemNotice, NotConnectedNotice, SampleNotice } from "@/components/shared/SampleNotice";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -40,7 +42,7 @@ type StewardTab = "queue" | "seal" | "logistics" | "science" | "passthrough" | "
 
 const TABS: Array<{ id: StewardTab; label: string }> = [
   { id: "queue", label: "QUEUE & NETWORK" },
-  { id: "seal", label: "SEAL & LOGISTICS OCR" },
+  { id: "seal", label: "SEAL & DOCUMENT CHECK" },
   { id: "logistics", label: "LOGISTICS CONTROL TOWER" },
   { id: "science", label: "SCIENCE LAB & VAR" },
   { id: "passthrough", label: "PASS-THROUGH & COLLECTORS" },
@@ -49,6 +51,13 @@ const TABS: Array<{ id: StewardTab; label: string }> = [
 ];
 
 export default function StewardDesk({ embedded = false }: { embedded?: boolean } = {}) {
+  const [deskProblem, setDeskProblem] = useState<DeskProblem | null>(null);
+  /** Reads a reply. Without an answer, the desk says why and returns null, so no panel draws a half-empty result. */
+  const answer = async <T,>(res: Response): Promise<T | null> => {
+    const { data, problem } = await readDesk<T>(res);
+    setDeskProblem(problem);
+    return data;
+  };
   const [activeTab, setActiveTab] = useState<StewardTab>("queue");
   const [lots, setLots] = useState<StewardQueueLot[]>(STEWARD_QUEUE_LOTS);
   const [queueFilter, setQueueFilter] = useState<"ALL" | "EXCEPTIONS" | "VERIFIED">("ALL");
@@ -153,10 +162,10 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
 
   useEffect(() => {
     let alive = true;
-    void fetch("/api/steward/corridor-benchmark")
-      .then((res) => res.json())
+    void deskFetch("/api/steward/corridor-benchmark")
+      .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (alive) setCorridorBenchmark(json);
+        if (alive && json) setCorridorBenchmark(json);
       })
       .catch(() => undefined);
     return () => {
@@ -326,19 +335,19 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
 
   useEffect(() => {
     let alive = true;
-    fetch("/v1/canopy/alerts")
-      .then((r) => r.json())
+    deskFetch("/v1/canopy/alerts")
+      .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
-        if (alive && Array.isArray(j.alerts)) setCanopyAlerts(j.alerts);
+        if (alive && Array.isArray(j?.alerts)) setCanopyAlerts(j.alerts);
       })
       .catch(() => undefined);
-    fetch("/v1/containers/CNT-VN-2026-001")
-      .then((r) => r.json())
+    deskFetch("/v1/containers/CNT-VN-2026-001")
+      .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
-        if (alive && j.container) setContainerSummary(j);
+        if (alive && j?.container) setContainerSummary(j);
       })
       .catch(() => undefined);
-    fetch("/v1/exceptions")
+    deskFetch("/v1/exceptions")
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (!alive || !j) return;
@@ -355,7 +364,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
   useEffect(() => {
     if (!activeLot) return;
     let alive = true;
-    fetch(`/v1/lots/${encodeURIComponent(activeLot.lotCode)}/gate`)
+    deskFetch(`/v1/lots/${encodeURIComponent(activeLot.lotCode)}/gate`)
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (alive && j?.evaluation) {
@@ -400,8 +409,8 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
 
   const refreshExceptionsAndGate = async (lotCode: string) => {
     const [exRes, gateRes] = await Promise.all([
-      fetch("/v1/exceptions"),
-      fetch(`/v1/lots/${encodeURIComponent(lotCode)}/gate`),
+      deskFetch("/v1/exceptions"),
+      deskFetch(`/v1/lots/${encodeURIComponent(lotCode)}/gate`),
     ]);
     if (exRes.ok) {
       const exJson = await exRes.json();
@@ -425,7 +434,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
     setDispositionBusy(true);
     setDispositionProblem(null);
     try {
-      const res = await fetch(`/v1/exceptions/${encodeURIComponent(exceptionId)}/disposition`, {
+      const res = await deskFetch(`/v1/exceptions/${encodeURIComponent(exceptionId)}/disposition`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -437,9 +446,10 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
           clientMutationId: `disp-${exceptionId}-${action}-${reviewerActorId}`,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        setDispositionProblem({ code: json.code || "DISPOSITION_BLOCKED", detail: json.detail || "Blocked", remedy: json.remedy || "" });
+      const { problem } = await readDesk(res);
+      if (problem) {
+        setDispositionProblem(problem);
+        setDeskProblem(problem);
         return;
       }
       const targetLot = lotCodeForRow || activeLot?.lotCode || "";
@@ -473,7 +483,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
     setSampleLogBusy(true);
     setSampleLogNotice(null);
     try {
-      const res = await fetch("/v1/retained-samples", {
+      const res = await deskFetch("/v1/retained-samples", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -484,8 +494,8 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
           relativeHumidityPct: 58,
         }),
       });
-      const json = await res.json();
-      if (res.ok && json.sample) {
+      const json = await answer<{ sample: (typeof retainedSamples)[number] }>(res);
+      if (json?.sample) {
         setBlindSampleRef(json.sample.panelBlindCode);
         setSampleLogNotice(`Sealed ${json.sample.panelBlindCode} (${json.sample.sampleWeightG} g at ${json.sample.storageTempC}°C).`);
         await refreshExceptionsAndGate(activeLot.lotCode);
@@ -501,7 +511,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
       const randomHex = Array.from(crypto.getRandomValues(new Uint8Array(16)))
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
-      const res = await fetch("/v1/admin/keys/rotate", {
+      const res = await deskFetch("/v1/admin/keys/rotate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -511,8 +521,8 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
           confirmOperatorReview: keyRotateConfirm,
         }),
       });
-      const json = await res.json();
-      if (res.ok && json.rotationEvent) {
+      const json = await answer<{ rotated: boolean; revoked: boolean; rotationEvent: { id: string; previousKeySha256: string } }>(res);
+      if (json?.rotationEvent) {
         setKeyRotateReceipt({
           rotated: Boolean(json.rotated),
           revoked: Boolean(json.revoked),
@@ -528,7 +538,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
   const requestPasskeyChallenge = async () => {
     setSecurityBusy(true);
     try {
-      const res = await fetch("/v1/auth/passkey/options", {
+      const res = await deskFetch("/v1/auth/passkey/options", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -537,8 +547,8 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
           ceremony: "authentication",
         }),
       });
-      const json = await res.json();
-      if (res.ok && json.publicKeyOptions) {
+      const json = await answer<{ publicKeyOptions: { challenge: string; rp: { id: string } }; expiresAt: string }>(res);
+      if (json?.publicKeyOptions) {
         setPasskeyChallenge({
           challenge: json.publicKeyOptions.challenge,
           rpId: json.publicKeyOptions.rp.id,
@@ -554,7 +564,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
     setPolyBusy(true);
     try {
       const preset = POLYGON_PRESETS[mode];
-      const res = await fetch("/api/steward/validate-polygon", {
+      const res = await deskFetch("/api/steward/validate-polygon", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -563,8 +573,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
           existingPolygons: REGISTERED_NEIGHBOR_BBOXES,
         }),
       });
-      const json = await res.json();
-      setPolyResult(json);
+      setPolyResult(await answer<NonNullable<typeof polyResult>>(res));
     } finally {
       setPolyBusy(false);
     }
@@ -573,7 +582,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
   const runLogisticsOcr = async () => {
     setOcrBusy(true);
     try {
-      const res = await fetch("/api/ai/logistics-ocr", {
+      const res = await deskFetch("/api/steward/document-check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -588,8 +597,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
           documentText: ocrDocText,
         }),
       });
-      const json = await res.json();
-      setOcrResult(json);
+      setOcrResult(await answer<NonNullable<typeof ocrResult>>(res));
     } finally {
       setOcrBusy(false);
     }
@@ -598,7 +606,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
   const runFloorEval = async () => {
     setFloorEvalBusy(true);
     try {
-      const res = await fetch("/api/steward/floor-eval", {
+      const res = await deskFetch("/api/steward/floor-eval", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -611,8 +619,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
           daysSinceDelivery: evalDays,
         }),
       });
-      const json = await res.json();
-      setFloorEvalResult(json);
+      setFloorEvalResult(await answer<NonNullable<typeof floorEvalResult>>(res));
     } finally {
       setFloorEvalBusy(false);
     }
@@ -622,7 +629,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
     setOfferBusy(true);
     try {
       const [res, linkRes] = await Promise.all([
-        fetch("/api/steward/verify-offer", {
+        deskFetch("/api/steward/verify-offer", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -641,7 +648,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
             cuppers: ["Hana Choi (Q-Grader)", "Minh Tran (CQI)", "S. Lindqvist"],
           }),
         }),
-        fetch("/v1/offers", {
+        deskFetch("/v1/offers", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -654,8 +661,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
           }),
         }),
       ]);
-      const json = await res.json();
-      setOfferProof(json);
+      setOfferProof(await answer<NonNullable<typeof offerProof>>(res));
       if (linkRes.ok) {
         const linkJson = await linkRes.json();
         setMintedProofLink({
@@ -674,16 +680,15 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
     if (!activeLot) return;
     setDecisionBusy(true);
     try {
-      const res = await fetch(`/v1/lots/${encodeURIComponent(activeLot.lotCode)}/decisions`, {
+      const res = await deskFetch(`/v1/lots/${encodeURIComponent(activeLot.lotCode)}/decisions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ verdict, note: `Recorded via Door 06 Steward queue (${activeLot.lotCode})` }),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        setLiveGate((prev) =>
-          prev ? { ...prev, problem: { code: json.code, detail: json.detail, remedy: json.remedy } } : prev
-        );
+      const { data: json, problem } = await readDesk<{ decision: { id: string; verdict: "ship" | "hold"; decidedAt: string; supersedes: string | null } }>(res);
+      if (problem) {
+        setDeskProblem(problem);
+        setLiveGate((prev) => (prev ? { ...prev, problem } : prev));
         return;
       }
       setLiveGate((prev) =>
@@ -699,13 +704,13 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
   const draftContainerFiling = async () => {
     setFilingBusy(true);
     try {
-      const res = await fetch("/v1/containers/CNT-VN-2026-001/filings", {
+      const res = await deskFetch("/v1/containers/CNT-VN-2026-001/filings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ operatorEori: "DK9988776655", hsCode: "0901.11.00" }),
       });
-      const json = await res.json();
-      if (res.ok && json.filing) setFilingDraft(json.filing);
+      const json = await answer<{ filing: NonNullable<typeof filingDraft> }>(res);
+      if (json?.filing) setFilingDraft(json.filing);
     } finally {
       setFilingBusy(false);
     }
@@ -715,26 +720,26 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
     if (!filingDraft || !humanConfirmFiling) return;
     setFilingBusy(true);
     try {
-      const res = await fetch(`/v1/filings/${encodeURIComponent(filingDraft.id)}/submit`, {
+      const res = await deskFetch(`/v1/filings/${encodeURIComponent(filingDraft.id)}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ confirmHumanReview: true }),
       });
-      const json = await res.json();
-      if (res.ok && json.filing) setFilingDraft(json.filing);
+      const json = await answer<{ filing: NonNullable<typeof filingDraft> }>(res);
+      if (json?.filing) setFilingDraft(json.filing);
     } finally {
       setFilingBusy(false);
     }
   };
 
   const generateAppealPacket = async (alertId: string, plotId: string) => {
-    const res = await fetch("/v1/canopy/appeals", {
+    const res = await deskFetch("/v1/canopy/appeals", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ alertId, plotId }),
     });
-    const json = await res.json();
-    if (res.ok && json.appeal) {
+    const json = await answer<{ appeal: NonNullable<typeof appealResult> }>(res);
+    if (json?.appeal) {
       setAppealResult(json.appeal);
       setCanopyAlerts((prev) => prev.map((a) => (a.id === alertId ? { ...a, status: "appealed" } : a)));
     }
@@ -744,20 +749,20 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
     if (!askInput.trim()) return;
     setAskBusy(true);
     try {
-      const res = await fetch("/v1/assistant/ask", {
+      const res = await deskFetch("/v1/assistant/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: askInput }),
       });
-      const json = await res.json();
-      if (res.ok) setAskResult(json);
+      const json = await answer<NonNullable<typeof askResult>>(res);
+      if (json) setAskResult(json);
     } finally {
       setAskBusy(false);
     }
   };
 
   const runSolubleCheck = async () => {
-    const res = await fetch("/api/steward/soluble-balance", {
+    const res = await deskFetch("/api/steward/soluble-balance", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -766,11 +771,11 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
         verifiedGreenInputKg: solubleGreenInKg,
       }),
     });
-    setSolubleResult(await res.json());
+    setSolubleResult(await answer<NonNullable<typeof solubleResult>>(res));
   };
 
   const runTombstone = async () => {
-    const res = await fetch("/api/steward/tombstone-erasure", {
+    const res = await deskFetch("/api/steward/tombstone-erasure", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -779,14 +784,21 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
         jurisdiction: tombstoneJurisdiction,
       }),
     });
-    setTombstoneResult(await res.json());
+    setTombstoneResult(await answer<NonNullable<typeof tombstoneResult>>(res));
   };
 
   const exportAuditBundle = async () => {
     setAuditBundleBusy(true);
     try {
-      const res = await fetch("/api/steward/offline-audit-bundle");
-      const json = await res.json();
+      const res = await deskFetch("/api/steward/offline-audit-bundle");
+      const json = await answer<{
+        schema: string;
+        cliParityCommand: string;
+        eudrRetentionYears?: number;
+        signer?: { keyId: string };
+        verification?: { chainValid: boolean; totalRecords: number };
+      }>(res);
+      if (!json) return;
       setAuditBundleSummary({
         schema: json.schema,
         cliParityCommand: json.cliParityCommand,
@@ -818,7 +830,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
         ? 2.55
         : 1.55;
     const floor = forecastOrigin === "Vietnam Robusta 75-79" ? 1.72 : 3.0;
-    void fetch("/api/steward/forecast", {
+    void deskFetch("/api/steward/forecast", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -828,9 +840,9 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
         volumeTonnes: forecastTonnes,
       }),
     })
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (alive) setForecastData(json);
+        if (alive && json) setForecastData(json);
       })
       .catch(() => undefined);
     return () => {
@@ -927,6 +939,13 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
                 </Link>
               )}
             </div>
+          </div>
+
+          <div className="mt-6">
+            <SampleNotice>
+              Every lot, farm, importer, container, ship and filing number on this desk is invented so you can try it. None of it comes
+              from a real shipment. The price floor, plot overlap, document and soluble coffee checks are real calculations that run on your device.
+            </SampleNotice>
           </div>
 
           {/* Tabular KPI Strip */}
@@ -1031,6 +1050,14 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
       </header>
 
       <main className={embedded ? "space-y-8 px-4 pt-6 md:px-6" : "mx-auto max-w-[1296px] space-y-8 px-4 pt-8 md:px-8"}>
+        <div className="space-y-3">
+          <NotConnectedNotice>
+            These steps need the desk server, which this site doesn&apos;t run yet: recording a ship or hold decision, sealing a sample,
+            clearing an exception, drafting or submitting an EU filing, minting a sealed offer, rotating keys, erasing a person&apos;s data,
+            exporting the audit file and Ask the Ledger. They will tell you so and change nothing.
+          </NotConnectedNotice>
+          <DeskProblemNotice problem={deskProblem} onClose={() => setDeskProblem(null)} />
+        </div>
         <StewardTabGuide activeTab={activeTab} />
 
         {/* TAB 1: QUEUE & NETWORK REGISTER */}
@@ -1437,10 +1464,10 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
             {/* Green Grade Camera RF-DETR Bland-Altman */}
             <section className="border border-[var(--hairline)] bg-burlap-card p-5">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
-                GREEN GRADE CAMERA · RF-DETR ONNX/WASM DEFECT & BLAND-ALTMAN CALIBRATION
+                GREEN GRADE · DEFECT COUNTS AND HOW THEY COMPARE WITH A GRADER
               </p>
               <p className="mt-1 text-xs text-slate">
-                Offline green defect count calibrated against Q-Grader cupping scores (Cohen&apos;s κ = 0.86; 80+ floor vs 70–79 premium boundary).
+                Five invented lots show what this comparison will look like. Agreement with licensed graders has not been measured yet.
               </p>
               <div className="mt-4">
                 <GreenGradeCalibrationChart />
@@ -1454,11 +1481,11 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
           <section className="grid gap-6 lg:grid-cols-12">
             <div className="border border-[var(--hairline)] bg-burlap-card p-5 lg:col-span-6">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)]">
-                LOGISTICS DOCUMENT MISMATCH DESK & SOVEREIGN SHIELD
+                SHIPPING DOCUMENT CHECK
               </p>
               <p className="mt-1 text-sm text-slate">
                 Reconciles Bill of Lading, CMR, Phytosanitary, or COA against lot cherry-to-green recovery (18–22%
-                target) and ±0.5% weight tolerance while stripping PII before AI egress.
+                target) and ±0.5% weight tolerance and removes phone and account numbers from the text. Type the values yourself: reading them from a photo isn&apos;t connected yet.
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-3 font-mono text-[11px]">
@@ -1477,7 +1504,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
                   </select>
                 </label>
                 <label className="block">
-                  <span className="text-[10px] uppercase tracking-[0.12em] text-slate">Extracted Net Weight (kg)</span>
+                  <span className="text-[10px] uppercase tracking-[0.12em] text-slate">Net Weight on Document (kg)</span>
                   <input
                     type="number"
                     value={ocrWeightKg}
@@ -2382,7 +2409,7 @@ export default function StewardDesk({ embedded = false }: { embedded?: boolean }
       <Drawer
         open={containerTrackerOpen}
         onClose={() => setContainerTrackerOpen(false)}
-        kicker={`AIS TRACKER · ${containerSummary?.container.id ?? "CNT-VN-2026-001"} (${containerSummary?.container.iso6346 ?? "MAEU8841209"})`}
+        kicker={`SHIP TRACKER · SAMPLE · ${containerSummary?.container.id ?? "CNT-VN-2026-001"} (${containerSummary?.container.iso6346 ?? "MAEU8841209"})`}
         accent="var(--c-steward)"
       >
         <VesselContainerTracker

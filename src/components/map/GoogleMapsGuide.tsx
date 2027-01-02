@@ -1,3 +1,5 @@
+import { SampleNotice } from "@/components/shared/SampleNotice";
+import { deskFetch } from "@/lib/deskServer";
 import { Component, type ErrorInfo, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   APILoadingStatus,
@@ -338,7 +340,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
   const [selectedVessel, setSelectedVessel] = useState<VesselTrackingTarget | null>(DEMO_VESSEL_TARGETS[0]);
 
   useEffect(() => {
-    void fetch("/v1/logistics/tracking/vessels")
+    void deskFetch("/v1/logistics/tracking/vessels")
       .then((r) => (r.ok ? r.json() : null))
       .then((json: { vessels?: VesselTrackingTarget[] } | null) => {
         if (json?.vessels?.length) {
@@ -387,7 +389,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
     setGroundingLoading(true);
     setGroundingError(null);
     try {
-      const res = await fetch("/api/ai/maps-grounding", {
+      const res = await deskFetch("/api/ai/maps-grounding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -415,7 +417,8 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
     enqueueOutboxMutation({
       entityType: "farm_plot",
       lotCode: hub.id.toUpperCase(),
-      summary: `Verified Sentinel-2 parcel ${hub.name} (NDVI ${hub.ndvi}, NDWI ${hub.ndwi}, EUDR Cleared)`,
+      summary: `Sample parcel ${hub.name} (NDVI ${hub.ndvi}, NDWI ${hub.ndwi})`,
+      sample: true,
       payload: {
         plotCode: hub.id.toUpperCase(),
         farmName: hub.name,
@@ -434,6 +437,9 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr]">
+      <div className="lg:col-span-2">
+        <SampleNotice>The farms, roasteries, ships, satellite readings and prices on this map are invented examples.</SampleNotice>
+      </div>
       {/* Left: Interactive Google Maps Platform Canvas */}
       <div className="flex flex-col border border-[var(--hairline)] bg-burlap-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-fabric-deep px-4 py-2.5">
@@ -668,7 +674,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
             >
               <div className="flex items-center justify-between gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#1a6666]">
                 <span className="inline-flex items-center gap-1">
-                  <Ship size={11} /> LIVE VESSEL OVERLAY
+                  <Ship size={11} /> SAMPLE VESSELS
                 </span>
                 <span className="text-ink">{selectedVessel.iso6346}</span>
               </div>
@@ -723,7 +729,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
                 </div>
                 <div>
                   <span className="block text-slate">EUDR 2020</span>
-                  <strong className="text-[#1F5B3C]">CLEARED</strong>
+                  <strong className="text-ink">SAMPLE</strong>
                 </div>
               </div>
               <button
@@ -731,7 +737,7 @@ export default function GoogleMapsGuide({ onSwitchToOsm }: { onSwitchToOsm?: () 
                 onClick={() => queuePlotToOutbox(selectedHub)}
                 className="mt-2 w-full border border-[var(--ink)] px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-ink hover:bg-fabric-ink hover:text-[var(--parchment)]"
               >
-                SAVE PARCEL TO OUTBOX →
+                TRY SAVING THIS SAMPLE →
               </button>
             </div>
           )}
