@@ -184,18 +184,18 @@ $$;
 create or replace function public.warehouse_hours_due(p_limit integer)
 returns table (warehouse_profile_id uuid, bay_code text, sensor_id text, hour_at timestamptz, readings bigint)
 language sql stable security definer set search_path = '' as $$
-  select b.warehouse_profile_id, b.bay_code, b.sensor_id, date_trunc('hour', b.recorded_at, 'UTC'), count(*)
-    from public.warehouse_bay_readings b
-   where b.recorded_at < date_trunc('hour', now() - interval '2 years', 'UTC')
-   group by 1, 2, 3, 4
-  having max(b.created_at) < now() - interval '30 days'
-     and not public.warehouse_time_is_held(b.warehouse_profile_id, b.bay_code,
-           date_trunc('hour', b.recorded_at, 'UTC'), date_trunc('hour', b.recorded_at, 'UTC') + interval '1 hour')
+  select g.warehouse_profile_id, g.bay_code, g.sensor_id, g.hour_at, g.readings
+    from (
+      select b.warehouse_profile_id, b.bay_code, b.sensor_id, date_trunc('hour', b.recorded_at, 'UTC') as hour_at, count(*) as readings
+        from public.warehouse_bay_readings b
+       where b.recorded_at < date_trunc('hour', now() - interval '2 years', 'UTC')
+       group by 1, 2, 3, 4
+      having max(b.created_at) < now() - interval '30 days') g
+   where not public.warehouse_time_is_held(g.warehouse_profile_id, g.bay_code, g.hour_at, g.hour_at + interval '1 hour')
      and not exists (
            select 1 from public.warehouse_storage_records s
-            where s.warehouse_profile_id = b.warehouse_profile_id and s.bay_code = b.bay_code
-              and s.stay_from < date_trunc('hour', b.recorded_at, 'UTC') + interval '1 hour'
-              and s.stay_to > date_trunc('hour', b.recorded_at, 'UTC')
+            where s.warehouse_profile_id = g.warehouse_profile_id and s.bay_code = g.bay_code
+              and s.stay_from < g.hour_at + interval '1 hour' and s.stay_to > g.hour_at
               and s.stay_to > now() - interval '2 years')
    order by 4, 1, 2, 3
    limit p_limit;
