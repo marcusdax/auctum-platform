@@ -106,6 +106,62 @@ function projectPoint(
   return [x, y];
 }
 
+/**
+ * Sample a point along a polyline at parameter t ∈ [0, 1]. Used to animate the
+ * vessel glyph along the completed shipping legs in the compact strip.
+ */
+function sampleAlongPolyline(
+  points: ReadonlyArray<readonly [number, number]>,
+  t: number
+): [number, number] {
+  if (points.length === 0) return [0, 0];
+  if (points.length === 1) return [points[0][0], points[0][1]];
+  const clamped = Math.max(0, Math.min(1, t));
+  // Length-weighted traversal so the ship speed is even across uneven legs.
+  const segLens: number[] = [];
+  let total = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const dx = points[i][0] - points[i - 1][0];
+    const dy = points[i][1] - points[i - 1][1];
+    const len = Math.hypot(dx, dy);
+    segLens.push(len);
+    total += len;
+  }
+  if (total === 0) return [points[0][0], points[0][1]];
+  const target = clamped * total;
+  let acc = 0;
+  for (let i = 0; i < segLens.length; i += 1) {
+    if (acc + segLens[i] >= target) {
+      const localT = segLens[i] === 0 ? 0 : (target - acc) / segLens[i];
+      const x = points[i][0] + localT * (points[i + 1][0] - points[i][0]);
+      const y = points[i][1] + localT * (points[i + 1][1] - points[i][1]);
+      return [x, y];
+    }
+    acc += segLens[i];
+  }
+  return [points[points.length - 1][0], points[points.length - 1][1]];
+}
+
+/**
+ * React hook — true when the OS says "reduce motion, please". The compact
+ * strip's ship animation stops (but the rendering stays the same) when this
+ * flips true, honouring WCAG 2.2 2.3.3 and the AnimatedWebs motion baseline.
+ */
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handler = (ev: MediaQueryListEvent) => setReduced(ev.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+  return reduced;
+}
+
 /* -------------------------------------------------------------------------- */
 /* MapLibre OSM base-map surface                                              */
 /* -------------------------------------------------------------------------- */
@@ -664,6 +720,250 @@ function JourneyArchivalBaseMap({ journey, portEvents = [] }: JourneyArchivalBas
 }
 
 /* -------------------------------------------------------------------------- */
+/* Compact strip — the card-scale mini-map                                    */
+/* -------------------------------------------------------------------------- */
+
+interface JourneyCompactStripProps {
+  journey: LotJourneyRoute;
+}
+
+/**
+ * The 320×64 mini-map that sits at the foot of every ReceiptLotCard (Market,
+ * AppHome, Profile, Story). Renders as an "opensource-maps-style" backdrop
+ * without paying the WebGL-context cost per card:
+ *   - Water gradient + procedural continental silhouettes (reused from the
+ *     archival full-variant fallback) give the strip the read of a real map.
+ *   - The completed shipping legs draw in their tier colors (farmer inland
+ *     leg, teal sea leg); pending legs stay dashed.
+ *   - The vessel glyph eases along the completed polyline on a ~9 s loop,
+ *     paused if the OS signals prefers-reduced-motion.
+ *   - Completed waypoints carry a soft pulse ring so the eye anchors on the
+ *     ports that are already cleared.
+ * Zero PII leaves the journey resolver — the strip only renders port UN/LOCODEs
+ * and already-public vessel/container identifiers.
+ */
+function JourneyCompactStrip({ journey }: JourneyCompactStripProps) {
+  const reducedMotion = usePrefersReducedMotion();
+  const [shipT, setShipT] = useState(0);
+
+  const W = 320;
+  const H = 64;
+
+  const bounds = useMemo(() => {
+    const allPts = [
+      ...journey.waypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
+      { lat: journey.vesselPosition.lat, lng: journey.vesselPosition.lng },
+    ];
+    const lngs = allPts.map((p) => p.lng);
+    const lats = allPts.map((p) => p.lat);
+    return {
+      minLng: Math.min(...lngs) - 10,
+      maxLng: Math.max(...lngs) + 10,
+      minLat: Math.min(...lats) - 8,
+      maxLat: Math.max(...lats) + 8,
+    };
+  }, [journey]);
+
+  const projected = useMemo(
+    () =>
+      journey.waypoints.map((w) => ({
+        ...w,
+        xy: projectPoint(w.lat, w.lng, bounds, W, H, 16) as [number, number],
+      })),
+    [journey, bounds]
+  );
+
+  // Project the WORLD_COAST_PATHS into the strip's viewport so the backdrop
+  // has recognizable continental shapes under the shipping route.
+  const projectedCoastPaths = useMemo(() => {
+    const worldScale = (x720: number, y300: number): [number, number] => {
+      const lng = (x720 / 720) * 360 - 180;
+      const lat = 90 - (y300 / 300) * 150;
+      return projectPoint(lat, lng, bounds, W, H, 16);
+    };
+    return WORLD_COAST_PATHS.map((d) =>
+      d.replace(/([ML])(\d+),(\d+)/g, (_m, cmd: string, sx: string, sy: string) => {
+        const [px, py] = worldScale(Number(sx), Number(sy));
+        return `${cmd}${px.toFixed(1)},${py.toFixed(1)}`;
+      })
+    );
+  }, [bounds]);
+
+  const [vx, vy] = projectPoint(
+    journey.vesselPosition.lat,
+    journey.vesselPosition.lng,
+    bounds,
+    W,
+    H,
+    16
+  );
+  const dAll = projected
+    .map((p, i) => `${i === 0 ? "M" : "L"}${p.xy[0].toFixed(1)},${p.xy[1].toFixed(1)}`)
+    .join(" ");
+
+  // Points along the animated ship's path: the completed polyline ending at
+  // the vessel's current live position. If nothing is completed yet, the ship
+  // sits at the first waypoint.
+  const animPath = useMemo<ReadonlyArray<readonly [number, number]>>(() => {
+    const pts: Array<readonly [number, number]> = [];
+    projected.forEach((pt, idx) => {
+      if (idx === 0) {
+        pts.push([pt.xy[0], pt.xy[1]] as const);
+        return;
+      }
+      if (projected[idx - 1].completed) {
+        pts.push([pt.xy[0], pt.xy[1]] as const);
+      }
+    });
+    pts.push([vx, vy] as const);
+    return pts;
+  }, [projected, vx, vy]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    let raf = 0;
+    let start: number | null = null;
+    const duration = 9000; // ms per full pass
+    const tick = (ts: number) => {
+      if (start === null) start = ts;
+      const elapsed = (ts - start) % duration;
+      setShipT(elapsed / duration);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reducedMotion]);
+
+  const [animVx, animVy] = reducedMotion
+    ? [vx, vy]
+    : sampleAlongPolyline(animPath, shipT);
+
+  // Stable gradient IDs scoped to this card so multiple strips on the same page
+  // never collide (React's useId would add hydration cost; the lot code already
+  // uniquely keys the card).
+  const gradIdWater = `water-${journey.lotCode}`;
+  const gradIdPulse = `pulse-${journey.lotCode}`;
+
+  return (
+    <div className="border-t border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 pointer-events-none">
+      <div className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
+        <span className="truncate">
+          PATH: {journey.waypoints[0]?.code} → {journey.waypoints[1]?.code} →{" "}
+          {journey.waypoints[journey.waypoints.length - 2]?.code}
+        </span>
+        <span className="shrink-0 font-semibold text-ink">{journey.iso6346}</span>
+      </div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="mt-1 h-14 w-full"
+        role="img"
+        aria-label={`Shipping journey mini-map for lot ${journey.lotCode}: ${journey.regionLabel} to ${
+          journey.waypoints[journey.waypoints.length - 1]?.label ?? "destination"
+        }, ${journey.voyageProgressPct}% of sea leg complete`}
+      >
+        <defs>
+          <linearGradient id={gradIdWater} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#E9EFEC" />
+            <stop offset="100%" stopColor="#D4DED8" />
+          </linearGradient>
+          <radialGradient id={gradIdPulse} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#1a6666" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#1a6666" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {/* Water — the default "opensource map" backdrop */}
+        <rect x={0} y={0} width={W} height={H} fill={`url(#${gradIdWater})`} />
+
+        {/* Procedural continental silhouettes projected into the card viewport */}
+        {projectedCoastPaths.map((d, idx) => (
+          <path
+            key={idx}
+            d={d}
+            fill="rgba(167, 174, 158, 0.55)"
+            stroke="rgba(83, 96, 86, 0.35)"
+            strokeWidth={0.6}
+          />
+        ))}
+
+        {/* Full corridor — dashed */}
+        <path
+          d={dAll}
+          fill="none"
+          stroke="rgba(23,35,29,0.32)"
+          strokeWidth={1.2}
+          strokeDasharray="3 3"
+        />
+
+        {/* Completed legs — solid, tier-colored */}
+        {projected.slice(0, -1).map((pt, idx) => {
+          const next = projected[idx + 1];
+          if (!pt.completed) return null;
+          return (
+            <line
+              key={pt.code}
+              x1={pt.xy[0]}
+              y1={pt.xy[1]}
+              x2={next.xy[0]}
+              y2={next.xy[1]}
+              stroke={idx === 0 ? "var(--c-farmer)" : "#1a6666"}
+              strokeWidth={2.2}
+              strokeLinecap="round"
+            />
+          );
+        })}
+
+        {/* Waypoints — completed ports carry a soft pulse ring */}
+        {projected.map((pt) => {
+          const isAnchor = pt.role === "ORIGIN_PROVINCE" || pt.role === "ROASTERY_VAULT";
+          return (
+            <g key={pt.code}>
+              {pt.completed && (
+                <circle
+                  cx={pt.xy[0]}
+                  cy={pt.xy[1]}
+                  r={8}
+                  fill={`url(#${gradIdPulse})`}
+                />
+              )}
+              <circle
+                cx={pt.xy[0]}
+                cy={pt.xy[1]}
+                r={isAnchor ? 3.6 : 2.6}
+                fill={
+                  pt.role === "ORIGIN_PROVINCE"
+                    ? "var(--c-farmer)"
+                    : pt.completed
+                      ? "#1a6666"
+                      : "var(--slate)"
+                }
+                stroke="#F1F2EA"
+                strokeWidth={0.9}
+              />
+            </g>
+          );
+        })}
+
+        {/* Animated vessel — slides along the completed polyline */}
+        <g transform={`translate(${animVx.toFixed(1)}, ${animVy.toFixed(1)})`}>
+          <circle r={5.5} fill="rgba(140, 47, 34, 0.18)" />
+          <polygon
+            points="0,-5 5,0 0,5 -5,0"
+            fill="var(--oxblood)"
+            stroke="#F1F2EA"
+            strokeWidth={1}
+          />
+        </g>
+      </svg>
+      <div className="flex items-center justify-between font-mono text-[9px] text-slate">
+        <span className="truncate">{journey.vesselName}</span>
+        <span className="tabular-nums text-ink">{journey.voyageProgressPct}% SEA LEG</span>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /* Public component                                                           */
 /* -------------------------------------------------------------------------- */
 
@@ -721,83 +1021,7 @@ export default function LotJourneyPathMap({
     backgroundMode === "archival" || osmUnavailable ? "archival" : "osm";
 
   if (variant === "compact") {
-    const bounds = (() => {
-      const allPts = [
-        ...journey.waypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
-        { lat: journey.vesselPosition.lat, lng: journey.vesselPosition.lng },
-      ];
-      const lngs = allPts.map((p) => p.lng);
-      const lats = allPts.map((p) => p.lat);
-      return {
-        minLng: Math.min(...lngs) - 10,
-        maxLng: Math.max(...lngs) + 10,
-        minLat: Math.min(...lats) - 8,
-        maxLat: Math.max(...lats) + 8,
-      };
-    })();
-    const W = 320;
-    const H = 64;
-    const projected = journey.waypoints.map((w) => ({
-      ...w,
-      xy: projectPoint(w.lat, w.lng, bounds, W, H, 16),
-    }));
-    const [vx, vy] = projectPoint(
-      journey.vesselPosition.lat,
-      journey.vesselPosition.lng,
-      bounds,
-      W,
-      H,
-      16
-    );
-    const dAll = projected
-      .map((p, i) => `${i === 0 ? "M" : "L"}${p.xy[0].toFixed(1)},${p.xy[1].toFixed(1)}`)
-      .join(" ");
-
-    return (
-      <div className="border-t border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 pointer-events-none">
-        <div className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
-          <span className="truncate">
-            PATH: {journey.waypoints[0]?.code} → {journey.waypoints[1]?.code} →{" "}
-            {journey.waypoints[journey.waypoints.length - 2]?.code}
-          </span>
-          <span className="shrink-0 font-semibold text-ink">{journey.iso6346}</span>
-        </div>
-        <svg viewBox={`0 0 ${W} ${H}`} className="mt-1 h-14 w-full" aria-hidden="true">
-          <path d={dAll} fill="none" stroke="rgba(23,35,29,0.22)" strokeWidth={1.5} strokeDasharray="3 3" />
-          {projected.slice(0, -1).map((pt, idx) => {
-            const next = projected[idx + 1];
-            if (!pt.completed) return null;
-            return (
-              <line
-                key={pt.code}
-                x1={pt.xy[0]}
-                y1={pt.xy[1]}
-                x2={next.xy[0]}
-                y2={next.xy[1]}
-                stroke={idx === 0 ? "var(--c-farmer)" : "#1a6666"}
-                strokeWidth={2}
-              />
-            );
-          })}
-          {projected.map((pt) => (
-            <circle
-              key={pt.code}
-              cx={pt.xy[0]}
-              cy={pt.xy[1]}
-              r={pt.role === "ORIGIN_PROVINCE" || pt.role === "ROASTERY_VAULT" ? 3.5 : 2.5}
-              fill={pt.role === "ORIGIN_PROVINCE" ? "var(--c-farmer)" : pt.completed ? "#1a6666" : "var(--slate)"}
-            />
-          ))}
-          <g transform={`translate(${vx.toFixed(1)}, ${vy.toFixed(1)})`}>
-            <polygon points="0,-5 5,0 0,5 -5,0" fill="var(--oxblood)" stroke="#F1F2EA" strokeWidth={1} />
-          </g>
-        </svg>
-        <div className="flex items-center justify-between font-mono text-[9px] text-slate">
-          <span className="truncate">{journey.vesselName}</span>
-          <span className="tabular-nums text-ink">{journey.voyageProgressPct}% SEA LEG</span>
-        </div>
-      </div>
-    );
+    return <JourneyCompactStrip journey={journey} />;
   }
 
   return (
