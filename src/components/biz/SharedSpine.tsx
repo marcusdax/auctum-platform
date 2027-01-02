@@ -61,7 +61,6 @@ export function SharedSpine({
         : TIER_COLOR[activeDesk];
 
   const cloudBase = isMember ? "/app/cloud" : "/cloud";
-  const isConsumerOrPatron = activeDesk === "consumer" || activeDesk === "patron";
 
   const togglePanel = (panel: Exclude<ExpandPanel, "none">) => {
     setOpenPanel((cur) => (cur === panel ? "none" : panel));
@@ -173,24 +172,21 @@ export function SharedSpine({
 
               {pillar.id === "studio" && (
                 <>
-                  {isConsumerOrPatron ? (
-                    <Link
-                      to="/app/studio"
-                      className="bg-fabric-parchment inline-flex min-h-[34px] items-center border px-2 py-1 hover:bg-fabric-deep"
-                      style={{ borderColor: accent, color: accent }}
-                    >
-                      OPEN STUDIO →
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onOpenToolSlug("marketing-studio")}
-                      className="bg-fabric-parchment inline-flex min-h-[34px] items-center border px-2 py-1 hover:bg-fabric-deep"
-                      style={{ borderColor: accent, color: accent }}
-                    >
-                      OPEN STUDIO →
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => onOpenToolSlug("marketing-studio-pro")}
+                    className="bg-fabric-parchment inline-flex min-h-[34px] cursor-pointer items-center border px-2 py-1 hover:bg-fabric-deep"
+                    style={{ borderColor: accent, color: accent }}
+                  >
+                    MARKETING STUDIO PRO
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenToolSlug("lot-space")}
+                    className="bg-fabric-deep inline-flex min-h-[34px] cursor-pointer items-center border border-[var(--hairline)] px-2 py-1 text-ink hover:border-ink"
+                  >
+                    LOT SPACE
+                  </button>
                   <Link
                     to="/scan/lot-001"
                     className="bg-fabric-deep inline-flex min-h-[34px] items-center border border-[var(--hairline)] px-2 py-1 text-ink hover:border-ink"
