@@ -357,7 +357,7 @@ function ComplianceTab({ desk }: { desk: DeskTabId }) {
 }
 
 function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
-  const { rows, mode, insert, update, remove } = useTable<Campaign>("campaigns", FALLBACK_CAMPAIGNS);
+  const { rows, mode, insert, update, remove } = useTable<Campaign>("marketing_campaigns", FALLBACK_CAMPAIGNS);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [channel, setChannel] = useState<CampaignChannel>("email");
@@ -465,7 +465,7 @@ function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
         </div>
       )}
 
-      <ModeNote mode={mode} table="campaigns" />
+      <ModeNote mode={mode} table="marketing_campaigns" />
 
       {adding && (
         <div className="border border-[var(--hairline)] p-4 space-y-3">
