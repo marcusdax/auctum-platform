@@ -6,9 +6,12 @@
  * Every desk in the supply chain sees its own tailored marketing module. No PII leaves
  * the browser (AGENTS.md House Rule 7). Money as decimal strings (House Rule 1).
  */
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import QRCode from "qrcode";
 import { Cap, Btn, ToolTabs, In, Lbl, Sel, Table, ModeNote } from "@/components/oss/kit";
 import { MarketingStudio } from "@/components/oss/MarketingStudio";
+import TermExplain from "@/components/shared/TermExplain";
+import { FALLBACK_LOTS } from "@/lib/fallback-data";
 import { useTable, newId } from "@/lib/store";
 import type { DeskTabId } from "@/lib/bizArchitecture";
 import {
@@ -18,6 +21,12 @@ import {
   STUDIO_TABS,
   CAMPAIGN_CHANNELS,
   FALLBACK_CAMPAIGNS,
+  formatCentsToUsd,
+  nextCampaignStatus,
+  parseUsdToCents,
+  readPromotedLotCode,
+  subscribePromotedLotCode,
+  summarizeCampaignBudgets,
   type Campaign,
   type CampaignStatus,
   type CampaignChannel,
@@ -198,9 +207,106 @@ function ConnectedPackagingTab({ desk }: { desk: DeskTabId }) {
         ))}
       </div>
 
-      <p className="text-sm text-slate">
-        Use the Poster Studio tab to generate physical assets with QR codes. The QR encodes the provenance link for this desk's primary touchpoint.
+      {/* Live Zero-PII QR Pack Card Generator */}
+      <ConnectedQrGenerator desk={desk} />
+
+      <p className="text-xs leading-relaxed text-slate">
+        QR packaging cards carry zero personal data and pair with{" "}
+        <TermExplain id="expiring_proof_link">expiring HMAC proof links</TermExplain> and{" "}
+        <TermExplain id="rfc_6962_merkle_receipt">RFC 6962 Merkle receipts</TermExplain> for verifiable origin stories.
       </p>
+    </div>
+  );
+}
+
+function ConnectedQrGenerator({ desk }: { desk: DeskTabId }) {
+  const accent = DESK_ACCENT[desk];
+  const [lotCode, setLotCode] = useState(() => readPromotedLotCode() || FALLBACK_LOTS[0]?.lot_code || "25-096B");
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    return subscribePromotedLotCode((code) => {
+      if (code) setLotCode(code);
+    });
+  }, []);
+
+  const targetUrl = `https://auctum.coffee/market?lot=${encodeURIComponent(lotCode.trim() || "25-096B")}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    void QRCode.toDataURL(targetUrl, {
+      width: 220,
+      margin: 2,
+      color: { dark: "#17231D", light: "#F5F0E6" },
+    })
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrDataUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [targetUrl]);
+
+  return (
+    <div className="border border-[var(--hairline)] bg-fabric-parchment p-4">
+      <Cap>LIVE ZERO-PII PACKAGING QR GENERATOR</Cap>
+      <div className="mt-3 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
+        <div className="space-y-3">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Lbl label="Pick Verified Lot">
+              <Sel
+                value={FALLBACK_LOTS.some((l) => l.lot_code === lotCode) ? lotCode : ""}
+                onChange={(e) => e.target.value && setLotCode(e.target.value)}
+              >
+                <option value="">Custom lot code...</option>
+                {FALLBACK_LOTS.map((l) => (
+                  <option key={l.lot_code} value={l.lot_code}>
+                    {l.lot_code} ({l.producer})
+                  </option>
+                ))}
+              </Sel>
+            </Lbl>
+            <Lbl label="Lot Code">
+              <In value={lotCode} onChange={(e) => setLotCode(e.target.value)} placeholder="25-096B" />
+            </Lbl>
+          </div>
+          <p className="break-all font-mono text-[11px] text-slate">
+            Target URL: <span className="text-ink">{targetUrl}</span>
+          </p>
+          {qrDataUrl && (
+            <a
+              href={qrDataUrl}
+              download={`auctum-qr-${lotCode.replace(/[^a-zA-Z0-9_-]/g, "") || "lot"}.png`}
+              className="inline-flex min-h-[38px] items-center border px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] hover:opacity-85"
+              style={{ borderColor: accent, color: accent }}
+            >
+              Download QR PNG
+            </a>
+          )}
+        </div>
+
+        <div className="flex flex-col items-center border border-[var(--hairline)] bg-burlap-card p-3">
+          {qrDataUrl ? (
+            <img
+              src={qrDataUrl}
+              alt={`Zero-PII provenance QR code for lot ${lotCode}`}
+              width={148}
+              height={148}
+              className="h-[148px] w-[148px]"
+            />
+          ) : (
+            <div className="flex h-[148px] w-[148px] items-center justify-center font-mono text-[10px] text-slate">
+              Rendering QR...
+            </div>
+          )}
+          <span className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-slate">
+            LOT {lotCode || "25-096B"}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -213,7 +319,9 @@ function ComplianceTab({ desk }: { desk: DeskTabId }) {
       <div>
         <Cap>REGULATORY &amp; COMPLIANCE ALERTS</Cap>
         <p className="mt-1 text-sm text-slate">
-          Marketing claims must be substantiated. AI-generated content must be labeled. Every platform-native AI feature carries disclosure obligations.
+          Marketing claims must be substantiated. Public stories stay inside{" "}
+          <TermExplain id="eudr_four_rings">Four-Ring Data Isolation</TermExplain> and verified{" "}
+          <TermExplain id="traces_nt_dds">EUDR TRACES-NT DDS</TermExplain> boundaries.
         </p>
       </div>
 
@@ -255,12 +363,29 @@ function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
   const [budget, setBudget] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [lotCode, setLotCode] = useState(() => readPromotedLotCode());
   const [notes, setNotes] = useState("");
 
+  useEffect(() => {
+    return subscribePromotedLotCode((code) => {
+      if (code) {
+        setLotCode(code);
+        setAdding(true);
+      }
+    });
+  }, []);
+
   const accent = DESK_ACCENT[desk];
+  const summary = useMemo(() => summarizeCampaignBudgets(rows), [rows]);
 
   async function handleAdd() {
     if (!name.trim()) return;
+    const normalizedBudget = formatCentsToUsd(parseUsdToCents(budget || "0"));
+    const cleanLot = lotCode.trim();
+    const combinedNotes = cleanLot && !notes.includes(cleanLot)
+      ? `${notes.trim() ? `${notes.trim()} ` : ""}[Lot ${cleanLot}]`
+      : notes.trim();
+
     await insert({
       id: newId(),
       name: name.trim(),
@@ -268,31 +393,31 @@ function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
       status: "draft" as CampaignStatus,
       start_date: startDate,
       end_date: endDate,
-      budget: budget || "0.0000",
-      notes,
+      budget: normalizedBudget,
+      notes: combinedNotes,
+      lot_code: cleanLot || undefined,
     });
     setName("");
     setChannel("email");
     setBudget("");
     setStartDate("");
     setEndDate("");
+    setLotCode("");
     setNotes("");
     setAdding(false);
   }
 
   async function cycleStatus(c: Campaign) {
-    const order: CampaignStatus[] = ["draft", "active", "paused", "completed"];
-    const next = order[(order.indexOf(c.status) + 1) % order.length];
-    await update(c.id, { status: next });
+    await update(c.id, { status: nextCampaignStatus(c.status) });
   }
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <Cap>CAMPAIGN PLANNER</Cap>
           <p className="mt-1 text-sm text-slate">
-            Plan, track, and manage marketing campaigns across channels. Budget stored as decimal strings per House Rule 1.
+            Plan, track, and roll up marketing budgets across channels using exact integer-cent math.
           </p>
         </div>
         <Btn onClick={() => setAdding(!adding)} accent={accent}>
@@ -300,11 +425,50 @@ function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
         </Btn>
       </div>
 
+      {/* Exact Decimal-String Budget Rollup Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: "TOTAL PLANNED", value: `$${summary.totalUsd}` },
+          { label: "ACTIVE", value: `$${summary.activeUsd}` },
+          { label: "DRAFT", value: `$${summary.draftUsd}` },
+          { label: "COMPLETED", value: `$${summary.completedUsd}` },
+        ].map((card) => (
+          <div key={card.label} className="border border-[var(--hairline)] bg-fabric-parchment p-3">
+            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{card.label}</p>
+            <p className="mt-1 font-mono text-lg font-bold tabular-nums text-ink">{card.value}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Channel Mix Breakdown */}
+      {summary.byChannel.length > 0 && (
+        <div className="border border-[var(--hairline)] bg-burlap-card p-3 space-y-2">
+          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            <span>Channel Budget Mix</span>
+            <span className="tabular-nums">{rows.length} campaigns</span>
+          </div>
+          <div className="space-y-1.5">
+            {summary.byChannel.map((slice) => {
+              const pct = summary.totalCents > 0 ? Math.round((slice.cents / summary.totalCents) * 100) : 0;
+              return (
+                <div key={slice.channel} className="grid grid-cols-[120px_1fr_76px] items-center gap-2 text-xs">
+                  <span className="truncate font-mono text-[10px] text-ink">{slice.label} ({slice.count})</span>
+                  <div className="h-3 w-full border border-[var(--hairline)] bg-fabric-parchment">
+                    <div className="h-full" style={{ width: `${pct}%`, backgroundColor: accent }} />
+                  </div>
+                  <span className="text-right font-mono text-[10px] tabular-nums text-slate">${slice.usd}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <ModeNote mode={mode} table="campaigns" />
 
       {adding && (
         <div className="border border-[var(--hairline)] p-4 space-y-3">
-          <Cap>NEW CAMPAIGN</Cap>
+          <Cap>CREATE CAMPAIGN</Cap>
           <div className="grid gap-3 sm:grid-cols-2">
             <Lbl label="Name">
               <In value={name} onChange={(e) => setName(e.target.value)} placeholder="Holiday Blend Launch" />
@@ -323,7 +487,10 @@ function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
               <In type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </Lbl>
             <Lbl label="Budget (USD)">
-              <In value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="500.0000" />
+              <In value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="500.00" />
+            </Lbl>
+            <Lbl label="Linked Lot Code (Optional)">
+              <In value={lotCode} onChange={(e) => setLotCode(e.target.value)} placeholder="25-096B" />
             </Lbl>
             <Lbl label="Notes">
               <In value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes" />
@@ -341,15 +508,16 @@ function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
         </p>
       ) : (
         <Table
-          head={["Name", "Channel", "Status", "Start", "End", "Budget", ""]}
+          head={["Name", "Lot", "Channel", "Status", "Start", "End", "Budget", ""]}
           rows={rows.map((c) => [
             c.name,
+            c.lot_code || "\u2014",
             c.channel,
             <button
               key={c.id}
               type="button"
               onClick={() => cycleStatus(c)}
-              className="inline-block border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em]"
+              className="inline-block cursor-pointer border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em]"
               style={{
                 borderColor: c.status === "active" ? accent : "var(--hairline)",
                 color: c.status === "active" ? accent : "var(--slate)",
@@ -364,7 +532,7 @@ function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
               key={`del-${c.id}`}
               type="button"
               onClick={() => remove(c.id)}
-              className="text-slate hover:text-red-600"
+              className="cursor-pointer text-slate hover:text-red-600"
               aria-label={`Remove ${c.name}`}
             >
               &times;
