@@ -3,30 +3,27 @@ import { Anchor, Compass, MapPin, Ship } from "lucide-react";
 import type { Map as MlMap, GeoJSONSource } from "maplibre-gl";
 import {
   resolveLotShippingJourney,
+  type DemurrageGuardAlert,
   type LotJourneyRoute,
+  type PortArrivalLogEntry,
   type VesselTrackingTarget,
 } from "../../../packages/domain/src/index.ts";
+import {
+  mapControlTowerAlertsToJourneyOverlays,
+  mapPortArrivalLogToJourneyOverlays,
+  type ControlTowerAlertMapOptions,
+} from "./controlTowerOverlays";
 
-/**
- * Extension point for logistics-control-tower overlays (port congestion halos,
- * demurrage warning rings, alternative routing advisories). Strictly zero-PII:
- * no farmer name, phone, ID, wallet, or raw origin farm coordinate crosses this
- * boundary — only port UN/LOCODEs, lane segments, and aggregate indices.
- */
-export interface JourneyOverlayPortEvent {
-  unlocode: string;
-  lat: number;
-  lng: number;
-  severity: "INFO" | "WARNING_48H" | "BREACHED_ESCALATE";
-  label: string;
-}
-
-export interface JourneyOverlayLaneSegment {
-  id: string;
-  coordinates: [number, number][];
-  accentHex: string;
-  label?: string;
-}
+// Overlay interfaces live in a zero-runtime sibling so the control-tower
+// adapter can be unit-tested under node --test without pulling maplibre-gl.
+import type {
+  JourneyOverlayLaneSegment,
+  JourneyOverlayPortEvent,
+} from "./journeyOverlays.types";
+export type {
+  JourneyOverlayLaneSegment,
+  JourneyOverlayPortEvent,
+} from "./journeyOverlays.types";
 
 interface LotJourneyPathMapProps {
   lotCode: string;
@@ -35,10 +32,27 @@ interface LotJourneyPathMapProps {
   accent?: string;
   /** "osm" (default) renders OpenStreetMap base map via MapLibre GL; "archival" forces SVG silhouette. */
   backgroundMode?: "osm" | "archival";
-  /** Future: logistics control-tower port event halos (no PII). */
+  /** Explicit logistics control-tower port event halos (no PII). */
   portEvents?: JourneyOverlayPortEvent[];
-  /** Future: logistics control-tower advisory lane segments (no PII). */
+  /** Explicit logistics control-tower advisory lane segments (no PII). */
   laneOverlays?: JourneyOverlayLaneSegment[];
+  /**
+   * Live demurrage guard alerts from the Steward Logistics Control Tower. The
+   * component maps each alert's portUnlocode to this lot's own waypoint
+   * coordinates via the zero-PII adapter; alerts for ports outside this
+   * journey are dropped rather than geocoded.
+   */
+  controlTowerAlerts?: ReadonlyArray<DemurrageGuardAlert>;
+  /**
+   * Live port arrival log entries from the Steward Logistics Control Tower.
+   * Same mapping discipline as controlTowerAlerts.
+   */
+  controlTowerPortArrivals?: ReadonlyArray<PortArrivalLogEntry>;
+  /**
+   * Options passed to the control-tower adapter (onlyContainerId filter,
+   * includeOnTrack toggle). Defaults to { includeOnTrack: false }.
+   */
+  controlTowerMapOptions?: ControlTowerAlertMapOptions;
 }
 
 /**
@@ -487,9 +501,10 @@ function JourneyOsmBaseMap({
 
 interface JourneyArchivalBaseMapProps {
   journey: LotJourneyRoute;
+  portEvents?: ReadonlyArray<JourneyOverlayPortEvent>;
 }
 
-function JourneyArchivalBaseMap({ journey }: JourneyArchivalBaseMapProps) {
+function JourneyArchivalBaseMap({ journey, portEvents = [] }: JourneyArchivalBaseMapProps) {
   const bounds = useMemo(() => {
     const allPts = [
       ...journey.waypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
@@ -577,6 +592,30 @@ function JourneyArchivalBaseMap({ journey }: JourneyArchivalBaseMapProps) {
           />
         );
       })}
+      {/* Control-tower port event halos (SVG fallback) */}
+      {portEvents.map((ev) => {
+        const [ex, ey] = projectPoint(ev.lat, ev.lng, bounds, W, H, 34);
+        const color =
+          ev.severity === "BREACHED_ESCALATE"
+            ? "#8c2f22"
+            : ev.severity === "WARNING_48H"
+            ? "#b07a1f"
+            : "#1a6666";
+        return (
+          <g key={`ct-${ev.unlocode}-${ev.severity}`}>
+            <circle cx={ex} cy={ey} r={16} fill={color} opacity={0.18} />
+            <circle
+              cx={ex}
+              cy={ey}
+              r={10}
+              fill="none"
+              stroke={color}
+              strokeWidth={1.4}
+              strokeDasharray="2 2"
+            />
+          </g>
+        );
+      })}
       {projected.map((pt, idx) => {
         const isOrigin = pt.role === "ORIGIN_PROVINCE";
         const isDest = pt.role === "DEST_PORT" || pt.role === "ROASTERY_VAULT";
@@ -636,11 +675,44 @@ export default function LotJourneyPathMap({
   backgroundMode = "osm",
   portEvents = [],
   laneOverlays = [],
+  controlTowerAlerts,
+  controlTowerPortArrivals,
+  controlTowerMapOptions,
 }: LotJourneyPathMapProps) {
   const journey: LotJourneyRoute = useMemo(
     () => resolveLotShippingJourney(lotCode, targets),
     [lotCode, targets]
   );
+
+  // Merge explicit overlays with live control-tower records mapped onto this
+  // journey's waypoints. Alerts for ports this journey doesn't touch are
+  // dropped by the adapter — no external geocoding.
+  const effectivePortEvents = useMemo<JourneyOverlayPortEvent[]>(() => {
+    if (
+      portEvents.length === 0 &&
+      (!controlTowerAlerts || controlTowerAlerts.length === 0) &&
+      (!controlTowerPortArrivals || controlTowerPortArrivals.length === 0)
+    ) {
+      return portEvents;
+    }
+    const alertOverlays = controlTowerAlerts
+      ? mapControlTowerAlertsToJourneyOverlays(journey, controlTowerAlerts, controlTowerMapOptions)
+      : [];
+    const arrivalOverlays = controlTowerPortArrivals
+      ? mapPortArrivalLogToJourneyOverlays(journey, controlTowerPortArrivals, controlTowerMapOptions)
+      : [];
+    // Dedupe by UN/LOCODE + severity so an alert and an arrival at the same
+    // port at the same tier collapse into one halo.
+    const seen = new Set<string>();
+    const merged: JourneyOverlayPortEvent[] = [];
+    for (const ev of [...portEvents, ...alertOverlays, ...arrivalOverlays]) {
+      const key = `${ev.unlocode.toUpperCase()}::${ev.severity}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(ev);
+    }
+    return merged;
+  }, [portEvents, controlTowerAlerts, controlTowerPortArrivals, controlTowerMapOptions, journey]);
 
   // If the OSM base map cannot initialize (no WebGL, style fetch fails), flip
   // to the SVG archival rendering for this instance only.
@@ -758,12 +830,12 @@ export default function LotJourneyPathMap({
         {effectiveBackground === "osm" ? (
           <JourneyOsmBaseMap
             journey={journey}
-            portEvents={portEvents}
+            portEvents={effectivePortEvents}
             laneOverlays={laneOverlays}
             onUnavailable={() => setOsmUnavailable(true)}
           />
         ) : (
-          <JourneyArchivalBaseMap journey={journey} />
+          <JourneyArchivalBaseMap journey={journey} portEvents={effectivePortEvents} />
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-fabric-deep px-3 py-1.5 font-mono text-[10px] text-slate">

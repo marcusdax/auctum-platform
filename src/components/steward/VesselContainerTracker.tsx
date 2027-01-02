@@ -33,6 +33,12 @@ interface VesselContainerTrackerProps {
     alert?: DemurrageGuardAlert;
     arrivalLog?: PortArrivalLogEntry;
   }) => void;
+  /**
+   * Live demurrage-guard alerts from the Steward Logistics Control Tower. The
+   * tracker forwards these to LotJourneyPathMap, which projects each alert's
+   * portUnlocode onto this lot's own waypoints (zero-PII mapping).
+   */
+  alertsFeed?: ReadonlyArray<DemurrageGuardAlert>;
 }
 
 interface TelemetrySummary {
@@ -60,6 +66,7 @@ export default function VesselContainerTracker({
   initialMasterBl = "HLCUSGN26019481",
   initialLotCode = "24-017",
   onSyncDemurrage,
+  alertsFeed,
 }: VesselContainerTrackerProps) {
   const [containerId, setContainerId] = useState(initialContainerId);
   const [isoInput, setIsoInput] = useState(initialIso);
@@ -132,6 +139,21 @@ export default function VesselContainerTracker({
   ]);
 
   const providerLinks = useMemo(() => buildMaritimeProviderLinks(currentTarget), [currentTarget]);
+
+  // Zero-PII control-tower feed for the journey map: merge any cached
+  // latestAlert with the parent's live alertsFeed, deduped by alert id.
+  const combinedAlertsForMap = useMemo<ReadonlyArray<DemurrageGuardAlert>>(() => {
+    const seen = new Set<string>();
+    const merged: DemurrageGuardAlert[] = [];
+    const push = (a: DemurrageGuardAlert | null | undefined) => {
+      if (!a || seen.has(a.id)) return;
+      seen.add(a.id);
+      merged.push(a);
+    };
+    if (alertsFeed) for (const a of alertsFeed) push(a);
+    push(latestAlert);
+    return merged;
+  }, [alertsFeed, latestAlert]);
 
   const activeProvider: MaritimeProviderLink | null = useMemo(() => {
     if (selectedProviderKey === "auctum_route") return null;
@@ -558,7 +580,13 @@ export default function VesselContainerTracker({
       {activeTab === "map" && (
         <div className="space-y-3">
           {selectedProviderKey === "auctum_route" || !activeProvider ? (
-            <LotJourneyPathMap lotCode={lotCode} targets={[currentTarget]} accent={accent} />
+            <LotJourneyPathMap
+              lotCode={lotCode}
+              targets={[currentTarget]}
+              accent={accent}
+              controlTowerAlerts={combinedAlertsForMap}
+              controlTowerMapOptions={{ onlyContainerId: currentTarget.containerId ?? undefined }}
+            />
           ) : (
             <div className="relative h-[360px] w-full border border-[var(--hairline)] bg-fabric-deep overflow-hidden">
               {activeProvider.supportsFreeEmbed && activeProvider.embedUrl ? (
