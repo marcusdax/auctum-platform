@@ -87,6 +87,7 @@ export const SHARED_TOOL_SLUGS = new Set<string>([
   "procurement-eudr-status",
   "qr-generator",
   "story-ledger",
+  "lot-space",
 ]);
 
 export function isSharedSpineSlug(slug: string): boolean {
@@ -283,7 +284,7 @@ export const TOOL_CLUSTERS: Record<B2BTier, readonly DeskClusterSpec[]> = {
       order: "04",
       title: "Export Readiness, Provenance & Learn",
       subtitle: "Buyer-ready export packets, scannable lot journeys, farm signage, and free courses.",
-      slugs: ["eudr-compliance", "lot-provenance-share", "marketing-studio", "marketing-studio-pro", "learn-catalog"],
+      slugs: ["eudr-compliance", "lot-provenance-share", "marketing-studio", "marketing-studio-pro", "lot-space", "learn-catalog"],
     },
   ],
   roaster: [
@@ -323,6 +324,7 @@ export const TOOL_CLUSTERS: Record<B2BTier, readonly DeskClusterSpec[]> = {
         "roaster-circle",
         "marketing-studio",
         "marketing-studio-pro",
+        "lot-space",
       ],
     },
   ],
@@ -360,6 +362,7 @@ export const TOOL_CLUSTERS: Record<B2BTier, readonly DeskClusterSpec[]> = {
         "story-ledger",
         "marketing-studio",
         "marketing-studio-pro",
+        "lot-space",
         "seo-pages",
         "schema-export",
       ],

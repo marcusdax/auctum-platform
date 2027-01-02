@@ -21,6 +21,7 @@ import { CuppingCard, NewCuppingGroup } from "@/components/social/CuppingGroups"
 import { Avatar, AvatarStack, Pill } from "@/components/social/ui";
 import { Notifications } from "@/components/oss/SpacesLive";
 import { Btn, Cap, Err } from "@/components/oss/kit";
+import LotSpace from "@/components/oss/LotSpace";
 import BackgroundEditor from "@/components/profile/BackgroundEditor";
 import { AiBadge, ReportMedia } from "@/components/profile/ProfileHero";
 import { isAiPath } from "@/lib/appearance";
@@ -291,6 +292,11 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
       <div className={`mt-4 grid gap-8 ${space.kind === "cupping" ? "" : "lg:grid-cols-[minmax(0,1fr)_300px]"}`}>
         <div>
           {space.kind === "cupping" && <div className="mb-6">{cupping}</div>}
+          {space.kind === "cupping" && (
+            <div className="mb-6">
+              <LotSpace desk={space.scope === "farmer" ? "farmer" : "roaster"} accent={accent} />
+            </div>
+          )}
           {focusPost && (
             <div className="mb-4 border-l-2 pl-3" style={{ borderColor: accent }}>
               <Cap>LINKED POST · <button type="button" className="underline" onClick={() => setParam("post", null)}>CLOSE</button></Cap>
@@ -300,7 +306,12 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
           {space.canRead ? <SpaceStream key={bump} space={space} accent={accent} stream={stream} tag={tag} onTag={(t) => setParam("tag", t)} />
             : <p className="py-10 text-center text-ink">This stream is for {space.scope === "trade" ? "trade accounts" : "farmers"}. Members always see it.</p>}
         </div>
-        {space.kind !== "cupping" && <aside className="space-y-4">{cupping}</aside>}
+        {space.kind !== "cupping" && (
+          <aside className="space-y-4">
+            {cupping}
+            <LotSpace desk={space.scope === "farmer" ? "farmer" : space.scope === "trade" ? "roaster" : "shop"} accent={accent} />
+          </aside>
+        )}
       </div>
     </div>
   );
