@@ -14,6 +14,8 @@ export * from "./demurrageGuard.ts";
 export * from "./maritimeCarbon.ts";
 export * from "./customsCompliance.ts";
 export * from "./maritimeTracking.ts";
+export * from "./journeyPosterSvg.ts";
+export * from "./harvestWindow.ts";
 export * from "./collectorSettlement.ts";
 export * from "./caTax2027.ts";
 export * from "./warehousePartner.ts";

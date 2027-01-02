@@ -7,7 +7,7 @@
 import { deskFetch } from "@/lib/deskServer";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { LocateFixed, Search, ShieldCheck, Ship, ExternalLink } from "lucide-react";
+import { CalendarRange, Globe2, Grid3x3, LocateFixed, Search, ShieldCheck, Ship, ExternalLink } from "lucide-react";
 import AppSurface from "@/components/primitives/chrome";
 import { usePersona } from "@/components/app/persona";
 import DemoPill from "@/components/app/DemoPill";
@@ -65,6 +65,24 @@ export default function MapPage() {
         >
           OSM / MAPLIBRE OFFLINE VECTOR
         </button>
+        <Link
+          to="/app/varietals"
+          className="ml-auto inline-flex items-center gap-1.5 border border-[var(--c-farmer)] px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-farmer)] hover:bg-[rgba(49,92,38,0.08)]"
+        >
+          <Grid3x3 size={13} /> VARIETALS →
+        </Link>
+        <Link
+          to="/app/harvest"
+          className="inline-flex items-center gap-1.5 border border-[var(--c-farmer)] px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-farmer)] hover:bg-[rgba(49,92,38,0.08)]"
+        >
+          <CalendarRange size={13} /> HARVEST →
+        </Link>
+        <Link
+          to="/app/globe"
+          className="inline-flex items-center gap-1.5 border border-[var(--c-steward)] px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--c-steward)] hover:bg-[rgba(26,102,102,0.08)]"
+        >
+          <Globe2 size={13} /> GLOBE VIEW →
+        </Link>
       </div>
 
       {engine === "google" ? <GoogleMapsGuide onSwitchToOsm={() => setEngine("osm")} /> : <MemberMap />}
