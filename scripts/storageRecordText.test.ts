@@ -22,8 +22,8 @@ test("a silent sensor is explained in hours and never called good storage", () =
 
 test("every verdict has its own words, no codes reach the reader, and no claim exceeds the data", () => {
   const all = [
-    audit([...hours("A", 17, 57), ...hours("B", 19, 59, [], "top_skylight")]),
-    audit([...hours("A", 16, 56), ...hours("B", 25.5, 69, [], "top_skylight")]),
+    audit([...hours("A", 17, 57), ...hours("B", 19, 59, [], "top")]),
+    audit([...hours("A", 16, 56), ...hours("B", 25.5, 69, [], "top")]),
     audit([...hours("A", 18, 82)], { measuredMoisturePct: 13.2 }),
     audit([]),
     audit(hours("A", 30, 58, [8, 9, 10, 11, 12, 13, 14]), { measuredErhPct: 76 }),

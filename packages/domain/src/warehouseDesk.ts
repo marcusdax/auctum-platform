@@ -386,7 +386,10 @@ const RANK = { OUT_OF_RANGE: 2, NOT_ENOUGH_DATA: 1, PROVEN: 0 } as const;
 /** With several sensors the lot is judged by the worst one, so a cool sensor cannot hide a hot corner. */
 export function summarizeStorageRecord(readings: StorageReading[], from: string, to: string, limits = STORAGE_LIMITS): StorageRecord {
   const groups = new Map<string, StorageReading[]>();
-  for (const r of readings) groups.set(r.sensorId ?? "", [...(groups.get(r.sensorId ?? "") ?? []), r]);
+  for (const r of readings) {
+    const k = r.sensorId ?? "", list = groups.get(k);
+    if (list) list.push(r); else groups.set(k, [r]);
+  }
   if (groups.size < 2) return summarizeOneSensor(readings, from, to, limits);
   const all = [...groups.values()].map((g) => summarizeOneSensor(g, from, to, limits));
   const worst = all.reduce((a, b) => (RANK[b.verdict] > RANK[a.verdict] || (b.verdict === a.verdict && b.insidePct < a.insidePct) ? b : a));
