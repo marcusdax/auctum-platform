@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import { MapPin as PinIcon, ShieldCheck } from "lucide-react";
 import { Drawer } from "@/components/primitives/chrome";
 import { PERSONA_PIN, PROVENANCE, fetchPins, focusParam, pinHandle, resolveFocus, type MapFocus, type MapPin } from "@/lib/map";
+import LotJourneyPathMap from "@/components/map/LotJourneyPathMap";
 
 const MapView = lazy(() => import("@/components/map/MapView"));
 
@@ -37,6 +38,16 @@ export function PinCard({ pin, onClose }: { pin: MapPin; onClose?: () => void })
         <ul className="mt-2 space-y-0.5 text-sm text-ink">
           {pin.lots.slice(0, 4).map((l) => <li key={l.id}>☕ {l.name}</li>)}
         </ul>
+      )}
+      {/*
+       * Phase 2 of map-surfaces-concept.md: show the first linked lot's
+       * shipping journey the moment an origin pin is opened. The strip reuses
+       * the same zero-PII discipline as every other journey surface.
+       */}
+      {pin.lots.length > 0 && (
+        <div className="-mx-3 mt-3 border-t border-[var(--hairline)]">
+          <LotJourneyPathMap lotCode={pin.lots[0].id} variant="compact" />
+        </div>
       )}
       <div className="mt-3 flex flex-wrap gap-3 font-mono text-[10px] uppercase tracking-[0.12em]">
         {!pin.id.startsWith("demo-") || pin.displayName ? <Link to={`/p/${pinHandle(pin)}`} className="underline" style={{ color: persona?.color }}>PROFILE →</Link> : null}

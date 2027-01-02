@@ -163,6 +163,30 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Compact-strip hover-to-live-OSM budget                                     */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Browsers cap the number of concurrent WebGL contexts at ~16. A Market page
+ * grid could request many more if every hovered card tried to mount MapLibre.
+ * This module-level counter caps live hover-upgrades at HOVER_OSM_BUDGET so
+ * rapid scrolling never exhausts the budget. The counter is read/written only
+ * from JourneyCompactHoverOsm.tryReserve / release below.
+ */
+const HOVER_OSM_BUDGET = 4;
+let liveHoverOsmCount = 0;
+
+function tryReserveHoverOsm(): boolean {
+  if (liveHoverOsmCount >= HOVER_OSM_BUDGET) return false;
+  liveHoverOsmCount += 1;
+  return true;
+}
+
+function releaseHoverOsm(): void {
+  liveHoverOsmCount = Math.max(0, liveHoverOsmCount - 1);
+}
+
+/* -------------------------------------------------------------------------- */
 /* MapLibre OSM base-map surface                                              */
 /* -------------------------------------------------------------------------- */
 
@@ -720,6 +744,272 @@ function JourneyArchivalBaseMap({ journey, portEvents = [] }: JourneyArchivalBas
 }
 
 /* -------------------------------------------------------------------------- */
+/* Compact strip hover-overlay — lazy live OSM tiles                          */
+/* -------------------------------------------------------------------------- */
+
+interface JourneyCompactHoverOsmProps {
+  journey: LotJourneyRoute;
+  onUnavailable: () => void;
+}
+
+/**
+ * A budget-gated live OpenStreetMap canvas that sits absolutely positioned
+ * over the compact strip's SVG when the user hovers or focuses the card. On
+ * mount it tries to reserve a slot from the module-level hover-OSM budget; if
+ * the budget is exhausted it signals onUnavailable() so the parent can fall
+ * back silently to the animated SVG. Releases its slot on unmount.
+ *
+ * Renders only the essentials at this tiny scale: the route line (dashed),
+ * the completed legs (solid tier colors), waypoint dots, and the vessel
+ * glyph. Labels are skipped — the strip's own text kickers above/below carry
+ * the UN/LOCODE + vessel + container identifiers.
+ *
+ * Zero-PII — same discipline as JourneyOsmBaseMap: only waypoint coordinates
+ * and vessel position cross the boundary.
+ */
+function JourneyCompactHoverOsm({ journey, onUnavailable }: JourneyCompactHoverOsmProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const reservedRef = useRef(false);
+
+  const routeData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: [
+        {
+          type: "Feature" as const,
+          geometry: {
+            type: "LineString" as const,
+            coordinates: journey.waypoints.map((w) => [w.lng, w.lat]),
+          },
+          properties: {},
+        },
+      ],
+    }),
+    [journey]
+  );
+
+  const completedData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: journey.waypoints
+        .slice(0, -1)
+        .map((wp, idx) => {
+          const next = journey.waypoints[idx + 1];
+          if (!wp.completed || !next) return null;
+          return {
+            type: "Feature" as const,
+            geometry: {
+              type: "LineString" as const,
+              coordinates: [
+                [wp.lng, wp.lat],
+                [next.lng, next.lat],
+              ],
+            },
+            properties: { isInland: idx === 0 ? 1 : 0 },
+          };
+        })
+        .filter((f): f is NonNullable<typeof f> => f !== null),
+    }),
+    [journey]
+  );
+
+  const waypointData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: journey.waypoints.map((wp) => ({
+        type: "Feature" as const,
+        geometry: { type: "Point" as const, coordinates: [wp.lng, wp.lat] },
+        properties: {
+          role: wp.role,
+          completed: wp.completed ? 1 : 0,
+        },
+      })),
+    }),
+    [journey]
+  );
+
+  const vesselData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: [
+        {
+          type: "Feature" as const,
+          geometry: {
+            type: "Point" as const,
+            coordinates: [journey.vesselPosition.lng, journey.vesselPosition.lat],
+          },
+          properties: {},
+        },
+      ],
+    }),
+    [journey]
+  );
+
+  const bounds = useMemo(() => {
+    const pts = [
+      ...journey.waypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
+      { lat: journey.vesselPosition.lat, lng: journey.vesselPosition.lng },
+    ];
+    const lngs = pts.map((p) => p.lng);
+    const lats = pts.map((p) => p.lat);
+    return {
+      minLng: Math.min(...lngs),
+      maxLng: Math.max(...lngs),
+      minLat: Math.min(...lats),
+      maxLat: Math.max(...lats),
+    };
+  }, [journey]);
+
+  useEffect(() => {
+    if (!container.current) return;
+    if (!supportsWebGL()) {
+      onUnavailable();
+      return;
+    }
+    if (!tryReserveHoverOsm()) {
+      onUnavailable();
+      return;
+    }
+    reservedRef.current = true;
+
+    let cancelled = false;
+    let created: MlMap | null = null;
+
+    void (async () => {
+      try {
+        const ml = await import("maplibre-gl");
+        await import("maplibre-gl/dist/maplibre-gl.css");
+        const worker = await import("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url");
+        ml.setWorkerUrl(worker.default);
+        if (cancelled || !container.current) return;
+        const m = new ml.Map({
+          container: container.current,
+          style: OSM_STYLE_URL,
+          bounds: [
+            [bounds.minLng, bounds.minLat],
+            [bounds.maxLng, bounds.maxLat],
+          ],
+          fitBoundsOptions: { padding: 4, maxZoom: 5 },
+          attributionControl: false,
+          interactive: false,
+          cooperativeGestures: false,
+        });
+        created = m;
+        m.on("error", (e) => {
+          const msg = String(e.error?.message ?? "");
+          if (/style|tile|glyph/i.test(msg)) onUnavailable();
+        });
+        m.on("load", () => {
+          if (cancelled) return;
+          m.addSource("hover-route-full", { type: "geojson", data: routeData });
+          m.addSource("hover-route-completed", { type: "geojson", data: completedData });
+          m.addSource("hover-waypoints", { type: "geojson", data: waypointData });
+          m.addSource("hover-vessel", { type: "geojson", data: vesselData });
+
+          m.addLayer({
+            id: "hover-route-full-line",
+            type: "line",
+            source: "hover-route-full",
+            paint: {
+              "line-color": "rgba(26, 102, 102, 0.6)",
+              "line-width": 1.6,
+              "line-dasharray": [3, 2],
+              "line-opacity": 0.9,
+            },
+          });
+          m.addLayer({
+            id: "hover-route-completed-line",
+            type: "line",
+            source: "hover-route-completed",
+            paint: {
+              "line-color": [
+                "case",
+                ["==", ["get", "isInland"], 1],
+                "#a67c3a",
+                "#1a6666",
+              ],
+              "line-width": 2.4,
+              "line-opacity": 0.95,
+            },
+          });
+          m.addLayer({
+            id: "hover-waypoint-circle",
+            type: "circle",
+            source: "hover-waypoints",
+            paint: {
+              "circle-radius": [
+                "case",
+                [
+                  "any",
+                  ["==", ["get", "role"], "ORIGIN_PROVINCE"],
+                  ["==", ["get", "role"], "DEST_PORT"],
+                  ["==", ["get", "role"], "ROASTERY_VAULT"],
+                ],
+                4,
+                2.6,
+              ],
+              "circle-color": [
+                "case",
+                ["==", ["get", "role"], "ORIGIN_PROVINCE"],
+                "#a67c3a",
+                ["==", ["get", "completed"], 1],
+                "#1a6666",
+                "#536056",
+              ],
+              "circle-stroke-width": 1.2,
+              "circle-stroke-color": "#F1F2EA",
+            },
+          });
+          m.addLayer({
+            id: "hover-vessel-halo",
+            type: "circle",
+            source: "hover-vessel",
+            paint: {
+              "circle-radius": 8,
+              "circle-color": "#8c2f22",
+              "circle-opacity": 0.22,
+            },
+          });
+          m.addLayer({
+            id: "hover-vessel-point",
+            type: "circle",
+            source: "hover-vessel",
+            paint: {
+              "circle-radius": 4,
+              "circle-color": "#8c2f22",
+              "circle-stroke-width": 1.4,
+              "circle-stroke-color": "#F1F2EA",
+            },
+          });
+        });
+      } catch {
+        onUnavailable();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      created?.remove();
+      if (reservedRef.current) {
+        reservedRef.current = false;
+        releaseHoverOsm();
+      }
+    };
+    // Initialize once per mount; the hover lifecycle owns mount/unmount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div
+      ref={container}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0"
+      data-testid="journey-compact-hover-osm"
+    />
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /* Compact strip — the card-scale mini-map                                    */
 /* -------------------------------------------------------------------------- */
 
@@ -745,6 +1035,35 @@ interface JourneyCompactStripProps {
 function JourneyCompactStrip({ journey }: JourneyCompactStripProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [shipT, setShipT] = useState(0);
+  // Hover/focus state drives the lazy live-OSM overlay. `activeHover` is true
+  // when a pointer is inside OR the card has keyboard focus; `osmMounted` flips
+  // false when the overlay reports WebGL/budget/style failure so we don't retry
+  // until the next hover cycle.
+  const [activeHover, setActiveHover] = useState(false);
+  const [osmUnavailable, setOsmUnavailable] = useState(false);
+  const leaveTimer = useRef<number | null>(null);
+  const beginHover = () => {
+    if (leaveTimer.current !== null) {
+      window.clearTimeout(leaveTimer.current);
+      leaveTimer.current = null;
+    }
+    setActiveHover(true);
+  };
+  const endHover = () => {
+    if (leaveTimer.current !== null) window.clearTimeout(leaveTimer.current);
+    // 400 ms grace so rapid hover-unhover doesn't thrash the GL context.
+    leaveTimer.current = window.setTimeout(() => {
+      setActiveHover(false);
+      setOsmUnavailable(false);
+      leaveTimer.current = null;
+    }, 400);
+  };
+  useEffect(
+    () => () => {
+      if (leaveTimer.current !== null) window.clearTimeout(leaveTimer.current);
+    },
+    []
+  );
 
   const W = 320;
   const H = 64;
@@ -844,8 +1163,19 @@ function JourneyCompactStrip({ journey }: JourneyCompactStripProps) {
   const gradIdWater = `water-${journey.lotCode}`;
   const gradIdPulse = `pulse-${journey.lotCode}`;
 
+  const showHoverOsm = activeHover && !osmUnavailable;
+
   return (
-    <div className="border-t border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 pointer-events-none">
+    <div
+      className="group/strip border-t border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2"
+      onMouseEnter={beginHover}
+      onMouseLeave={endHover}
+      onFocus={beginHover}
+      onBlur={endHover}
+      tabIndex={0}
+      role="region"
+      aria-label={`Journey mini-map for lot ${journey.lotCode} — hover or focus to see the live OpenStreetMap base layer`}
+    >
       <div className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
         <span className="truncate">
           PATH: {journey.waypoints[0]?.code} → {journey.waypoints[1]?.code} →{" "}
@@ -853,9 +1183,18 @@ function JourneyCompactStrip({ journey }: JourneyCompactStripProps) {
         </span>
         <span className="shrink-0 font-semibold text-ink">{journey.iso6346}</span>
       </div>
+      <div className="relative mt-1 h-14 w-full pointer-events-none">
+        {showHoverOsm && (
+          <JourneyCompactHoverOsm
+            journey={journey}
+            onUnavailable={() => setOsmUnavailable(true)}
+          />
+        )}
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="mt-1 h-14 w-full"
+        className={`h-14 w-full transition-opacity duration-300 ${
+          showHoverOsm ? "opacity-0" : "opacity-100"
+        }`}
         role="img"
         aria-label={`Shipping journey mini-map for lot ${journey.lotCode}: ${journey.regionLabel} to ${
           journey.waypoints[journey.waypoints.length - 1]?.label ?? "destination"
@@ -955,9 +1294,12 @@ function JourneyCompactStrip({ journey }: JourneyCompactStripProps) {
           />
         </g>
       </svg>
+      </div>
       <div className="flex items-center justify-between font-mono text-[9px] text-slate">
         <span className="truncate">{journey.vesselName}</span>
-        <span className="tabular-nums text-ink">{journey.voyageProgressPct}% SEA LEG</span>
+        <span className="tabular-nums text-ink">
+          {journey.voyageProgressPct}% SEA LEG{showHoverOsm ? " · LIVE OSM" : ""}
+        </span>
       </div>
     </div>
   );
