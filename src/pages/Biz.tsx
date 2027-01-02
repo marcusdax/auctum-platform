@@ -358,7 +358,7 @@ function BaseToolBody({ slug, accent, desk }: { slug: string; accent: string; de
     case "compliance-license":
       return <LicenseComplianceTool accent={accent} />;
     case "marketing-studio-pro":
-      return <MarketingStudioPro desk={desk ?? "farmer"} accent={accent} />;
+      return <MarketingStudioPro desk={desk ?? "farmer"} />;
     case "lot-space":
       return <LotSpace desk={desk ?? "farmer"} accent={accent} />;
     default: {
