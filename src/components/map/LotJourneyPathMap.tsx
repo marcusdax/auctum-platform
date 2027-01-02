@@ -1,17 +1,66 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Anchor, Compass, MapPin, Ship } from "lucide-react";
+import type { Map as MlMap, GeoJSONSource } from "maplibre-gl";
 import {
   resolveLotShippingJourney,
+  type DemurrageGuardAlert,
   type LotJourneyRoute,
+  type PortArrivalLogEntry,
   type VesselTrackingTarget,
 } from "../../../packages/domain/src/index.ts";
+import {
+  mapControlTowerAlertsToJourneyOverlays,
+  mapPortArrivalLogToJourneyOverlays,
+  type ControlTowerAlertMapOptions,
+} from "./controlTowerOverlays";
+
+// Overlay interfaces live in a zero-runtime sibling so the control-tower
+// adapter can be unit-tested under node --test without pulling maplibre-gl.
+import type {
+  JourneyOverlayLaneSegment,
+  JourneyOverlayPortEvent,
+} from "./journeyOverlays.types";
+export type {
+  JourneyOverlayLaneSegment,
+  JourneyOverlayPortEvent,
+} from "./journeyOverlays.types";
 
 interface LotJourneyPathMapProps {
   lotCode: string;
   targets?: VesselTrackingTarget[];
   variant?: "full" | "compact";
   accent?: string;
+  /** "osm" (default) renders OpenStreetMap base map via MapLibre GL; "archival" forces SVG silhouette. */
+  backgroundMode?: "osm" | "archival";
+  /** Explicit logistics control-tower port event halos (no PII). */
+  portEvents?: JourneyOverlayPortEvent[];
+  /** Explicit logistics control-tower advisory lane segments (no PII). */
+  laneOverlays?: JourneyOverlayLaneSegment[];
+  /**
+   * Live demurrage guard alerts from the Steward Logistics Control Tower. The
+   * component maps each alert's portUnlocode to this lot's own waypoint
+   * coordinates via the zero-PII adapter; alerts for ports outside this
+   * journey are dropped rather than geocoded.
+   */
+  controlTowerAlerts?: ReadonlyArray<DemurrageGuardAlert>;
+  /**
+   * Live port arrival log entries from the Steward Logistics Control Tower.
+   * Same mapping discipline as controlTowerAlerts.
+   */
+  controlTowerPortArrivals?: ReadonlyArray<PortArrivalLogEntry>;
+  /**
+   * Options passed to the control-tower adapter (onlyContainerId filter,
+   * includeOnTrack toggle). Defaults to { includeOnTrack: false }.
+   */
+  controlTowerMapOptions?: ControlTowerAlertMapOptions;
 }
+
+/**
+ * OpenFreeMap "positron" is a minimal, low-ink vector style served from OpenStreetMap-derived
+ * data with no API key. It sits under the shipping-route overlay without visual conflict.
+ * Liberty is the richer style used on the member map; positron suits card-scale surfaces.
+ */
+const OSM_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
 /**
  * Simplified low-poly continental silhouette ribbons in equirectangular SVG space
@@ -32,7 +81,24 @@ const WORLD_COAST_PATHS = [
   "M184,158 L224,166 L246,192 L224,236 L202,262 L190,224 L178,184 Z",
 ];
 
-function projectPoint(lat: number, lng: number, bounds: { minLng: number; maxLng: number; minLat: number; maxLat: number }, W: number, H: number, pad = 28): [number, number] {
+function supportsWebGL() {
+  try {
+    if (typeof document === "undefined") return false;
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+function projectPoint(
+  lat: number,
+  lng: number,
+  bounds: { minLng: number; maxLng: number; minLat: number; maxLat: number },
+  W: number,
+  H: number,
+  pad = 28
+): [number, number] {
   const xSpan = Math.max(8, bounds.maxLng - bounds.minLng);
   const ySpan = Math.max(6, bounds.maxLat - bounds.minLat);
   const x = pad + ((lng - bounds.minLng) / xSpan) * (W - pad * 2);
@@ -40,17 +106,405 @@ function projectPoint(lat: number, lng: number, bounds: { minLng: number; maxLng
   return [x, y];
 }
 
-export default function LotJourneyPathMap({
-  lotCode,
-  targets,
-  variant = "full",
-  accent = "var(--c-steward)",
-}: LotJourneyPathMapProps) {
-  const journey: LotJourneyRoute = useMemo(
-    () => resolveLotShippingJourney(lotCode, targets),
-    [lotCode, targets]
+/* -------------------------------------------------------------------------- */
+/* MapLibre OSM base-map surface                                              */
+/* -------------------------------------------------------------------------- */
+
+interface JourneyOsmBaseMapProps {
+  journey: LotJourneyRoute;
+  portEvents: JourneyOverlayPortEvent[];
+  laneOverlays: JourneyOverlayLaneSegment[];
+  onUnavailable: () => void;
+}
+
+/**
+ * Renders the shipping journey on a MapLibre GL canvas over an OpenStreetMap-derived
+ * base map. Route, waypoints, vessel position, and optional logistics control-tower
+ * port events are added as GeoJSON sources/layers so they can be updated without
+ * rebuilding the map. No PII crosses this boundary.
+ */
+function JourneyOsmBaseMap({
+  journey,
+  portEvents,
+  laneOverlays,
+  onUnavailable,
+}: JourneyOsmBaseMapProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const map = useRef<MlMap | null>(null);
+  const ready = useRef(false);
+
+  // Build GeoJSON snapshots as pure values so react-hooks deps stay stable.
+  const routeData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: [
+        {
+          type: "Feature" as const,
+          geometry: {
+            type: "LineString" as const,
+            coordinates: journey.waypoints.map((w) => [w.lng, w.lat]),
+          },
+          properties: {},
+        },
+      ],
+    }),
+    [journey]
   );
 
+  const completedData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: journey.waypoints
+        .slice(0, -1)
+        .map((wp, idx) => {
+          const next = journey.waypoints[idx + 1];
+          if (!wp.completed || !next) return null;
+          return {
+            type: "Feature" as const,
+            geometry: {
+              type: "LineString" as const,
+              coordinates: [
+                [wp.lng, wp.lat],
+                [next.lng, next.lat],
+              ],
+            },
+            properties: { isInland: idx === 0 ? 1 : 0 },
+          };
+        })
+        .filter((f): f is NonNullable<typeof f> => f !== null),
+    }),
+    [journey]
+  );
+
+  const waypointData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: journey.waypoints.map((wp) => ({
+        type: "Feature" as const,
+        geometry: { type: "Point" as const, coordinates: [wp.lng, wp.lat] },
+        properties: {
+          code: wp.code,
+          role: wp.role,
+          completed: wp.completed ? 1 : 0,
+        },
+      })),
+    }),
+    [journey]
+  );
+
+  const vesselData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: [
+        {
+          type: "Feature" as const,
+          geometry: {
+            type: "Point" as const,
+            coordinates: [journey.vesselPosition.lng, journey.vesselPosition.lat],
+          },
+          properties: {
+            vesselName: journey.vesselName,
+            courseDeg: journey.vesselPosition.courseDeg,
+          },
+        },
+      ],
+    }),
+    [journey]
+  );
+
+  const portEventData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: portEvents.map((ev) => ({
+        type: "Feature" as const,
+        geometry: { type: "Point" as const, coordinates: [ev.lng, ev.lat] },
+        properties: {
+          unlocode: ev.unlocode,
+          severity: ev.severity,
+          label: ev.label,
+          color:
+            ev.severity === "BREACHED_ESCALATE"
+              ? "#8c2f22"
+              : ev.severity === "WARNING_48H"
+              ? "#b07a1f"
+              : "#1a6666",
+        },
+      })),
+    }),
+    [portEvents]
+  );
+
+  const laneOverlayData = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: laneOverlays.map((ln) => ({
+        type: "Feature" as const,
+        geometry: { type: "LineString" as const, coordinates: ln.coordinates },
+        properties: { id: ln.id, accent: ln.accentHex, label: ln.label ?? "" },
+      })),
+    }),
+    [laneOverlays]
+  );
+
+  // Bounds for the initial framing.
+  const bounds = useMemo(() => {
+    const pts = [
+      ...journey.waypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
+      { lat: journey.vesselPosition.lat, lng: journey.vesselPosition.lng },
+    ];
+    const lngs = pts.map((p) => p.lng);
+    const lats = pts.map((p) => p.lat);
+    return {
+      minLng: Math.min(...lngs),
+      maxLng: Math.max(...lngs),
+      minLat: Math.min(...lats),
+      maxLat: Math.max(...lats),
+    };
+  }, [journey]);
+
+  useEffect(() => {
+    if (!container.current) return;
+    if (!supportsWebGL()) {
+      onUnavailable();
+      return;
+    }
+    let cancelled = false;
+    let created: MlMap | null = null;
+    void (async () => {
+      try {
+        const ml = await import("maplibre-gl");
+        await import("maplibre-gl/dist/maplibre-gl.css");
+        const worker = await import("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url");
+        ml.setWorkerUrl(worker.default);
+        if (cancelled || !container.current) return;
+        const m = new ml.Map({
+          container: container.current,
+          style: OSM_STYLE_URL,
+          bounds: [
+            [bounds.minLng, bounds.minLat],
+            [bounds.maxLng, bounds.maxLat],
+          ],
+          fitBoundsOptions: { padding: 32, maxZoom: 5.5 },
+          attributionControl: { compact: true },
+          cooperativeGestures: true,
+          interactive: true,
+        });
+        created = m;
+        map.current = m;
+        m.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+        let styleFailed = false;
+        m.on("error", (e) => {
+          const msg = String(e.error?.message ?? "");
+          if (!ready.current && /style|tile|glyph/i.test(msg) && !styleFailed) {
+            styleFailed = true;
+            onUnavailable();
+          }
+        });
+        m.on("load", () => {
+          if (cancelled) return;
+          ready.current = true;
+
+          // --- Sources
+          m.addSource("journey-route-full", { type: "geojson", data: routeData });
+          m.addSource("journey-route-completed", { type: "geojson", data: completedData });
+          m.addSource("journey-waypoints", { type: "geojson", data: waypointData });
+          m.addSource("journey-vessel", { type: "geojson", data: vesselData });
+          m.addSource("journey-port-events", { type: "geojson", data: portEventData });
+          m.addSource("journey-lane-overlays", { type: "geojson", data: laneOverlayData });
+
+          // --- Full corridor trajectory (dashed pending portions)
+          m.addLayer({
+            id: "journey-route-full-line",
+            type: "line",
+            source: "journey-route-full",
+            paint: {
+              "line-color": "rgba(26, 102, 102, 0.55)",
+              "line-width": 2,
+              "line-dasharray": [4, 3],
+              "line-opacity": 0.85,
+            },
+          });
+
+          // --- Completed segments (solid teal; inland origin leg in farmer accent)
+          m.addLayer({
+            id: "journey-route-completed-line",
+            type: "line",
+            source: "journey-route-completed",
+            paint: {
+              "line-color": [
+                "case",
+                ["==", ["get", "isInland"], 1],
+                "#a67c3a", // farmer accent
+                "#1a6666",
+              ],
+              "line-width": 3,
+              "line-opacity": 0.92,
+            },
+          });
+
+          // --- Advisory lane overlays (future control-tower input)
+          m.addLayer({
+            id: "journey-lane-overlays-line",
+            type: "line",
+            source: "journey-lane-overlays",
+            paint: {
+              "line-color": ["get", "accent"],
+              "line-width": 2.5,
+              "line-dasharray": [2, 2],
+              "line-opacity": 0.75,
+            },
+          });
+
+          // --- Waypoints
+          m.addLayer({
+            id: "journey-waypoint-circle",
+            type: "circle",
+            source: "journey-waypoints",
+            paint: {
+              "circle-radius": [
+                "case",
+                [
+                  "any",
+                  ["==", ["get", "role"], "ORIGIN_PROVINCE"],
+                  ["==", ["get", "role"], "DEST_PORT"],
+                  ["==", ["get", "role"], "ROASTERY_VAULT"],
+                ],
+                6,
+                4,
+              ],
+              "circle-color": [
+                "case",
+                ["==", ["get", "role"], "ORIGIN_PROVINCE"],
+                "#a67c3a",
+                ["==", ["get", "role"], "DEST_PORT"],
+                "#1a6666",
+                ["==", ["get", "role"], "ROASTERY_VAULT"],
+                "#1a6666",
+                ["==", ["get", "completed"], 1],
+                "#1a6666",
+                "#536056",
+              ],
+              "circle-stroke-width": 2,
+              "circle-stroke-color": "#F1F2EA",
+            },
+          });
+          m.addLayer({
+            id: "journey-waypoint-label",
+            type: "symbol",
+            source: "journey-waypoints",
+            layout: {
+              "text-field": ["get", "code"],
+              "text-size": 10,
+              "text-offset": [0, 1.2],
+              "text-anchor": "top",
+              "text-allow-overlap": false,
+            },
+            paint: {
+              "text-color": "#17231D",
+              "text-halo-color": "#F1F2EA",
+              "text-halo-width": 1.4,
+            },
+          });
+
+          // --- Port-event halos (control tower)
+          m.addLayer({
+            id: "journey-port-event-halo",
+            type: "circle",
+            source: "journey-port-events",
+            paint: {
+              "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 12, 8, 24],
+              "circle-color": ["get", "color"],
+              "circle-opacity": 0.22,
+            },
+          });
+
+          // --- Vessel marker + heading vector
+          m.addLayer({
+            id: "journey-vessel-halo",
+            type: "circle",
+            source: "journey-vessel",
+            paint: {
+              "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 12, 8, 22],
+              "circle-color": "#8c2f22",
+              "circle-opacity": 0.22,
+            },
+          });
+          m.addLayer({
+            id: "journey-vessel-heading",
+            type: "symbol",
+            source: "journey-vessel",
+            layout: {
+              "text-field": "▲",
+              "text-size": 14,
+              "text-rotate": ["get", "courseDeg"],
+              "text-rotation-alignment": "map",
+              "text-offset": [0, -1.1],
+            },
+            paint: {
+              "text-color": "#8c2f22",
+              "text-halo-color": "#F1F2EA",
+              "text-halo-width": 1,
+            },
+          });
+          m.addLayer({
+            id: "journey-vessel-point",
+            type: "circle",
+            source: "journey-vessel",
+            paint: {
+              "circle-radius": 7,
+              "circle-color": "#8c2f22",
+              "circle-stroke-width": 2.5,
+              "circle-stroke-color": "#F1F2EA",
+            },
+          });
+        });
+      } catch {
+        onUnavailable();
+      }
+    })();
+    return () => {
+      cancelled = true;
+      created?.remove();
+      map.current = null;
+      ready.current = false;
+    };
+    // Initialize the map once; subsequent data refreshes go through setData below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Push data refreshes into existing sources without rebuilding the map.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready.current) return;
+    (m.getSource("journey-route-full") as GeoJSONSource | undefined)?.setData(routeData);
+    (m.getSource("journey-route-completed") as GeoJSONSource | undefined)?.setData(completedData);
+    (m.getSource("journey-waypoints") as GeoJSONSource | undefined)?.setData(waypointData);
+    (m.getSource("journey-vessel") as GeoJSONSource | undefined)?.setData(vesselData);
+    (m.getSource("journey-port-events") as GeoJSONSource | undefined)?.setData(portEventData);
+    (m.getSource("journey-lane-overlays") as GeoJSONSource | undefined)?.setData(laneOverlayData);
+  }, [routeData, completedData, waypointData, vesselData, portEventData, laneOverlayData]);
+
+  return (
+    <div
+      ref={container}
+      role="img"
+      aria-label={`OpenStreetMap shipping journey for lot ${journey.lotCode} from ${journey.regionLabel}`}
+      className="h-[220px] w-full sm:h-[250px]"
+      data-testid="lot-journey-osm-basemap"
+    />
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* SVG archival fallback (original cartographic silhouette)                   */
+/* -------------------------------------------------------------------------- */
+
+interface JourneyArchivalBaseMapProps {
+  journey: LotJourneyRoute;
+  portEvents?: ReadonlyArray<JourneyOverlayPortEvent>;
+}
+
+function JourneyArchivalBaseMap({ journey, portEvents = [] }: JourneyArchivalBaseMapProps) {
   const bounds = useMemo(() => {
     const allPts = [
       ...journey.waypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
@@ -65,7 +519,222 @@ export default function LotJourneyPathMap({
     return { minLng, maxLng, minLat, maxLat };
   }, [journey]);
 
+  const W = 720;
+  const H = 260;
+  const projected = journey.waypoints.map((w) => ({
+    ...w,
+    xy: projectPoint(w.lat, w.lng, bounds, W, H, 34),
+  }));
+  const [vx, vy] = projectPoint(
+    journey.vesselPosition.lat,
+    journey.vesselPosition.lng,
+    bounds,
+    W,
+    H,
+    34
+  );
+  const worldScale = (x720: number, y300: number): [number, number] => {
+    const lng = (x720 / 720) * 360 - 180;
+    const lat = 90 - (y300 / 300) * 150;
+    return projectPoint(lat, lng, bounds, W, H, 34);
+  };
+
+  const projectedCoastPaths = WORLD_COAST_PATHS.map((d) =>
+    d.replace(/([ML])(\d+),(\d+)/g, (_m, cmd: string, sx: string, sy: string) => {
+      const [px, py] = worldScale(Number(sx), Number(sy));
+      return `${cmd}${px.toFixed(1)},${py.toFixed(1)}`;
+    })
+  );
+
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className="h-[220px] w-full sm:h-[250px]"
+      role="img"
+      aria-label={`Archival shipping journey map for lot ${journey.lotCode} from ${journey.regionLabel}`}
+    >
+      {[0.2, 0.4, 0.6, 0.8].map((t) => (
+        <g key={t}>
+          <line x1={0} y1={H * t} x2={W} y2={H * t} stroke="rgba(23,35,29,0.08)" strokeDasharray="2 4" />
+          <line x1={W * t} y1={0} x2={W * t} y2={H} stroke="rgba(23,35,29,0.08)" strokeDasharray="2 4" />
+        </g>
+      ))}
+      {projectedCoastPaths.map((d, idx) => (
+        <path
+          key={idx}
+          d={d}
+          fill="rgba(167, 174, 158, 0.25)"
+          stroke="rgba(83, 96, 86, 0.28)"
+          strokeWidth={1}
+        />
+      ))}
+      <path
+        d={projected.map((p, i) => `${i === 0 ? "M" : "L"}${p.xy[0].toFixed(1)},${p.xy[1].toFixed(1)}`).join(" ")}
+        fill="none"
+        stroke="rgba(26, 102, 102, 0.35)"
+        strokeWidth={2}
+        strokeDasharray="6 4"
+      />
+      {projected.slice(0, -1).map((pt, idx) => {
+        const next = projected[idx + 1];
+        if (!pt.completed) return null;
+        const isInland = idx === 0;
+        return (
+          <line
+            key={pt.code}
+            x1={pt.xy[0]}
+            y1={pt.xy[1]}
+            x2={next.xy[0]}
+            y2={next.xy[1]}
+            stroke={isInland ? "var(--c-farmer)" : "#1a6666"}
+            strokeWidth={2.6}
+            strokeDasharray={isInland ? "4 2" : undefined}
+          />
+        );
+      })}
+      {/* Control-tower port event halos (SVG fallback) */}
+      {portEvents.map((ev) => {
+        const [ex, ey] = projectPoint(ev.lat, ev.lng, bounds, W, H, 34);
+        const color =
+          ev.severity === "BREACHED_ESCALATE"
+            ? "#8c2f22"
+            : ev.severity === "WARNING_48H"
+            ? "#b07a1f"
+            : "#1a6666";
+        return (
+          <g key={`ct-${ev.unlocode}-${ev.severity}`}>
+            <circle cx={ex} cy={ey} r={16} fill={color} opacity={0.18} />
+            <circle
+              cx={ex}
+              cy={ey}
+              r={10}
+              fill="none"
+              stroke={color}
+              strokeWidth={1.4}
+              strokeDasharray="2 2"
+            />
+          </g>
+        );
+      })}
+      {projected.map((pt, idx) => {
+        const isOrigin = pt.role === "ORIGIN_PROVINCE";
+        const isDest = pt.role === "DEST_PORT" || pt.role === "ROASTERY_VAULT";
+        const fill = isOrigin ? "var(--c-farmer)" : isDest ? "var(--c-steward)" : pt.completed ? "#1a6666" : "#536056";
+        const dyLabel = idx % 2 === 0 ? -11 : 17;
+        return (
+          <g key={`${pt.code}-${idx}`}>
+            <circle
+              cx={pt.xy[0]}
+              cy={pt.xy[1]}
+              r={isOrigin || isDest ? 5.5 : 4}
+              fill={fill}
+              stroke="#F1F2EA"
+              strokeWidth={1.6}
+            />
+            <text
+              x={pt.xy[0]}
+              y={pt.xy[1] + dyLabel}
+              textAnchor="middle"
+              fontSize={9}
+              fontFamily="IBM Plex Mono, monospace"
+              fontWeight={isOrigin || isDest ? "700" : "500"}
+              fill="#17231D"
+            >
+              {pt.code}
+            </text>
+          </g>
+        );
+      })}
+      <g transform={`translate(${vx.toFixed(1)}, ${vy.toFixed(1)})`}>
+        <circle r={12} fill="rgba(140, 47, 34, 0.16)" />
+        <polygon points="0,-7 7,0 0,7 -7,0" fill="#8C2F22" stroke="#F1F2EA" strokeWidth={1.8} />
+        <text
+          x={10}
+          y={-6}
+          fontSize={9.5}
+          fontFamily="IBM Plex Mono, monospace"
+          fontWeight="700"
+          fill="#8C2F22"
+        >
+          {journey.vesselName}
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Public component                                                           */
+/* -------------------------------------------------------------------------- */
+
+export default function LotJourneyPathMap({
+  lotCode,
+  targets,
+  variant = "full",
+  accent = "var(--c-steward)",
+  backgroundMode = "osm",
+  portEvents = [],
+  laneOverlays = [],
+  controlTowerAlerts,
+  controlTowerPortArrivals,
+  controlTowerMapOptions,
+}: LotJourneyPathMapProps) {
+  const journey: LotJourneyRoute = useMemo(
+    () => resolveLotShippingJourney(lotCode, targets),
+    [lotCode, targets]
+  );
+
+  // Merge explicit overlays with live control-tower records mapped onto this
+  // journey's waypoints. Alerts for ports this journey doesn't touch are
+  // dropped by the adapter — no external geocoding.
+  const effectivePortEvents = useMemo<JourneyOverlayPortEvent[]>(() => {
+    if (
+      portEvents.length === 0 &&
+      (!controlTowerAlerts || controlTowerAlerts.length === 0) &&
+      (!controlTowerPortArrivals || controlTowerPortArrivals.length === 0)
+    ) {
+      return portEvents;
+    }
+    const alertOverlays = controlTowerAlerts
+      ? mapControlTowerAlertsToJourneyOverlays(journey, controlTowerAlerts, controlTowerMapOptions)
+      : [];
+    const arrivalOverlays = controlTowerPortArrivals
+      ? mapPortArrivalLogToJourneyOverlays(journey, controlTowerPortArrivals, controlTowerMapOptions)
+      : [];
+    // Dedupe by UN/LOCODE + severity so an alert and an arrival at the same
+    // port at the same tier collapse into one halo.
+    const seen = new Set<string>();
+    const merged: JourneyOverlayPortEvent[] = [];
+    for (const ev of [...portEvents, ...alertOverlays, ...arrivalOverlays]) {
+      const key = `${ev.unlocode.toUpperCase()}::${ev.severity}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(ev);
+    }
+    return merged;
+  }, [portEvents, controlTowerAlerts, controlTowerPortArrivals, controlTowerMapOptions, journey]);
+
+  // If the OSM base map cannot initialize (no WebGL, style fetch fails), flip
+  // to the SVG archival rendering for this instance only.
+  const [osmUnavailable, setOsmUnavailable] = useState(false);
+  const effectiveBackground: "osm" | "archival" =
+    backgroundMode === "archival" || osmUnavailable ? "archival" : "osm";
+
   if (variant === "compact") {
+    const bounds = (() => {
+      const allPts = [
+        ...journey.waypoints.map((w) => ({ lat: w.lat, lng: w.lng })),
+        { lat: journey.vesselPosition.lat, lng: journey.vesselPosition.lng },
+      ];
+      const lngs = allPts.map((p) => p.lng);
+      const lats = allPts.map((p) => p.lat);
+      return {
+        minLng: Math.min(...lngs) - 10,
+        maxLng: Math.max(...lngs) + 10,
+        minLat: Math.min(...lats) - 8,
+        maxLat: Math.max(...lats) + 8,
+      };
+    })();
     const W = 320;
     const H = 64;
     const projected = journey.waypoints.map((w) => ({
@@ -80,13 +749,16 @@ export default function LotJourneyPathMap({
       H,
       16
     );
-    const dAll = projected.map((p, i) => `${i === 0 ? "M" : "L"}${p.xy[0].toFixed(1)},${p.xy[1].toFixed(1)}`).join(" ");
+    const dAll = projected
+      .map((p, i) => `${i === 0 ? "M" : "L"}${p.xy[0].toFixed(1)},${p.xy[1].toFixed(1)}`)
+      .join(" ");
 
     return (
       <div className="border-t border-[var(--hairline)] bg-[var(--parchment-deep)] px-3 py-2 pointer-events-none">
         <div className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate">
           <span className="truncate">
-            PATH: {journey.waypoints[0]?.code} → {journey.waypoints[1]?.code} → {journey.waypoints[journey.waypoints.length - 2]?.code}
+            PATH: {journey.waypoints[0]?.code} → {journey.waypoints[1]?.code} →{" "}
+            {journey.waypoints[journey.waypoints.length - 2]?.code}
           </span>
           <span className="shrink-0 font-semibold text-ink">{journey.iso6346}</span>
         </div>
@@ -128,43 +800,19 @@ export default function LotJourneyPathMap({
     );
   }
 
-  const W = 720;
-  const H = 260;
-  const projected = journey.waypoints.map((w) => ({
-    ...w,
-    xy: projectPoint(w.lat, w.lng, bounds, W, H, 34),
-  }));
-  const [vx, vy] = projectPoint(
-    journey.vesselPosition.lat,
-    journey.vesselPosition.lng,
-    bounds,
-    W,
-    H,
-    34
-  );
-  const worldScale = (x720: number, y300: number): [number, number] => {
-    const lng = (x720 / 720) * 360 - 180;
-    const lat = 90 - (y300 / 300) * 150;
-    return projectPoint(lat, lng, bounds, W, H, 34);
-  };
-
-  // Transform coastline ribbon coordinates smoothly to active bounding box
-  const projectedCoastPaths = WORLD_COAST_PATHS.map((d) =>
-    d.replace(/([ML])(\d+),(\d+)/g, (_m, cmd: string, sx: string, sy: string) => {
-      const [px, py] = worldScale(Number(sx), Number(sy));
-      return `${cmd}${px.toFixed(1)},${py.toFixed(1)}`;
-    })
-  );
-
   return (
     <div className="border border-[var(--hairline)] bg-burlap-card p-4 space-y-3" data-testid="lot-journey-path-map">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--hairline)] pb-2.5">
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: accent }}>
-            ORIGIN-TO-PORT JOURNEY PATH · MAPLIBRE/OSM ZERO-PII CORRIDOR
+            ORIGIN-TO-PORT JOURNEY PATH ·{" "}
+            {effectiveBackground === "osm"
+              ? "MAPLIBRE/OSM ZERO-PII CORRIDOR"
+              : "ARCHIVAL CARTOGRAPHIC FALLBACK"}
           </p>
           <h3 className="font-display text-lg text-ink">
-            Lot {journey.lotCode}: {journey.regionLabel} → {journey.waypoints[journey.waypoints.length - 1]?.label}
+            Lot {journey.lotCode}: {journey.regionLabel} →{" "}
+            {journey.waypoints[journey.waypoints.length - 1]?.label}
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
@@ -177,124 +825,41 @@ export default function LotJourneyPathMap({
         </div>
       </div>
 
-      {/* Archival Cartographic SVG Route Canvas */}
+      {/* Base map: OpenStreetMap via MapLibre when available; archival SVG silhouette otherwise. */}
       <div className="relative overflow-hidden border border-[var(--hairline)] bg-[#EAECE2]">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="h-[220px] w-full sm:h-[250px]"
-          role="img"
-          aria-label={`Shipping journey map for lot ${journey.lotCode} from ${journey.regionLabel}`}
-        >
-          {/* Graticule lines */}
-          {[0.2, 0.4, 0.6, 0.8].map((t) => (
-            <g key={t}>
-              <line x1={0} y1={H * t} x2={W} y2={H * t} stroke="rgba(23,35,29,0.08)" strokeDasharray="2 4" />
-              <line x1={W * t} y1={0} x2={W * t} y2={H} stroke="rgba(23,35,29,0.08)" strokeDasharray="2 4" />
-            </g>
-          ))}
-
-          {/* Coastline landmasses */}
-          {projectedCoastPaths.map((d, idx) => (
-            <path
-              key={idx}
-              d={d}
-              fill="rgba(167, 174, 158, 0.25)"
-              stroke="rgba(83, 96, 86, 0.28)"
-              strokeWidth={1}
-            />
-          ))}
-
-          {/* Full corridor trajectory */}
-          <path
-            d={projected.map((p, i) => `${i === 0 ? "M" : "L"}${p.xy[0].toFixed(1)},${p.xy[1].toFixed(1)}`).join(" ")}
-            fill="none"
-            stroke="rgba(26, 102, 102, 0.35)"
-            strokeWidth={2}
-            strokeDasharray="6 4"
+        {effectiveBackground === "osm" ? (
+          <JourneyOsmBaseMap
+            journey={journey}
+            portEvents={effectivePortEvents}
+            laneOverlays={laneOverlays}
+            onUnavailable={() => setOsmUnavailable(true)}
           />
-
-          {/* Completed origin inland + maritime path */}
-          {projected.slice(0, -1).map((pt, idx) => {
-            const next = projected[idx + 1];
-            if (!pt.completed) return null;
-            const isInland = idx === 0;
-            return (
-              <line
-                key={pt.code}
-                x1={pt.xy[0]}
-                y1={pt.xy[1]}
-                x2={next.xy[0]}
-                y2={next.xy[1]}
-                stroke={isInland ? "var(--c-farmer)" : "#1a6666"}
-                strokeWidth={2.6}
-                strokeDasharray={isInland ? "4 2" : undefined}
-              />
-            );
-          })}
-
-          {/* Waypoint nodes & labels */}
-          {projected.map((pt, idx) => {
-            const isOrigin = pt.role === "ORIGIN_PROVINCE";
-            const isDest = pt.role === "DEST_PORT" || pt.role === "ROASTERY_VAULT";
-            const fill = isOrigin ? "var(--c-farmer)" : isDest ? "var(--c-steward)" : pt.completed ? "#1a6666" : "#536056";
-            const dyLabel = idx % 2 === 0 ? -11 : 17;
-            return (
-              <g key={`${pt.code}-${idx}`}>
-                <circle
-                  cx={pt.xy[0]}
-                  cy={pt.xy[1]}
-                  r={isOrigin || isDest ? 5.5 : 4}
-                  fill={fill}
-                  stroke="#F1F2EA"
-                  strokeWidth={1.6}
-                />
-                <text
-                  x={pt.xy[0]}
-                  y={pt.xy[1] + dyLabel}
-                  textAnchor="middle"
-                  fontSize={9}
-                  fontFamily="IBM Plex Mono, monospace"
-                  fontWeight={isOrigin || isDest ? "700" : "500"}
-                  fill="#17231D"
-                >
-                  {pt.code}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Live Vessel AIS Marker */}
-          <g transform={`translate(${vx.toFixed(1)}, ${vy.toFixed(1)})`}>
-            <circle r={12} fill="rgba(140, 47, 34, 0.16)" />
-            <polygon points="0,-7 7,0 0,7 -7,0" fill="#8C2F22" stroke="#F1F2EA" strokeWidth={1.8} />
-            <text
-              x={10}
-              y={-6}
-              fontSize={9.5}
-              fontFamily="IBM Plex Mono, monospace"
-              fontWeight="700"
-              fill="#8C2F22"
-            >
-              {journey.vesselName}
-            </text>
-          </g>
-        </svg>
+        ) : (
+          <JourneyArchivalBaseMap journey={journey} portEvents={effectivePortEvents} />
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-fabric-deep px-3 py-1.5 font-mono text-[10px] text-slate">
           <span className="inline-flex items-center gap-1.5">
             <MapPin size={11} className="text-[var(--c-farmer)]" />
-            <span>Origin: <strong className="text-ink">{journey.regionLabel}</strong></span>
+            <span>
+              Origin: <strong className="text-ink">{journey.regionLabel}</strong>
+            </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Ship size={11} className="text-[var(--oxblood)]" />
             <span>
-              Sample position: <strong className="text-ink">{journey.vesselPosition.lat.toFixed(2)}°, {journey.vesselPosition.lng.toFixed(2)}°</strong> ·{" "}
-              {journey.vesselPosition.speedKnots} kn
+              Sample position:{" "}
+              <strong className="text-ink">
+                {journey.vesselPosition.lat.toFixed(2)}°, {journey.vesselPosition.lng.toFixed(2)}°
+              </strong>{" "}
+              · {journey.vesselPosition.speedKnots} kn
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Compass size={11} className="text-[var(--c-steward)]" />
-            <span>IMO {journey.imoNumber} · MMSI {journey.mmsiNumber}</span>
+            <span>
+              IMO {journey.imoNumber} · MMSI {journey.mmsiNumber}
+            </span>
           </span>
         </div>
       </div>

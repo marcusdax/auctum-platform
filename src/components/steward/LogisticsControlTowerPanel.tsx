@@ -1512,6 +1512,7 @@ export default function LogisticsControlTowerPanel() {
           initialImo="9632064"
           initialMasterBl="HLCUSGN26019481"
           initialLotCode="24-017"
+          alertsFeed={demurrageAlerts}
           onSyncDemurrage={(payload) => {
             setPortCode(payload.portUnlocode);
             setDaysInTerminal(Math.min(14, Math.max(1, payload.projectedDaysInsideTerminal)));
