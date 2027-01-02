@@ -91,8 +91,11 @@ All inherit `JourneyOsmBaseMap`'s zero-PII discipline: no farmer names, no raw c
 - `/app/harvest` — harvest-moment timeline map with month scrubber, grouped by region, colored by species (landed in 3C).
 - Journey Loop MP4 — WebCodecs `VideoEncoder` + `mp4-muxer` (landed in 3C, ~40 KB added, no COOP/COEP required).
 
-**Phase 4 (follow-on).**
-- Varietal heatmap, cupping ribbon, EUDR plot map.
+**Phase 4 (landed).**
+- `/app/varietals` — species × region varietal heatmap, cupping ribbon (sortable by region / high→low / low→high), and an EUDR Art. 9 region-aggregate panel (plot counts, total ha, deforestation-free %, geometry-valid %). All three read only the public Lot columns; the EUDR panel shows no individual plot coordinates or farmer codes — plot-level work stays behind the Steward Desk.
+
+**Phase 5 (next — concept).**
+- See `docs/phase-5-creator-toolkit-concept.md`: Creator Studio inside Marketing Studio Pro (Spaces / live-podcast embed, overlay textbox, graphics library, mobile greenscreen, simple edits, posting calendar, creator dashboard), tiered subscriptions across every persona, AUCTUM Floor Android app built from the existing Android variants.
 
 ---
 

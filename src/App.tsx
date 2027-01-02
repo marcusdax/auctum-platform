@@ -30,6 +30,7 @@ import Settings from "@/pages/Settings";
 import MapPage from "@/pages/MapPage";
 import GlobePage from "@/pages/GlobePage";
 import HarvestTimelinePage from "@/pages/HarvestTimelinePage";
+import VarietalsPage from "@/pages/VarietalsPage";
 import ShareLotPage from "@/pages/ShareLotPage";
 import DigitalLink from "@/pages/DigitalLink";
 import Download from "@/pages/Download";
@@ -117,6 +118,8 @@ export default function App() {
         <Route path="/globe" element={<GlobePage />} />
         <Route path="/app/harvest" element={<RequireMember><HarvestTimelinePage /></RequireMember>} />
         <Route path="/harvest" element={<HarvestTimelinePage />} />
+        <Route path="/app/varietals" element={<RequireMember><VarietalsPage /></RequireMember>} />
+        <Route path="/varietals" element={<VarietalsPage />} />
         <Route path="/share/lot/:code" element={<ShareLotPage />} />
         <Route path="/app/cloud" element={<RequireMember><CloudWorkbench /></RequireMember>} />
         <Route path="/cloud" element={<CloudWorkbench />} />
