@@ -407,7 +407,7 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
               }
               nextStep={
                 <>
-                  Spot-check high-risk perimeter racks for <TermExplain id="moisture_migration">moisture migration</TermExplain> and hold any lot at 13.0% MC or 75% ERH.
+                  Spot-check high-risk perimeter racks for <TermExplain id="moisture_migration">moisture migration</TermExplain> and hold any lot above 12.5% MC or at 75% ERH.
                 </>
               }
               whyItMatters="Catches flavor fade weeks before visible mold forms at 80% ERH, protecting cup score and importer claims."

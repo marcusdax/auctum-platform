@@ -89,7 +89,7 @@ export const GLOSSARY: Record<GlossaryTermId, GlossaryEntry> = {
     whatItDoes:
       "Checks inbound green coffee moisture against the 10-12% safe band and the 13.0% absolute escalation ceiling.",
     nextStep:
-      "Log moisture on receiving; flag lots at 12.5% or higher for daily spot checks and quarantine anything at 13.0% or above.",
+      "Log moisture on receiving; hold lots above 12.5% and quarantine anything at 13.0% or above. A contract can set its own hold point from 11% to 13%.",
     whyItAddsValue:
       "Gives importers and roasters objective arrival proof and separates origin drying defects from warehouse storage issues.",
     guideHref: "/guides/warehouse.pdf",

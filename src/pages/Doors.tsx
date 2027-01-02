@@ -659,7 +659,7 @@ const STEWARD_BENEFITS: Benefit[] = [
 ];
 
 const WAREHOUSE_BENEFITS: Benefit[] = [
-  { name: "Fail-closed 48-hour release gate", evidence: "HOLDS MOISTURE >=13%, ERH >=75%, OR COUNT MISMATCHES UNTIL DUAL SIGN-OFF" },
+  { name: "Fail-closed 48-hour release gate", evidence: "HOLDS MOISTURE ABOVE 12.5%, ERH >=75%, OR COUNT MISMATCHES UNTIL DUAL SIGN-OFF" },
   { name: "Multi-sensor rack ERH & climate log", evidence: "WORST-SENSOR-WINS STRATIFICATION CHECKS · SILENCE IS NEVER PROOF" },
   { name: "Pre-funded fractional bag splits", evidence: "22 / 25 / 50 LB POOLS · FLOOR-VERIFIED BEFORE BUYER BOARD OPENS" },
   { name: "Consent-gated pallet consolidation", evidence: "SAVES PALLETS ACROSS IMPORTERS ONLY WITH EXPLICIT SHARING CONSENT" },

@@ -12,9 +12,10 @@
  * stored formulaVersion. Nothing here moves stock or money. Limits are inputs with stated
  * defaults, because each warehouse contract sets its own.
  */
+import { isMoistureHeld, moistureHoldPoint } from "./moistureLimit.ts";
 import { compareMoney, formatScaledToMoney, parseMoneyToScaled, type DecimalString } from "./money.ts";
 
-export const WAREHOUSE_DESK_FORMULA_VERSION = "warehouse-desk-2027.1" as const;
+export const WAREHOUSE_DESK_FORMULA_VERSION = "warehouse-desk-2027.2" as const;
 
 export interface DeskBlock {
   code: string;
@@ -60,7 +61,7 @@ export interface ReleaseGateInput {
   bagsCommittedElsewhere: number;
   moisturePct: number | null;
   waterActivity: number | null;
-  maxMoisturePct?: number; // default 12.5, the hold point shelfLife.ts already uses
+  maxMoisturePct?: number; // contract limit, 11 to 13. Without one the hold point is 12.5
   maxWaterActivity?: number; // default 0.70
   onClaimHold: boolean;
   paymentCleared: boolean;
@@ -79,7 +80,7 @@ export function evaluateReleaseGate(i: ReleaseGateInput): ReleaseGateResult {
   const record = int(i.bagsInRecord, "bagsInRecord");
   const want = int(i.bagsRequested, "bagsRequested", 1);
   const taken = int(i.bagsCommittedElsewhere, "bagsCommittedElsewhere");
-  const maxM = limit(i.maxMoisturePct ?? 12.5, "maxMoisturePct");
+  const maxM = moistureHoldPoint(i.maxMoisturePct);
   const maxA = limit(i.maxWaterActivity ?? 0.7, "maxWaterActivity");
   if (!i.ownerAccountId) throw new Error(`Lot ${i.lotId} has no owner on record.`);
   const blocks: DeskBlock[] = [];
@@ -99,7 +100,7 @@ export function evaluateReleaseGate(i: ReleaseGateInput): ReleaseGateResult {
   const real = (v: number | null): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
   if (!real(i.moisturePct) || !real(i.waterActivity))
     add("CONDITION_NOT_MEASURED", "quality", "Moisture or water activity has no reading on file.", "Take both readings and attach them to the lot.");
-  else if (i.moisturePct > maxM || i.waterActivity >= maxA)
+  else if (isMoistureHeld(i.moisturePct, i.maxMoisturePct) || i.waterActivity >= maxA)
     add("CONDITION_OUT_OF_RANGE", "quality", `Moisture ${i.moisturePct}% and water activity ${i.waterActivity} are outside the contract limits of ${maxM}% and ${maxA}.`, "Hold the lot and send a sample to the lab.");
   if (i.paymentCleared !== true) add("PAYMENT_NOT_CLEARED", "buyer", "Payment for this release has not cleared.", "Wait for the seller's payment confirmation, or ask the seller to approve credit.");
 

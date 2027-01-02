@@ -223,7 +223,7 @@ export default function WarehouseAuditPanel({ floorMode }: { floorMode: boolean 
             <tbody className="divide-y divide-[var(--hairline)]">
               {[
                 [
-                  "Lot arrives >= 13.0% moisture or ERH >= 75%",
+                  "Lot arrives above 12.5% moisture or ERH >= 75%",
                   "Quality claim exposure, buyer rejection risk, downgrade loss",
                   "Tier-1 Quality Hold; quarantine from AVAILABLE; commercial owner notified prior to release eligibility",
                 ],
