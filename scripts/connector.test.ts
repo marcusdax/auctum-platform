@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { auditBayClimateAndStratification, describeClimateCard, LORAWAN_THINGS_STACK, readCsv, runConnector, SENSORPUSH_CLOUD, suggestReadingRecipe, type ConnectorRecipe } from "../packages/domain/src/index.ts";
+import { auditBayClimateAndStratification, describeClimateCard, inspectTimes, LORAWAN_THINGS_STACK, readCsv, readCsvTable, runConnector, SENSORPUSH_CLOUD, sensorNameAllowed, storageTimelines, suggestReadingRecipe, type ConnectorRecipe } from "../packages/domain/src/index.ts";
 
 const placements = { "th-01": { bayCode: "BAY-04", rackTier: "floor" as const } };
 const ctx = { placements, nowIso: "2027-01-02T12:00:00Z" };
@@ -56,4 +56,54 @@ test("imported readings flow straight into the storage record", () => {
   const audit = auditBayClimateAndStratification({ bayCode: "BAY-04", lotCode: "LOT-1", packaging: "hermetic", measuredMoisturePct: 11, measuredErhPct: 55, fromIso: "2027-01-01T00:00:00Z", toIso: "2027-01-02T00:00:00Z", readings: accepted });
   assert.equal(audit.verdict, "COMPLIANT");
   assert.ok(describeClimateCard(audit.proofCard).headline);
+});
+
+const reading = (at: string, o = {}) => runConnector({ ...SENSORPUSH_CLOUD, rowsAt: undefined, keyedBy: undefined }, [{ sensorId: "th-01", observed: at, temperature: 68, humidity: 60 }], { placements, nowIso: "2028-01-01T00:00:00Z", ...o });
+
+test("times follow the warehouse's own clock through both clock changes", () => {
+  const tz = { timeZone: "America/Chicago" };
+  assert.equal(reading("2027-01-15 08:00", tz).accepted[0]!.at, "2027-01-15T14:00:00.000Z");
+  assert.equal(reading("2027-07-15 08:00", tz).accepted[0]!.at, "2027-07-15T13:00:00.000Z");
+  assert.deepEqual(codes(reading("2027-03-14 02:30", tz)), ["TIME_NEVER_HAPPENED"]);
+  assert.deepEqual(codes(reading("2027-11-07 01:30", tz)), ["TIME_HAPPENS_TWICE"]);
+  assert.equal(reading("2027-11-07 00:59", tz).accepted[0]!.at, "2027-11-07T05:59:00.000Z");
+  assert.equal(reading("2027-11-07 02:00", tz).accepted[0]!.at, "2027-11-07T08:00:00.000Z");
+  assert.equal(reading("2027-07-15T08:00:00Z", tz).accepted[0]!.at, "2027-07-15T08:00:00.000Z", "a zone in the file wins");
+});
+
+test("slashed dates are read only once the order is known", () => {
+  const z = { utcOffset: "-06:00" };
+  assert.deepEqual(codes(reading("3/4/2027 2:05 PM", z)), ["DATE_ORDER_UNKNOWN"]);
+  assert.equal(reading("3/4/2027 2:05 PM", { ...z, dateOrder: "mdy" }).accepted[0]!.at, "2027-03-04T20:05:00.000Z");
+  assert.equal(reading("3/4/2027 14:05", { ...z, dateOrder: "dmy" }).accepted[0]!.at, "2027-04-03T20:05:00.000Z");
+  assert.equal(reading("01/31/27 12:05:00 AM", { ...z, dateOrder: "mdy" }).accepted[0]!.at, "2027-01-31T06:05:00.000Z");
+  for (const bad of ["13/13/2027 1:00 PM", "1/31/2027 13:05 PM", "2/30/2027 1:00 PM", "1/31/2027", "yesterday"]) assert.deepEqual(codes(reading(bad, { ...z, dateOrder: "mdy" })), ["TIME_UNREADABLE"], bad);
+  assert.deepEqual(inspectTimes(["3/4/2027 1:00 PM", "3/24/2027 1:00 PM"]), { needsZone: true, slashed: true, dateOrder: "mdy" });
+  assert.deepEqual(inspectTimes(["3/4/2027 1:00 PM"]), { needsZone: true, slashed: true });
+  assert.deepEqual(inspectTimes(["2027-01-01T00:00:00Z"]), { needsZone: false, slashed: false });
+});
+
+test("a logger file with a title, no sensor column and repeated names still works", () => {
+  const { columns, rows } = readCsvTable('"Plot Title: Bay 4, top"\r\n"#","Date Time, GMT-06:00","Temp, °F","RH, %","RH, %"\r\n1,01/01/27 12:00:00 AM,68,60,61\r\n');
+  assert.deepEqual(columns, ["#", "Date Time, GMT-06:00", "Temp, °F", "RH, %", "RH, % (2)"]);
+  const { recipe, unsure } = suggestReadingRecipe(columns);
+  assert.deepEqual(unsure, ["sensorId"]);
+  recipe.fields.sensorId = { from: [], fixed: "th-01" };
+  const r = runConnector(recipe, rows, { ...ctx, utcOffset: "-06:00", dateOrder: "mdy" });
+  assert.deepEqual(r.accepted, [{ sensorId: "th-01", bayCode: "BAY-04", rackTier: "floor", at: "2027-01-01T06:00:00.000Z", tempC: 20, rhPct: 60 }]);
+});
+
+test("names, emails and phone numbers can't be stored as a sensor name", () => {
+  for (const s of ["ana@farm.com", "510-555-0199", "Bob's office", "<b>x</b>", "x".repeat(81)]) assert.equal(sensorNameAllowed(s), false, s);
+  for (const s of ["TH-01", "Bay 4 top (north)", "70B3D57ED005"]) assert.equal(sensorNameAllowed(s), true, s);
+});
+
+test("a full year of readings is judged in seconds, not minutes", () => {
+  const rows = Array.from({ length: 50_000 }, (_, i) => ({ sensorId: "th-01", observed: new Date(Date.parse("2026-01-01T00:00:00Z") + i * 600_000).toISOString().slice(0, 19).replace("T", " "), temperature: 68, humidity: 60 }));
+  const t = performance.now();
+  const r = runConnector({ ...SENSORPUSH_CLOUD, rowsAt: undefined, keyedBy: undefined }, rows, { placements, nowIso: "2027-06-01T00:00:00Z", timeZone: "America/Chicago" });
+  const a = auditBayClimateAndStratification({ bayCode: "BAY-04", lotCode: "L", packaging: "jute", measuredMoisturePct: null, measuredErhPct: null, fromIso: r.accepted[0]!.at, toIso: r.accepted.at(-1)!.at, readings: r.accepted });
+  storageTimelines(r.accepted, a.proofCard);
+  assert.ok(r.accepted.length > 49_900 && a.verdict === "COMPLIANT");
+  assert.ok(performance.now() - t < 8000, `${performance.now() - t} ms`);
 });

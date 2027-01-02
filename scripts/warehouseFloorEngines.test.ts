@@ -34,7 +34,7 @@ test("warehouseClimate: compliant bay passes, rack stratification and ERH/mold c
     measuredErhPct: 58.0,
     fromIso: FROM,
     toIso: TO,
-    readings: [...makeHourly("S-FLOOR", "floor", 17.5, 58), ...makeHourly("S-TOP", "top_skylight", 19.0, 59)],
+    readings: [...makeHourly("S-FLOOR", "floor", 17.5, 58), ...makeHourly("S-TOP", "top", 19.0, 59)],
   });
   assert.equal(clean.verdict, "COMPLIANT");
   assert.equal(clean.stratificationAlert, false);
@@ -50,7 +50,7 @@ test("warehouseClimate: compliant bay passes, rack stratification and ERH/mold c
     measuredErhPct: 76.2,
     fromIso: FROM,
     toIso: TO,
-    readings: [...makeHourly("S-FLOOR", "floor", 16.0, 58), ...makeHourly("S-TOP", "top_skylight", 23.0, 68)],
+    readings: [...makeHourly("S-FLOOR", "floor", 16.0, 58), ...makeHourly("S-TOP", "top", 23.0, 68)],
   });
   assert.equal(stratified.verdict, "EXCURSION_REVIEW");
   assert.equal(stratified.stratificationAlert, true);

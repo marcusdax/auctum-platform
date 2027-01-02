@@ -18,7 +18,7 @@ export type ClimateAuditVerdict = "COMPLIANT" | "EXCURSION_REVIEW" | "QUARANTINE
 export interface RackSensorReading extends StorageReading {
   sensorId: string;
   bayCode: string;
-  rackTier: "floor" | "mid" | "top_skylight";
+  rackTier: "floor" | "low" | "mid" | "top";
 }
 
 export interface BayClimateAuditInput {

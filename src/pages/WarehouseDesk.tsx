@@ -10,6 +10,7 @@ import { useHardwareScanner } from "@/hooks/useHardwareScanner";
 import { useFloorVoiceNote, type ParsedFloorVoiceDraft } from "@/hooks/useFloorVoiceNote";
 import ReleaseDeskPanel from "@/components/warehouse/ReleaseDeskPanel";
 import ContainerReceivingPanel from "@/components/warehouse/ContainerReceivingPanel";
+import SensorImportPanel from "@/components/warehouse/SensorImportPanel";
 import StorageRecordPanel from "@/components/warehouse/StorageRecordPanel";
 import TailAndWavePanel from "@/components/warehouse/TailAndWavePanel";
 import SplitPackQueuePanel from "@/components/warehouse/SplitPackQueuePanel";
@@ -224,7 +225,7 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
         {/* Stays on screen in every mode and tab: everything below runs on invented records */}
         <p role="note" className="border-l-4 border-[var(--oxblood)] bg-burlap-card px-4 py-3 text-sm text-ink">
           <strong>Sample data.</strong> Every lot, importer, count and result on this desk is invented so you can try it.
-          None of it comes from a real warehouse. Proof links are the exception, and only an approved warehouse can make one.
+          None of it comes from a real warehouse. Two things are real: proof links, which only an approved warehouse can make, and any sensor file you choose yourself.
         </p>
 
         {/* Commercial Review: what the desk tracks */}
@@ -419,6 +420,7 @@ export default function WarehouseDesk({ embedded = false }: { embedded?: boolean
             />
             <ErhMoistureLadderChart moisturePct={11.8} erhPct={64.2} waterActivity={0.61} />
             <StorageRecordPanel floorMode={floorMode} />
+            <SensorImportPanel floorMode={floorMode} />
           </div>
 
           <div hidden={tab !== "waves"} className="space-y-4">

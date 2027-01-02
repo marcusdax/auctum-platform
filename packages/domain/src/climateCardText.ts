@@ -88,7 +88,10 @@ export interface SensorTimeline { sensorId: string; rackTier: RackSensorReading[
 export function storageTimelines(readings: RackSensorReading[], c: BayClimateProofCard): SensorTimeline[] {
   const { limits: l } = c, from = Date.parse(c.stayFrom), to = Date.parse(c.stayTo);
   const sensors = new Map<string, RackSensorReading[]>();
-  for (const r of readings) sensors.set(r.sensorId, [...(sensors.get(r.sensorId) ?? []), r]);
+  for (const r of readings) {
+    const list = sensors.get(r.sensorId);
+    if (list) list.push(r); else sensors.set(r.sensorId, [r]);
+  }
   return [...sensors.entries()].map(([sensorId, list]) => {
     const rs = list.map((r) => ({ ...r, t: Date.parse(r.at) })).filter((r) => r.t >= from && r.t < to).sort((a, b) => a.t - b.t);
     const segments: TimelineSegment[] = [];

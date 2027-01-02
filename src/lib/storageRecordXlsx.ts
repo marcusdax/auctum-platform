@@ -1,16 +1,16 @@
 import { describeClimateCard, extraReasons, type BayClimateAuditResult, type RackSensorReading } from "../../packages/domain/src/index.ts";
 import { buildXlsx, type Cell } from "./xlsx.ts";
 
-const PLACE = { floor: "Floor level", mid: "Middle rack", top_skylight: "Top rack, under skylight" } as const;
+const PLACE = { floor: "Floor level", low: "Low rack", mid: "Middle rack", top: "Top rack" } as const;
 
 /** The storage record as a workbook: the answer, every reading behind it, and the limits used. */
-export function storageRecordWorkbook(audit: BayClimateAuditResult, readings: RackSensorReading[], sample: boolean, when = new Date()): Uint8Array {
+export function storageRecordWorkbook(audit: BayClimateAuditResult, readings: RackSensorReading[], note: readonly [string, string] | null, when = new Date()): Uint8Array {
   const c = audit.proofCard, t = describeClimateCard(c), l = c.limits;
   const rows = [...readings].sort((a, b) => a.at.localeCompare(b.at) || a.sensorId.localeCompare(b.sensorId));
   const inside = (r: RackSensorReading) => r.tempC >= l.minC && r.tempC <= l.maxC && r.rhPct >= l.minRh && r.rhPct <= l.maxRh;
   const answer: Cell[][] = [
     ["Storage record", ""],
-    ...(sample ? [["Sample data", "Every figure in this file is invented. It doesn't describe a real warehouse."]] : []),
+    ...(note ? [[...note]] : []),
     ["Result", t.headline], ["What we know", t.summary], ["What to do", t.next], ["What this covers", t.limits],
     ["Lot", c.lotCode], ["Bay", c.bayCode], ["Stored from (UTC)", new Date(c.stayFrom)], ["Stored to (UTC)", new Date(c.stayTo)],
     ...t.facts.map((f) => [f.label, f.value]),
