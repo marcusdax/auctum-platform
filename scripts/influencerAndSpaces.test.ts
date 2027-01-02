@@ -16,9 +16,10 @@ import {
 
 const ROOT = process.cwd();
 
-test("STUDIO_TABS exposes 8 modules including Influencers & Spaces", () => {
-  assert.equal(STUDIO_TABS.length, 8);
+test("STUDIO_TABS exposes 9 modules including Journey Poster and Influencers & Spaces", () => {
+  assert.equal(STUDIO_TABS.length, 9);
   assert.ok(STUDIO_TABS.some((t) => t.id === "influencers" && t.label === "Influencers & Spaces"));
+  assert.ok(STUDIO_TABS.some((t) => t.id === "journey" && t.label === "Journey Poster"));
 });
 
 test("evaluateCreatorBrief enforces FTC disclosure, CA SB 122 AI label, Ring 4 isolation, and tracking slug", () => {

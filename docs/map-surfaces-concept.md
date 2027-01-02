@@ -61,11 +61,11 @@ All inherit `JourneyOsmBaseMap`'s zero-PII discipline: no farmer names, no raw c
 
 **Approach.** Add three asset types to `MarketingStudioPro.tsx`:
 
-1. **Journey Poster (SVG + PNG)** — static export of `JourneyCompactStrip` at print resolution (1080×240, 2160×480) with the farmer's `producer` name, lot code, farmgate (decimal string per House Rule #1), cup score, and "VERIFIED FROM ORIGIN — AUCTUM.COFFEE" kicker. Saved as two files: `.svg` (brand ops) and `.png` (socials).
-2. **Journey Loop (WebM + MP4)** — 12 s looping export of the animated strip or the globe view. Client-side MediaRecorder on an offscreen canvas. First frame is the poster.
-3. **Per-lot shareable page with OG preview** — `/share/lot/:code` with the animated strip as hero, lot card body, and a server-rendered Open Graph image. Sharers post the link, the preview surfaces the journey on every chat app that unfurls OG.
+1. **Journey Poster (SVG + PNG)** — landed. Portrait 800×1000 print-ready asset in the new "Journey Poster" module. Pure SVG renderer at `src/components/marketing/JourneyPoster.tsx`; Studio tab at `src/components/oss/JourneyPosterTab.tsx` with lot picker, live preview, SVG download, 2× PNG download via canvas `toBlob`, and "Copy share link" button. QR code back to the public share URL.
+2. **Journey Loop (WebM + MP4)** — queued for Phase 3B. 12 s looping export of the animated strip or the globe view using client-side `MediaRecorder` on an offscreen canvas (needs ffmpeg or Playwright infra for the MP4 fallback). First frame is the poster. The "Coming soon" affordance is in place in the tab UI.
+3. **Per-lot shareable page with OG preview** — landed. `/share/lot/:code` is a public (no member gate) route with the poster as hero, a plain-language narrative of the journey, a chain-note panel, and a link through to the globe. Title and meta description are set at render time so Slack/Discord/Telegram/email previews surface the journey; OG image served statically by platform CDN remains a follow-up once we choose a rendering path (`@vercel/og` vs. a Worker-side rasterizer).
 
-**Zero-PII contract.** The poster/loop redacts the same fields as the globe brief (no farmer name in the strip — the card's `producer` already uses the cooperative/farm name; never the individual farmer). Every export passes through the same adapter discipline that the control-tower overlay uses: fields leaving the journey resolver are whitelisted, not whatever the resolver returns.
+**Zero-PII contract.** The poster renderer takes only a pre-resolved journey plus a whitelisted meta object (region, species, process, altitude, harvest, cup score, QR). It never reads the lot record's producer column or any farmer displayName/phone/wallet/raw-farm-GPS field. `scripts/journeyPoster.test.ts` enforces that statically, and the Marketing Studio Pro tab was written to match.
 
 ### 2.5 Origin popout — add journey strip to pin card
 
@@ -83,8 +83,10 @@ All inherit `JourneyOsmBaseMap`'s zero-PII discipline: no farmer names, no raw c
 
 **Phase 3 (larger, probably a Sprint.)**
 - `/app/globe` — the animated-brief globe (landed).
+- Marketing Studio Pro "Journey Poster" module — SVG + PNG export, QR to share page (landed).
+- `/share/lot/:code` — public provenance page with poster hero + OG-friendly meta (landed; server-side OG image still to do).
 - Harvest timeline map in Market.
-- Journey Poster + Journey Loop + shareable `/share/lot/:code` in Marketing Studio Pro.
+- Journey Loop WebM/MP4 (queued for 3B — needs MediaRecorder or Playwright infra).
 
 **Phase 4 (follow-on).**
 - Varietal heatmap, cupping ribbon, EUDR plot map.

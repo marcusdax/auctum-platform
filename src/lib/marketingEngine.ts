@@ -313,10 +313,20 @@ export const DESK_UNIT_ECONOMICS: Record<DeskTabId, readonly UnitEconomicsMetric
   ],
 };
 
-export type StudioTab = "poster" | "playbook" | "channels" | "packaging" | "compliance" | "economics" | "campaigns" | "influencers";
+export type StudioTab =
+  | "poster"
+  | "playbook"
+  | "channels"
+  | "packaging"
+  | "compliance"
+  | "economics"
+  | "campaigns"
+  | "influencers"
+  | "journey";
 
 export const STUDIO_TABS: readonly { id: StudioTab; label: string }[] = [
   { id: "poster", label: "Poster Studio" },
+  { id: "journey", label: "Journey Poster" },
   { id: "playbook", label: "Growth Playbook" },
   { id: "channels", label: "Channel Engine" },
   { id: "campaigns", label: "Campaign Planner" },

@@ -29,6 +29,7 @@ import CirclesStory from "@/pages/marketing/CirclesStory";
 import Settings from "@/pages/Settings";
 import MapPage from "@/pages/MapPage";
 import GlobePage from "@/pages/GlobePage";
+import ShareLotPage from "@/pages/ShareLotPage";
 import DigitalLink from "@/pages/DigitalLink";
 import Download from "@/pages/Download";
 import Guides from "@/pages/Guides";
@@ -113,6 +114,7 @@ export default function App() {
         <Route path="/map" element={<MapPage />} />
         <Route path="/app/globe" element={<RequireMember><GlobePage /></RequireMember>} />
         <Route path="/globe" element={<GlobePage />} />
+        <Route path="/share/lot/:code" element={<ShareLotPage />} />
         <Route path="/app/cloud" element={<RequireMember><CloudWorkbench /></RequireMember>} />
         <Route path="/cloud" element={<CloudWorkbench />} />
         <Route path="/app/steward" element={<RequireMember><StewardDesk /></RequireMember>} />
