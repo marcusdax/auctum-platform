@@ -28,6 +28,7 @@ import FunnelStory from "@/pages/marketing/FunnelStory";
 import CirclesStory from "@/pages/marketing/CirclesStory";
 import Settings from "@/pages/Settings";
 import MapPage from "@/pages/MapPage";
+import GlobePage from "@/pages/GlobePage";
 import DigitalLink from "@/pages/DigitalLink";
 import Download from "@/pages/Download";
 import Guides from "@/pages/Guides";
@@ -110,6 +111,8 @@ export default function App() {
         <Route path="/app/studio" element={<RequireMember><PersonaStudio /></RequireMember>} />
         <Route path="/app/map" element={<RequireMember><MapPage /></RequireMember>} />
         <Route path="/map" element={<MapPage />} />
+        <Route path="/app/globe" element={<RequireMember><GlobePage /></RequireMember>} />
+        <Route path="/globe" element={<GlobePage />} />
         <Route path="/app/cloud" element={<RequireMember><CloudWorkbench /></RequireMember>} />
         <Route path="/cloud" element={<CloudWorkbench />} />
         <Route path="/app/steward" element={<RequireMember><StewardDesk /></RequireMember>} />
