@@ -26,6 +26,8 @@ import SpaceInfluencerPanel from "@/components/social/SpaceInfluencerPanel";
 import BackgroundEditor from "@/components/profile/BackgroundEditor";
 import { AiBadge, ReportMedia } from "@/components/profile/ProfileHero";
 import { isAiPath } from "@/lib/appearance";
+import { isValidTrackingCode } from "@/lib/influencerEngine";
+import { recordSpaceReferral } from "@/lib/spaceReferralTracker";
 
 const SCOPE = { all: "PUBLIC", trade: "TRADE ONLY", farmer: "FARMERS ONLY" } as const;
 const KIND = { community: "COMMUNITY", home: "MEMBER SPACE", cupping: "CUPPING TABLE" } as const;
@@ -178,6 +180,8 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
   const tag = params.get("tag");
   const invite = params.get("invite");
   const postId = params.get("post");
+  const refCode = params.get("ref");
+  const lotCode = params.get("lot");
 
   const reload = useCallback(async () => {
     const s = await getSpace(slug).catch(() => null);
@@ -186,6 +190,23 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
   }, [slug]);
   useEffect(() => { void reload(); }, [reload]);
   useEffect(() => { if (postId) void getPost(postId).then(setFocusPost).catch(() => setFocusPost(null)); else setFocusPost(null); }, [postId]);
+  useEffect(() => {
+    if (!refCode || !isValidTrackingCode(refCode)) return;
+    void recordSpaceReferral({
+      trackingCode: refCode,
+      spaceSlug: slug,
+      lotCode,
+      eventType: "space_visit",
+    });
+    if (lotCode && lotCode.trim()) {
+      void recordSpaceReferral({
+        trackingCode: refCode,
+        spaceSlug: slug,
+        lotCode,
+        eventType: "lot_view",
+      });
+    }
+  }, [refCode, slug, lotCode]);
 
   const setParam = (k: string, v: string | null) => {
     const next = new URLSearchParams(params);
@@ -235,6 +256,9 @@ function SpacePage({ slug, accent, onBack }: { slug: string; accent: string; onB
               <AvatarStack people={space.memberPreview} max={6} />
               <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.1em] text-slate"><Users size={12} /> {space.memberCount} MEMBERS · {space.followerCount} FOLLOWING</span>
               {space.liveNow && <Pill color="#c0392b" pulse>LIVE: {space.liveNow.title}</Pill>}
+              {refCode && isValidTrackingCode(refCode) && (
+                <Pill color={accent}>REF: {refCode.trim()}</Pill>
+              )}
             </div>
           </div>
         </div>

@@ -262,3 +262,98 @@ export function buildCreatorBriefMarkdown(c: CreatorCollab): string {
     "",
   ].join("\n");
 }
+
+/* ── Zero-PII Space Referral Attribution Analytics ───────────────────────── */
+
+export type SpaceReferralEventType = "space_visit" | "lot_view" | "cupping_join" | "qr_scan";
+
+export interface SpaceReferralEvent {
+  id: string;
+  tracking_code: string;
+  space_slug: string;
+  lot_code?: string | null;
+  event_type: SpaceReferralEventType;
+  occurred_at: string;
+}
+
+export function isValidTrackingCode(code: string | null | undefined): boolean {
+  if (!code) return false;
+  return /^[a-z0-9][a-z0-9_-]{2,47}$/i.test(code.trim());
+}
+
+export interface CreatorAttributionRow {
+  collabId: string;
+  creatorHandle: string;
+  trackingCode: string;
+  spaceSlug: string;
+  visits: number;
+  lotViews: number;
+  cuppingJoins: number;
+  qrScans: number;
+  totalTouches: number;
+  compensationUsd: string;
+  costPerTouchUsd: string;
+}
+
+export interface ReferralAttributionSummary {
+  totalTouches: number;
+  byEventType: Record<SpaceReferralEventType, number>;
+  rows: CreatorAttributionRow[];
+}
+
+export function rollupReferralAttribution(
+  collabs: readonly CreatorCollab[],
+  events: readonly SpaceReferralEvent[],
+): ReferralAttributionSummary {
+  const byEventType: Record<SpaceReferralEventType, number> = {
+    space_visit: 0,
+    lot_view: 0,
+    cupping_join: 0,
+    qr_scan: 0,
+  };
+
+  const buckets = new Map<string, Record<SpaceReferralEventType, number>>();
+  for (const e of events) {
+    const code = e.tracking_code.trim().toLowerCase();
+    if (!code) continue;
+    if (e.event_type in byEventType) {
+      byEventType[e.event_type] += 1;
+    }
+    let b = buckets.get(code);
+    if (!b) {
+      b = { space_visit: 0, lot_view: 0, cupping_join: 0, qr_scan: 0 };
+      buckets.set(code, b);
+    }
+    if (e.event_type in b) b[e.event_type] += 1;
+  }
+
+  const rows: CreatorAttributionRow[] = collabs.map((c) => {
+    const b = buckets.get(c.tracking_code.trim().toLowerCase()) ?? {
+      space_visit: 0,
+      lot_view: 0,
+      cupping_join: 0,
+      qr_scan: 0,
+    };
+    const totalTouches = b.space_visit + b.lot_view + b.cupping_join + b.qr_scan;
+    const cents = parseUsdToCents(c.compensation_usd);
+    const cptCents = totalTouches > 0 ? Math.round(cents / totalTouches) : 0;
+    return {
+      collabId: c.id,
+      creatorHandle: c.creator_handle,
+      trackingCode: c.tracking_code,
+      spaceSlug: c.space_slug,
+      visits: b.space_visit,
+      lotViews: b.lot_view,
+      cuppingJoins: b.cupping_join,
+      qrScans: b.qr_scan,
+      totalTouches,
+      compensationUsd: formatCentsToUsd(cents),
+      costPerTouchUsd: totalTouches > 0 ? formatCentsToUsd(cptCents) : "0.00",
+    };
+  });
+
+  const totalTouches =
+    byEventType.space_visit + byEventType.lot_view + byEventType.cupping_join + byEventType.qr_scan;
+
+  return { totalTouches, byEventType, rows };
+}

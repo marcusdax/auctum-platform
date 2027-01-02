@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Btn, Cap, In, Lbl, ModeNote, Sel, Table } from "@/components/oss/kit";
 import TermExplain from "@/components/shared/TermExplain";
 import { useTable, newId } from "@/lib/store";
+import { supabase } from "@/lib/supabase";
 import {
   formatCentsToUsd,
   parseUsdToCents,
@@ -18,17 +19,24 @@ import {
   evaluateCreatorBrief,
   FALLBACK_CREATOR_COLLABS,
   nextCollabStatus,
+  rollupReferralAttribution,
   summarizeCreatorCollabs,
   type CreatorCollab,
   type CreatorDeliverable,
   type CreatorTier,
+  type SpaceReferralEvent,
 } from "@/lib/influencerEngine";
+import {
+  loadLocalReferralEvents,
+  recordSpaceReferral,
+  subscribeReferralEvents,
+} from "@/lib/spaceReferralTracker";
 
 /**
  * 8th tab in Marketing Studio Pro: Influencers & Spaces.
  * Manages creator collaborations linked to Spaces and verified lots, enforces
  * deterministic FTC + CA SB 122 + Ring 4 compliance gates, rolls up budgets in
- * exact integer cents, and exports zero-PII attribution links and .md briefs.
+ * exact integer cents, and tracks zero-PII Space referral attribution.
  */
 export default function InfluencersSpacesTab({ accent }: { accent: string }) {
   const { rows, mode, insert, update, remove } = useTable<CreatorCollab>(
@@ -48,6 +56,8 @@ export default function InfluencersSpacesTab({ accent }: { accent: string }) {
   const [trackingCode, setTrackingCode] = useState("");
   const [notes, setNotes] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [localEvents, setLocalEvents] = useState<SpaceReferralEvent[]>(() => loadLocalReferralEvents());
+  const [remoteEvents, setRemoteEvents] = useState<SpaceReferralEvent[]>([]);
 
   useEffect(() => {
     return subscribePromotedLotCode((code) => {
@@ -55,7 +65,47 @@ export default function InfluencersSpacesTab({ accent }: { accent: string }) {
     });
   }, []);
 
+  useEffect(() => {
+    const syncLocal = () => setLocalEvents(loadLocalReferralEvents());
+    const unsub = subscribeReferralEvents(syncLocal);
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { data } = await supabase
+          .from("space_referral_events")
+          .select("id,tracking_code,space_slug,lot_code,event_type,occurred_at")
+          .order("occurred_at", { ascending: false })
+          .limit(250);
+        if (!cancelled && Array.isArray(data)) {
+          setRemoteEvents(data as SpaceReferralEvent[]);
+        }
+      } catch {
+        /* local mirror remains active when offline or unauthenticated */
+      }
+    })();
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, []);
+
+  const mergedEvents = useMemo(() => {
+    const seen = new Set<string>();
+    const out: SpaceReferralEvent[] = [];
+    for (const evt of [...remoteEvents, ...localEvents]) {
+      const key = `${evt.id}:${evt.tracking_code}:${evt.event_type}:${evt.occurred_at}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(evt);
+    }
+    return out;
+  }, [remoteEvents, localEvents]);
+
   const summary = useMemo(() => summarizeCreatorCollabs(rows), [rows]);
+  const attribution = useMemo(
+    () => rollupReferralAttribution(rows, mergedEvents),
+    [rows, mergedEvents],
+  );
 
   const draftCollab: CreatorCollab = {
     id: "draft-preview",
@@ -111,6 +161,19 @@ export default function InfluencersSpacesTab({ accent }: { accent: string }) {
     URL.revokeObjectURL(url);
   };
 
+  const handleRecordTestVisit = async (c: CreatorCollab) => {
+    const evt = await recordSpaceReferral({
+      trackingCode: c.tracking_code,
+      spaceSlug: c.space_slug,
+      lotCode: c.lot_code || null,
+      eventType: "space_visit",
+      allowDuplicate: true,
+    });
+    if (evt) {
+      setNotice(`Recorded zero-PII Space referral touch for ${c.creator_handle} (${c.tracking_code}).`);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -151,7 +214,7 @@ export default function InfluencersSpacesTab({ accent }: { accent: string }) {
 
       {adding && (
         <div className="space-y-3 border border-[var(--hairline)] bg-fabric-parchment p-4">
-          <Cap>NEW SPACE CREATOR BRIEF</Cap>
+          <Cap>CREATE SPACE CREATOR BRIEF</Cap>
           <div className="grid gap-3 sm:grid-cols-2">
             <Lbl label="Creator Handle">
               <In value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@mayacups" />
@@ -264,6 +327,9 @@ export default function InfluencersSpacesTab({ accent }: { accent: string }) {
                 <button type="button" onClick={() => handleExportBrief(c)} className="cursor-pointer underline hover:text-oxblood">
                   Brief .md
                 </button>
+                <button type="button" onClick={() => void handleRecordTestVisit(c)} className="cursor-pointer underline hover:text-oxblood">
+                  + Visit
+                </button>
                 <button type="button" onClick={() => void remove(c.id)} className="cursor-pointer text-slate hover:text-red-600" aria-label={`Remove ${c.creator_handle}`}>
                   &times;
                 </button>
@@ -272,6 +338,54 @@ export default function InfluencersSpacesTab({ accent }: { accent: string }) {
           })}
         />
       )}
+
+      {/* Zero-PII Space Referral Attribution Analytics */}
+      <section className="space-y-3 border border-[var(--hairline)] bg-burlap-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <Cap>SPACE REFERRAL ATTRIBUTION ANALYTICS (ZERO-PII)</Cap>
+            <p className="mt-1 text-xs text-slate">
+              Append-only referral ledger from Space <code className="font-mono">?ref=</code> arrivals. No IP addresses, cookies, or personal identifiers are stored.
+            </p>
+          </div>
+          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">
+            TABLE: space_referral_events
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { label: "TOTAL TOUCHES", value: String(attribution.totalTouches) },
+            { label: "SPACE VISITS", value: String(attribution.byEventType.space_visit) },
+            { label: "LOT VIEWS", value: String(attribution.byEventType.lot_view) },
+            {
+              label: "CUPPING / QR",
+              value: String(attribution.byEventType.cupping_join + attribution.byEventType.qr_scan),
+            },
+          ].map((stat) => (
+            <div key={stat.label} className="border border-[var(--hairline)] bg-fabric-parchment p-2.5">
+              <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate">{stat.label}</p>
+              <p className="mt-1 font-mono text-base font-bold tabular-nums text-ink">{stat.value}</p>
+            </div>
+          ))}
+        </div>
+
+        {attribution.rows.length > 0 && (
+          <Table
+            head={["Creator", "Tracking Slug", "Visits", "Lot Views", "Cupping", "QR", "Total", "Cost / Touch"]}
+            rows={attribution.rows.map((r) => [
+              r.creatorHandle,
+              r.trackingCode,
+              String(r.visits),
+              String(r.lotViews),
+              String(r.cuppingJoins),
+              String(r.qrScans),
+              String(r.totalTouches),
+              r.totalTouches > 0 ? `$${r.costPerTouchUsd}` : "0 touches",
+            ])}
+          />
+        )}
+      </section>
     </div>
   );
 }
