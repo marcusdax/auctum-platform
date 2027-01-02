@@ -630,6 +630,24 @@ export default function Biz() {
   };
 
   const handleOpenSlug = (slug: string) => {
+    if (slug === "marketing-studio-pro") {
+      setOpenTool({
+        slug: "marketing-studio-pro",
+        name: "Marketing Studio Pro",
+        desc: "Seven-module desk marketing suite with Campaign Planner, Connected Packaging QR, and Compliance.",
+        ownerTier: b2bTier,
+      });
+      return;
+    }
+    if (slug === "lot-space") {
+      setOpenTool({
+        slug: "lot-space",
+        name: "Lot Space",
+        desc: "Lot-level provenance timeline, SVG quality benchmark radar, sortable inventory, and lot comparison.",
+        ownerTier: b2bTier,
+      });
+      return;
+    }
     const pool = [...tools[b2bTier], ...tools.farmer, ...tools.roaster, ...tools.shop];
     const match = pool.find((x) => x.slug === slug);
     if (match) handleOpenTool(match);
@@ -986,7 +1004,9 @@ export default function Biz() {
         accent={openTool ? TIER_COLOR[openTool.ownerTier] : TIER_COLOR[b2bTier]}
       >
         {openTool &&
-          (!can(`tool:${openTool.slug}`) ? (
+          (openTool.slug !== "marketing-studio-pro" &&
+          openTool.slug !== "lot-space" &&
+          !can(`tool:${openTool.slug}`) ? (
             <Paywall
               feature={`tool:${openTool.slug}`}
               tier={openTool.ownerTier}
