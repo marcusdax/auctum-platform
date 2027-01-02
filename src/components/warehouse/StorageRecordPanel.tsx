@@ -1,8 +1,15 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   auditBayClimateAndStratification,
+  describeClimateCard,
+  extraReasons,
+  plainDuration,
+  storageTimelines,
   type RackSensorReading,
 } from "../../../packages/domain/src/index.ts";
+import { storageRecordWorkbook } from "@/lib/storageRecordXlsx";
+import { XLSX_MIME } from "@/lib/xlsx";
+import { downloadBytes } from "@/lib/zip";
 
 type ScenarioId = "compliant" | "stratified" | "mold_risk" | "dark_sensors";
 
@@ -39,7 +46,7 @@ const SCENARIOS: Record<
   }
 > = {
   compliant: {
-    label: "Compliant Bay (2 Sensors · GrainPro)",
+    label: "Good storage",
     packaging: "hermetic",
     moisturePct: 11.4,
     erhPct: 58.0,
@@ -49,7 +56,7 @@ const SCENARIOS: Record<
     ],
   },
   stratified: {
-    label: "Hot Skylight Pocket (Worst-Sensor Wins)",
+    label: "Warm top rack",
     packaging: "jute",
     moisturePct: 12.6,
     erhPct: 75.8,
@@ -59,7 +66,7 @@ const SCENARIOS: Record<
     ],
   },
   mold_risk: {
-    label: "80% RH Moisture Ingress (Quarantine)",
+    label: "Damp bay",
     packaging: "jute",
     moisturePct: 13.2,
     erhPct: 79.0,
@@ -69,7 +76,7 @@ const SCENARIOS: Record<
     ],
   },
   dark_sensors: {
-    label: "Gateway Offline 10 Hours (NOT_ENOUGH_DATA)",
+    label: "Sensor went silent",
     packaging: "hermetic",
     moisturePct: 11.3,
     erhPct: 56.0,
@@ -77,8 +84,32 @@ const SCENARIOS: Record<
   },
 };
 
+const TONE = { good: "text-[#27693B]", look: "text-[#7A5A14]", stop: "text-oxblood", unknown: "text-ink" } as const;
+const PLACE = { floor: "Sensor at floor level", mid: "Sensor on the middle rack", top_skylight: "Sensor on the top rack, under the skylight" } as const;
+/** Missing time is striped as well as pale, so it still reads in black and white print. */
+const SEGMENT = {
+  in: { label: "In range", words: "in range", style: { background: "#27693B" } },
+  out: { label: "Out of range", words: "out of range", style: { background: "#8C2F22" } },
+  missing: { label: "Not recorded", words: "not recorded", style: { background: "repeating-linear-gradient(135deg, transparent 0 5px, #8a8672 5px 7px)", outline: "1px solid #8a8672", outlineOffset: "-1px" } },
+} as const;
+
+/** Prints a copy of the record on its own, so the desk around it adds no blank pages. */
+function printSheet(sheet: HTMLElement | null) {
+  if (!sheet) return;
+  const copy = sheet.cloneNode(true) as HTMLElement;
+  copy.classList.add("print-copy");
+  copy.removeAttribute("aria-labelledby");
+  copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+  document.body.append(copy);
+  document.documentElement.classList.add("printing-sheet");
+  const done = () => { copy.remove(); document.documentElement.classList.remove("printing-sheet"); };
+  window.addEventListener("afterprint", done, { once: true });
+  window.print();
+}
+
 export default function StorageRecordPanel({ floorMode }: { floorMode: boolean }) {
   const [scenarioId, setScenarioId] = useState<ScenarioId>("compliant");
+  const sheet = useRef<HTMLElement>(null);
   const scenario = SCENARIOS[scenarioId];
 
   const audit = useMemo(
@@ -96,104 +127,85 @@ export default function StorageRecordPanel({ floorMode }: { floorMode: boolean }
     [scenario],
   );
 
-  const btnMinH = floorMode ? "min-h-[52px]" : "min-h-[40px]";
+  const card = audit.proofCard;
+  const text = describeClimateCard(card);
+  const reasons = extraReasons(audit.blocks);
+  const timelines = storageTimelines(scenario.readings, card);
+  const stayMinutes = card.coveredMinutes + card.gapMinutes;
+  const day = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const control = `cursor-pointer border px-4 text-sm ${floorMode ? "min-h-[56px]" : "min-h-[44px]"}`;
 
   return (
     <div className="space-y-4">
-      <div className="border border-[var(--hairline)] bg-burlap-card p-4">
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
-          MULTI-SENSOR RACK STRATIFICATION &amp; STORAGE RECORD
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-slate">
-          Evaluates every LoRaWAN / BLE sensor in the bay under worst-sensor-wins rules so a cool aisle sensor never
-          hides a hot skylight rack. Silence is always reported as <strong>NOT_ENOUGH_DATA</strong>. Storage records
-          verify bay air and packaging barrier only; they never predict a lot&apos;s cup score.
-        </p>
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          {(Object.keys(SCENARIOS) as ScenarioId[]).map((id) => {
-            const active = id === scenarioId;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setScenarioId(id)}
-                className={`${btnMinH} cursor-pointer border px-3 font-mono text-[11px] uppercase tracking-[0.1em] ${
-                  active
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-parchment"
-                    : "border-[var(--hairline)] bg-fabric-parchment text-ink hover:border-ink"
-                }`}
-              >
-                {SCENARIOS[id].label}
-              </button>
-            );
-          })}
-        </div>
+      <div role="group" aria-label="Sample storage records" className="flex flex-wrap gap-2">
+        {(Object.keys(SCENARIOS) as ScenarioId[]).map((id) => (
+          <button
+            key={id} type="button" aria-pressed={id === scenarioId} onClick={() => setScenarioId(id)}
+            className={`${control} ${id === scenarioId ? "border-[var(--ink)] bg-[var(--ink)] text-parchment" : "border-[var(--hairline)] bg-fabric-parchment text-ink hover:border-ink"}`}
+          >
+            {SCENARIOS[id].label}
+          </button>
+        ))}
       </div>
 
-      {/* Verdict Summary */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div
-          className={`border p-4 ${
-            audit.verdict === "COMPLIANT"
-              ? "border-[var(--ink)] bg-burlap-card"
-              : "border-[var(--oxblood)] bg-fabric-parchment"
-          }`}
-        >
-          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">AUDIT VERDICT</p>
-          <p className="mt-1 font-display text-2xl text-ink">{audit.verdict}</p>
-          <p className="mt-0.5 font-mono text-[10px] text-slate">Storage record: {audit.storageRecord.verdict}</p>
-        </div>
-        <div className="border border-[var(--hairline)] bg-burlap-card p-4">
-          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">SENSOR COVERAGE</p>
-          <p className="mt-1 font-display text-2xl tabular-nums text-ink">{audit.storageRecord.coveragePct}%</p>
-          <p className="mt-0.5 font-mono text-[10px] text-slate">
-            {audit.sensorCount} sensor(s) · {audit.storageRecord.gapMinutes}m dark gap
-          </p>
-        </div>
-        <div className="border border-[var(--hairline)] bg-burlap-card p-4">
-          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">INSIDE ENVELOPE</p>
-          <p className="mt-1 font-display text-2xl tabular-nums text-ink">{audit.storageRecord.insidePct}%</p>
-          <p className="mt-0.5 font-mono text-[10px] text-slate">10 to 24 C · 50 to 70% RH</p>
-        </div>
-        <div className="border border-[var(--hairline)] bg-burlap-card p-4">
-          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate">RACK DELTA (FLOOR vs TOP)</p>
-          <p className="mt-1 font-display text-2xl tabular-nums text-ink">
-            {audit.maxTempDeltaC} C / {audit.maxRhDeltaPct}%
-          </p>
-          <p className="mt-0.5 font-mono text-[10px] text-slate">
-            {audit.stratificationAlert ? "Stratification alert active" : "Within uniform band"}
-          </p>
-        </div>
-      </div>
+      <article ref={sheet} aria-labelledby="storage-record-title" className="print-sheet border border-[var(--hairline)] bg-burlap-card p-5 text-ink md:p-7">
+        <p className="text-sm text-slate">Storage record for {card.lotCode}. Sample data.</p>
+        <h3 id="storage-record-title" aria-live="polite" className={`mt-2 font-display text-3xl leading-tight ${TONE[text.tone]}`}>{text.headline}</h3>
+        <p className="mt-3 max-w-[68ch] text-base leading-relaxed">{text.summary}</p>
 
-      {/* Actionable Blocks */}
-      {audit.blocks.length > 0 && (
-        <div className="space-y-2">
-          {audit.blocks.map((b) => (
-            <div key={b.code} className="border border-[var(--oxblood)] bg-fabric-parchment p-4 text-xs">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-oxblood">
-                {b.code} · OWNER: {b.owner.toUpperCase()}
-              </p>
-              <p className="mt-1 text-ink">{b.reason}</p>
-              <p className="mt-1 text-slate">
-                <strong>Remedy:</strong> {b.remedy}
-              </p>
+        {timelines.length > 0 && (
+          <figure className="mt-6">
+            <div className="space-y-3">
+              {timelines.map((s) => (
+                <div key={s.sensorId}>
+                  <p className="mb-1 text-sm">{PLACE[s.rackTier]}</p>
+                  <div role="img" aria-label={`${PLACE[s.rackTier]}: ${s.segments.map((g) => `${plainDuration(g.minutes)} ${SEGMENT[g.kind].words}`).join(", then ")}`} className="flex h-7 w-full gap-[2px]">
+                    {s.segments.map((g, i) => (
+                      <span key={i} title={`${plainDuration(g.minutes)} ${SEGMENT[g.kind].words}`} style={{ width: `${(g.minutes / stayMinutes) * 100}%`, ...SEGMENT[g.kind].style }} />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+            <div className="mt-2 flex flex-wrap justify-between gap-x-6 text-sm text-slate"><span>{day(card.stayFrom)}</span><span>{day(card.stayTo)} UTC</span></div>
+            <figcaption className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              {(["in", "out", "missing"] as const).filter((k) => timelines.some((s) => s.segments.some((g) => g.kind === k))).map((k) => (
+                <span key={k} className="flex items-center gap-2"><span aria-hidden="true" className="inline-block h-4 w-4" style={SEGMENT[k].style} />{SEGMENT[k].label}</span>
+              ))}
+            </figcaption>
+          </figure>
+        )}
 
-      {/* Zero-PII Bay Climate Proof Card */}
-      <div className="border border-[var(--hairline)] bg-burlap-card p-4">
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink">
-          ZERO-PII BAY CLIMATE PROOF CARD ({audit.proofCard.schema})
-        </p>
-        <p className="mt-1 text-xs text-ink">{audit.proofCard.statement}</p>
-        <pre className="mt-3 overflow-x-auto border border-[var(--hairline)] bg-fabric-parchment p-3 font-mono text-[11px] text-slate">
-          {JSON.stringify(audit.proofCard, null, 2)}
-        </pre>
+        <dl className="mt-6 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)] text-base">
+          {text.facts.map((f) => (
+            <div key={f.label} className="grid gap-x-6 py-3 sm:grid-cols-[14rem_1fr]"><dt className="text-slate">{f.label}</dt><dd>{f.value}</dd></div>
+          ))}
+        </dl>
+
+        {reasons.length > 0 && (
+          <ul className="mt-5 space-y-3 text-base">
+            {reasons.map((b) => <li key={b.code}><strong className="font-semibold">{b.reason}</strong> {b.remedy}</li>)}
+          </ul>
+        )}
+
+        <p className="mt-5 max-w-[68ch] text-base"><strong className="font-semibold">What to do next.</strong> {text.next}</p>
+        <p className="mt-3 max-w-[68ch] text-sm text-slate">{text.limits}</p>
+      </article>
+
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => printSheet(sheet.current)} className={`${control} border-[var(--ink)] bg-[var(--ink)] text-parchment`}>Print or save as PDF</button>
+        <button
+          type="button" className={`${control} border-[var(--ink)] bg-fabric-parchment text-ink`}
+          onClick={() => downloadBytes(`storage-record-${card.lotCode}.xlsx`, storageRecordWorkbook(audit, scenario.readings, true), XLSX_MIME)}
+        >
+          Download for Excel
+        </button>
       </div>
+
+      <details className="border border-[var(--hairline)] bg-burlap-card p-4">
+        <summary className="min-h-[28px] cursor-pointer text-sm text-ink">Data for connected software</summary>
+        <pre className="mt-3 overflow-x-auto bg-fabric-parchment p-3 font-mono text-[12px] text-slate">{JSON.stringify(card, null, 2)}</pre>
+      </details>
     </div>
   );
 }

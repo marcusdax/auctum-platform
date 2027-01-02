@@ -9,7 +9,7 @@
  * House rules: deterministic math, actionable { code, reason, remedy }, zero PII,
  * stored formulaVersion, never predicts an individual lot's cup score.
  */
-import { summarizeStorageRecord, type DeskBlock, type StorageReading, type StorageRecord } from "./warehouseDesk.ts";
+import { STORAGE_LIMITS, summarizeStorageRecord, type DeskBlock, type StorageReading, type StorageRecord } from "./warehouseDesk.ts";
 
 export const WAREHOUSE_CLIMATE_FORMULA_VERSION = "warehouse-climate-2027.1" as const;
 
@@ -33,17 +33,24 @@ export interface BayClimateAuditInput {
 }
 
 export interface BayClimateProofCard {
-  schema: "auctum.warehouse.climate_card.v1";
+  /** v2 adds the stay dates, the recorded and missing minutes and the limits used. */
+  schema: "auctum.warehouse.climate_card.v2";
   bayCode: string;
   lotCode: string;
   packaging: "hermetic" | "jute";
   verdict: ClimateAuditVerdict;
+  stayFrom: string;
+  stayTo: string;
   sensorCount: number;
-  maxTempDeltaC: number;
-  maxRhDeltaPct: number;
+  /** Null with fewer than two sensors: a difference that was never measured is not zero. */
+  maxTempDeltaC: number | null;
+  maxRhDeltaPct: number | null;
+  coveredMinutes: number;
+  gapMinutes: number;
   coveragePct: number;
   insidePct: number;
   longestOutsideMinutes: number;
+  limits: typeof STORAGE_LIMITS;
   statement: string;
   formulaVersion: typeof WAREHOUSE_CLIMATE_FORMULA_VERSION;
 }
@@ -99,8 +106,8 @@ export function auditBayClimateAndStratification(input: BayClimateAuditInput): B
     blocks.push({
       code: "MOISTURE_ESCALATION_CEILING",
       owner: "quality",
-      reason: `Measured moisture ${input.measuredMoisturePct.toFixed(1)}% reached the 13.0% escalation ceiling.`,
-      remedy: "Quarantine lot from AVAILABLE, pull a retained lab sample, and hold all releases until cleared.",
+      reason: `Measured moisture ${input.measuredMoisturePct.toFixed(1)}% is at or above the 13.0% limit.`,
+      remedy: "Hold every release, test a fresh sample, and wait for the quality team to clear the lot.",
     });
   }
 
@@ -108,8 +115,8 @@ export function auditBayClimateAndStratification(input: BayClimateAuditInput): B
     blocks.push({
       code: "ERH_QUALITY_CEILING_TRIGGER",
       owner: "quality",
-      reason: `Measured equilibrium relative humidity (${input.measuredErhPct.toFixed(1)}%) crossed the 75% quality-ceiling trigger.`,
-      remedy: "Initiate Tier-1 quality review and verify whether the lot is in hermetic barrier liners or open jute.",
+      reason: `The coffee's own humidity reading is ${input.measuredErhPct.toFixed(1)}%, at or above the 75% limit for a quality check.`,
+      remedy: "Ask the quality team to check the lot, and confirm whether it is in airtight liners or open jute.",
     });
   }
 
@@ -117,8 +124,8 @@ export function auditBayClimateAndStratification(input: BayClimateAuditInput): B
     blocks.push({
       code: "MOLD_RISK_RH_80",
       owner: "warehouse",
-      reason: `Rack sensor peaked at ${peakRh.toFixed(1)}% RH, crossing the 80% exponential mold-risk threshold.`,
-      remedy: "Inspect bay for water ingress or condensation immediately, inspect jute bags for damp pockets, and relocate pallets.",
+      reason: `A rack sensor reached ${peakRh.toFixed(1)}% humidity. Mold risk rises quickly from 80%.`,
+      remedy: "Look for leaks or condensation now, feel the bags for damp spots, and move the pallets.",
     });
   }
 
@@ -126,8 +133,8 @@ export function auditBayClimateAndStratification(input: BayClimateAuditInput): B
     blocks.push({
       code: "RACK_STRATIFICATION_POCKET",
       owner: "warehouse",
-      reason: `Rack sensors across bay ${input.bayCode} diverged by ${maxTempDeltaC} C and ${maxRhDeltaPct}% RH (moisture migration risk).`,
-      remedy: "Move high-value or jute-only lots off top skylight and bare concrete floor positions and run bay dehumidification.",
+      reason: `Sensors in ${input.bayCode} differ by ${maxTempDeltaC} °C and ${maxRhDeltaPct} points of humidity, so moisture can move between racks.`,
+      remedy: "Move jute-bagged and high-value lots away from the skylight and the bare floor, and run the dehumidifier.",
     });
   }
 
@@ -136,14 +143,14 @@ export function auditBayClimateAndStratification(input: BayClimateAuditInput): B
       code: "SENSOR_COVERAGE_INCOMPLETE",
       owner: "warehouse",
       reason: storageRecord.statement,
-      remedy: "Restore LoRaWAN/BLE gateway logging to reach >=95% stay coverage before issuing a storage proof.",
+      remedy: "Reconnect the sensor, or import its own log, until at least 95% of the stay is recorded.",
     });
   } else if (storageRecord.verdict === "OUT_OF_RANGE") {
     blocks.push({
       code: "CLIMATE_ENVELOPE_EXCURSION",
       owner: "warehouse",
       reason: storageRecord.statement,
-      remedy: "Log corrective ventilation/HVAC action and notify affected importers before releasing aged lots.",
+      remedy: "Write down what was done to fix the air, and tell the lot's owner before release.",
     });
   }
 
@@ -161,18 +168,23 @@ export function auditBayClimateAndStratification(input: BayClimateAuditInput): B
   }
 
   const proofCard: BayClimateProofCard = {
-    schema: "auctum.warehouse.climate_card.v1",
+    schema: "auctum.warehouse.climate_card.v2",
     bayCode: input.bayCode,
     lotCode: input.lotCode,
     packaging: input.packaging,
     verdict,
+    stayFrom: input.fromIso,
+    stayTo: input.toIso,
     sensorCount,
-    maxTempDeltaC,
-    maxRhDeltaPct,
+    maxTempDeltaC: sensorCount >= 2 ? maxTempDeltaC : null,
+    maxRhDeltaPct: sensorCount >= 2 ? maxRhDeltaPct : null,
+    coveredMinutes: storageRecord.coveredMinutes,
+    gapMinutes: storageRecord.gapMinutes,
     coveragePct: storageRecord.coveragePct,
     insidePct: storageRecord.insidePct,
     longestOutsideMinutes: storageRecord.longestOutsideMinutes,
-    statement: `${storageRecord.statement} Storage records verify bay air and packaging barrier only; they do not predict cup score.`,
+    limits: STORAGE_LIMITS,
+    statement: `${storageRecord.statement} Storage records describe the bay air only; they do not predict cup score.`,
     formulaVersion: WAREHOUSE_CLIMATE_FORMULA_VERSION,
   };
 
