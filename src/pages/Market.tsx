@@ -66,6 +66,15 @@ const TABS: [TabKey, string][] = [
   ["map", "MAP"],
 ];
 
+type TabCategoryId = "buy" | "craft" | "network" | "account";
+
+const TAB_CATEGORIES: readonly { id: TabCategoryId; label: string; keys: readonly TabKey[] }[] = [
+  { id: "buy", label: "Buy & Source", keys: ["lots", "products", "group", "cherry"] },
+  { id: "craft", label: "Craft & Custom", keys: ["foundry", "community", "groupsell", "commissions"] },
+  { id: "network", label: "Requests & Network", keys: ["requests", "rfq", "opportunities", "partners"] },
+  { id: "account", label: "Orders, Pay & Map", keys: ["orders", "payouts", "brave", "map"] },
+];
+
 /** adapt the page-local MarketLot to the shared ReceiptLotCard shape */
 function toCardLot(l: MarketLot): Lot {
   return {
@@ -1339,25 +1348,88 @@ export default function Market() {
           </div>
         </div>
 
-        {/* mode tabs — sticky */}
-        <nav role="tablist" aria-label="Market sections" className="sticky top-0 z-30 mt-8 flex overflow-x-auto border-b border-[var(--hairline)] bg-burlap-card">
-          {visibleTabs.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-              className="whitespace-nowrap border-b-2 px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] transition-colors"
-              style={{
-                borderBottomColor: tab === key ? accent : "transparent",
-                color: tab === key ? accent : "var(--slate)",
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
+        {/* two-tier category navigation (Option A) — sticky, zero horizontal scrolling */}
+        {(() => {
+          const visibleMap = new Map<TabKey, string>(visibleTabs);
+          const visibleCategories = TAB_CATEGORIES.map((cat) => ({
+            ...cat,
+            tabs: cat.keys
+              .filter((k) => visibleMap.has(k))
+              .map((k): [TabKey, string] => [k, visibleMap.get(k)!]),
+          })).filter((cat) => cat.tabs.length > 0);
+          const activeCategory =
+            visibleCategories.find((cat) => cat.tabs.some(([k]) => k === tab)) ?? visibleCategories[0];
+
+          return (
+            <div className="sticky top-0 z-30 mt-8 border border-[var(--hairline)] bg-burlap-card">
+              {/* Row 1: 4 Category Tabs */}
+              <div
+                role="navigation"
+                aria-label="Market categories"
+                className="grid grid-cols-2 border-b border-[var(--hairline)] sm:grid-cols-4"
+              >
+                {visibleCategories.map((cat) => {
+                  const isActiveCat = cat.id === activeCategory?.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      aria-pressed={isActiveCat}
+                      onClick={() => {
+                        if (!isActiveCat && cat.tabs[0]) setTab(cat.tabs[0][0]);
+                      }}
+                      className={`flex min-h-[44px] cursor-pointer items-center justify-between gap-2 border-r border-b border-[var(--hairline)] px-3.5 py-2.5 text-left font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] transition-colors last:border-r-0 sm:border-b-0 ${
+                        isActiveCat
+                          ? "bg-[var(--ink)] text-parchment"
+                          : "bg-fabric-parchment text-ink hover:bg-burlap-card hover:text-oxblood"
+                      }`}
+                    >
+                      <span className="truncate">{cat.label}</span>
+                      <span
+                        className={`shrink-0 font-mono text-[10px] tabular-nums ${
+                          isActiveCat ? "text-parchment/75" : "text-slate"
+                        }`}
+                      >
+                        {cat.tabs.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Row 2: Active Category Sub-Tabs (wrapped, always visible) */}
+              {activeCategory && (
+                <nav
+                  role="tablist"
+                  aria-label={`${activeCategory.label} sections`}
+                  className="flex flex-wrap items-center gap-1 bg-burlap-card px-2 py-1.5"
+                >
+                  {activeCategory.tabs.map(([key, label]) => {
+                    const isSelected = tab === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        onClick={() => setTab(key)}
+                        className={`min-h-[38px] cursor-pointer border-b-2 px-3.5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] transition-colors ${
+                          isSelected ? "bg-fabric-parchment font-semibold" : "hover:bg-fabric-parchment/60"
+                        }`}
+                        style={{
+                          borderBottomColor: isSelected ? accent : "transparent",
+                          color: isSelected ? accent : "var(--slate)",
+                        }}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </nav>
+              )}
+            </div>
+          );
+        })()}
       </header>
 
       {/* tab panels */}

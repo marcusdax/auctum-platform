@@ -12,7 +12,7 @@ import { useTable } from "@/lib/store";
 import type { Lot } from "@/lib/fallback-data";
 import type { DeskTabId } from "@/lib/bizArchitecture";
 import { DESK_LOT_VIEWS } from "@/lib/lotSpaceEngine";
-import { ToolTabs, Cap, Btn, Sel, Table, ModeNote } from "@/components/oss/kit";
+import { ToolTabs, Cap, Sel, Table, ModeNote } from "@/components/oss/kit";
 import { FALLBACK_LOTS } from "@/lib/fallback-data";
 
 const ACCENT: Record<DeskTabId, string> = {
@@ -180,16 +180,24 @@ function LotCompare({ desk }: { desk: DeskTabId }) {
       <Cap className="mb-3">{view.headline} — LOT COMPARISON</Cap>
       <ModeNote mode={lots.mode} table="lots" />
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Sel value={lotA} onChange={setLotA} options={options} />
-        <Sel value={lotB} onChange={setLotB} options={options} />
+        <Sel value={lotA} onChange={(e) => setLotA(e.target.value)}>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </Sel>
+        <Sel value={lotB} onChange={(e) => setLotB(e.target.value)}>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </Sel>
       </div>
       {a && b && (
         <div className="mt-4">
           <Table
             head={["Attribute", a.lot_code, b.lot_code]}
             rows={view.attributes.map((attr) => {
-              const va = String((a as Record<string, unknown>)[attr.key] ?? "—");
-              const vb = String((b as Record<string, unknown>)[attr.key] ?? "—");
+              const va = String((a as unknown as Record<string, unknown>)[attr.key] ?? "—");
+              const vb = String((b as unknown as Record<string, unknown>)[attr.key] ?? "—");
               return [
                 `${attr.label}${attr.unit ? ` (${attr.unit})` : ""}`,
                 va,

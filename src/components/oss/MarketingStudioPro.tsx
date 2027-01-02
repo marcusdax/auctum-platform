@@ -17,13 +17,11 @@ import {
   MATURITY_LEVELS,
   STUDIO_TABS,
   CAMPAIGN_CHANNELS,
-  CAMPAIGN_STATUSES,
   FALLBACK_CAMPAIGNS,
   type Campaign,
   type CampaignStatus,
   type CampaignChannel,
   type MaturityLevel,
-  type StudioTab,
 } from "@/lib/marketingEngine";
 
 const DESK_ACCENT: Record<DeskTabId, string> = {
@@ -297,7 +295,7 @@ function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
             Plan, track, and manage marketing campaigns across channels. Budget stored as decimal strings per House Rule 1.
           </p>
         </div>
-        <Btn onClick={() => setAdding(!adding)} style={{ borderColor: accent, color: accent }}>
+        <Btn onClick={() => setAdding(!adding)} accent={accent}>
           {adding ? "CANCEL" : "+ CAMPAIGN"}
         </Btn>
       </div>
@@ -314,7 +312,7 @@ function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
             <Lbl label="Channel">
               <Sel value={channel} onChange={(e) => setChannel(e.target.value as CampaignChannel)}>
                 {CAMPAIGN_CHANNELS.map((ch) => (
-                  <option key={ch} value={ch}>{ch}</option>
+                  <option key={ch.value} value={ch.value}>{ch.label}</option>
                 ))}
               </Sel>
             </Lbl>
@@ -331,7 +329,7 @@ function CampaignPlannerTab({ desk }: { desk: DeskTabId }) {
               <In value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes" />
             </Lbl>
           </div>
-          <Btn onClick={handleAdd} style={{ borderColor: accent, color: accent }}>
+          <Btn onClick={handleAdd} accent={accent}>
             SAVE CAMPAIGN
           </Btn>
         </div>
