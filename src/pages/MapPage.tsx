@@ -4,6 +4,7 @@
  * verification, search by name or place, "near me", and ?focus=profile:<id> | lot:<id> | q:<place>
  * deep links from anywhere a location is shown. A list beside the map keeps every pin reachable.
  */
+import { deskFetch } from "@/lib/deskServer";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { LocateFixed, Search, ShieldCheck, Ship, ExternalLink } from "lucide-react";
@@ -100,7 +101,7 @@ export function MemberMap() {
       setPins(r.pins);
       setLive(r.live);
     });
-    void fetch("/v1/logistics/tracking/vessels")
+    void deskFetch("/v1/logistics/tracking/vessels")
       .then((r) => (r.ok ? r.json() : null))
       .then((json: { vessels?: VesselTrackingTarget[] } | null) => {
         if (json?.vessels?.length) {
@@ -163,7 +164,7 @@ export function MemberMap() {
               : { borderColor: "var(--hairline)", color: "var(--slate)" }
           }
         >
-          <Ship size={13} /> LIVE VESSELS &amp; CONTAINERS · {vessels.length}
+          <Ship size={13} /> SAMPLE VESSELS &amp; CONTAINERS · {vessels.length}
         </button>
         <label className="ml-auto flex items-center gap-2 border-b border-[var(--hairline)] py-1">
           <Search size={14} className="text-slate" aria-hidden="true" />
@@ -202,7 +203,7 @@ export function MemberMap() {
           {showVessels && selectedVessel && (
             <div className="border border-[var(--c-steward)] bg-burlap-card p-3 space-y-2" data-testid="sentinel-vessel-overlay-card">
               <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em]">
-                <span className="font-semibold text-[var(--c-steward)]">LIVE VESSEL &amp; CONTAINER</span>
+                <span className="font-semibold text-[var(--c-steward)]">SAMPLE VESSEL &amp; CONTAINER</span>
                 <span className="text-ink">{selectedVessel.iso6346}</span>
               </div>
               <p className="font-display text-base text-ink">{selectedVessel.vesselName}</p>

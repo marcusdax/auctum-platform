@@ -1075,7 +1075,7 @@ interface MenuItemRow {
  *  platform-wide farmer `listings` table — is the real per-shop margin ledger: a shop never
  *  appears as a listing's seller, so filtering `listings` by this shop's id would always be
  *  empty. null while loading or when the signed-in account has no business profile yet. */
-function useShopMenuRows(): { rows: MarginRow[]; loading: boolean; bizId: string | null } {
+export function useShopMenuRows(): { rows: MarginRow[]; loading: boolean; bizId: string | null } {
   const bizId = useBusinessId(SHOP_ID);
   const [rows, setRows] = useState<MarginRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1271,8 +1271,7 @@ export function useRoasterKpis(): RoasterKpis {
         if (!cancelled) {
           setOpenOrders(0);
           setPipelineUsd(0);
-          // Fallback catalog benchmark margin when roaster has no live listings yet
-          setAvgMarginPct(Number((((18.4 - roastedCogsPerKg) / 18.4) * 100).toFixed(1)));
+          setAvgMarginPct(null); // no prices yet, so no margin
         }
         return;
       }
@@ -1285,7 +1284,7 @@ export function useRoasterKpis(): RoasterKpis {
       if (error) {
         setOpenOrders(null);
         setPipelineUsd(null);
-        setAvgMarginPct(Number((((18.4 - roastedCogsPerKg) / 18.4) * 100).toFixed(1)));
+        setAvgMarginPct(null);
         return;
       }
       const rows = orderRows ?? [];
@@ -1296,12 +1295,12 @@ export function useRoasterKpis(): RoasterKpis {
         ...rows.map((o) => Number(o.unit_price || 0)).filter((p) => p > 0),
         ...typedListings.map((l) => Number(l.price_per_kg || 0)).filter((p) => p > 0),
       ];
-      const avgSellKg =
-        priceSamples.length > 0
-          ? priceSamples.reduce((a, b) => a + b, 0) / priceSamples.length
-          : 18.4;
-      const computedMargin = Number((((avgSellKg - roastedCogsPerKg) / Math.max(1, avgSellKg)) * 100).toFixed(1));
-      setAvgMarginPct(Math.max(0, Math.min(85, computedMargin)));
+      if (priceSamples.length === 0) {
+        setAvgMarginPct(null);
+        return;
+      }
+      const avgSellKg = priceSamples.reduce((a, b) => a + b, 0) / priceSamples.length;
+      setAvgMarginPct(Number((((avgSellKg - roastedCogsPerKg) / avgSellKg) * 100).toFixed(1)));
     })();
     return () => {
       cancelled = true;

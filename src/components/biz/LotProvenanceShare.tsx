@@ -80,7 +80,7 @@ export const LotProvenanceShareTool: FC = () => {
             FALLBACK_LOTS.map((l) => ({
               id: l.id,
               code: l.lot_code,
-              display: `${l.lot_code} · ${l.name}`,
+              display: `SAMPLE ${l.lot_code} · ${l.name}`,
             })),
           );
         }

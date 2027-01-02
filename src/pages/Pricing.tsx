@@ -351,7 +351,7 @@ function PlansSection() {
             <p className="mt-3 font-mono text-4xl font-semibold text-ink">≤20% Share</p>
             <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate">$0 SOFTWARE FEE · ZALO SPLIT RECEIPTS</p>
             <p className="mt-4 text-xs leading-relaxed text-slate">
-              Wet mills &amp; village collectors aggregate cherry intake, run RF-DETR defect screens, and receive up to 20% of above-floor net revenue share while keeping ≥80% with named growers.
+              Wet mills &amp; village collectors aggregate cherry intake, grade by defect count, and receive up to 20% of above-floor net revenue share while keeping ≥80% with named growers.
             </p>
             <button
               type="button"
@@ -449,6 +449,10 @@ function PlansSection() {
               <h3 className="mt-2 font-display text-2xl text-ink md:text-3xl">
                 4-Ring Cryptography &amp; EUDR Operator Tooling ($0 preview until {DOOR06_BILLING_START}).
               </h3>
+              <p className="mt-2 max-w-2xl text-sm text-slate">
+                Today this desk is a preview that runs on sample lots. The price floor, plot, document and port-fee checks work. EU filing, sealed
+                offers, recorded decisions, photo reading, federated benchmarks and audit export are planned and not connected yet.
+              </p>
             </div>
             <button
               type="button"
@@ -543,7 +547,7 @@ const FAQ: [string, string][] = [
   ],
   [
     "What is not available yet?",
-    "DOOR 06 STEWARD (/STEWARD), COLLECTOR FIELD DESK (/COLLECTOR), AND EUDR OPERATOR DDS WORKFLOWS ARE LIVE IN PREVIEW TODAY WITH COMMERCIAL DOOR 06 BILLING OPENING APRIL 1, 2027 (M4). FLAVOR FOUNDRY LOT FUNDING IS COMING SOON.",
+    "DOOR 06 STEWARD (/STEWARD), COLLECTOR FIELD DESK (/COLLECTOR), ARE OPEN AS PREVIEWS TODAY. EU FILING IS NOT CONNECTED YET. COMMERCIAL DOOR 06 BILLING OPENS APRIL 1, 2027 (M4). FLAVOR FOUNDRY LOT FUNDING IS COMING SOON.",
   ],
 ];
 

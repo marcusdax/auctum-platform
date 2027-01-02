@@ -1,3 +1,4 @@
+import { isMoistureHeld } from "./moistureLimit.ts";
 import { compareMoney, mulMoneyPct, parseMoneyToScaled, formatScaledToMoney } from "./money.ts";
 
 export type GateVerdict = "ship" | "hold";
@@ -164,7 +165,7 @@ export function evaluateLotGate(facts: LotFacts): LotGateEvaluation {
   }
 
   // 7. Moisture band (11.0 - 12.5% spec / 10.5 - 12.5% quarantine tolerance)
-  if (facts.moisturePct < 10.5 || facts.moisturePct > 12.5) {
+  if (facts.moisturePct < 10.5 || isMoistureHeld(facts.moisturePct)) {
     reasons.push({
       code: "MOISTURE_OUT_OF_BAND",
       severity: "CRITICAL",

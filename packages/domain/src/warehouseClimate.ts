@@ -9,9 +9,10 @@
  * House rules: deterministic math, actionable { code, reason, remedy }, zero PII,
  * stored formulaVersion, never predicts an individual lot's cup score.
  */
+import { isMoistureHeld, MOISTURE_HOLD_ABOVE_PCT, MOISTURE_QUARANTINE_FROM_PCT } from "./moistureLimit.ts";
 import { STORAGE_LIMITS, summarizeStorageRecord, type DeskBlock, type StorageReading, type StorageRecord } from "./warehouseDesk.ts";
 
-export const WAREHOUSE_CLIMATE_FORMULA_VERSION = "warehouse-climate-2027.1" as const;
+export const WAREHOUSE_CLIMATE_FORMULA_VERSION = "warehouse-climate-2027.2" as const;
 
 export type ClimateAuditVerdict = "COMPLIANT" | "EXCURSION_REVIEW" | "QUARANTINE_REJECT" | "NOT_ENOUGH_DATA";
 
@@ -102,12 +103,19 @@ export function auditBayClimateAndStratification(input: BayClimateAuditInput): B
 
   const blocks: DeskBlock[] = [];
 
-  if (input.measuredMoisturePct !== null && input.measuredMoisturePct >= 13.0) {
+  if (input.measuredMoisturePct !== null && input.measuredMoisturePct >= MOISTURE_QUARANTINE_FROM_PCT) {
     blocks.push({
       code: "MOISTURE_ESCALATION_CEILING",
       owner: "quality",
       reason: `Measured moisture ${input.measuredMoisturePct.toFixed(1)}% is at or above the 13.0% limit.`,
       remedy: "Hold every release, test a fresh sample, and wait for the quality team to clear the lot.",
+    });
+  } else if (input.measuredMoisturePct !== null && isMoistureHeld(input.measuredMoisturePct)) {
+    blocks.push({
+      code: "MOISTURE_ABOVE_HOLD_POINT",
+      owner: "quality",
+      reason: `Measured moisture ${input.measuredMoisturePct.toFixed(1)}% is above the ${MOISTURE_HOLD_ABOVE_PCT}% hold point.`,
+      remedy: "Hold the lot, test a fresh sample, and release it once the moisture is back in range.",
     });
   }
 

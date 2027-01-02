@@ -60,7 +60,7 @@ export const AiMenuCopyTool: FC = () => {
           setLots(
             FALLBACK_LOTS.map((l) => ({
               id: l.id,
-              name: `${l.lot_code} · ${l.name}`,
+              name: `SAMPLE ${l.lot_code} · ${l.name}`,
               origin: l.region,
               process: l.process,
               variety: l.species,

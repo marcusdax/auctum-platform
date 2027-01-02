@@ -59,7 +59,7 @@ test("evaluateFloorSettlement gates 80+ to $3.00/lb and 70-79 to Market+15%, fla
     daysSinceDelivery: 9,
   });
   assert.equal(sub80Flagged.track, "QUALITY_PREMIUM_70_79");
-  assert.equal(sub80Flagged.requiredFloorPerLbUsd, 1.7);
+  assert.equal(sub80Flagged.requiredFloorPerLbUsd, 1.702); // the exact floor the ship/hold gate uses, not a rounded one
   assert.equal(sub80Flagged.compliant, false);
   assert.deepEqual(
     sub80Flagged.flags.map((f) => f.code),

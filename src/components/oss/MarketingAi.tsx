@@ -3,6 +3,7 @@
  * generate a new visual with Gemini Nano Banana 2.1 (gemini-nano-banana-2.1),
  * or edit the current uploaded/generated background via natural language.
  */
+import { deskFetch } from "@/lib/deskServer";
 import { useState } from "react";
 import { Btn, Cap, In, Lbl } from "@/components/oss/kit";
 import type { MarketingAspect } from "@/lib/appearance-api";
@@ -57,7 +58,7 @@ export function MarketingAiPanel({
     setMsg(null);
     try {
       const sourceImage = editCurrent && value?.src ? parseDataUrl(value.src) : null;
-      const res = await fetch("/api/ai/image", {
+      const res = await deskFetch("/api/ai/image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

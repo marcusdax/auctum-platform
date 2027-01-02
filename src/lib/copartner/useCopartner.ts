@@ -3,9 +3,10 @@
  * Uses gemini-4-carbon when Deep mode is enabled and gemini-4-hydrogen for fast everyday turns,
  * grounded in Nature.com, Hugging Face, K-Dense, GitHub OSS, and Google Search.
  */
+import { deskFetch } from "@/lib/deskServer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type Anthropic from "@anthropic-ai/sdk";
-import { auth } from "@/lib/firebase";
+import { supabase } from "@/lib/supabase";
 
 type Msg = Anthropic.Beta.BetaMessageParam;
 type Block = Anthropic.Beta.BetaContentBlock;
@@ -88,7 +89,7 @@ export function useCopartner(userId: string | null, _navigate: (path: string) =>
     setDraft("");
     setPhase("thinking");
 
-    const idToken = await auth.currentUser?.getIdToken().catch(() => null);
+    const idToken = (await supabase.auth.getSession()).data.session?.access_token;
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (idToken) headers.Authorization = `Bearer ${idToken}`;
 
@@ -98,7 +99,7 @@ export function useCopartner(userId: string | null, _navigate: (path: string) =>
       content: flattenMsgText(m),
     }));
 
-    const res = await fetch("/api/ai/chat", {
+    const res = await deskFetch("/api/ai/chat", {
       method: "POST",
       headers,
       body: JSON.stringify({

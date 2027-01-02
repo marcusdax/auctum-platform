@@ -1,5 +1,5 @@
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
-import { db, handleFirestoreError, OperationType } from "@/lib/firebase";
+import { supabase } from "@/lib/supabase";
+import { currentMemberId, saveDeskRecords } from "@/lib/deskRecords";
 
 export type AuditReconcileStatus = "pending" | "reconciling" | "verified" | "failed";
 
@@ -17,6 +17,19 @@ export interface OfflineAuditEntry {
   createdAtIso: string;
   reconciledAtIso?: string;
   lastError?: string;
+  /** The member who was signed in when this was recorded. Null for a visitor. */
+  ownerId?: string | null;
+}
+
+/** The exact text that was hashed. It is saved with the entry, so anyone can check the hash again. */
+const canonicalText = (e: Pick<OfflineAuditEntry, "id" | "toolSlug" | "actionType" | "payload" | "createdAtIso"> & { prevHash?: string }) =>
+  `${e.prevHash}|${e.id}|${e.toolSlug}|${e.actionType}|${JSON.stringify(e.payload)}|${e.createdAtIso}`;
+
+let memberId: string | null = null;
+if (typeof window !== "undefined") {
+  supabase.auth.onAuthStateChange((_event, session) => {
+    memberId = session?.user.id ?? null;
+  });
 }
 
 export interface AuditWorkerSnapshot {
@@ -98,7 +111,7 @@ function emit() {
     snapshot.lastMessage
   );
   try {
-    localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(snapshot.entries.slice(0, 120)));
+    localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(snapshot.entries.filter((e, i) => i < 120 || e.status !== "verified")));
   } catch {
     // ignore storage quota
   }
@@ -123,7 +136,7 @@ export function recordOfflineAudit(input: {
   const createdAtIso = new Date().toISOString();
   const id = `aud_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const prevHash = snapshot.entries[0]?.verifiedHash || snapshot.entries[0]?.localHash || GENESIS_PREV_HASH;
-  const canonicalInput = `${prevHash}|${id}|${input.toolSlug}|${input.actionType}|${JSON.stringify(input.payload)}|${createdAtIso}`;
+  const canonicalInput = canonicalText({ prevHash, id, toolSlug: input.toolSlug, actionType: input.actionType, payload: input.payload, createdAtIso });
   const fallbackHash = computeFallbackHash(canonicalInput);
   const entry: OfflineAuditEntry = {
     id,
@@ -136,11 +149,12 @@ export function recordOfflineAudit(input: {
     hashAlgorithm: "FNV-1A-FALLBACK",
     status: "pending",
     createdAtIso,
+    ownerId: memberId,
   };
   snapshot = {
     ...snapshot,
     entries: [entry, ...snapshot.entries],
-    lastMessage: `Sealed offline provenance audit ${id.slice(0, 12)} (${fallbackHash.slice(0, 8)}).`,
+    lastMessage: `Recorded ${input.toolSlug} on this device.`,
   };
   emit();
 
@@ -152,7 +166,7 @@ export function recordOfflineAudit(input: {
       entries: snapshot.entries.map((e) =>
         e.id === id ? { ...e, localHash: sha, hashAlgorithm: "SHA-256" } : e
       ),
-      lastMessage: `SHA-256 provenance digest sealed for ${id.slice(0, 12)} (${sha.slice(0, 10)}…).`,
+      lastMessage: `Recorded ${input.toolSlug} on this device (SHA-256 ${sha.slice(0, 10)}…).`,
     };
     emit();
   });
@@ -168,137 +182,76 @@ export function clearVerifiedAudits() {
   emit();
 }
 
-export async function reconcileAuditLogsNow(opts: {
-  uid: string | null;
-  idToken: string | null;
-}): Promise<{ reconciled: number; error: string | null }> {
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
-    return { reconciled: 0, error: "Device offline — audit reconciliation deferred." };
-  }
+export async function reconcileAuditLogsNow(): Promise<{ reconciled: number; error: string | null }> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return { reconciled: 0, error: "Device is offline." };
+  if (snapshot.running || snapshot.pendingCount === 0) return { reconciled: 0, error: null };
 
-  const pending = snapshot.entries.filter((e) => e.status !== "verified");
-  if (pending.length === 0) {
-    return { reconciled: 0, error: null };
-  }
-
-  if (!opts.uid || !opts.idToken) {
-    snapshot = {
-      ...snapshot,
-      lastMessage: `${pending.length} offline audit log(s) awaiting Google sign-in for Firestore & Cloud SQL verification.`,
-    };
+  const uid = await currentMemberId();
+  const mine = snapshot.entries.filter((e) => e.status !== "verified" && (!e.ownerId || e.ownerId === uid));
+  if (!uid || mine.length === 0) {
+    const error = uid ? "The waiting entries belong to another member." : "Sign in to save these entries to your account.";
+    snapshot = { ...snapshot, lastMessage: error };
     emit();
-    return { reconciled: 0, error: "Sign in with Google to reconcile offline audit logs." };
+    return { reconciled: 0, error };
   }
 
-  if (snapshot.running) {
-    return { reconciled: 0, error: null };
-  }
-
+  const ids = new Set(mine.map((e) => e.id));
   snapshot = {
     ...snapshot,
     running: true,
-    entries: snapshot.entries.map((e) =>
-      e.status !== "verified" ? { ...e, status: "reconciling" as const } : e
-    ),
-    lastMessage: `Reconciling ${pending.length} offline audit entry(s) against Cloud SQL & Firestore…`,
+    entries: snapshot.entries.map((e) => (ids.has(e.id) ? { ...e, status: "reconciling" as const } : e)),
+    lastMessage: `Saving ${mine.length} log entries to your account…`,
   };
   emit();
 
-  try {
-    // 1. Reconcile & verify WORM SHA-256 hashes against Cloud SQL PostgreSQL ledger
-    const res = await fetch("/api/ledger/reconcile-audits", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${opts.idToken}`,
-      },
-      body: JSON.stringify({ logs: pending }),
-    });
-    const json = (await res.json()) as {
-      reconciled?: number;
-      receipts?: { id: string; verifiedHash: string; status: "verified" }[];
-      reconciledAt?: string;
-      error?: string;
-    };
-    if (!res.ok) {
-      throw new Error(json.error || `Audit reconciliation failed (${res.status})`);
+  const results = await saveDeskRecords(
+    mine.map((e) => ({
+      id: e.id,
+      kind: "desk_audit",
+      lotCode: String(e.payload.lotCode ?? e.toolSlug).slice(0, 80),
+      summary: e.summary,
+      body: canonicalText(e),
+      createdAt: e.createdAtIso,
+    })),
+  ).catch((err: unknown) => {
+    const message = err instanceof Error ? err.message : "Your account couldn't be reached.";
+    return new Map(mine.map((e) => [e.id, { saved: false as const, final: false, message }]));
+  });
+
+  const nowIso = new Date().toISOString();
+  let reconciled = 0;
+  let problem: string | null = null;
+  const entries = snapshot.entries.map((e): OfflineAuditEntry => {
+    const r = results.get(e.id);
+    if (!r) return e;
+    if (r.saved) {
+      reconciled += 1;
+      return { ...e, status: "verified", ownerId: uid, verifiedHash: r.sha256, reconciledAtIso: nowIso, lastError: undefined };
     }
-
-    const receiptMap = new Map((json.receipts ?? []).map((r) => [r.id, r.verifiedHash]));
-    const nowIso = json.reconciledAt || new Date().toISOString();
-
-    // 2. Mirror verified immutable audit receipts into Firestore users/{uid}/auditLogs/{logId}
-    for (const entry of pending) {
-      const verifiedHash = receiptMap.get(entry.id) || entry.localHash;
-      const path = `users/${opts.uid}/auditLogs/${entry.id}`;
-      try {
-        await setDoc(doc(db, "users", opts.uid, "auditLogs", entry.id), {
-          id: entry.id,
-          uid: opts.uid,
-          toolSlug: entry.toolSlug,
-          actionType: entry.actionType,
-          localHash: entry.localHash,
-          verifiedHash,
-          summary: entry.summary,
-          status: "verified",
-          reconciledAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, path);
-      }
-    }
-
-    const reconciledIds = new Set(pending.map((p) => p.id));
-    snapshot = {
-      ...snapshot,
-      running: false,
-      lastReconciledAt: nowIso,
-      lastMessage: `Verified ${pending.length} provenance audit log(s) against Cloud SQL & Firestore.`,
-      entries: snapshot.entries.map((e) =>
-        reconciledIds.has(e.id)
-          ? {
-              ...e,
-              status: "verified" as const,
-              verifiedHash: receiptMap.get(e.id) || e.localHash,
-              reconciledAtIso: nowIso,
-              lastError: undefined,
-            }
-          : e
-      ),
-    };
-    emit();
-    return { reconciled: pending.length, error: null };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Audit reconciliation failed.";
-    snapshot = {
-      ...snapshot,
-      running: false,
-      lastMessage: message,
-      entries: snapshot.entries.map((e) =>
-        e.status === "reconciling" ? { ...e, status: "failed" as const, lastError: message } : e
-      ),
-    };
-    emit();
-    return { reconciled: 0, error: message };
-  }
+    problem ??= r.message;
+    return { ...e, status: "failed", lastError: r.message };
+  });
+  snapshot = {
+    ...snapshot,
+    running: false,
+    entries,
+    lastReconciledAt: reconciled > 0 ? nowIso : snapshot.lastReconciledAt,
+    lastMessage: problem ? `Saved ${reconciled} of ${mine.length}. ${problem}` : `Saved ${reconciled} log entries to your account.`,
+  };
+  emit();
+  return { reconciled, error: problem };
 }
 
 /**
  * Starts a background reconciliation loop that listens to connectivity restoration,
- * tab visibility return, and periodic 45s ticks so offline provenance logs are automatically
- * verified against Cloud SQL and Firestore.
+ * tab visibility return, and periodic 45s ticks so log entries are saved to the signed-in
+ * member's account without a button press.
  */
-export function startBackgroundAuditWorker(
-  getAuthContext: () => Promise<{ uid: string | null; idToken: string | null }>
-): () => void {
+export function startBackgroundAuditWorker(): () => void {
   const trigger = () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
     if (snapshot.pendingCount === 0 || snapshot.running) return;
-    void (async () => {
-      const ctx = await getAuthContext();
-      if (!ctx.uid || !ctx.idToken) return;
-      await reconcileAuditLogsNow(ctx);
-    })();
+    void reconcileAuditLogsNow();
   };
 
   const onOnline = () => trigger();

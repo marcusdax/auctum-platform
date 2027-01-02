@@ -18,7 +18,7 @@ const CITATIONS: readonly ScienceCitation[] = [
     summary:
       "Washed arabica imported at 10-12% moisture maintains cup stability. Above 13.0% moisture, equilibrium relative humidity approaches 75%, accelerating lipid oxidation and cup fade.",
     operationalRule:
-      "Lots at >= 12.5% MC enter daily spot checks; lots at >= 13.0% MC or > 0.70 a_w trigger Tier-1 Quality Hold.",
+      "AUCTUM holds lots above 12.5% MC or at 0.70 a_w and above, and quarantines lots from 13.0% MC.",
   },
   {
     id: "erh-mold-ladder",

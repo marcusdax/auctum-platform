@@ -17,7 +17,7 @@ const LOT_STATE_FLOW = [
 
 const EXCEPTION_STATES = [
   { code: "CLAIM_HOLD", detail: "Count or liner variance — dual sign-off required" },
-  { code: "REVERIFY", detail: "Moisture >= 13.0% or ERH >= 75% quality ceiling" },
+  { code: "REVERIFY", detail: "Moisture above 12.5% or ERH >= 75% quality ceiling" },
   { code: "DOWNGRADE_PENDING", detail: "Commercial review for off-spec disposition" },
   { code: "TAIL_LOT_MARKETPLACE", detail: "Partial pallet routed to Stream 1 splits" },
 ] as const;
@@ -26,7 +26,7 @@ const DUAL_KPI_GROUPS = [
   {
     group: "PHYSICAL & QUALITY KPIS",
     metrics: [
-      { label: "Moisture 10–12% Band", note: "Trigger hold at >=13.0% wet basis" },
+      { label: "Moisture 10–12% Band", note: "Held above 12.5%, quarantined from 13%" },
       { label: "ERH < 75% Ceiling", note: "Quality ceiling (mold risk rises at >=80% RH)" },
       { label: "50–75°F / 50–70% RH", note: "Rack-stratified multi-sensor coverage" },
       { label: "Retained-Sample Audit", note: "Dual-verified reseal photo SHA-256" },

@@ -1,3 +1,4 @@
+import { deskFetch } from "@/lib/deskServer";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Anchor, ExternalLink, Map as MapIcon, RefreshCw, ShieldCheck, Ship } from "lucide-react";
 import LotJourneyPathMap from "@/components/map/LotJourneyPathMap";
@@ -139,7 +140,7 @@ export default function VesselContainerTracker({
 
   const resolveTrackingFromServer = useCallback(async (targetIso: string) => {
     try {
-      const res = await fetch(
+      const res = await deskFetch(
         `/v1/logistics/tracking/resolve?iso6346=${encodeURIComponent(targetIso)}`
       );
       if (!res.ok) return;
@@ -167,7 +168,7 @@ export default function VesselContainerTracker({
     const useDelay = overrideDelayHours ?? etaDeltaHours;
     const useCongestion = overrideCongestion ?? congestionInput;
     try {
-      const res = await fetch("/v1/logistics/tracking/arrivals/sync", {
+      const res = await deskFetch("/v1/logistics/tracking/arrivals/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-actor-uid": "steward-logistics-desk" },
         body: JSON.stringify({
@@ -254,7 +255,7 @@ export default function VesselContainerTracker({
     setSealBusy(true);
     setSealedReceipt(null);
     try {
-      const res = await fetch("/v1/logistics/tracking/sightings", {
+      const res = await deskFetch("/v1/logistics/tracking/sightings", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-actor-uid": "steward-logistics-desk" },
         body: JSON.stringify({
@@ -343,10 +344,10 @@ export default function VesselContainerTracker({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--hairline)] pb-3">
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: accent }}>
-            MARINETRAFFIC API ADAPTER · HYBRID AIS MAPS · ISO 6346 / SHIPSGO
+            SAMPLE SHIPS · DELAY AND PORT-FEE CALCULATOR
           </p>
           <h2 className="mt-1 font-display text-xl text-ink">
-            Live Maritime Vessel, Container &amp; Port Arrival Control
+            Vessel, Container &amp; Port Arrival Planner
           </h2>
         </div>
         <div className="flex items-center gap-1.5 font-mono text-[10px]">
@@ -531,7 +532,7 @@ export default function VesselContainerTracker({
             }`}
           >
             <MapIcon size={12} />
-            AUCTUM Corridor Map (Live Overlay)
+            AUCTUM Corridor Map (sample route)
           </button>
         )}
         {providerLinks
@@ -642,7 +643,7 @@ export default function VesselContainerTracker({
               AUTOMATED PORT ARRIVAL LOGS &amp; DEMURRAGE RISK GUARD
             </p>
             <h3 className="font-display text-base text-ink">
-              Poll MarineTraffic Adapter, Log Port Arrivals &amp; Seal Sighting
+              Work Out Arrival Delay &amp; Port-Fee Risk
             </h3>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -773,7 +774,7 @@ export default function VesselContainerTracker({
               {arrivalLogs.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-2.5 py-4 text-center text-slate">
-                    Click &ldquo;Sync MarineTraffic Arrival Log&rdquo; to pull live port ETA &amp; demurrage risk.
+                    Press the button to work out the arrival and port-fee risk from the delay you entered.
                   </td>
                 </tr>
               ) : (
@@ -822,7 +823,7 @@ export default function VesselContainerTracker({
         {sealedReceipt && (
           <div className="border border-[var(--status-verified)] bg-fabric-deep p-3 font-mono text-[11px] space-y-1">
             <div className="flex items-center justify-between text-[var(--status-verified)] font-semibold">
-              <span>SIGHTING SEALED &amp; HASHED — {sealedReceipt.id}</span>
+              <span>CALCULATED ON THIS DEVICE, NOT SAVED — {sealedReceipt.id}</span>
               <span>RISK: {sealedReceipt.riskTier}</span>
             </div>
             <p className="text-slate">{sealedReceipt.reason}</p>
